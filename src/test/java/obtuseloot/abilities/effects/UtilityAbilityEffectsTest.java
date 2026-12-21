@@ -23,14 +23,15 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class UtilityAbilityEffectsTest {
+    static final String WITNESS = "social.witness_imprint";
     static final String FOOT = "mobility.footprint_memory", WEATHER = "survival.weather_omen",
             HERD = "survival.herd_instinct", REDSTONE = "engineering.redstone_sympathy";
 
-    @Test void allFourHandlersAreSelectableAndTheirGenesExpressBenefitsAndRecovery() throws Exception {
+    @Test void allUtilityHandlersAreSelectableAndTheirGenesExpressBenefitsAndRecovery() throws Exception {
         try (var f = new Fixture()) {
             var catalog = new AbilityRegistry().implementedOnly();
-            assertEquals(7, catalog.templates().size());
-            for (String id : List.of(FOOT, WEATHER, HERD, REDSTONE)) {
+            assertEquals(8, catalog.templates().size());
+            for (String id : List.of(FOOT, WEATHER, HERD, REDSTONE, WITNESS)) {
                 var registration = catalog.registrationById(id);
                 assertNotNull(registration.liveEffect(), id);
                 var low = registration.performanceModel().express(f.item(0).getGenome());
@@ -322,6 +323,52 @@ class UtilityAbilityEffectsTest {
         }
     }
 
+    @Test void witnessReportsVisiblePlayersSharingTheChunkWithinItsBudget() throws Exception {
+        try (var f = new Fixture()) {
+            assertEquals(0, f.execute(WITNESS, f.item(1), 100, null).observedAmount());
+            assertTrue(f.messages.isEmpty());
+            f.companions.add(f.companion("zed", 2, GameMode.SURVIVAL));
+            f.companions.add(f.companion("Amy", 3, GameMode.SURVIVAL));
+            f.companions.add(f.companion("Hidden", 4, GameMode.SURVIVAL));
+            f.companions.add(f.companion("Ghost", 5, GameMode.SPECTATOR));
+            f.companions.add(f.companion("Unseen", 7, GameMode.SURVIVAL));
+            var seen = f.execute(WITNESS, f.item(1), 100, null);
+            assertEquals(2, seen.observedAmount());
+            assertEquals("Witness Imprint: Amy shares this chunk | zed shares this chunk", f.messages.getLast());
+            var shallow = f.execute(WITNESS, f.item(0), 100, null);
+            assertEquals(1, shallow.observedAmount());
+        }
+    }
+
+    @Test void theSameCompanyIsScoredAsRepeatedAndNotReannounced() throws Exception {
+        try (var f = new Fixture()) {
+            var item = f.item(.5);
+            f.companions.add(f.companion("Amy", 3, GameMode.SURVIVAL));
+            var first = f.execute(WITNESS, item, 100, null);
+            var again = f.execute(WITNESS, item, 300, null);
+            assertEquals(first.observationKey(), again.observationKey());
+            assertEquals(1, f.messages.size());
+            f.companions.add(f.companion("Bo", 6, GameMode.SURVIVAL));
+            var arrival = f.execute(WITNESS, item, 500, null);
+            assertNotEquals(first.observationKey(), arrival.observationKey());
+            assertEquals(2, f.messages.size());
+            f.execute(WITNESS, item, 6_500, null);
+            assertEquals(2, f.messages.size(), "still travelling together");
+            f.execute(WITNESS, item, 12_501, null);
+            assertEquals(3, f.messages.size(), "met again after more than five minutes apart");
+        }
+    }
+
+    @Test void sharingAChunkUsesChunkBordersIncludingNegativeCoordinates() throws Exception {
+        try (var f = new Fixture()) {
+            f.x = -1; f.z = 15.9;
+            var inside = f.companion("In", 2, GameMode.SURVIVAL, -16, 0);
+            f.worldPlayers.addAll(List.of(f.player, inside, f.companion("East", 3, GameMode.SURVIVAL, 0, 15),
+                    f.companion("West", 4, GameMode.SURVIVAL, -16.5, 15), f.companion("South", 5, GameMode.SURVIVAL, -1, 16)));
+            assertEquals(List.of(f.player, inside), WitnessImprintEffect.playersInSameChunk(f.player));
+        }
+    }
+
     @Test void gameDurationsReadAsTime() {
         assertEquals("under 1 s", GameDurations.describeTicks(10));
         assertEquals("50 s", GameDurations.describeTicks(1000));
@@ -364,6 +411,16 @@ class UtilityAbilityEffectsTest {
         World.Environment environment = World.Environment.NORMAL;
         Runnable onMessage = () -> { };
         final List<String> messages = new ArrayList<>();
+        final List<Player> companions = new ArrayList<>(), worldPlayers = new ArrayList<>();
+        Player companion(String name, long id, GameMode mode) { return companion(name, id, mode, 0, 0); }
+        Player companion(String name, long id, GameMode mode, double cx, double cz) {
+            var uuid = new UUID(0, id);
+            return api(Player.class, (call, args) -> switch (call) {
+                case "getUniqueId" -> uuid; case "getName" -> name; case "isOnline" -> true; case "getGameMode" -> mode;
+                case "isInvisible" -> "Unseen".equals(name); case "getLocation" -> new Location(world, cx, 64, cz);
+                default -> unexpected(call);
+            });
+        }
         final AbilityExecutor executor;
         final World world;
         final Player player;
@@ -377,18 +434,20 @@ class UtilityAbilityEffectsTest {
             RuntimeSettings.load(new YamlConfiguration());
             var registry = new AbilityRegistry();
             executor = new AbilityExecutor(new AbilityRegistry(registry.registrations().stream()
-                    .map(r -> r.template().id().equals(WEATHER) ? r.withLiveEffect(new WeatherOmenEffect(w -> cycle)) : r).toList()));
+                    .map(r -> r.template().id().equals(WEATHER) ? r.withLiveEffect(new WeatherOmenEffect(w -> cycle))
+                            : r.template().id().equals(WITNESS) ? r.withLiveEffect(new WitnessImprintEffect(p -> companions)) : r).toList()));
             world = api(World.class, (name, args) -> switch (name) {
                 case "getUID" -> WORLD; case "getEnvironment" -> environment; case "hasStorm" -> storm;
                 case "isThundering" -> false; case "getGameRuleValue" -> cycle; case "getClearWeatherDuration" -> 0;
                 case "getWeatherDuration" -> weatherTimer; case "getThunderDuration" -> thunderTimer; case "getGameTime" -> worldTime;
-                case "isChunkLoaded" -> loaded;
+                case "isChunkLoaded" -> loaded; case "getPlayers" -> worldPlayers;
                 default -> unexpected(name);
             });
             player = api(Player.class, (name, args) -> switch (name) {
                 case "getUniqueId" -> holder; case "isOnline" -> true; case "isDead" -> false; case "getWorld" -> world;
                 case "getLocation" -> new Location(world, x, y, z); case "isSneaking" -> sneaking;
-                case "hasPermission" -> permitted; case "isOp" -> true; case "canSee" -> visible;
+                case "hasPermission" -> permitted; case "isOp" -> true;
+                case "canSee" -> visible && !(args[0] instanceof Player seen && "Hidden".equals(seen.getName()));
                 case "sendMessage" -> { if (failDelivery) throw new IllegalStateException("delivery failed"); onMessage.run(); messages.add((String) args[0]); yield null; }
                 default -> unexpected(name);
             });

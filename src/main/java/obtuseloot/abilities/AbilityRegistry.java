@@ -124,8 +124,11 @@ public class AbilityRegistry {
                         metadata(Set.of("ritual", "temporal-adaptation"), Set.of("time-transition"), Set.of("ritual", "environmental", "exploration"), 0.76D, 0.67D, 0.84D, 0.88D, 0.19D, 0.64D)),
 
                 template("social.witness_imprint", "Witness Imprint", AbilityCategory.SOCIAL_SUPPORT_COORDINATION, AbilityFamily.PRECISION, AbilityTrigger.ON_PLAYER_WITNESS, AbilityMechanic.WITNESS_IMPRINT,
-                        "Player-observed events imprint witness-aware narrative memory into lineage state", "expands witness memory context", "drift can record noisy observers", "awakening prioritizes reliable witness contexts", "convergence links shared witness records", "memory accumulates witness interactions",
-                        metadata(Set.of("social", "lineage-narrative", "co-presence"), Set.of("player-witness", "event-local-proximity"), Set.of("social", "memory", "lineage"), 0.72D, 0.62D, 0.84D, 0.28D, 0.97D, 0.42D)),
+                        "Notices other players who share your chunk", "naming more companions costs longer recovery", "reports only players you can see", "stays quiet while the same company travels together", "reads only the holder chunk", "notices new arrivals as they come",
+                        metadata(Set.of("social", "lineage-narrative", "co-presence"), Set.of("player-witness", "event-local-proximity"), Set.of("social", "memory", "lineage"), 0.72D, 0.62D, 0.84D, 0.28D, 0.97D, 0.42D))
+                        .withLiveEffect(new obtuseloot.abilities.effects.WitnessImprintEffect())
+                        .withPerformanceModel(AbilityPerformanceModel.tradeoff(
+                                obtuseloot.abilities.genome.GenomeTrait.RESONANCE, 0.50D, 0.50D)),
                 template("social.collective_insight", "Collective Insight", AbilityCategory.SOCIAL_SUPPORT_COORDINATION, AbilityFamily.MOBILITY, AbilityTrigger.ON_PLAYER_GROUP_ACTION, AbilityMechanic.COLLECTIVE_RELAY,
                         "Group actions let nearby artifacts share temporary trigger opportunities", "extends relay breadth", "drift can relay redundant opportunities", "awakening improves relay relevance", "convergence deepens group synchronization", "memory stores cooperative trigger windows",
                         metadata(Set.of("social", "cooperation-relay"), Set.of("group-action"), Set.of("social", "support", "exploration"), 0.74D, 0.68D, 0.81D, 0.22D, 0.97D, 0.57D)),

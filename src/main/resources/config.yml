@@ -319,3 +319,7 @@ abilities:
     redstone-sympathy:
       base-output: 4
       recovery-ticks: 80
+    # Output is the most companions named at once (players sharing the holder's chunk).
+    witness-imprint:
+      base-output: 3
+      recovery-ticks: 100

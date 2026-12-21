@@ -10,6 +10,7 @@ public enum AbilitySource {
     RITUAL_GESTURE("ritual-gesture"),
     SOCIAL_INTERACT("social-interact"),
     WITNESS_EVENT("witness-event"),
+    PLAYER_PRESENCE("player-presence"),
     MEMORY_EVENT("memory-event"),
     OTHER("other");
 
