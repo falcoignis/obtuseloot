@@ -30,6 +30,10 @@ public interface PlayerStateStore extends ArtifactStore, ReputationStore {
     default void saveSpeciesSnapshot(SpeciesRegistrySnapshot snapshot) {
     }
 
+    /**
+     * Returns null only when no registry has ever been stored. A registry that exists but cannot be read throws,
+     * because an empty substitute would be saved over the real one.
+     */
     default SpeciesRegistrySnapshot loadSpeciesSnapshot() {
         return null;
     }

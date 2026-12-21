@@ -81,6 +81,7 @@ public class EngineScheduler {
         autosaveTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             artifactManager.saveAll();
             reputationManager.saveAll();
+            if (plugin instanceof obtuseloot.ObtuseLoot main) main.saveSpeciesRegistry();
             if (localEcosystem != null) {
                 try { localEcosystem.save(); }
                 catch (RuntimeException exception) {

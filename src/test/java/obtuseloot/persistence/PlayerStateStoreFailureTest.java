@@ -67,6 +67,40 @@ class PlayerStateStoreFailureTest {
     }
 
     @Test
+    void jdbcSpeciesRegistryReadFailureThrowsInsteadOfReportingAnEmptyRegistry() {
+        DatabaseManager database = new DatabaseManager("jdbc:sqlite:" + tempDir.resolve("broken.db"), null, null);
+        JdbcPlayerStateStore store = new JdbcPlayerStateStore(database, plugin(), JdbcPlayerStateStore.Dialect.SQLITE);
+
+        assertThrows(IllegalStateException.class, store::loadSpeciesSnapshot);
+        assertThrows(IllegalStateException.class, () -> store.saveSpeciesSnapshot(
+                new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of(), java.util.Map.of())));
+    }
+
+    @Test
+    void yamlUnreadableSpeciesRegistryThrowsAndIsNotOverwrittenByStartup() throws Exception {
+        Path file = tempDir.resolve("species-registry.yml");
+        String corrupt = "species:\n  s1: [unterminated\n";
+        Files.writeString(file, corrupt, StandardCharsets.UTF_8);
+        YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
+
+        assertThrows(IllegalStateException.class, store::loadSpeciesSnapshot);
+        assertEquals(corrupt, Files.readString(file, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void yamlSpeciesRegistryRoundTripsAndMissingFileIsNoRecord() {
+        YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
+        assertNull(store.loadSpeciesSnapshot());
+        var species = new obtuseloot.species.ArtifactSpecies("s1", "none", "lin-1", 1L, 0,
+                java.util.Map.of("precision", 0.5D), java.util.Map.of());
+        store.saveSpeciesSnapshot(new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of("s1", species),
+                java.util.Map.of("lin-1", "s1")));
+        var reloaded = store.loadSpeciesSnapshot();
+        assertEquals(java.util.Set.of("s1"), reloaded.speciesById().keySet());
+        assertEquals("s1", reloaded.lineageRoots().get("lin-1"));
+    }
+
+    @Test
     void yamlMissingFileIsNoRecord() {
         YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
 

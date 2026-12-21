@@ -248,11 +248,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
             yaml.set(base + "tendency-profile", species.tendencyProfile());
         });
         yaml.set("lineage-roots", snapshot.lineageRoots());
-        try {
-            yaml.save(file);
-        } catch (IOException ex) {
-            logger.warning("[Persistence] Failed to save species snapshot: " + ex.getMessage());
-        }
+        writeAtomically(file.toPath(), yaml.saveToString()); // throws on failure; the in-memory registry is retained
     }
 
     @Override
@@ -261,7 +257,14 @@ public class YamlPlayerStateStore implements PlayerStateStore {
         if (!file.exists()) {
             return null;
         }
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        // Strict parse: loadConfiguration() would turn an unreadable file into an empty registry that the next save
+        // writes over the real one.
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.loadFromString(readStrictly(file.toPath()));
+        } catch (org.bukkit.configuration.InvalidConfigurationException ex) {
+            throw new IllegalStateException("Unreadable species registry " + file.getName(), ex);
+        }
         java.util.Map<String, ArtifactSpecies> species = new java.util.LinkedHashMap<>();
         if (yaml.getConfigurationSection("species") != null) {
             for (String id : yaml.getConfigurationSection("species").getKeys(false)) {

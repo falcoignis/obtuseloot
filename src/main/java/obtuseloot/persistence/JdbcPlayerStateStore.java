@@ -283,7 +283,8 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
             }
             connection.commit();
         } catch (SQLException ex) {
-            plugin.getLogger().warning("[Persistence] SQL saveSpeciesSnapshot failed: " + ex.getMessage());
+            // The transaction never committed, so the stored registry is unchanged; the in-memory one is retained.
+            throw new IllegalStateException("SQL saveSpeciesSnapshot failed: " + ex.getMessage(), ex);
         }
     }
 
@@ -316,8 +317,8 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
                 }
             }
         } catch (SQLException ex) {
-            plugin.getLogger().warning("[Persistence] SQL loadSpeciesSnapshot failed: " + ex.getMessage());
-            return null;
+            // Never report a failed read as "no registry": the next save would delete the real rows.
+            throw new IllegalStateException("SQL loadSpeciesSnapshot failed: " + ex.getMessage(), ex);
         }
         return new SpeciesRegistrySnapshot(species, roots);
     }

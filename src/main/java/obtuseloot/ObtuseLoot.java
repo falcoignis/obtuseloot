@@ -179,6 +179,18 @@ public class ObtuseLoot extends JavaPlugin {
         return ConfigReload.Result.applied(restartRequired);
     }
 
+    /** Saves the species registry; a failure is logged and the in-memory registry is kept for the next attempt. */
+    public void saveSpeciesRegistry() {
+        if (playerStateStore == null || lineageRegistry == null) {
+            return;
+        }
+        try {
+            playerStateStore.saveSpeciesSnapshot(lineageRegistry.speciesSnapshot());
+        } catch (RuntimeException exception) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Failed saving the species registry; retaining it for the next save", exception);
+        }
+    }
+
     private void assignBootstrappedComponents(BootstrapContext context) {
         persistenceManager = context.require(PersistenceManager.class);
         playerStateStore = context.require(PlayerStateStore.class);
@@ -240,9 +252,7 @@ public class ObtuseLoot extends JavaPlugin {
                 getLogger().log(java.util.logging.Level.SEVERE, "Failed saving local ecology during shutdown", exception);
             }
         }
-        if (playerStateStore != null && lineageRegistry != null) {
-            playerStateStore.saveSpeciesSnapshot(lineageRegistry.speciesSnapshot());
-        }
+        saveSpeciesRegistry();
         if (persistenceManager != null) {
             persistenceManager.close();
         }

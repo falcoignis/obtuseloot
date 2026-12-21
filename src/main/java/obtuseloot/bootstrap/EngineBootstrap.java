@@ -71,7 +71,7 @@ public final class EngineBootstrap {
         LineageRegistry lineageRegistry = new LineageRegistry();
         lineageRegistry.setTelemetryEmitter(ecosystemTelemetryEmitter);
         lineageRegistry.setDriftWindowDurationTicks(tuningProfile.driftWindowDurationTicks());
-        lineageRegistry.restoreSpeciesSnapshot(playerStateStore.loadSpeciesSnapshot());
+        lineageRegistry.restoreSpeciesSnapshot(context.require(obtuseloot.species.SpeciesRegistrySnapshot.class));
 
         LineageInfluenceResolver lineageInfluenceResolver = new LineageInfluenceResolver();
         AbilityRegistry abilityRegistry = new AbilityRegistry().implementedOnly();
