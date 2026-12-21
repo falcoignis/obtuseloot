@@ -217,6 +217,13 @@ public class YamlPlayerStateStore implements PlayerStateStore {
 
     private CachedPlayerState stateFor(UUID playerId) {
         return cache.computeIfAbsent(playerId, id -> {
+            if (!fileFor(id).exists()) {
+                // No record: start at the current format in memory. Reading must never write a file; one is
+                // written only when state for this player is actually saved.
+                YamlConfiguration fresh = new YamlConfiguration();
+                fresh.set("dataVersion", PlayerDataMigrator.CURRENT_DATA_VERSION);
+                return new CachedPlayerState(fresh);
+            }
             YamlConfiguration yaml = loadYaml(id);
             PlayerDataMigrator.MigrationResult migration = PlayerDataMigrator.migrateToCurrent(yaml, logger, fileFor(id).getName());
             if (migration.failed()) {

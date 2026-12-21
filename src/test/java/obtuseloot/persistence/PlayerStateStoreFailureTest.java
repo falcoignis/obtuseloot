@@ -101,11 +101,15 @@ class PlayerStateStoreFailureTest {
     }
 
     @Test
-    void yamlMissingFileIsNoRecord() {
+    void yamlMissingFileIsNoRecord() throws Exception {
         YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
 
         assertNull(store.loadArtifact(UUID.randomUUID()));
         assertNull(store.loadReputation(UUID.randomUUID()));
+        store.flushPendingWrites();
+        try (var files = Files.list(tempDir.resolve("playerdata"))) {
+            assertEquals(0L, files.count(), "reading a missing player must not create a file");
+        }
     }
 
     private Plugin plugin() {
