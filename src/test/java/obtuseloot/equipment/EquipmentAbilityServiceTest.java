@@ -45,6 +45,8 @@ class EquipmentAbilityServiceTest {
     private final List<AbilityOutcomeObservation> movementOutcomes = new ArrayList<>();
     private obtuseloot.movement.AirJumpService jumps;
     private java.util.function.Consumer<org.bukkit.event.Event> veto = e -> { };
+    private final List<Player> onlinePlayers = new ArrayList<>();
+    private final List<String> messages = new ArrayList<>(), warnings = new ArrayList<>();
 
 
     @BeforeEach void setup() {
@@ -76,11 +78,19 @@ class EquipmentAbilityServiceTest {
             case "hasGravity" -> !movementFlags.contains("noGravity");
             case "getVelocity" -> velocity.clone(); case "setVelocity" -> { velocity = ((org.bukkit.util.Vector) args[0]).clone(); yield null; }
             case "hasPermission" -> !denied.contains(args[0]); case "isOp" -> true;
+            case "getName" -> "First"; case "sendMessage" -> { messages.add("First: " + args[0]); yield null; }
             default -> unexpected(name);
+        });
+        onlinePlayers.add(player);
+        var log = Logger.getAnonymousLogger(); log.setUseParentHandlers(false);
+        log.addHandler(new java.util.logging.Handler() {
+            @Override public void publish(java.util.logging.LogRecord entry) { warnings.add(entry.getLevel() + " " + entry.getMessage()); }
+            @Override public void flush() { }
+            @Override public void close() { }
         });
         service = new EquipmentAbilityService(artifacts, abilities, new ReputationManager(store), new CombatContextManager(),
                 new ArtifactUsageTracker(), item -> item == null ? null : ((Stack) item).key,
-                a -> queue.flush(a, update -> { }, (id, e) -> fail(e)), Logger.getLogger("EquipmentAbilityServiceTest"), () -> List.of(player));
+                a -> queue.flush(a, update -> { }, (id, e) -> fail(e)), log, () -> onlinePlayers);
     }
     @AfterEach void close() throws Exception {
         service.shutdown();
@@ -311,6 +321,56 @@ class EquipmentAbilityServiceTest {
     }
     private void dispatch(EquipmentAbilityService.Token token) {
         service.dispatch(player, token, inspect.trigger(), 1, "test", AbilityRuntimeContext.intentional(AbilitySource.OTHER), null);
+    }
+    private Player second(Map<EquipmentSlot, ItemStack> gear) {
+        var id = UUID.randomUUID();
+        PlayerInventory inv = api(PlayerInventory.class, (name, args) -> name.equals("getItem") ? gear.get(args[0]) : unexpected(name));
+        Player other = api(Player.class, (name, args) -> switch (name) {
+            case "getUniqueId" -> id; case "getName" -> "Second"; case "getInventory" -> inv; case "getWorld" -> world;
+            case "isOnline" -> true; case "isDead" -> false; case "hasPermission" -> true;
+            case "sendMessage" -> { messages.add("Second: " + args[0]); yield null; }
+            default -> unexpected(name);
+        });
+        onlinePlayers.add(other);
+        return other;
+    }
+    private void ticks(int count) { for (int i = 0; i < count; i++) service.tick(); }
+    @Test void aSecondPlayersCopyIsDormantAndReportedWithBothNames() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); service.reconcile(player);
+        var gear = new EnumMap<EquipmentSlot, ItemStack>(EquipmentSlot.class);
+        var other = second(gear); var copy = new Stack(item.getArtifactStorageKey()); gear.put(EquipmentSlot.HAND, copy);
+        ticks(20); assertTrue(messages.isEmpty() && warnings.isEmpty(), "Not reported before it has lasted a second");
+        ticks(10);
+        assertEquals(1, messages.size()); assertTrue(messages.getFirst().startsWith("Second: ") && messages.getFirst().contains("dormant"));
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.getFirst().startsWith("WARNING ") && warnings.getFirst().contains("First is using one copy and Second has another")
+                && warnings.getFirst().contains(item.getArtifactStorageKey()), warnings.getFirst());
+        assertNull(service.mainHand(other)); assertTrue(service.holdsDormantCopy(other)); assertFalse(service.holdsDormantCopy(player));
+        assertSame(item, service.mainHand(player)); assertSame(copy, gear.get(EquipmentSlot.HAND), "The copy is left alone");
+        gear.remove(EquipmentSlot.HAND); ticks(20); gear.put(EquipmentSlot.HAND, copy); ticks(100);
+        assertEquals(1, warnings.size(), "Swapping the copy in and out cannot flood the log");
+        ticks(6_000); assertEquals(2, warnings.size()); assertEquals(2, messages.size());
+        inventory.remove(EquipmentSlot.HAND); ticks(5);
+        assertSame(item, service.mainHand(other), "The copy wakes once the first one is put away"); assertFalse(service.holdsDormantCopy(other));
+    }
+    @Test void handingAnItemOverIsNeverReportedAsADuplicate() {
+        equip(EquipmentSlot.HAND, "diamond_sword", inspect); service.reconcile(player);
+        var gear = new EnumMap<EquipmentSlot, ItemStack>(EquipmentSlot.class); var other = second(gear);
+        for (int trade = 0; trade < 40; trade++) {
+            var from = trade % 2 == 0 ? inventory : gear; var to = trade % 2 == 0 ? gear : inventory;
+            to.put(EquipmentSlot.HAND, from.remove(EquipmentSlot.HAND));
+            service.reconcile(trade % 2 == 0 ? other : player); // the receiver is checked before the giver lets go
+            ticks(5);
+        }
+        assertTrue(messages.isEmpty() && warnings.isEmpty());
+    }
+    @Test void aPlayerWearingTwoCopiesIsReportedByName() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect);
+        inventory.put(EquipmentSlot.OFF_HAND, new Stack(item.getArtifactStorageKey()));
+        ticks(60);
+        assertEquals(1, messages.size()); assertEquals(1, warnings.size());
+        assertTrue(warnings.getFirst().contains("First has two copies equipped") && warnings.getFirst().contains("OFF_HAND"), warnings.getFirst());
+        assertSame(item, service.mainHand(player)); assertFalse(service.holdsDormantCopy(player));
     }
     private Artifact equip(EquipmentSlot slot, String type, AbilityTemplate template) {
         var a = EquipmentBindingsTest.artifact(owner, type); artifacts.registerItem(a);

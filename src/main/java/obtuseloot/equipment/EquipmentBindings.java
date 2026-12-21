@@ -11,6 +11,8 @@ public final class EquipmentBindings {
     private final Map<UUID, Map<EquipmentSlot, EquippedArtifact>> equipped = new HashMap<>();
     private final Map<String, UUID> claims = new HashMap<>();
     public Map<EquipmentSlot, EquippedArtifact> get(UUID player) { return equipped.getOrDefault(player, Map.of()); }
+    /** The player whose equipped copy of this identity is the active one, or null when none is equipped. */
+    public UUID claimant(String storageKey) { return claims.get(storageKey); }
     public Map<EquipmentSlot, EquippedArtifact> reconcile(UUID player, Map<EquipmentSlot, Artifact> candidates) {
         var previous = get(player);
         var current = new EnumMap<EquipmentSlot, EquippedArtifact>(EquipmentSlot.class);

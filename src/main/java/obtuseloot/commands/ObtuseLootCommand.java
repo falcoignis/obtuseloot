@@ -457,7 +457,9 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         }
         Artifact artifact = plugin.getArtifactItemStorage().activateHeld(player);
         if (artifact == null) {
-            sender.sendMessage("§cThis artifact can't be read right now. Try again shortly.");
+            sender.sendMessage(plugin.getEquipmentAbilities().holdsDormantCopy(player)
+                    ? obtuseloot.equipment.EquipmentAbilityService.dormantMessage("§7This copy")
+                    : "§cThis artifact can't be read right now. Try again shortly.");
             return true;
         }
         ArtifactReputation reputation = artifact.getItemReputation();
@@ -694,6 +696,10 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         }
         Artifact artifact = plugin.getArtifactItemStorage().activateHeld(player);
         if (artifact == null) {
+            if (plugin.getEquipmentAbilities().holdsDormantCopy(player)) {
+                if (notify) player.sendMessage(obtuseloot.equipment.EquipmentAbilityService.dormantMessage("§7This copy"));
+                return null;
+            }
             throw new IllegalStateException("Artifact storage key could not be resolved for held item.");
         }
         return artifact;

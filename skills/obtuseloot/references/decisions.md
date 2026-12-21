@@ -145,7 +145,6 @@ choices for review, not a new owner-confirmed balance policy. Read
 - **Remaining niche-ecology rules (owner, 2026-10-26/27).** "Lets try to remove them all and make sure we retain a healthy ecology" (forced displacement and migration, niche locks, inversion multipliers). The owner chose children defined by observed behavior (option 2). After the 72-window comparison (`docs/organic-niche-membership.md`): niche locks, the continuity sticky lock and inversion multipliers are removed (all health rules held; #432 merged). Corrected per-parent-tag and recency arms also failed the registered extinction rules, including under environmental change (`docs/organic-niche-membership-v2.md`, `docs/organic-niche-environment-shift.md`). Those research arms were not adopted. Forced displacement and soft migration stay; no replacement policy was approved.
 - **Top-down mechanisms not covered by the scaffolding ruling.** These are: forced displacement/migration (removal pending, see above), production safety guards / dominance suppression, progression tier gates, archetype inertia/switch margin, and the drift cap. For each one, ask: remove, replace, or keep as a game rule? (See engine-map.md section 6b.)
 - **Additional AuraSkills XP:** preserving normal XP is required. Whether artifact outcomes should grant extra skill XP remains undecided; no extra awards are implemented.
-- **Duplicated artifact items (asked 2026-12-21).** Copies made by an exploit or creative cloning carry the same storage key, so they share one identity, history, genes and recovery. Today the first player to equip a copy claims it and other players' copies stay inactive until it is released (`EquipmentBindings`), with no message or log. Whether to keep that, report it, fork copies into new individuals, or strip them is undecided.
 - **Branch naming convention** for new work. History uses `codex/<task>` and `claude/<task>-<id>`.
 
 - **HomesteadCraft test and deploy path.** Testing backends versus a local disposable server first. Not decided.
@@ -189,3 +188,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 ## 2026-12-21: convergence keeps the physical item
 
 - **Convergence changes the artifact, never the item** (owner, "2" of three options). It reshapes name, story, genes and abilities; a bow stays a bow and nothing becomes netherite, a trident or an elytra. The recipe target survives only as the theme recorded in the convergence traces. Natural convergence, `/ol force-converge` and the simulation share this rule. No player data exists, so there is no migration.
+
+## 2026-12-21: duplicated artifact items
+
+- **One active copy, reported** (owner, "B" of four options). Copies made by an exploit or creative cloning carry the same storage key and share one identity, history, genes and recovery. The first equipped copy is active and every other copy is dormant until it is put away. The holder of a dormant copy is told, and the server log names both players. Nothing is deleted, stripped or forked. Detection needs both copies equipped at once. The one-second confirmation and five-minute repeat interval are implementation choices.

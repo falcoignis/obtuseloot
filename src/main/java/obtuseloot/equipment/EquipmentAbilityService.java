@@ -23,6 +23,7 @@ public final class EquipmentAbilityService {
     private final java.util.logging.Logger logger;
     private final java.util.function.Supplier<Collection<? extends Player>> online;
     private final EquipmentBindings bindings = new EquipmentBindings();
+    private final DormantCopyReports dormantCopies = new DormantCopyReports();
     private final EquipmentViews views = new EquipmentViews();
     private final PassiveEffectController passives;
     private record ActionKey(UUID player, long tick, AbilityTrigger trigger, String target) { }
@@ -123,6 +124,34 @@ public final class EquipmentAbilityService {
         }
         passives.reconcile(id, requests);
         views.publish(id, current, names, passives.activeAbilities(id));
+        candidates.forEach((slot, artifact) -> {
+            if (!current.containsKey(slot) && artifact.getArtifactSeed() != 0) reportDormantCopy(player, slot, artifact);
+        });
+    }
+    /** Tells the holder their copy is dormant and logs who has both copies; nothing is altered or removed. */
+    private void reportDormantCopy(Player player, EquipmentSlot slot, Artifact artifact) {
+        String key = artifact.getArtifactStorageKey();
+        UUID claimant = bindings.claimant(key);
+        boolean ownCopy = player.getUniqueId().equals(claimant);
+        Player active = ownCopy ? player : online.get().stream().filter(p -> p.getUniqueId().equals(claimant)).findFirst().orElse(null);
+        // A handed-over item keeps its old claim for a few ticks; two copies exist only if the claimant still has one on.
+        if (active == null || !ownCopy && EquipmentBindings.SLOTS.stream()
+                .noneMatch(worn -> key.equals(keyReader.apply(active.getInventory().getItem(worn))))) return;
+        if (!dormantCopies.observe(player.getUniqueId(), key, ticks)) return;
+        player.sendMessage(dormantMessage(ArtifactPresentation.NAME_STYLE + artifact.getDisplayName()));
+        logger.warning("Duplicated artifact '" + artifact.getDisplayName() + "' (" + key + "): "
+                + (ownCopy ? player.getName() + " has two copies equipped" : active.getName() + " is using one copy and "
+                + player.getName() + " has another equipped") + "; the copy in " + player.getName() + "'s " + slot + " slot is dormant.");
+    }
+    public static String dormantMessage(String name) {
+        return name + "§r§7 is dormant: another copy of the same artifact is already in use. It works again once that copy is put away.";
+    }
+    /** True when the main-hand item is a copy whose identity is active on another player or in another slot. */
+    public boolean holdsDormantCopy(Player player) {
+        reconcile(player);
+        String key = keyReader.apply(player.getInventory().getItem(EquipmentSlot.HAND));
+        return ArtifactStorageKeys.isItem(key) && !equipped(player.getUniqueId()).containsKey(EquipmentSlot.HAND)
+                && bindings.claimant(key) != null;
     }
     private List<AbilityDefinition> definitions(UUID player, Artifact artifact) {
         return abilities.equippedDefinitions(player, artifact);
