@@ -36,4 +36,18 @@ class ArtifactPresentationTest {
         assertEquals(List.of("§7Storied", "", "§8No abilities have formed yet."),
                 ArtifactPresentation.loreLines(List.of("§7Storied"), List.of()));
     }
+
+    @Test
+    void reRenderingKeepsLoreThatOtherPluginsAdded() {
+        List<String> rendered = List.of("§7New story", "", "§7Abilities:");
+        // First stamp of an item that already had lore from another plugin: all of it is kept after ours.
+        assertEquals(List.of("§7New story", "", "§7Abilities:", "§6Soulbound"),
+                ArtifactPresentation.mergeLore(List.of("§6Soulbound"), 0, rendered));
+        // Later stamps replace only the lines we wrote last time.
+        assertEquals(List.of("§7New story", "", "§7Abilities:", "§6Soulbound"),
+                ArtifactPresentation.mergeLore(List.of("§7Old", "§7Old 2", "§6Soulbound"), 2, rendered));
+        // Someone trimmed our lines: never index past the end.
+        assertEquals(rendered, ArtifactPresentation.mergeLore(List.of("§7Old"), 5, rendered));
+        assertEquals(rendered, ArtifactPresentation.mergeLore(null, 3, rendered));
+    }
 }

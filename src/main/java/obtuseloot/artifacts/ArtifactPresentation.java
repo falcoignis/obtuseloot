@@ -41,4 +41,17 @@ public final class ArtifactPresentation {
         }
         return lines;
     }
+
+    /**
+     * Replaces the lines ObtuseLoot rendered last time (the first {@code previouslyRendered} lines) and keeps any
+     * lines after them, which other plugins or players added.
+     */
+    public static List<String> mergeLore(List<String> existing, int previouslyRendered, List<String> rendered) {
+        List<String> merged = new ArrayList<>(rendered);
+        if (existing != null) {
+            int ours = Math.max(0, Math.min(previouslyRendered, existing.size()));
+            merged.addAll(existing.subList(ours, existing.size()));
+        }
+        return merged;
+    }
 }

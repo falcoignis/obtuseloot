@@ -113,7 +113,11 @@ public final class ArtifactItemStorage {
                 ? java.util.List.of() : plugin.getLoreEngine().buildLoreLines(artifact, reputation);
         java.util.List<obtuseloot.abilities.AbilityDefinition> abilities = plugin.getItemAbilityManager() == null
                 ? java.util.List.of() : plugin.getItemAbilityManager().profileFor(artifact, reputation).abilities();
-        meta.setLore(ArtifactPresentation.loreLines(narrative, abilities));
+        java.util.List<String> rendered = ArtifactPresentation.loreLines(narrative, abilities);
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        Integer previous = pdc.get(keys.renderedLoreLinesKey(), PersistentDataType.INTEGER);
+        meta.setLore(ArtifactPresentation.mergeLore(meta.getLore(), previous == null ? 0 : previous, rendered));
+        pdc.set(keys.renderedLoreLinesKey(), PersistentDataType.INTEGER, rendered.size());
     }
 
     public Artifact resolve(ItemStack item, UUID fallbackOwner) {
@@ -177,9 +181,6 @@ public final class ArtifactItemStorage {
         }
     }
 
-    /** No player data exists to migrate; old player-scoped tags are never restamped onto physical items. */
-    public boolean migrateLegacyIfPresent(Player player, ItemStack item) { return false; }
-    public int migrateInventory(Player player) { return 0; }
 
     public String describeItemStorage(ItemStack item) {
         if (item == null) {

@@ -11,6 +11,7 @@ public final class ArtifactPdcKeys {
     private final NamespacedKey mechanicFingerprintKey;
     private final NamespacedKey memoryPressureKey;
     private final NamespacedKey legacyBlobKey;
+    private final NamespacedKey renderedLoreLinesKey;
 
     public ArtifactPdcKeys(ObtuseLoot plugin) {
         this.artifactStorageKey = new NamespacedKey(plugin, "artifact-storage-key");
@@ -20,6 +21,7 @@ public final class ArtifactPdcKeys {
         this.mechanicFingerprintKey = new NamespacedKey(plugin, "mechanic-fingerprint");
         this.memoryPressureKey = new NamespacedKey(plugin, "memory-pressure");
         this.legacyBlobKey = new NamespacedKey(plugin, "artifact-state");
+        this.renderedLoreLinesKey = new NamespacedKey(plugin, "rendered-lore-lines");
     }
 
     public NamespacedKey artifactStorageKey() { return artifactStorageKey; }
@@ -29,4 +31,6 @@ public final class ArtifactPdcKeys {
     public NamespacedKey mechanicFingerprintKey() { return mechanicFingerprintKey; }
     public NamespacedKey memoryPressureKey() { return memoryPressureKey; }
     public NamespacedKey legacyBlobKey() { return legacyBlobKey; }
+    /** How many leading lore lines ObtuseLoot wrote; the rest belong to other plugins or players. */
+    public NamespacedKey renderedLoreLinesKey() { return renderedLoreLinesKey; }
 }
