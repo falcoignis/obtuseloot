@@ -12,8 +12,13 @@ public class EvolutionParameterRegistry {
     }
 
     public void reload(FileConfiguration config) {
+        activeProfile.set(parse(config));
+    }
+
+    /** Reads and validates the profile without installing it; throws {@link IllegalArgumentException} on invalid values. */
+    public static EcosystemTuningProfile parse(FileConfiguration config) {
         EcosystemTuningProfile defaults = EcosystemTuningProfile.defaults();
-        EcosystemTuningProfile profile = new EcosystemTuningProfile(
+        return new EcosystemTuningProfile(
                 config.getDouble("ecosystem.parameters.nicheSaturationSensitivity", defaults.nicheSaturationSensitivity()),
                 config.getDouble("ecosystem.parameters.lineageMomentumInfluence", defaults.lineageMomentumInfluence()),
                 config.getDouble("ecosystem.parameters.mutationAmplitudeMin", defaults.mutationAmplitudeMin()),
@@ -25,7 +30,10 @@ public class EvolutionParameterRegistry {
                 config.getLong("ecosystem.parameters.telemetryRollupIntervalMs", defaults.telemetryRollupIntervalMs()),
                 config.getInt("ecosystem.parameters.telemetryRehydrateReplayWindowEvents", defaults.telemetryRehydrateReplayWindowEvents())
         );
-        activeProfile.set(profile);
+    }
+
+    public void apply(EcosystemTuningProfile profile) {
+        activeProfile.set(java.util.Objects.requireNonNull(profile, "profile"));
     }
 
     public EcosystemTuningProfile profile() {

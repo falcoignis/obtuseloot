@@ -25,6 +25,9 @@ public class DebugTabCompleter {
     private static final List<String> ARTIFACT_ACTIONS = List.of("storage", "resolve", "cache", "stats");
 
     public List<String> complete(CommandSender sender, String[] args) {
+        if (!DebugCommand.canUseDebug(sender)) {
+            return List.of();
+        }
         if (args.length == 2) {
             return filter(TOP, args[1]);
         }
@@ -83,7 +86,7 @@ public class DebugTabCompleter {
         }
 
         if (args.length == 4 && "persistence".equalsIgnoreCase(args[1]) && "migrate".equalsIgnoreCase(args[2])) {
-            return filter(List.of("yaml-to-sqlite", "yaml-to-mysql"), args[3]);
+            return filter(List.of("nbt-artifacts"), args[3]);
         }
 
         if (expectsPlayer(args)) {

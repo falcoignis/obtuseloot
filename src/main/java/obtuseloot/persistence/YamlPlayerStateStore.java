@@ -182,13 +182,15 @@ public class YamlPlayerStateStore implements PlayerStateStore {
             }
 
             try {
-                Files.writeString(fileFor(playerId).toPath(), yamlText, StandardCharsets.UTF_8);
+                // Temp file + atomic rename, so a crash mid-write leaves the previous complete file in place.
+                writeAtomically(fileFor(playerId).toPath(), yamlText);
                 latestWrittenRevision.put(playerId, revision);
                 logger.fine("[Persistence] Wrote " + reason + " snapshot for " + playerId + " rev=" + revision);
-            } catch (IOException ex) {
+            } catch (IllegalStateException ex) {
                 failedWrites.add(playerId);
+                Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
                 logger.severe("[Persistence] Failed writing player data for " + playerId + " rev=" + revision
-                        + "; will retry on next save: " + ex.getMessage());
+                        + "; will retry on next save: " + cause.getMessage());
                 return;
             }
             failedWrites.remove(playerId);

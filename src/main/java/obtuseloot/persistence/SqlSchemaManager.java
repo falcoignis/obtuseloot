@@ -3,8 +3,12 @@ package obtuseloot.persistence;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Locale;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class SqlSchemaManager {
+    private static final Logger LOGGER = Logger.getLogger("ObtuseLoot");
     public void ensureSchema(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS artifact_profiles (storage_key VARCHAR(64) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)");
@@ -170,8 +174,20 @@ public class SqlSchemaManager {
     private void tryAddColumn(Statement statement, String ddl) {
         try {
             statement.executeUpdate(ddl);
-        } catch (SQLException ignored) {
-            // Column likely already exists on upgraded installs.
+        } catch (SQLException exception) {
+            if (isDuplicateColumn(exception)) {
+                return; // Column already exists on upgraded installs.
+            }
+            LOGGER.log(Level.WARNING, "Schema column addition failed: " + ddl, exception);
         }
+    }
+
+    static boolean isDuplicateColumn(SQLException exception) {
+        // MySQL/MariaDB report error 1060; SQLite reports "duplicate column name".
+        if (exception.getErrorCode() == 1060) {
+            return true;
+        }
+        String message = exception.getMessage();
+        return message != null && message.toLowerCase(Locale.ROOT).contains("duplicate column");
     }
 }

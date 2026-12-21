@@ -44,6 +44,11 @@ public class ExperienceEvolutionEngine {
         this.pressureEngine = pressureEngine;
         this.supportAllocator = supportAllocator;
         this.parameterRegistry = parameterRegistry;
+        applyParameters();
+    }
+
+    /** Re-reads construction-time tuning from the registry; other profile values are read per call. */
+    public void applyParameters() {
         this.supportAllocator.setCompetitionReinforcementCurve(parameterRegistry.profile().competitionReinforcementCurve());
     }
 

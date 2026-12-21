@@ -8,7 +8,6 @@ import obtuseloot.artifacts.ArtifactArchetypeValidator;
 import obtuseloot.artifacts.ArtifactIdentityTransition;
 import obtuseloot.artifacts.EquipmentArchetype;
 import obtuseloot.memory.MemoryInfluenceResolver;
-import obtuseloot.config.RuntimeSettings;
 import obtuseloot.reputation.ArtifactReputation;
 import obtuseloot.significance.ArtifactSignificanceResolver;
 import obtuseloot.names.NamePoolManager;
@@ -72,9 +71,9 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
                     + PERMISSION_ADMIN + "]");
             sender.sendMessage("§7/" + label + " reset [player] §8- §fClear a player's tracked artifact and reputation state §8["
                     + PERMISSION_ADMIN + "]");
-            sender.sendMessage("§7/" + label + " reload §8- §fReload config-driven runtime settings and name pools §8["
+            sender.sendMessage("§7/" + label + " reload §8- §fReload config.yml and name pools; storage, paths, safety and cache size need a restart §8["
                     + PERMISSION_ADMIN + "]");
-            sender.sendMessage("§7/" + label + " dashboard §8- §fShow ecosystem health and dashboard link §8[" + PERMISSION_INFO + "]");
+            sender.sendMessage("§7/" + label + " dashboard §8- §fShow ecosystem health and the static dashboard file path §8[" + PERMISSION_INFO + "]");
             sender.sendMessage("§7/" + label + " ecosystem [health] §8- §fShow ecosystem health and live safety metrics §8[" + PERMISSION_INFO + "]");
             sender.sendMessage("§7/" + label + " ecosystem dump §8- §fOutput a JSON safety snapshot to " + plugin.getPaths().safetyDumpPath().getParent() + "/ §8[" + PERMISSION_INFO + "]");
             sender.sendMessage("§7/" + label + " ecosystem reset-metrics §8- §fClear rolling safety metrics §8[" + PERMISSION_ADMIN + "]");
@@ -171,11 +170,7 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
-            plugin.reloadConfig();
-            RuntimeSettings.load(plugin.getConfig());
-            NamePoolManager.initialize(plugin);
-            sender.sendMessage("§aObtuseLoot config/runtime snapshots reloaded.");
-            return true;
+            return ReloadAction.run(plugin, sender);
         }
 
         if ("ecosystem".equalsIgnoreCase(args[0])) {
@@ -303,7 +298,7 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
             addIfPermitted(sender, candidates, "reset", PERMISSION_ADMIN);
             addIfPermitted(sender, candidates, "reload", PERMISSION_ADMIN);
             addIfPermitted(sender, candidates, "ecosystem", PERMISSION_INFO);
-            if (sender.hasPermission("obtuseloot.debug") || !(sender instanceof Player) || ((Player) sender).isOp()) {
+            if (DebugCommand.canUseDebug(sender)) {
                 candidates.add("debug");
             }
             if (hasAnyEditPermission(sender)) {

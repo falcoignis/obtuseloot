@@ -373,15 +373,6 @@ public class ArtifactManager {
         return copy;
     }
 
-    public void invalidateAll(String reason) {
-        cache.invalidateAll();
-        loadedArtifacts.clear();
-        storageToOwner.clear();
-        if (ObtuseLoot.get() != null) {
-            ObtuseLoot.get().getLogger().info("[ArtifactCache] Invalidated all entries: " + reason);
-        }
-    }
-
     /**
      * The artifact being replaced. Reads storage when the player isn't loaded, so a replacement keeps the stored
      * identity's storage key and is recorded as discarding it. Throws while storage is unreadable, which aborts
@@ -397,7 +388,11 @@ public class ArtifactManager {
     }
 
     public long rollSeed() {
-        return ThreadLocalRandom.current().nextLong();
+        long seed;
+        do {
+            seed = ThreadLocalRandom.current().nextLong();
+        } while (seed == 0L); // 0 is the non-artifact sentinel; any other signed long is valid
+        return seed;
     }
 
 

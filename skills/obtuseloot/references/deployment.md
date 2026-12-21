@@ -18,5 +18,6 @@ The owner selected Minecraft **26.2** on 2026-10-21. Build against the pinned st
 2. Record its SHA-256. Published releases use `v`-prefixed tags through `release.yml`.
 3. Review the storage backend, autosave interval, telemetry/analytics output paths and permissions for the target. Keep credentials outside the repository.
 4. Verify storage failure behavior against the decision ledger: fatal at startup, per-player refusal/retry at runtime, failed saves retained as dirty. Never treat failed loads as missing records.
-5. Keep `webServerEnabled: false` while the unauthenticated dashboard HTTP server remains in the code. Its removal is an owner decision.
-6. At first boot, check persistence initialization, telemetry rehydration and listener registration. Check that a non-op can use `/ol help` and privileged commands retain explicit permission checks.
+5. The dashboard HTTP server has been removed; dashboards are static files under the analytics root. Any leftover `dashboard:` block in an existing `config.yml` is ignored.
+6. At first boot, check persistence initialization, telemetry rehydration and listener registration. Check that a non-op can use `/ol help` and privileged commands retain explicit permission checks. `obtuseloot.debug` defaults to nobody, operators included: grant it explicitly through LuckPerms. The console bypasses it.
+7. `/ol reload` validates `config.yml` before changing anything and keeps loaded player state. It names any changed setting that only takes effect after a restart (storage, paths, safety, artifact cache size, telemetry archive/rollup settings).

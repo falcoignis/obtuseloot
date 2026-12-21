@@ -12,7 +12,7 @@ public record PersistenceConfig(
 ) {
     public static PersistenceConfig from(FileConfiguration config, File dataFolder) {
         String backend = config.getString("storage.backend", "yaml").toLowerCase(Locale.ROOT);
-        String sqlitePath = config.getString("sqlite.file", new File(dataFolder, "data/obtuseloot.db").getPath());
+        String sqlitePath = config.getString("sqlite.file", "data/obtuseloot.db");
         File sqliteFile = resolvePath(dataFolder, sqlitePath);
         MySqlConfig mysql = new MySqlConfig(
                 config.getString("mysql.host", "localhost"),
@@ -27,9 +27,10 @@ public record PersistenceConfig(
         return new PersistenceConfig(backend, sqliteFile, mysql);
     }
 
-    private static File resolvePath(File dataFolder, String configuredPath) {
+    /** Relative paths resolve under the plugin's data folder (plugins/ObtuseLoot/), like paths.analyticsRoot. */
+    static File resolvePath(File dataFolder, String configuredPath) {
         File path = new File(configuredPath);
-        return path.isAbsolute() ? path : new File(dataFolder.getParentFile(), configuredPath);
+        return path.isAbsolute() ? path : new File(dataFolder, configuredPath);
     }
 
     public record MySqlConfig(String host, int port, String database, String username,

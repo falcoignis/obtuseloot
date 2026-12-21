@@ -13,11 +13,7 @@ import obtuseloot.artifacts.Artifact;
 import obtuseloot.artifacts.ArtifactIdentityTransition;
 import obtuseloot.combat.CombatContext;
 import obtuseloot.config.RuntimeSettings;
-import obtuseloot.convergence.ConvergenceEngine;
 import obtuseloot.obtuseengine.ArtifactProcessor;
-import obtuseloot.persistence.MySqlPersistenceProvider;
-import obtuseloot.persistence.PersistenceMigrator;
-import obtuseloot.persistence.SqlitePersistenceProvider;
 import obtuseloot.reputation.ArtifactReputation;
 import obtuseloot.significance.ArtifactSignificanceResolver;
 import org.bukkit.Bukkit;
@@ -31,7 +27,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public class DebugCommand {
-    private static final String PERMISSION_DEBUG = "obtuseloot.debug";
+    static final String PERMISSION_DEBUG = "obtuseloot.debug";
     private static final List<String> REP_STATS = List.of(
             "precision", "brutality", "survival", "mobility", "chaos", "consistency",
             "kills", "bosskills", "recentkillchain", "survivalstreak"
@@ -44,12 +40,10 @@ public class DebugCommand {
     );
 
     private final ObtuseLoot plugin;
-    private final ConvergenceEngine convergenceEngine;
     private final ArtifactSignificanceResolver significanceResolver = new ArtifactSignificanceResolver();
 
     public DebugCommand(ObtuseLoot plugin) {
         this.plugin = plugin;
-        this.convergenceEngine = plugin.getConvergenceEngine();
     }
 
     public boolean execute(CommandSender sender, String label, String[] args) {
@@ -278,7 +272,7 @@ public class DebugCommand {
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
         String old = artifact.getConvergencePath();
-        ArtifactIdentityTransition transition = convergenceEngine.evaluate(target, artifact, rep);
+        ArtifactIdentityTransition transition = plugin.getConvergenceEngine().evaluate(target, artifact, rep);
         if (transition == null) {
             refreshAndSave(target);
             sender.sendMessage("§eNo valid convergence recipe available for " + target.getName() + ".");
@@ -439,17 +433,9 @@ public class DebugCommand {
         return true;
     }
 
+    /** Alias of {@code /ol reload}: the same full reload, which keeps loaded player state. */
     private boolean reload(CommandSender sender) {
-        plugin.reloadConfig();
-        obtuseloot.config.RuntimeSettings.load(plugin.getConfig());
-        obtuseloot.names.NamePoolManager.initialize(plugin);
-        plugin.getItemAbilityManager().setTriggerSubscriptionIndexingEnabled(RuntimeSettings.get().triggerSubscriptionIndexing());
-        plugin.getArtifactManager().invalidateAll("debug reload");
-        if (!RuntimeSettings.get().triggerSubscriptionIndexing()) {
-            plugin.getItemAbilityManager().clearAllSubscriptions();
-        }
-        sender.sendMessage("§aObtuseLoot config reloaded.");
-        return true;
+        return ReloadAction.run(plugin, sender);
     }
 
     private boolean instability(CommandSender sender, String label, String[] args) {
@@ -845,6 +831,10 @@ public class DebugCommand {
 
         Long parsedSeed = parseLong(sender, args[2]);
         if (parsedSeed == null) return true;
+        if (parsedSeed == 0L) {
+            sender.sendMessage("§cSeed 0 is reserved to mean \"not an artifact\"; use any other value.");
+            return true;
+        }
 
         Player target = resolveTarget(sender, label, args, 3, "seed " + (imported ? "import" : "set") + " " + args[2]);
         if (target == null) return true;
@@ -903,7 +893,7 @@ public class DebugCommand {
         }
         if ("migrate".equals(action)) {
             if (args.length < 3) {
-                sender.sendMessage("§cUsage: /" + label + " debug persistence migrate yaml-to-sqlite|yaml-to-mysql|nbt-artifacts");
+                sender.sendMessage("§cUsage: /" + label + " debug persistence migrate nbt-artifacts");
                 return true;
             }
             String mode = args[2].toLowerCase(Locale.ROOT);
@@ -917,25 +907,7 @@ public class DebugCommand {
                 sender.sendMessage("§aNBT artifact migration scan complete. onlinePlayers=§f" + players + "§a migratedItems=§f" + migrated);
                 return true;
             }
-            PersistenceMigrator migrator = new PersistenceMigrator(plugin);
-            try {
-                int count;
-                if ("yaml-to-sqlite".equals(mode)) {
-                    SqlitePersistenceProvider provider = new SqlitePersistenceProvider(plugin, obtuseloot.persistence.PersistenceConfig.from(plugin.getConfig(), plugin.getDataFolder()).sqliteFile());
-                    count = migrator.migrateYamlTo(provider.playerStateStore());
-                    provider.close();
-                } else if ("yaml-to-mysql".equals(mode)) {
-                    MySqlPersistenceProvider provider = new MySqlPersistenceProvider(plugin, obtuseloot.persistence.PersistenceConfig.from(plugin.getConfig(), plugin.getDataFolder()).mySql());
-                    count = migrator.migrateYamlTo(provider.playerStateStore());
-                    provider.close();
-                } else {
-                    sender.sendMessage("§cUnknown migration mode: " + mode);
-                    return true;
-                }
-                sender.sendMessage("§aMigration completed. Player records processed: §f" + count);
-            } catch (RuntimeException ex) {
-                sender.sendMessage("§cMigration failed: " + ex.getMessage());
-            }
+            sender.sendMessage("§cUnknown migration mode: " + mode + ". Storage backends are not copied between each other.");
             return true;
         }
         sender.sendMessage("§cUsage: /" + label + " debug persistence [backend|test|migrate]");
@@ -986,9 +958,16 @@ public class DebugCommand {
         return true;
     }
 
+    /**
+     * Console (and any other non-player sender) may bypass. Players, OPs included, need the node,
+     * which plugin.yml grants to nobody by default.
+     */
+    static boolean canUseDebug(CommandSender sender) {
+        return !(sender instanceof Player) || sender.hasPermission(PERMISSION_DEBUG);
+    }
+
     private boolean hasDebugPermission(CommandSender sender) {
-        // Console may bypass. OPs need the node like anyone else, so a permissions plugin can withhold debug from them.
-        if (sender instanceof Player && !sender.hasPermission(PERMISSION_DEBUG)) {
+        if (!canUseDebug(sender)) {
             sender.sendMessage("§cYou do not have permission: " + PERMISSION_DEBUG);
             return false;
         }

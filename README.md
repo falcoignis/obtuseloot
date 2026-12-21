@@ -153,7 +153,7 @@ mvn -B -ntp -Pfast clean package
 ## Operational notes
 
 - This is a **beta** plugin; expect tuning and report schema drift between versions.
-- If dashboard web serving is enabled, treat it as an internal admin endpoint.
+- Dashboards are static HTML files under the analytics root; the plugin serves nothing over HTTP.
 - Validate config changes with ecosystem diagnostics (`/obtuseloot ecosystem ...`) before production rollout.
 
 ---

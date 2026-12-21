@@ -8,11 +8,8 @@ import obtuseloot.analytics.TraitInteractionReportWriter;
 import obtuseloot.artifacts.Artifact;
 import obtuseloot.dashboard.DashboardMetrics;
 import obtuseloot.dashboard.DashboardService;
-import obtuseloot.dashboard.DashboardWebServer;
 import obtuseloot.ecosystem.EcosystemHealthMonitor;
 import obtuseloot.ecosystem.ProductionSafetySnapshot;
-import net.md_5.bungee.api.chat.ClickEvent;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -31,7 +28,6 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
     private final ObtuseLoot plugin;
     private final ObtuseLootCommand delegate;
     private final DashboardService dashboardService;
-    private final DashboardWebServer dashboardWebServer;
     private final PluginPathLayout paths;
 
     private DumpCooldownTracker dumpCooldown = null; // lazily initialised after plugin config is available
@@ -39,12 +35,10 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
     public DashboardCommandExecutor(ObtuseLoot plugin,
                                     ObtuseLootCommand delegate,
                                     DashboardService dashboardService,
-                                    DashboardWebServer dashboardWebServer,
                                     PluginPathLayout paths) {
         this.plugin = plugin;
         this.delegate = delegate;
         this.dashboardService = dashboardService;
-        this.dashboardWebServer = dashboardWebServer;
         this.paths = paths;
     }
 
@@ -98,8 +92,8 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
     }
 
     private boolean handleDebugDashboard(CommandSender sender) {
-        if (!sender.hasPermission("obtuseloot.debug")) {
-            sender.sendMessage("§cYou do not have permission: obtuseloot.debug");
+        if (!DebugCommand.canUseDebug(sender)) {
+            sender.sendMessage("§cYou do not have permission: " + DebugCommand.PERMISSION_DEBUG);
             return true;
         }
 
@@ -192,7 +186,6 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
         try {
             DashboardMetrics metrics = dashboardService.calculateMetrics();
             Path dashboardPath = dashboardService.dashboardFile();
-            String dashboardUrl = dashboardWebServer.isRunning() ? dashboardUrl() : "N/A (web server disabled)";
             String latestSeason = latestSeasonSnapshot();
 
             if (sender instanceof Player player) {
@@ -208,13 +201,7 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
                 appendSafetySummary(player);
 
                 player.sendMessage("§8Data scope: generator/ecology aggregate from " + paths.ecosystemBalanceDataPath() + ".");
-                if (dashboardWebServer.isRunning()) {
-                    TextComponent link = new TextComponent("§b[View Ecosystem Dashboard]");
-                    link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, dashboardUrl));
-                    player.spigot().sendMessage(link);
-                } else {
-                    player.sendMessage("§7Dashboard generated at: §f" + dashboardPath);
-                }
+                player.sendMessage("§7Dashboard generated at: §f" + dashboardPath);
                 return;
             }
 
@@ -226,7 +213,6 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
             sender.sendMessage("Collapse Risk: " + metrics.collapseRisk().name());
             sender.sendMessage("Dashboard file path: " + dashboardPath);
             sender.sendMessage("Dashboard generation succeeded: " + Files.exists(dashboardPath));
-            sender.sendMessage("Web endpoint: " + dashboardUrl);
             sender.sendMessage("Latest season snapshot: " + latestSeason);
             sender.sendMessage("Data scope: generator/ecology aggregate from " + paths.ecosystemBalanceDataPath() + " (not online-player-only telemetry).");
 
@@ -260,14 +246,6 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
             }
         }
         return "not available";
-    }
-
-    private String dashboardUrl() {
-        String ip = Bukkit.getIp();
-        if (ip == null || ip.isBlank()) {
-            ip = "localhost";
-        }
-        return "http://" + ip + ":" + dashboardWebServer.port() + "/ecosystem-dashboard.html";
     }
 
     private String format(double value) {
@@ -323,6 +301,9 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 2 && "debug".equalsIgnoreCase(args[0])) {
+            if (!DebugCommand.canUseDebug(sender)) {
+                return List.of();
+            }
             List<String> merged = new ArrayList<>(delegate.onTabComplete(sender, command, alias, args));
             addIfMissing(merged, "dashboard", args[1]);
             return merged;

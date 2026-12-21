@@ -14,7 +14,7 @@ import obtuseloot.combat.CombatContextManager;
 import obtuseloot.analytics.EnvironmentalPressureReporter;
 import obtuseloot.analytics.TriggerSubscriptionIndexReporter;
 import obtuseloot.dashboard.DashboardService;
-import obtuseloot.dashboard.DashboardWebServer;
+import obtuseloot.config.ConfigReload;
 import obtuseloot.config.RuntimeSettings;
 import obtuseloot.convergence.ConvergenceEngine;
 import obtuseloot.ecosystem.ArtifactEcosystemSelfBalancingEngine;
@@ -28,6 +28,7 @@ import obtuseloot.lineage.LineageInfluenceResolver;
 import obtuseloot.lineage.LineageRegistry;
 import obtuseloot.lore.LoreEngine;
 import obtuseloot.memory.ArtifactMemoryEngine;
+import obtuseloot.names.NamePoolManager;
 import obtuseloot.obtuseengine.EngineScheduler;
 import obtuseloot.obtuseengine.ObtuseEngine;
 import obtuseloot.persistence.PersistenceManager;
@@ -37,6 +38,8 @@ import obtuseloot.telemetry.EcosystemTelemetryEmitter;
 import obtuseloot.telemetry.TelemetryAggregationAnalytics;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+
+import java.util.List;
 
 public class ObtuseLoot extends JavaPlugin {
     private static ObtuseLoot instance;
@@ -71,7 +74,6 @@ public class ObtuseLoot extends JavaPlugin {
     private ArtifactUsageTracker artifactUsageTracker;
     private ExperienceEvolutionEngine experienceEvolutionEngine;
     private DashboardService dashboardService;
-    private DashboardWebServer dashboardWebServer;
     private EcosystemMapRenderer ecosystemMapRenderer;
     private BukkitTask environmentalPressureTask;
     private BukkitTask telemetryRollupTask;
@@ -125,6 +127,58 @@ public class ObtuseLoot extends JavaPlugin {
         engineScheduler.startAll();
     }
 
+    /**
+     * Reloads config.yml into the running plugin. The file is parsed and every live setting validated before
+     * anything changes, so a broken file leaves the server on its current settings. Settings bound at enable
+     * (see {@link ConfigReload#RESTART_ONLY}) are reported back rather than applied. Loaded player state is kept.
+     */
+    public ConfigReload.Result reloadRuntime() {
+        java.io.File file = new java.io.File(getDataFolder(), "config.yml");
+        if (!file.isFile()) {
+            return ConfigReload.Result.failed("config.yml is missing from " + getDataFolder() + "; nothing was changed.");
+        }
+        org.bukkit.configuration.file.YamlConfiguration candidate = new org.bukkit.configuration.file.YamlConfiguration();
+        try {
+            candidate.load(file);
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException exception) {
+            return ConfigReload.Result.failed("config.yml could not be parsed, so nothing was changed: " + exception.getMessage());
+        }
+        if (getConfig().getDefaults() != null) {
+            candidate.setDefaults(getConfig().getDefaults());
+        }
+
+        RuntimeSettings.Snapshot settings;
+        obtuseloot.evolution.params.EcosystemTuningProfile profile;
+        try {
+            settings = RuntimeSettings.parse(candidate);
+            profile = EvolutionParameterRegistry.parse(candidate);
+        } catch (RuntimeException exception) {
+            return ConfigReload.Result.failed("Invalid setting, so nothing was changed: " + exception.getMessage());
+        }
+        List<String> restartRequired = ConfigReload.changedRestartOnly(getConfig(), candidate);
+
+        reloadConfig();
+        RuntimeSettings.apply(settings);
+        evolutionParameterRegistry.apply(profile);
+        NamePoolManager.initialize(this);
+
+        lineageRegistry.setDriftWindowDurationTicks(profile.driftWindowDurationTicks());
+        experienceEvolutionEngine.applyParameters();
+        if (telemetryRollupTask != null) {
+            telemetryRollupTask.cancel();
+        }
+        telemetryRollupTask = TelemetryBootstrap.scheduleFlushTask(this, ecosystemTelemetryEmitter,
+                profile.telemetryFlushIntervalTicks());
+
+        itemAbilityManager.setTriggerSubscriptionIndexingEnabled(settings.triggerSubscriptionIndexing());
+        if (!settings.triggerSubscriptionIndexing()) {
+            itemAbilityManager.clearAllSubscriptions();
+        }
+        // Restarts the autosave, decay, cleanup and evolution timers with the new intervals.
+        engineScheduler.startAll();
+        return ConfigReload.Result.applied(restartRequired);
+    }
+
     private void assignBootstrappedComponents(BootstrapContext context) {
         persistenceManager = context.require(PersistenceManager.class);
         playerStateStore = context.require(PlayerStateStore.class);
@@ -150,7 +204,6 @@ public class ObtuseLoot extends JavaPlugin {
         localEcosystem = context.require(obtuseloot.ecology.LocalEcosystem.class);
 
         dashboardService = context.require(DashboardService.class);
-        dashboardWebServer = context.require(DashboardWebServer.class);
         ecosystemTelemetryEmitter = context.require(EcosystemTelemetryEmitter.class);
         telemetryAggregationAnalytics = context.require(TelemetryAggregationAnalytics.class);
     }
@@ -198,9 +251,6 @@ public class ObtuseLoot extends JavaPlugin {
         }
         if (ecosystemMapRenderer != null) {
             ecosystemMapRenderer.shutdown();
-        }
-        if (dashboardWebServer != null) {
-            dashboardWebServer.stop();
         }
         try {
             triggerSubscriptionIndexReporter.writeReport(paths.triggerSubscriptionReportPath(), itemAbilityManager);
