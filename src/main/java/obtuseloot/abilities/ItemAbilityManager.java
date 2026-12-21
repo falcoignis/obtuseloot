@@ -160,6 +160,13 @@ public class ItemAbilityManager {
         ObtuseLoot plugin = ObtuseLoot.get();
         if (plugin != null) {
             plugin.getArtifactManager().pinSubscriptions(playerId, true);
+            if (plugin.getArtifactItemStorage() != null) {
+                try {
+                    plugin.getArtifactItemStorage().refreshCarried(playerId, artifact); // keep the item's ability list current
+                } catch (RuntimeException exception) {
+                    plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not refresh carried artifact lore", exception);
+                }
+            }
         }
     }
 

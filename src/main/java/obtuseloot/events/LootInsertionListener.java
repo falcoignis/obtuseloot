@@ -21,7 +21,7 @@ public final class LootInsertionListener implements Listener {
     private final java.util.logging.Logger logger;
     public LootInsertionListener() {
         this(ObtuseLoot.get().getLocalEcosystem(), ObtuseLoot.get().getArtifactItemStorage()::isArtifactItem,
-                ObtuseLoot.get().getArtifactItemStorage()::stampMinimalIdentity, ObtuseLoot.get().getLogger());
+                ObtuseLoot.get().getArtifactItemStorage()::stampIdentity, ObtuseLoot.get().getLogger());
     }
     public LootInsertionListener(obtuseloot.ecology.LocalEcosystem ecosystem, java.util.function.Predicate<ItemStack> tracked,
                                  java.util.function.BiConsumer<ItemStack, Artifact> stamp, java.util.logging.Logger logger) {

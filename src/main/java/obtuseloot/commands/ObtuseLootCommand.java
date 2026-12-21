@@ -722,14 +722,10 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         }
         ItemStack item = original == null ? new ItemStack(material) : original.clone();
         item.setType(material);
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) {
+        if (item.getItemMeta() == null) {
             throw new IllegalStateException("Unable to render item meta for " + material);
         }
-        meta.setDisplayName("§d" + artifact.getDisplayName());
-        meta.setLore(plugin.getLoreEngine().buildLoreLines(artifact, reputation));
-        item.setItemMeta(meta);
-        plugin.getArtifactItemStorage().stampMinimalIdentity(item, artifact);
+        plugin.getArtifactItemStorage().stampIdentity(item, artifact);
         return item;
     }
 
