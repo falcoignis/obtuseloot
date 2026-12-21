@@ -47,6 +47,7 @@ class EquipmentAbilityServiceTest {
     private java.util.function.Consumer<org.bukkit.event.Event> veto = e -> { };
     private final List<Player> onlinePlayers = new ArrayList<>();
     private final List<String> messages = new ArrayList<>(), warnings = new ArrayList<>();
+    private final ArtifactUsageTracker usage = new ArtifactUsageTracker();
 
 
     @BeforeEach void setup() {
@@ -64,7 +65,7 @@ class EquipmentAbilityServiceTest {
                     assertTrue(applied.add(a.getArtifactStorageKey())); return () -> applied.remove(a.getArtifactStorageKey());
                 }))));
         var store = new Store(); artifacts = new ArtifactManager(store);
-        abilities = new ItemAbilityManager((a, r) -> { builds.incrementAndGet(); return new AbilityProfile("test", profiles.getOrDefault(a.getArtifactStorageKey(), List.of())); }, registry, new ArtifactUsageTracker());
+        abilities = new ItemAbilityManager((a, r) -> { builds.incrementAndGet(); return new AbilityProfile("test", profiles.getOrDefault(a.getArtifactStorageKey(), List.of())); }, registry, usage);
         abilities.setOutcomeObserver(o -> { movementOutcomes.add(o); queue.observe(o); });
         world = api(World.class, (name, args) -> switch (name) { case "isChunkLoaded" -> false;
             case "getUID" -> new UUID(0, 5); default -> unexpected(name); });
@@ -89,7 +90,7 @@ class EquipmentAbilityServiceTest {
             @Override public void close() { }
         });
         service = new EquipmentAbilityService(artifacts, abilities, new ReputationManager(store), new CombatContextManager(),
-                new ArtifactUsageTracker(), item -> item == null ? null : ((Stack) item).key,
+                usage, item -> item == null ? null : ((Stack) item).key,
                 a -> queue.flush(a, update -> { }, (id, e) -> fail(e)), log, () -> onlinePlayers);
     }
     @AfterEach void close() throws Exception {
@@ -179,6 +180,27 @@ class EquipmentAbilityServiceTest {
         dispatch(service.capture(player, input));
         assertEquals(2, executions.size()); assertSame(main, executions.getLast().artifact());
         assertEquals(2, queue.pendingCount(), "Same holder retains two distinct item windows");
+    }
+    @Test void puttingAnItemAwayEndsItsNicheOccupancyAndEquippingItAgainRestoresIt() {
+        var niches = usage.nichePopulationTracker();
+        java.util.function.IntSupplier members = () -> niches.rollups().values().stream()
+                .mapToInt(obtuseloot.evolution.NicheUtilityRollup::activeArtifacts).max().orElse(0);
+        equip(EquipmentSlot.HAND, "diamond_sword", inspect);
+        dispatch(service.capture(player, AbilityInput.secondary(EquipmentSlot.HAND, Action.RIGHT_CLICK_BLOCK)));
+        assertEquals(1, executions.size());
+        niches.evaluateBifurcations(1);
+        var stack = inventory.remove(EquipmentSlot.HAND); service.reconcile(player);
+        inventory.put(EquipmentSlot.HAND, stack); service.reconcile(player);
+        niches.evaluateBifurcations(2);
+        assertEquals(1, members.getAsInt(), "An idle item stays while it is equipped, and a brief swap changes nothing");
+        inventory.remove(EquipmentSlot.HAND); service.reconcile(player);
+        niches.evaluateBifurcations(3);
+        assertEquals(0, members.getAsInt());
+        inventory.put(EquipmentSlot.HAND, stack); service.reconcile(player);
+        assertEquals(1, members.getAsInt());
+        online = false; service.forget(player);
+        niches.evaluateBifurcations(4);
+        assertEquals(0, members.getAsInt(), "Leaving the server also takes the item out of play");
     }
     @Test void cancelledMainHandDoesNotConsumeTheOffhandActionOrChangeTheOriginalEvent() {
         equip(EquipmentSlot.HAND, "diamond_sword", inspect);

@@ -97,11 +97,15 @@ public final class EquipmentAbilityService {
             if (current.values().stream().anyMatch(old::sameIdentity)) continue;
             flush.accept(old.artifact());
             abilities.clearSubscriptions(id, old.key());
+            usage.trackUnequipped(old.artifact());
             try { manager.saveItem(old.artifact()); }
             catch (RuntimeException exception) { logger.log(Level.SEVERE, "Unequipped artifact save failed; retaining dirty profile", exception); }
         }
         manager.pinEquipment(id, current.values().stream().map(EquippedArtifact::key).collect(java.util.stream.Collectors.toSet()));
-        for (var binding : current.values()) manager.attachEquippedItem(id, binding.artifact());
+        for (var binding : current.values()) {
+            manager.attachEquippedItem(id, binding.artifact());
+            if (previous.values().stream().noneMatch(binding::sameIdentity)) usage.trackEquipped(binding.artifact());
+        }
         bindMainHand(player, current.get(EquipmentSlot.HAND));
         var requests = new ArrayList<PassiveEffectController.Request>();
         var names = new EnumMap<EquipmentSlot, List<String>>(EquipmentSlot.class);
@@ -239,6 +243,7 @@ public final class EquipmentAbilityService {
             flush.accept(binding.artifact());
             try { artifacts.saveItem(binding.artifact()); }
             catch (RuntimeException exception) { logger.log(Level.SEVERE, "Equipment release save failed; retaining dirty profile", exception); }
+            usage.trackUnequipped(binding.artifact());
         }
         bindings.clear(player); passives.clear(player); views.remove(player);
         secondaryActions.keySet().removeIf(key -> key.player.equals(player));

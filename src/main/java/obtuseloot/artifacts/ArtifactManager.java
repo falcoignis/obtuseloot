@@ -317,7 +317,8 @@ public class ArtifactManager {
                 .sorted(java.util.Comparator.comparingLong(key -> itemProfileAccess.getOrDefault(key, 0L))).toList();
         for (String key : evictable) {
             if (itemProfiles.size() <= limit) break;
-            itemProfiles.remove(key);
+            Artifact evicted = itemProfiles.remove(key);
+            if (evicted != null && ObtuseLoot.get() != null) ObtuseLoot.get().getArtifactUsageTracker().forgetProfile(evicted);
             itemProfileAccess.remove(key);
             activatedItemProfiles.remove(key);
         }
