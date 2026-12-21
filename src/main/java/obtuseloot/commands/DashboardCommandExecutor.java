@@ -30,6 +30,9 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
     private final DashboardService dashboardService;
     private final PluginPathLayout paths;
 
+    private static final String PERMISSION_INFO = "obtuseloot.info";
+    private static final String PERMISSION_ADMIN = "obtuseloot.admin";
+
     private DumpCooldownTracker dumpCooldown = null; // lazily initialised after plugin config is available
 
     public DashboardCommandExecutor(ObtuseLoot plugin,
@@ -58,30 +61,39 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
             return handleDebugDashboard(sender);
         }
         if (isEcosystemDump(args)) {
-            if (!sender.hasPermission("obtuseloot.info")) {
-                sender.sendMessage("§cYou do not have permission: obtuseloot.info");
+            // Writes a file on the server, so it is an admin action.
+            if (!sender.hasPermission(PERMISSION_ADMIN)) {
+                sender.sendMessage("§cYou do not have permission: " + PERMISSION_ADMIN);
                 return true;
             }
             return handleEcosystemDump(sender);
         }
         if (isEcosystemResetMetrics(args)) {
-            if (!sender.hasPermission("obtuseloot.admin")) {
-                sender.sendMessage("§cYou do not have permission: obtuseloot.admin");
+            if (!sender.hasPermission(PERMISSION_ADMIN)) {
+                sender.sendMessage("§cYou do not have permission: " + PERMISSION_ADMIN);
                 return true;
             }
             return handleEcosystemResetMetrics(sender);
         }
-        if (isEcosystemDashboardCommand(args) || isDashboardCommand(args)) {
-            if (!sender.hasPermission("obtuseloot.info")) {
-                sender.sendMessage("§cYou do not have permission: obtuseloot.info");
+        if (isDashboardCommand(args)) {
+            if (!sender.hasPermission(PERMISSION_ADMIN)) {
+                sender.sendMessage("§cYou do not have permission: " + PERMISSION_ADMIN);
                 return true;
             }
-            handleDashboardSummary(sender);
+            handleEcosystemHealth(sender, true);
+            return true;
+        }
+        if (isEcosystemDashboardCommand(args)) {
+            if (!sender.hasPermission(PERMISSION_INFO)) {
+                sender.sendMessage("§cYou do not have permission: " + PERMISSION_INFO);
+                return true;
+            }
+            handleEcosystemHealth(sender, canSeeServerPaths(sender));
             return true;
         }
         if (isEcosystemMapSummary(args)) {
-            if (!sender.hasPermission("obtuseloot.admin")) {
-                sender.sendMessage("§cYou do not have permission: obtuseloot.admin");
+            if (!sender.hasPermission(PERMISSION_ADMIN)) {
+                sender.sendMessage("§cYou do not have permission: " + PERMISSION_ADMIN);
                 return true;
             }
             sender.sendMessage("§dTrait interaction map: §f" + paths.traitInteractionHeatmap());
@@ -186,51 +198,46 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
         new TraitInteractionReportWriter().write(paths.traitInteractionReport(), matrix);
     }
 
-    private void handleDashboardSummary(CommandSender sender) {
+    /** Server file paths are shown only to the console and administrators. */
+    static boolean canSeeServerPaths(CommandSender sender) {
+        return !(sender instanceof Player) || sender.hasPermission(PERMISSION_ADMIN);
+    }
+
+    /**
+     * Live health always comes from the in-process monitor. The offline balance report only exists where the
+     * analytics pipeline has been run, so its metrics are shown when present and never treated as an error.
+     */
+    private void handleEcosystemHealth(CommandSender sender, boolean showPaths) {
+        sender.sendMessage("§d=== ObtuseLoot Ecosystem Health ===");
+        EcosystemHealthMonitor monitor = plugin.getEcosystemHealthMonitor();
+        if (monitor == null) {
+            sender.sendMessage("§7Live ecosystem health is not available yet.");
+        } else {
+            appendSafetySummary(sender);
+        }
+
+        Path balanceData = paths.ecosystemBalanceDataPath();
+        if (!Files.exists(balanceData)) {
+            if (showPaths) {
+                sender.sendMessage("§8No offline analytics report has been generated (" + balanceData + ").");
+            }
+            return;
+        }
         try {
             DashboardMetrics metrics = dashboardService.calculateMetrics();
-            Path dashboardPath = dashboardService.dashboardFile();
-            String latestSeason = latestSeasonSnapshot();
-
-            if (sender instanceof Player player) {
-                player.sendMessage("§d=== ObtuseLoot Ecosystem Health ===");
-                player.sendMessage("§7Dominance Index: §f" + format(metrics.dominanceIndex()));
-                player.sendMessage("§7Branch Entropy: §f" + format(metrics.branchEntropy()));
-                player.sendMessage("§7Trait Variance: §f" + format(metrics.traitVariance()));
-                player.sendMessage("§7Lineage Concentration: §f" + format(metrics.lineageConcentration()));
-                player.sendMessage("§7Collapse Risk: §f" + metrics.collapseRisk().name());
-                player.sendMessage("§7Summary: §f" + "Dominance " + format(metrics.dominanceIndex()) + ", Risk " + metrics.collapseRisk().name());
-
-                // Append production safety summary
-                appendSafetySummary(player);
-
-                player.sendMessage("§8Data scope: generator/ecology aggregate from " + paths.ecosystemBalanceDataPath() + ".");
-                player.sendMessage("§7Dashboard generated at: §f" + dashboardPath);
-                return;
+            sender.sendMessage("§7Offline report: dominance §f" + format(metrics.dominanceIndex())
+                    + "§7, branch entropy §f" + format(metrics.branchEntropy())
+                    + "§7, trait variance §f" + format(metrics.traitVariance())
+                    + "§7, lineage concentration §f" + format(metrics.lineageConcentration())
+                    + "§7, collapse risk §f" + metrics.collapseRisk().name());
+            if (showPaths) {
+                sender.sendMessage("§8Report source: " + balanceData);
+                sender.sendMessage("§8Dashboard file: " + dashboardService.dashboardFile());
+                sender.sendMessage("§8Latest season snapshot: " + latestSeasonSnapshot());
             }
-
-            sender.sendMessage("=== ObtuseLoot Ecosystem Health ===");
-            sender.sendMessage("Dominance Index: " + format(metrics.dominanceIndex()));
-            sender.sendMessage("Branch Entropy: " + format(metrics.branchEntropy()));
-            sender.sendMessage("Trait Variance: " + format(metrics.traitVariance()));
-            sender.sendMessage("Lineage Concentration: " + format(metrics.lineageConcentration()));
-            sender.sendMessage("Collapse Risk: " + metrics.collapseRisk().name());
-            sender.sendMessage("Dashboard file path: " + dashboardPath);
-            sender.sendMessage("Dashboard generation succeeded: " + Files.exists(dashboardPath));
-            sender.sendMessage("Latest season snapshot: " + latestSeason);
-            sender.sendMessage("Data scope: generator/ecology aggregate from " + paths.ecosystemBalanceDataPath() + " (not online-player-only telemetry).");
-
-            // Append production safety summary for console
-            EcosystemHealthMonitor monitor = plugin.getEcosystemHealthMonitor();
-            if (monitor != null) {
-                ProductionSafetySnapshot snap = monitor.captureSnapshot();
-                sender.sendMessage(String.format(Locale.ROOT,
-                        "Safety: diversityIndex=%.4f avgPool=%.2f windowFill=%d guards=%s",
-                        snap.diversityIndex(), snap.averageCandidatePoolSize(),
-                        snap.windowFill(), snap.activeGuards()));
-            }
-        } catch (IOException exception) {
-            sender.sendMessage("§cUnable to read ecosystem analytics: " + exception.getMessage());
+        } catch (IOException | RuntimeException exception) {
+            plugin.getLogger().warning("Could not read the offline ecosystem report: " + exception.getMessage());
+            sender.sendMessage("§cThe offline ecosystem report could not be read.");
         }
     }
 
@@ -287,17 +294,24 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
             List<String> extra = new ArrayList<>(delegate.onTabComplete(sender, command, alias, args));
-            addIfMissing(extra, "dashboard", args[0]);
-            addIfMissing(extra, "ecosystem", args[0]);
+            if (sender.hasPermission(PERMISSION_ADMIN)) {
+                addIfMissing(extra, "dashboard", args[0]);
+            }
+            if (sender.hasPermission(PERMISSION_INFO)) {
+                addIfMissing(extra, "ecosystem", args[0]);
+            }
             return extra;
         }
 
         if (args.length == 2 && "ecosystem".equalsIgnoreCase(args[0])) {
             List<String> merged = new ArrayList<>(delegate.onTabComplete(sender, command, alias, args));
+            if (!sender.hasPermission(PERMISSION_INFO)) {
+                return List.of();
+            }
             addIfMissing(merged, "health", args[1]);
             addIfMissing(merged, "dashboard", args[1]);
-            addIfMissing(merged, "dump", args[1]);
-            if (sender.hasPermission("obtuseloot.admin")) {
+            if (sender.hasPermission(PERMISSION_ADMIN)) {
+                addIfMissing(merged, "dump", args[1]);
                 addIfMissing(merged, "map", args[1]);
                 addIfMissing(merged, "reset-metrics", args[1]);
             }

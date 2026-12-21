@@ -272,12 +272,12 @@ class UtilityAbilityEffectsTest {
     @Test void weatherReportsTargetApiTimersAndPausesWithoutInventedForecasts() throws Exception {
         try (var f = new Fixture()) {
             var report = f.execute(WEATHER, f.item(1), 100, null);
-            assertEquals(5, report.observedAmount()); assertTrue(report.outputText().contains("current weather timer 1000 ticks"));
+            assertEquals(5, report.observedAmount()); assertTrue(report.outputText().contains("rain starts in 50 s"), report.outputText());
             assertEquals(300, report.performance().recoveryTicks());
             f.cycle = false;
             var paused = f.execute(WEATHER, f.item(1), 500, null);
             assertEquals(3, paused.observedAmount()); assertTrue(paused.outputText().contains("paused"));
-            assertFalse(paused.outputText().contains("ticks remaining"));
+            assertFalse(paused.outputText().contains("starts in"));
             f.environment = World.Environment.NETHER;
             assertEquals(0, f.execute(WEATHER, f.item(1), 1000, null).observedAmount());
         }
@@ -292,6 +292,42 @@ class UtilityAbilityEffectsTest {
             f.storm = true;
             assertNotEquals(second.observationKey(), f.execute(WEATHER, f.item(1), 500, null).observationKey());
         }
+    }
+
+    @Test void anUnchangedForecastIsScoredButNotRepeatedInChat() throws Exception {
+        try (var f = new Fixture()) {
+            var item = f.item(1);
+            var first = f.execute(WEATHER, item, 100, null);
+            f.worldTime += 400; f.weatherTimer -= 400; f.thunderTimer -= 400;
+            var repeat = f.execute(WEATHER, item, 500, null);
+            assertEquals(first.observationKey(), repeat.observationKey());
+            assertEquals(AbilityExecutionStatus.SUCCESS, repeat.status());
+            assertEquals(1, f.messages.size());
+            f.storm = true;
+            f.execute(WEATHER, item, 900, null);
+            assertEquals(2, f.messages.size());
+        }
+    }
+
+    @Test void recallWithoutAReachablePointTellsThePlayerWithoutAnOutcome() throws Exception {
+        try (var f = new Fixture()) {
+            f.sneaking = true;
+            var item = f.item(0);
+            assertEquals(0, f.execute(FOOT, item, 100, f.blockEvent(EquipmentSlot.HAND, BlockFace.NORTH)).observedAmount());
+            assertTrue(f.messages.getLast().contains("no return point in this world"), f.messages.getLast());
+            item.setAbilityWaypoint(FOOT, new ArtifactWaypoint(Fixture.WORLD, 5000, 64, 0));
+            assertEquals(0, f.execute(FOOT, item, 100, f.blockEvent(EquipmentSlot.HAND, BlockFace.NORTH)).observedAmount());
+            assertTrue(f.messages.getLast().contains("too far to sense (5000 blocks"), f.messages.getLast());
+            assertEquals(0, item.abilityReadyAt(FOOT));
+        }
+    }
+
+    @Test void gameDurationsReadAsTime() {
+        assertEquals("under 1 s", GameDurations.describeTicks(10));
+        assertEquals("50 s", GameDurations.describeTicks(1000));
+        assertEquals("4 min 10 s", GameDurations.describeTicks(5000));
+        assertEquals("2 min", GameDurations.describeTicks(2400));
+        assertEquals("1 h 5 min", GameDurations.describeTicks(78000));
     }
 
     @Test void waypointPayloadIsRequiredValidatedAndPreservesUnknownAbilityState() throws Exception {

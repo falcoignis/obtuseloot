@@ -53,10 +53,10 @@ permissions:
     description: View the /obtuseloot command reference.
     default: true
   obtuseloot.info:
-    description: View plugin runtime status, ecosystem health and dashboard summaries.
+    description: See the held artifact and its abilities (/ol info) and live ecosystem health.
     default: true
   obtuseloot.admin:
-    description: Administrative access — refresh, reset, reload config, the live ecosystem map, and clearing ecosystem rolling metrics.
+    description: Administrative access — refresh, reset, reload config, the dashboard summary, ecosystem dumps, the live ecosystem map, and clearing ecosystem rolling metrics.
     default: op
   obtuseloot.edit:
     description: Edit name pools in full (addname / removename for all pools). Grants all scoped obtuseloot.edit.* nodes implicitly.

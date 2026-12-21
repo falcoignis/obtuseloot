@@ -20,7 +20,7 @@ public final class HerdInstinctEffect extends MeasuredUtilityEffect {
         int love = animal.getLoveModeTicks();
         facts.add(animal.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
         facts.add(String.format(Locale.ROOT, "health %.1f", health));
-        facts.add(adult ? "adult" : "young; growth in " + Math.max(0L, -(long) animal.getAge()) + " ticks");
+        facts.add(adult ? "adult" : "young; grows up in " + GameDurations.describeTicks(-(long) animal.getAge()));
         facts.add("breeding ready " + breed);
         facts.add("love mode " + love + " ticks");
         var identities = new ArrayList<>(facts);

@@ -42,6 +42,19 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
         String identity = String.join(";", identities.stream().limit(budget).toList());
         return new Report(text, key + ":" + identity, delivered.size(), AbilityOutcomeType.INFORMATION);
     }
+    /** False for abilities fired by polling, whose unchanged report would only repeat in chat. */
+    protected boolean announceRepeats() { return true; }
+    private static final int ANNOUNCED_LIMIT = 4096;
+    private final java.util.Map<String, String> lastAnnounced = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, String> eldest) {
+                    return size() > ANNOUNCED_LIMIT;
+                }
+            });
+    private boolean shouldAnnounce(String artifactKey, String reportKey) {
+        if (announceRepeats() || artifactKey == null) return true;
+        return !Objects.equals(lastAnnounced.put(artifactKey, reportKey), reportKey);
+    }
     protected abstract Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output);
 
     @Override public final AbilityExecutionResult execute(AbilityDefinition definition, AbilityEventContext context, int stage) {
@@ -90,7 +103,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             artifact.setAbilityReadyAt(definition.id(), readyAt);
             try {
                 report.commit().run();
-                player.sendMessage(report.text());
+                if (shouldAnnounce(artifact.getArtifactStorageKey(), report.key())) player.sendMessage(report.text());
             } catch (RuntimeException | Error failure) {
                 try { report.rollback().run(); } catch (RuntimeException | Error rollback) { failure.addSuppressed(rollback); }
                 if (artifact.abilityReadyAt(definition.id()) == readyAt) artifact.setAbilityReadyAt(definition.id(), previous);

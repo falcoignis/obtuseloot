@@ -74,4 +74,36 @@ class DebugPermissionTest {
         assertFalse(pluginYml.contains("permissions/obtuseloot.command"), "the bare root node is checked nowhere");
         assertTrue(pluginYml.contains("permissions/obtuseloot.command.give"));
     }
+
+    @Test
+    void commandBlocksDoNotBypassTheDebugNode() {
+        assertFalse(DebugCommand.canUseDebug(sender(org.bukkit.command.BlockCommandSender.class, true, false)));
+        assertTrue(DebugCommand.canUseDebug(sender(org.bukkit.command.RemoteConsoleCommandSender.class, false, false)));
+    }
+
+    @Test
+    void helpListsOnlyCommandsTheSenderMayRun() {
+        java.util.List<String> playerHelp = CommandHelp.linesFor(player(java.util.Set.of("obtuseloot.help", "obtuseloot.info")), "ol");
+        assertTrue(playerHelp.stream().anyMatch(line -> line.contains("/ol info")));
+        assertTrue(playerHelp.stream().anyMatch(line -> line.contains("/ol ecosystem [health]")));
+        assertFalse(playerHelp.stream().anyMatch(line -> line.contains("obtuseloot.admin")));
+        assertFalse(playerHelp.stream().anyMatch(line -> line.contains("debug")));
+        assertFalse(playerHelp.stream().anyMatch(line -> line.contains("addname")));
+
+        java.util.List<String> adminHelp = CommandHelp.linesFor(player(java.util.Set.of("obtuseloot.info", "obtuseloot.admin", "obtuseloot.edit.prefixes")), "ol");
+        assertTrue(adminHelp.stream().anyMatch(line -> line.contains("/ol reload")));
+        assertTrue(adminHelp.stream().anyMatch(line -> line.contains("/ol ecosystem dump")));
+        assertTrue(adminHelp.stream().anyMatch(line -> line.contains("/ol addname")));
+        assertFalse(adminHelp.stream().anyMatch(line -> line.contains("/ol debug help")));
+
+        assertTrue(CommandHelp.linesFor(sender(ConsoleCommandSender.class, true, false), "ol").stream()
+                .anyMatch(line -> line.contains("/ol debug help")));
+    }
+
+    @Test
+    void serverPathsAreShownOnlyToConsoleAndAdmins() {
+        assertFalse(DashboardCommandExecutor.canSeeServerPaths(player(java.util.Set.of("obtuseloot.info"))));
+        assertTrue(DashboardCommandExecutor.canSeeServerPaths(player(java.util.Set.of("obtuseloot.admin"))));
+        assertTrue(DashboardCommandExecutor.canSeeServerPaths(sender(ConsoleCommandSender.class, false, false)));
+    }
 }

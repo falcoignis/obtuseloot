@@ -292,7 +292,7 @@ public class DebugCommand {
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
-        sender.sendMessage("§dActionBar: §f" + plugin.getLoreEngine().buildActionBarSummary(artifact, rep));
+        sender.sendMessage("§dSummary: §f" + plugin.getLoreEngine().buildDebugSummary(artifact, rep));
         for (String line : plugin.getLoreEngine().buildLoreLines(artifact, rep)) {
             sender.sendMessage("§7- §f" + line);
         }
@@ -959,11 +959,13 @@ public class DebugCommand {
     }
 
     /**
-     * Console (and any other non-player sender) may bypass. Players, OPs included, need the node,
-     * which plugin.yml grants to nobody by default.
+     * The server console (local or RCON) may bypass. Everyone else, OPs and command blocks included,
+     * needs the node, which plugin.yml grants to nobody by default.
      */
     static boolean canUseDebug(CommandSender sender) {
-        return !(sender instanceof Player) || sender.hasPermission(PERMISSION_DEBUG);
+        return sender instanceof org.bukkit.command.ConsoleCommandSender
+                || sender instanceof org.bukkit.command.RemoteConsoleCommandSender
+                || sender.hasPermission(PERMISSION_DEBUG);
     }
 
     private boolean hasDebugPermission(CommandSender sender) {
