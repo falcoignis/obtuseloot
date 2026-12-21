@@ -94,7 +94,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
 
         synchronized (state) {
             writeArtifactSection(state.yaml, artifact);
-            state.yaml.set("dataVersion", PlayerDataMigrator.CURRENT_DATA_VERSION);
+            state.yaml.set("dataVersion", PlayerDataFormat.CURRENT_DATA_VERSION);
             revision = revisionCounter.incrementAndGet();
             state.lastRevision = revision;
             yamlText = state.yaml.saveToString();
@@ -125,7 +125,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
 
         synchronized (state) {
             writeReputationSection(state.yaml, reputation);
-            state.yaml.set("dataVersion", PlayerDataMigrator.CURRENT_DATA_VERSION);
+            state.yaml.set("dataVersion", PlayerDataFormat.CURRENT_DATA_VERSION);
             revision = revisionCounter.incrementAndGet();
             state.lastRevision = revision;
             yamlText = state.yaml.saveToString();
@@ -221,17 +221,14 @@ public class YamlPlayerStateStore implements PlayerStateStore {
                 // No record: start at the current format in memory. Reading must never write a file; one is
                 // written only when state for this player is actually saved.
                 YamlConfiguration fresh = new YamlConfiguration();
-                fresh.set("dataVersion", PlayerDataMigrator.CURRENT_DATA_VERSION);
+                fresh.set("dataVersion", PlayerDataFormat.CURRENT_DATA_VERSION);
                 return new CachedPlayerState(fresh);
             }
             YamlConfiguration yaml = loadYaml(id);
-            PlayerDataMigrator.MigrationResult migration = PlayerDataMigrator.migrateToCurrent(yaml, logger, fileFor(id).getName());
-            if (migration.failed()) {
-                throw new PlayerStateLoadException(id, "[Persistence] Refusing to load " + id + " due to migration failure.", null);
-            }
-            if (migration.migrated()) {
-                long revision = revisionCounter.incrementAndGet();
-                enqueueWrite(id, revision, yaml.saveToString(), "migration");
+            String refusal = PlayerDataFormat.refusalReason(yaml);
+            if (refusal != null) {
+                throw new PlayerStateLoadException(id, "[Persistence] Refusing to load " + fileFor(id).getName()
+                        + " because " + refusal + ".", null);
             }
             return new CachedPlayerState(yaml);
         });

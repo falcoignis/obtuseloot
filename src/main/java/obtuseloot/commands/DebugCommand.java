@@ -891,26 +891,7 @@ public class DebugCommand {
             sender.sendMessage("§aPersistence test: backend='" + plugin.getPersistenceManager().backendName() + "' status='" + plugin.getPersistenceManager().statusMessage() + "'");
             return true;
         }
-        if ("migrate".equals(action)) {
-            if (args.length < 3) {
-                sender.sendMessage("§cUsage: /" + label + " debug persistence migrate nbt-artifacts");
-                return true;
-            }
-            String mode = args[2].toLowerCase(Locale.ROOT);
-            if ("nbt-artifacts".equals(mode) || "migrate-nbt-artifacts".equals(mode)) {
-                int players = 0;
-                int migrated = 0;
-                for (Player online : Bukkit.getOnlinePlayers()) {
-                    players++;
-                    migrated += plugin.getArtifactItemStorage().migrateInventory(online);
-                }
-                sender.sendMessage("§aNBT artifact migration scan complete. onlinePlayers=§f" + players + "§a migratedItems=§f" + migrated);
-                return true;
-            }
-            sender.sendMessage("§cUnknown migration mode: " + mode + ". Storage backends are not copied between each other.");
-            return true;
-        }
-        sender.sendMessage("§cUsage: /" + label + " debug persistence [backend|test|migrate]");
+        sender.sendMessage("§cUsage: /" + label + " debug persistence [status|backend|test]");
         return true;
     }
 
@@ -1121,7 +1102,7 @@ public class DebugCommand {
                 "/" + label + " debug seed import <seed> [player]",
                 "/" + label + " debug ability [player]",
                 "/" + label + " debug memory [player]",
-                "/" + label + " debug persistence [status|migrate <sqlite|mysql>]",
+                "/" + label + " debug persistence [status|backend|test]",
                 "/" + label + " debug artifact [storage|resolve|cache|stats] [player]",
                 "/" + label + " debug ecosystem [health [player]|bias|balance]",
                 "/" + label + " debug lineage [player]",

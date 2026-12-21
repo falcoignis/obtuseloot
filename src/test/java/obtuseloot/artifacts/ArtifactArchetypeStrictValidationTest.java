@@ -10,7 +10,7 @@ import obtuseloot.evolution.HybridEvolutionResolver;
 import obtuseloot.memory.ArtifactMemoryEngine;
 import obtuseloot.memory.ArtifactMemoryEvent;
 import obtuseloot.names.ArtifactNameResolver;
-import obtuseloot.persistence.PlayerDataMigrator;
+import obtuseloot.persistence.PlayerDataFormat;
 import obtuseloot.persistence.YamlPlayerStateStore;
 import obtuseloot.reputation.ArtifactReputation;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -84,7 +84,7 @@ class ArtifactArchetypeStrictValidationTest {
         playerFile.getParentFile().mkdirs();
 
         YamlConfiguration yaml = new YamlConfiguration();
-        yaml.set("dataVersion", PlayerDataMigrator.CURRENT_DATA_VERSION);
+        yaml.set("dataVersion", PlayerDataFormat.CURRENT_DATA_VERSION);
         yaml.set("artifact.owner-id", playerId.toString());
         yaml.set("artifact.storage-key", Artifact.buildDefaultStorageKey(playerId));
         yaml.set("artifact.artifact-seed", 123L);
@@ -96,14 +96,16 @@ class ArtifactArchetypeStrictValidationTest {
     }
 
     @Test
-    void migratorDoesNotRewriteGenericArtifactCategory() {
+    void playerFilesInAnyOtherFormatVersionAreRefusedNotRewritten() {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("dataVersion", 2);
         yaml.set("artifact.item-category", "generic");
 
-        PlayerDataMigrator.migrateToCurrent(yaml, Logger.getLogger("migrator"), "player.yml");
-
+        assertTrue(PlayerDataFormat.refusalReason(yaml).contains("dataVersion 2"));
         assertEquals("generic", yaml.getString("artifact.item-category"));
+        assertTrue(PlayerDataFormat.refusalReason(new YamlConfiguration()).contains("no dataVersion"));
+        yaml.set("dataVersion", PlayerDataFormat.CURRENT_DATA_VERSION);
+        assertNull(PlayerDataFormat.refusalReason(yaml));
     }
 
     private Plugin pluginStub(File dataFolder, Logger logger) {
