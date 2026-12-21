@@ -117,7 +117,7 @@ public class ObtuseLoot extends JavaPlugin {
         integrationShutdown = obtuseloot.integrations.IntegrationSupport.enable(this);
         writeInitialReports();
 
-        environmentalPressureTask = EngineBootstrap.scheduleEnvironmentalPressureTask(this, experienceEvolutionEngine,
+        environmentalPressureTask = EngineBootstrap.scheduleEnvironmentalPressureTask(this, localEcosystem.pool(), experienceEvolutionEngine,
                 environmentalPressureReporter, paths.environmentPressureReportPath());
         telemetryRollupTask = TelemetryBootstrap.scheduleFlushTask(this, ecosystemTelemetryEmitter,
                 tuningProfile.telemetryFlushIntervalTicks());
@@ -179,13 +179,24 @@ public class ObtuseLoot extends JavaPlugin {
         return ConfigReload.Result.applied(restartRequired);
     }
 
-    /** Saves the species registry; a failure is logged and the in-memory registry is kept for the next attempt. */
-    public void saveSpeciesRegistry() {
-        if (playerStateStore == null || lineageRegistry == null) {
+    /** Saves niches, lineages and species. Each part that fails is logged and kept in memory for the next attempt. */
+    public void saveEvolutionState() {
+        if (playerStateStore == null || lineageRegistry == null || artifactUsageTracker == null) {
+            return;
+        }
+        var niches = artifactUsageTracker.nichePopulationTracker();
+        try {
+            playerStateStore.saveNicheState(niches.encodeState());
+        } catch (RuntimeException exception) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Failed saving the niche ecology; retaining it for the next save", exception);
+        }
+        lineageRegistry.saveChanged(niches.lineagesInPlay());
+        if (!lineageRegistry.speciesRegistry().hasUnsavedChanges()) {
             return;
         }
         try {
             playerStateStore.saveSpeciesSnapshot(lineageRegistry.speciesSnapshot());
+            lineageRegistry.speciesRegistry().markSaved();
         } catch (RuntimeException exception) {
             getLogger().log(java.util.logging.Level.SEVERE, "Failed saving the species registry; retaining it for the next save", exception);
         }
@@ -252,7 +263,7 @@ public class ObtuseLoot extends JavaPlugin {
                 getLogger().log(java.util.logging.Level.SEVERE, "Failed saving local ecology during shutdown", exception);
             }
         }
-        saveSpeciesRegistry();
+        saveEvolutionState();
         if (persistenceManager != null) {
             persistenceManager.close();
         }

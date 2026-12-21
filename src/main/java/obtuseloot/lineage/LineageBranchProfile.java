@@ -1,5 +1,10 @@
 package obtuseloot.lineage;
 
+import obtuseloot.evolution.SavedState;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 public class LineageBranchProfile {
     private final String branchId;
     private final String parentLineageId;
@@ -97,5 +102,40 @@ public class LineageBranchProfile {
 
     public void resetStagnation() {
         windowsSinceLastContribution = 0;
+    }
+
+    Map<String, Object> toSaved() {
+        Map<String, Object> saved = new LinkedHashMap<>();
+        saved.put("id", branchId);
+        saved.put("bias", biasGenome.toSaved());
+        saved.put("stabilizations", stabilizationCount);
+        saved.put("age-windows", ageWindows);
+        saved.put("windows-since-contribution", windowsSinceLastContribution);
+        saved.put("survival-score", lastSurvivalScore);
+        saved.put("maintenance-cost", lastMaintenanceCost);
+        saved.put("crowding-penalty", lastCrowdingPenalty);
+        saved.put("stagnation-penalty", lastStagnationPenalty);
+        saved.put("state", lifecycleState.name());
+        saved.put("weak-windows", persistentWeakWindows);
+        saved.put("recovery-windows", persistentRecoveryWindows);
+        saved.put("collapse-grace", collapseGraceRemaining);
+        saved.put("collapse-reason", lastCollapseReason);
+        return saved;
+    }
+
+    static LineageBranchProfile fromSaved(String lineageId, Map<?, ?> saved) {
+        LineageBranchProfile branch = new LineageBranchProfile(SavedState.text(saved, "id"), lineageId,
+                EvolutionaryBiasGenome.fromSaved(SavedState.map(saved, "bias")));
+        branch.stabilizationCount = SavedState.count(saved, "stabilizations");
+        branch.ageWindows = SavedState.count(saved, "age-windows");
+        branch.windowsSinceLastContribution = SavedState.count(saved, "windows-since-contribution");
+        branch.applySurvivalSignals(SavedState.number(saved, "survival-score"), SavedState.number(saved, "maintenance-cost"),
+                SavedState.number(saved, "crowding-penalty"), SavedState.number(saved, "stagnation-penalty"));
+        branch.lifecycleState = BranchLifecycleState.valueOf(SavedState.text(saved, "state"));
+        branch.persistentWeakWindows = SavedState.count(saved, "weak-windows");
+        branch.persistentRecoveryWindows = SavedState.count(saved, "recovery-windows");
+        branch.collapseGraceRemaining = SavedState.count(saved, "collapse-grace");
+        branch.lastCollapseReason = SavedState.text(saved, "collapse-reason");
+        return branch;
     }
 }

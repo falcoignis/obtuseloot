@@ -3,6 +3,10 @@ package obtuseloot.evolution;
 import obtuseloot.telemetry.EcosystemTelemetryEmitter;
 import obtuseloot.telemetry.EcosystemTelemetryEventType;
 
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -72,6 +76,9 @@ public class NichePopulationTracker {
 
     /** Monotonically-increasing count of evaluation windows (each call to evaluateBifurcations). */
     private volatile int evaluationWindowCount = 0;
+
+    private static final int STATE_VERSION = 1;
+    private static final long INTERVAL_NOT_STARTED = -1L;
 
     public NichePopulationTracker() {
         this(new EcosystemRoleClassifier(), new EcosystemSaturationModel(), new NicheBifurcationRegistry());
@@ -180,7 +187,9 @@ public class NichePopulationTracker {
         }
         // Close the completed interval before ingesting its triggering observation.
         long nowMs = bifurcationRegistry.nowMs();
-        if (nowMs - lastBifurcationEvalMs >= BIFURCATION_EVAL_INTERVAL_MS) {
+        if (lastBifurcationEvalMs == INTERVAL_NOT_STARTED) {
+            lastBifurcationEvalMs = nowMs;
+        } else if (nowMs - lastBifurcationEvalMs >= BIFURCATION_EVAL_INTERVAL_MS) {
             evaluateBifurcations(nowMs);
         }
         if (lineageId != null && !lineageId.isBlank()) {
@@ -767,7 +776,7 @@ public class NichePopulationTracker {
         out.put("turnoverPressure", budget.turnoverPressure());
         // Dynamic-niche summary
         out.put("dynamicNiches", List.copyOf(bifurcationRegistry.dynamicNiches()));
-        out.put("bifurcationCount", bifurcationRegistry.bifurcations().size());
+        out.put("bifurcationCount", bifurcationRegistry.bifurcationCount());
         Map<String, Long> dynamicPop = new LinkedHashMap<>();
         dynamicNicheByArtifact.forEach((seed, childNiche) -> dynamicPop.merge(childNiche, 1L, Long::sum));
         out.put("dynamicNichePopulation", dynamicPop);
@@ -777,6 +786,57 @@ public class NichePopulationTracker {
 
     private static double clamp(double v, double min, double max) {
         return Math.max(min, Math.min(max, v));
+    }
+
+    /**
+     * The niches, their windows and lineage affinities, for the next server start. The population itself is not stored:
+     * each item rejoins with its own saved history when someone equips it, and niche membership is measured anew in every
+     * interval anyway. The interval the server stopped in is not stored either; the first use after the start opens a new one.
+     */
+    public synchronized String encodeState() {
+        var yaml = new YamlConfiguration();
+        yaml.set("version", STATE_VERSION);
+        yaml.set("evaluation-windows", evaluationWindowCount);
+        bifurcationRegistry.state().forEach(yaml::set);
+        List<Map<String, Object>> affinities = new ArrayList<>();
+        new TreeMap<>(lineageAffinityByParent).forEach((parent, scores) -> new TreeMap<>(scores).forEach((pair, score) -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("parent", parent);
+            row.put("lineage-and-child", pair);
+            row.put("score", score);
+            affinities.add(row);
+        }));
+        yaml.set("lineage-affinities", affinities);
+        return yaml.saveToString();
+    }
+
+    /** Continues from {@link #encodeState()}; null means nothing was ever saved. Damaged state throws instead of resetting. */
+    public synchronized void restoreState(String encoded) {
+        if (encoded == null) {
+            return;
+        }
+        try {
+            var yaml = new YamlConfiguration();
+            yaml.loadFromString(encoded);
+            Map<String, Object> state = yaml.getValues(false);
+            if (SavedState.count(state, "version") != STATE_VERSION) {
+                throw new IllegalArgumentException("Unknown niche state version");
+            }
+            bifurcationRegistry.restore(state);
+            evaluationWindowCount = SavedState.count(state, "evaluation-windows");
+            lastBifurcationEvalMs = INTERVAL_NOT_STARTED;
+            for (Map<?, ?> parent : SavedState.rows(state, "parents")) {
+                for (Map<?, ?> child : SavedState.rows(parent, "children")) {
+                    parentByChildNiche.put(SavedState.text(child, "name"), SavedState.text(parent, "name"));
+                }
+            }
+            for (Map<?, ?> row : SavedState.rows(state, "lineage-affinities")) {
+                lineageAffinityByParent.computeIfAbsent(SavedState.text(row, "parent"), ignored -> new ConcurrentHashMap<>())
+                        .put(SavedState.text(row, "lineage-and-child"), SavedState.number(row, "score"));
+            }
+        } catch (InvalidConfigurationException | RuntimeException exception) {
+            throw new IllegalStateException("Unreadable niche ecology state; refusing a silent reset", exception);
+        }
     }
 
     /** Exposes the bifurcation registry for inspection (e.g., in tests). */

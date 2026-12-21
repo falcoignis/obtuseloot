@@ -164,7 +164,9 @@ and dated validation status; this is not proof of natural niche formation.
 - **YAML** uses a single-executor, revision-aware write queue.
 - **Item migration.** `ArtifactItemStorage` migration also matches modern items (the current storage key) and restamps them to whoever interacts with them.
 - **Convert/reroll** replace the main-hand item with `new ItemStack(material)`, so enchantments and durability are lost.
-- **Ecology state is not persisted.** No persistence was found for `NicheBifurcationRegistry` or `NichePopulationTracker`. **inference:** child niches and the forced-bifurcation flag reset on restart. What confirms it: read `RollupStateHydrator` and the registry/tracker constructors.
+- **Ecology state is persisted (2026-12-21).** `NichePopulationTracker.encodeState` holds child niches, partitions, every window counter and lineage affinities; `ecology_state` row `niches` in SQL, `niche-state.yml` in YAML. Damaged state aborts startup. Item membership and the unfinished interval are not stored: items rejoin with their own history when equipped, and the first use after a start opens a new interval.
+- **Lineage state is persisted (2026-12-21).** One record per lineage (`lineage_state` table, or `lineages/` in YAML). `LineageRegistry` loads a lineage when it is first needed, writes only changed ones at autosave and drops those without an item in play from memory. An unreadable record is logged and never overwritten; that lineage starts over in memory.
+- **Seasons follow the saved game tick.** `EnvironmentPressureEngine.advanceTo` replays the fixed event sequence, so a restart lands in the same season.
 
 ## 3. Ability generation pipeline
 
@@ -199,7 +201,7 @@ and dated validation status; this is not proof of natural niche formation.
   - a pressure gate, with sustained pressure. The niche caps (8 global, 4 per parent) and the 60 s split cooldowns were **removed on 2026-10-26** (owner: splitting must be organic). A parent's split share and saturation exclude occupancy already absorbed into its children (relief). See `docs/organic-niche-splitting.md`.
   - **inference:** the effective gate is parent share >= 0.13 with 1 sustained window, and the specialization gate (>= 0.00) is vacuous.
   - **Share (2026-10-26):** every share reader divides rollup `occupancy` by total occupancy. Occupancy splits each artifact across its niches by utility mass (sums to one), and each signal's outcomes count only toward its own niches. Before this, an artifact counted fully in every niche it touched, which diluted share until no niche could split a second time (`docs/niche-split-gate-diagnosis.md`, `docs/niche-share-at-source.md`).
-- **Evaluation timing.** Evaluation is throttled to 5,000 ms of wall-clock time. Each evaluation is one "window" for grace, establishment, collapse and age.
+- **Evaluation timing.** Evaluation is throttled to 5,000 ms (100 ticks) of game time: `LocalInheritancePool.gameTimeMs` live, `SimulationClock.gameTimeMs` in the harness. Each evaluation is one "window" for grace, establishment, collapse and age.
 - **Forced bifurcation (removed 2026-10-25).** `FORCED_BIFURCATION_WINDOW = 3` guaranteed one bifurcation per tracker instance whatever the pressure. It was removed with one-occupant reconciliation; see `docs/niche-scaffolding-ablation.md`. Evaluation, cooldown and age now read the registry's supplied clock (wall time by default).
 - **Child-niche aids:**
   - forced displacement and migration (seeded `0xC0FFEE1234ABCDEFL`);
@@ -276,7 +278,7 @@ The decision is to rewire the Python tooling to Java harness output (decisions.m
 |---|---|---|
 | **SETTLED 2026-10-19:** JDBC drivers (sqlite-jdbc, mysql-connector-j) are NOT in the jar. A `-DskipTests package` jar had zero `org/sqlite` or `com/mysql` entries. Whether the server supplies them is still unverified (inference: Paper bundles both). Fix options: plugin.yml `libraries:` or shading | A, verified | Check the target server's bundled libraries |
 | Root `obtuseloot.command` (op) blocks non-ops from help/info | A, B | Bukkit behavior on a test server, or read Paper's command permission handling |
-| Child niches and forced-bifurcation state reset on restart | D | Read `RollupStateHydrator` and the registry/tracker init |
+| ~~Child niches and forced-bifurcation state reset on restart~~ (resolved 2026-12-21: persisted) | D | Read `RollupStateHydrator` and the registry/tracker init |
 | Effective bifurcation gate is share >= 0.13 with one window; specialization gate vacuous | D | Unit test against `NicheBifurcationRegistry`; check whether `specializationScore` can go negative |
 | Forced-probe shares come from correlated sequential-seed first rolls | C | JVM rerun with decorrelated seeds |
 | Genome influences template choice only through the regulatory filter | C | Trace `genome` usage in `ProceduralAbilityGenerator` |

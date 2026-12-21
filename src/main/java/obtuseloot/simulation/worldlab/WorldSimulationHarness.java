@@ -28,9 +28,13 @@ import obtuseloot.ecosystem.WorldEcosystemProfile;
 import obtuseloot.evolution.ArchetypeResolver;
 import obtuseloot.evolution.ArtifactFitnessEvaluator;
 import obtuseloot.evolution.ArtifactUsageTracker;
+import obtuseloot.evolution.EcosystemRoleClassifier;
+import obtuseloot.evolution.EcosystemSaturationModel;
 import obtuseloot.evolution.EvolutionEngine;
 import obtuseloot.evolution.ExperienceEvolutionEngine;
 import obtuseloot.evolution.HybridEvolutionResolver;
+import obtuseloot.evolution.NicheBifurcationRegistry;
+import obtuseloot.evolution.NichePopulationTracker;
 import obtuseloot.convergence.ConvergenceEngine;
 import obtuseloot.memory.ArtifactMemoryEngine;
 import obtuseloot.memory.ArtifactMemoryEvent;
@@ -79,7 +83,9 @@ public class WorldSimulationHarness {
     private final ConvergenceEngine convergenceEngine;
     private final ArtifactMemoryEngine memoryEngine = new ArtifactMemoryEngine();
     private final ArtifactEcosystemSelfBalancingEngine ecosystemEngine = new ArtifactEcosystemSelfBalancingEngine();
-    private final ArtifactUsageTracker usageTracker = new ArtifactUsageTracker();
+    private final ArtifactUsageTracker usageTracker = new ArtifactUsageTracker(new ArtifactRuntimeCache<>(2048, 300_000L),
+            new NichePopulationTracker(new EcosystemRoleClassifier(), new EcosystemSaturationModel(),
+                    new NicheBifurcationRegistry(clock::gameTimeMs)));
     private final ExperienceEvolutionEngine experienceEvolutionEngine;
     private final LineageRegistry lineageRegistry = new LineageRegistry();
     private final LineageInfluenceResolver lineageInfluenceResolver = new LineageInfluenceResolver();

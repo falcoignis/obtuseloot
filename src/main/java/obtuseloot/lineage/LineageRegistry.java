@@ -13,11 +13,16 @@ import obtuseloot.telemetry.EcosystemTelemetryEventType;
 import obtuseloot.text.ArtifactTextChannel;
 import obtuseloot.text.ArtifactTextResolver;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import obtuseloot.evolution.UtilityHistoryRollup;
 
@@ -31,11 +36,81 @@ public class LineageRegistry {
     private final SpeciesSignatureResolver signatureResolver = new SpeciesSignatureResolver();
     private final InheritanceBranchingHeuristics branchingHeuristics = new InheritanceBranchingHeuristics();
     private final Map<Long, String> telemetryNicheContextByArtifact = new ConcurrentHashMap<>();
+    private LineageStateStore stateStore;
+    private Logger logger;
+    /** The record last read or written per lineage in memory; a lineage that still encodes to it has not changed. */
+    private final Map<String, String> savedStates = new HashMap<>();
+    private final Set<String> unreadable = new HashSet<>();
     private volatile int driftWindowDurationTicks = 5;
     private volatile EcosystemTelemetryEmitter telemetryEmitter;
 
     public void setTelemetryEmitter(EcosystemTelemetryEmitter telemetryEmitter) {
         this.telemetryEmitter = telemetryEmitter;
+    }
+
+    /** Lineages are loaded from {@code store} when first needed and written back by {@link #saveChanged}. */
+    public void setStateStore(LineageStateStore store, Logger logger) {
+        this.stateStore = store;
+        this.logger = logger;
+    }
+
+    private ArtifactLineage lineage(String lineageId) {
+        ArtifactLineage known = lineages.get(lineageId);
+        if (known != null) {
+            return known;
+        }
+        ArtifactLineage lineage = load(lineageId);
+        lineages.put(lineageId, lineage);
+        return lineage;
+    }
+
+    private ArtifactLineage load(String lineageId) {
+        if (stateStore == null) {
+            return new ArtifactLineage(lineageId);
+        }
+        try {
+            String saved = stateStore.loadLineageState(lineageId);
+            if (saved == null) {
+                return new ArtifactLineage(lineageId);
+            }
+            ArtifactLineage lineage = ArtifactLineage.decode(lineageId, saved);
+            savedStates.put(lineageId, saved);
+            return lineage;
+        } catch (RuntimeException exception) {
+            // Its items keep working, but nothing is written over the record that could not be read.
+            unreadable.add(lineageId);
+            logger.log(Level.SEVERE, "Cannot read what lineage " + lineageId
+                    + " has learned; it starts over in memory and its stored record is left untouched", exception);
+            return new ArtifactLineage(lineageId);
+        }
+    }
+
+    /** Saves lineages that changed, then drops the ones without an item in play. They are loaded again when needed. */
+    public void saveChanged(Set<String> inPlay) {
+        if (stateStore == null) {
+            return;
+        }
+        for (var entries = lineages.entrySet().iterator(); entries.hasNext(); ) {
+            var entry = entries.next();
+            String lineageId = entry.getKey();
+            if (!unreadable.contains(lineageId)) {
+                String state = entry.getValue().encode();
+                if (!state.equals(savedStates.get(lineageId))) {
+                    try {
+                        stateStore.saveLineageState(lineageId, state);
+                    } catch (RuntimeException exception) {
+                        logger.log(Level.SEVERE, "Failed saving lineage " + lineageId + "; retaining it for the next save", exception);
+                        continue;
+                    }
+                    savedStates.put(lineageId, state);
+                }
+            }
+            if (!inPlay.contains(lineageId)) {
+                entries.remove();
+                savedStates.remove(lineageId);
+                unreadable.remove(lineageId);
+            }
+        }
     }
 
     public void setDriftWindowDurationTicks(int driftWindowDurationTicks) {
@@ -63,7 +138,7 @@ public class LineageRegistry {
             artifact.setLatentLineage(lineageId);
             artifact.addLoreHistory(textResolver.compose(artifact, ArtifactTextChannel.LINEAGE, lineageId));
         }
-        ArtifactLineage lineage = lineages.computeIfAbsent(lineageId, ArtifactLineage::new);
+        ArtifactLineage lineage = lineage(lineageId);
         if (!lineage.hasAncestor(artifact.getArtifactSeed())) {
             lineage.addAncestor(new ArtifactAncestor(artifact.getArtifactSeed(), lineage.generationIndex() + 1));
             lineage.observeGenome(artifact.getGenome());
@@ -167,6 +242,7 @@ public class LineageRegistry {
         return resolved;
     }
 
+    /** The lineages in memory. With a state store those are the ones used lately, not every one there ever was. */
     public Map<String, ArtifactLineage> lineages() {
         return lineages;
     }

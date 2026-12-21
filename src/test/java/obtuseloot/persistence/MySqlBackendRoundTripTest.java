@@ -17,6 +17,7 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * Runs the real schema and store against a MySQL server. Opt-in, because CI has no database:
@@ -53,6 +54,15 @@ class MySqlBackendRoundTripTest {
 
         store.saveEcologyState("ecology-payload");
         assertEquals("ecology-payload", store.loadEcologyState());
+
+        store.saveNicheState("first");
+        store.saveNicheState("niche-payload");
+        assertEquals("niche-payload", store.loadNicheState());
+        assertEquals("ecology-payload", store.loadEcologyState());
+
+        assertNull(store.loadLineageState("line-" + playerId));
+        store.saveLineageState("line-" + playerId, "lineage-payload");
+        assertEquals("lineage-payload", store.loadLineageState("line-" + playerId));
 
         ArtifactSpecies species = new ArtifactSpecies("species-" + playerId, null, "lineage-" + playerId,
                 1L, 1, Map.of("precision", 0.5D), Map.of("chaos", 0.25D));

@@ -53,6 +53,11 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
     @Override public void saveEcologyState(String state) { savePayload("ecology_state", "state_key", "local-inheritance", state); }
     @Override public String loadEcologyState() { return loadPayload("ecology_state", "state_key", "local-inheritance"); }
 
+    @Override public void saveNicheState(String state) { savePayload("ecology_state", "state_key", "niches", state); }
+    @Override public String loadNicheState() { return loadPayload("ecology_state", "state_key", "niches"); }
+    @Override public void saveLineageState(String lineageId, String state) { savePayload("lineage_state", "lineage_id", lineageId, state); }
+    @Override public String loadLineageState(String lineageId) { return loadPayload("lineage_state", "lineage_id", lineageId); }
+
     private void savePayload(String table, String keyColumn, String key, String payload) {
         String sql = "INSERT INTO " + table + "(" + keyColumn + ",payload) VALUES (?,?)" + (dialect == Dialect.MYSQL
                 ? " ON DUPLICATE KEY UPDATE payload=VALUES(payload)"

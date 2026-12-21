@@ -64,6 +64,21 @@ public class YamlPlayerStateStore implements PlayerStateStore {
         return readStrictly(new File(playerDataDir.getParentFile(), "ecology-state.yml").toPath());
     }
 
+    @Override public void saveNicheState(String state) {
+        writeAtomically(new File(playerDataDir.getParentFile(), "niche-state.yml").toPath(), state);
+    }
+    @Override public String loadNicheState() {
+        return readStrictly(new File(playerDataDir.getParentFile(), "niche-state.yml").toPath());
+    }
+    @Override public void saveLineageState(String lineageId, String state) { writeAtomically(lineageFile(lineageId), state); }
+    @Override public String loadLineageState(String lineageId) { return readStrictly(lineageFile(lineageId)); }
+
+    /** Lineage ids are free text, so the file is named after a digest; the id itself is inside. */
+    private java.nio.file.Path lineageFile(String lineageId) {
+        UUID name = UUID.nameUUIDFromBytes(lineageId.getBytes(StandardCharsets.UTF_8));
+        return new File(playerDataDir.getParentFile(), "lineages/" + name + ".yml").toPath();
+    }
+
     private String readStrictly(java.nio.file.Path path) {
         if (!Files.exists(path)) return null;
         try { return Files.readString(path, StandardCharsets.UTF_8); }

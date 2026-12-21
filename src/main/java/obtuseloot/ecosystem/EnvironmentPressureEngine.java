@@ -46,6 +46,22 @@ public final class EnvironmentPressureEngine {
         rotateEvent();
     }
 
+    /** Ticks of game time per season. */
+    public static final long TICKS_PER_SEASON = 24_000L;
+
+    /**
+     * Brings the seasons up to the server's saved game time and returns whether one passed. Events follow a fixed
+     * sequence, so replaying it after a restart lands on the same event with the same time left.
+     */
+    public boolean advanceTo(long gameTick) {
+        long season = gameTick / TICKS_PER_SEASON;
+        boolean advanced = elapsedSeasons < season;
+        while (elapsedSeasons < season) {
+            advanceSeason();
+        }
+        return advanced;
+    }
+
     public void advanceSeason() {
         elapsedSeasons++;
         currentEvent.advanceSeason();

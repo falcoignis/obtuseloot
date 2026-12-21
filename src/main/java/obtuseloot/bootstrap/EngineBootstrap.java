@@ -21,6 +21,7 @@ import obtuseloot.evolution.ArtifactUsageTracker;
 import obtuseloot.evolution.ExperienceEvolutionEngine;
 import obtuseloot.evolution.EvolutionEngine;
 import obtuseloot.evolution.HybridEvolutionResolver;
+import obtuseloot.evolution.NichePopulationTracker;
 import obtuseloot.evolution.params.EvolutionParameterRegistry;
 import obtuseloot.lineage.LineageInfluenceResolver;
 import obtuseloot.lineage.LineageRegistry;
@@ -29,6 +30,7 @@ import obtuseloot.memory.ArtifactMemoryEngine;
 import obtuseloot.obtuseengine.EngineScheduler;
 import obtuseloot.persistence.PlayerStateStore;
 import obtuseloot.reputation.ReputationManager;
+import obtuseloot.telemetry.ArtifactRuntimeCache;
 import obtuseloot.telemetry.EcosystemTelemetryEmitter;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.scheduler.BukkitTask;
@@ -50,12 +52,15 @@ public final class EngineBootstrap {
         PluginPathLayout paths = context.require(PluginPathLayout.class);
 
         CombatContextManager combatContextManager = new CombatContextManager();
-        ArtifactUsageTracker artifactUsageTracker = new ArtifactUsageTracker();
+        var inheritancePool = context.require(obtuseloot.ecology.LocalInheritancePool.class);
+        ArtifactUsageTracker artifactUsageTracker = new ArtifactUsageTracker(new ArtifactRuntimeCache<>(2048, 300_000L),
+                context.require(NichePopulationTracker.class));
         artifactUsageTracker.setTelemetryEmitter(ecosystemTelemetryEmitter);
 
         ArtifactEcosystemSelfBalancingEngine ecosystemEngine = new ArtifactEcosystemSelfBalancingEngine();
         ecosystemEngine.configure(ProductionSafetyConfig.from(config), plugin.getLogger());
         ecosystemEngine.setEnvironmentalPressureReportPath(paths.environmentPressureReportPath());
+        ecosystemEngine.pressureEngine().advanceTo(inheritancePool.gameTick());
 
         ExperienceEvolutionEngine experienceEvolutionEngine = new ExperienceEvolutionEngine(
                 artifactUsageTracker,
@@ -71,6 +76,7 @@ public final class EngineBootstrap {
         LineageRegistry lineageRegistry = new LineageRegistry();
         lineageRegistry.setTelemetryEmitter(ecosystemTelemetryEmitter);
         lineageRegistry.setDriftWindowDurationTicks(tuningProfile.driftWindowDurationTicks());
+        lineageRegistry.setStateStore(playerStateStore, plugin.getLogger());
         lineageRegistry.restoreSpeciesSnapshot(context.require(obtuseloot.species.SpeciesRegistrySnapshot.class));
 
         LineageInfluenceResolver lineageInfluenceResolver = new LineageInfluenceResolver();
@@ -87,7 +93,7 @@ public final class EngineBootstrap {
         itemAbilityManager.setTriggerSubscriptionIndexingEnabled(RuntimeSettings.get().triggerSubscriptionIndexing());
 
         var localEcosystem = new obtuseloot.ecology.LocalEcosystem(playerStateStore, context.require(ArtifactManager.class),
-                context.require(obtuseloot.ecology.LocalInheritancePool.class));
+                inheritancePool);
         context.register(obtuseloot.ecology.LocalEcosystem.class, localEcosystem);
         LoreEngine loreEngine = new LoreEngine();
         EngineScheduler engineScheduler = new EngineScheduler(plugin,
@@ -112,18 +118,22 @@ public final class EngineBootstrap {
         context.register(EngineScheduler.class, engineScheduler);
     }
 
+    /** Checks every ten seconds, so a season lasts its full game time however often the server restarts. */
     public static BukkitTask scheduleEnvironmentalPressureTask(ObtuseLoot plugin,
+                                                               obtuseloot.ecology.LocalInheritancePool gameTime,
                                                                ExperienceEvolutionEngine experienceEvolutionEngine,
                                                                EnvironmentalPressureReporter environmentalPressureReporter,
                                                                Path reportPath) {
         return plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
             try {
-                experienceEvolutionEngine.pressureEngine().advanceSeason();
+                if (!experienceEvolutionEngine.pressureEngine().advanceTo(gameTime.gameTick())) {
+                    return;
+                }
                 environmentalPressureReporter.writeReport(reportPath, experienceEvolutionEngine.pressureEngine());
             } catch (Exception exception) {
                 plugin.getLogger().warning("[Ecosystem] Failed periodic environment pressure update: " + exception.getMessage());
             }
-        }, 24_000L, 24_000L);
+        }, 200L, 200L);
     }
 
 }

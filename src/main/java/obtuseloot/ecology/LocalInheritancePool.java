@@ -15,6 +15,8 @@ public final class LocalInheritancePool {
     private long gameTick;
 
     public long gameTick() { return gameTick; }
+    /** Milliseconds of game time, saved with the pool: it stands still while the server is off and slows down with it. */
+    public long gameTimeMs() { return gameTick * 50L; }
     public void advanceTick(long windowTicks) {
         gameTick = Math.addExact(gameTick, 1);
         if (gameTick % 100 == 0) prune(windowTicks);

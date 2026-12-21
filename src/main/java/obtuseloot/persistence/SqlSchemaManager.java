@@ -13,6 +13,7 @@ public class SqlSchemaManager {
         try (Statement statement = connection.createStatement()) {
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS artifact_profiles (storage_key VARCHAR(64) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)");
             statement.executeUpdate("CREATE TABLE IF NOT EXISTS ecology_state (state_key VARCHAR(32) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)");
+            statement.executeUpdate("CREATE TABLE IF NOT EXISTS lineage_state (lineage_id VARCHAR(128) PRIMARY KEY, payload MEDIUMTEXT NOT NULL)");
             statement.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS players (
                     player_uuid VARCHAR(36) PRIMARY KEY,

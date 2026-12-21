@@ -92,6 +92,15 @@ class PerItemArtifactPersistenceTest {
     }
 
     private void roundTrip(PlayerStateStore store) {
+        assertNull(store.loadNicheState(), "nothing saved yet");
+        assertNull(store.loadLineageState("line/../a"));
+        store.saveNicheState("niches: \u00e9"); store.saveNicheState("niches: 2 \u00e9");
+        store.saveLineageState("line/../a", "first"); store.saveLineageState("line/../b", "second");
+        store.saveLineageState("line/../a", "first again");
+        assertEquals("niches: 2 \u00e9", store.loadNicheState());
+        assertEquals("first again", store.loadLineageState("line/../a"));
+        assertEquals("second", store.loadLineageState("line/../b"));
+        assertNull(store.loadEcologyState(), "niches and the inheritance pool are separate records");
         var first = item(1, -12);
         var second = item(2, Long.MIN_VALUE);
         first.getItemReputation().recordUtilityExperience(AbilityFamily.SURVIVAL, 1.75);

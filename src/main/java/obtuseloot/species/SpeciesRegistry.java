@@ -12,6 +12,7 @@ import java.util.UUID;
 public class SpeciesRegistry {
     private final Map<String, ArtifactSpecies> speciesById = new LinkedHashMap<>();
     private final Map<String, String> lineageRoots = new LinkedHashMap<>();
+    private boolean changed;
 
     public ArtifactSpecies resolveSpecies(Artifact artifact, ArtifactLineage lineage) {
         String speciesId = artifact.getSpeciesId();
@@ -30,6 +31,7 @@ public class SpeciesRegistry {
                 Map.of("compatibility", 0.0D),
                 Map.of("gateAffinity", 0.5D, "branchBias", 0.5D, "environmentBias", 0.5D)
         ));
+        changed = true;
         artifact.setSpeciesId(root.speciesId());
         artifact.setParentSpeciesId(root.parentSpeciesId());
         return root;
@@ -50,6 +52,7 @@ public class SpeciesRegistry {
                 divergenceSnapshot,
                 tendencyProfile);
         speciesById.put(speciesId, species);
+        changed = true;
         artifact.setSpeciesId(speciesId);
         artifact.setParentSpeciesId(parent.speciesId());
         return species;
@@ -67,7 +70,17 @@ public class SpeciesRegistry {
         return new SpeciesRegistrySnapshot(speciesById, lineageRoots);
     }
 
+    /** Whether species were added or retired since the last {@link #markSaved()} or {@link #restore}. */
+    public boolean hasUnsavedChanges() {
+        return changed;
+    }
+
+    public void markSaved() {
+        changed = false;
+    }
+
     public void restore(SpeciesRegistrySnapshot snapshot) {
+        changed = false;
         speciesById.clear();
         lineageRoots.clear();
         if (snapshot == null) {
@@ -87,6 +100,7 @@ public class SpeciesRegistry {
                 continue;
             }
             speciesById.remove(speciesId);
+            changed = true;
         }
     }
 }
