@@ -185,3 +185,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 ## 2026-12-21: first social ability
 
 - The owner chose the first social interaction: **"seeing" someone within the same chunk**. Another player in the holder's chunk (same world) is the social observation; no line-of-sight or targeting is required. It builds on the existing catalog and its trigger rather than a new invented one.
+
+## 2026-12-21: convergence keeps the physical item
+
+- **Convergence changes the artifact, never the item** (owner, "2" of three options). It reshapes name, story, genes and abilities; a bow stays a bow and nothing becomes netherite, a trident or an elytra. The recipe target survives only as the theme recorded in the convergence traces. Natural convergence, `/ol force-converge` and the simulation share this rule. No player data exists, so there is no migration.

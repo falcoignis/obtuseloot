@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import static obtuseloot.convergence.ConvergenceEngineIdentityTransitionTest.theme;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -47,10 +48,10 @@ class DistributionDeterminismAuditTest {
                 Set.of(EquipmentArchetype.NETHERITE_CHESTPLATE.id(),
                         EquipmentArchetype.TURTLE_HELMET.id(),
                         EquipmentArchetype.NETHERITE_HELMET.id())
-                        .contains(transition.replacement().getItemCategory()),
+                        .contains(theme(transition.replacement())),
                 "citadel-heart target must be within declared target set");
         // Identity must differ from NETHERITE_HELMET input.
-        assertNotEquals(EquipmentArchetype.NETHERITE_HELMET.id(), transition.replacement().getItemCategory(),
+        assertNotEquals(EquipmentArchetype.NETHERITE_HELMET.id(), theme(transition.replacement()),
                 "Convergence must produce a distinct identity target");
         // Identity shape must carry citadel base.
         assertTrue(transition.replacement().getConvergenceIdentityShape().startsWith("citadel-"),
@@ -84,7 +85,7 @@ class DistributionDeterminismAuditTest {
         ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
         assertNotNull(transition, "Must converge under citadel-heart");
         assertEquals("citadel-heart", transition.replacement().getConvergencePath());
-        assertEquals(EquipmentArchetype.NETHERITE_CHESTPLATE.id(), transition.replacement().getItemCategory(),
+        assertEquals(EquipmentArchetype.NETHERITE_CHESTPLATE.id(), theme(transition.replacement()),
                 "Survival+consistency profile must select NETHERITE_CHESTPLATE");
     }
 
@@ -113,7 +114,7 @@ class DistributionDeterminismAuditTest {
         ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
         assertNotNull(transition, "High LOW_HEALTH_SURVIVAL + bossKills profile must converge");
         assertEquals("citadel-heart", transition.replacement().getConvergencePath());
-        assertEquals(EquipmentArchetype.TURTLE_HELMET.id(), transition.replacement().getItemCategory(),
+        assertEquals(EquipmentArchetype.TURTLE_HELMET.id(), theme(transition.replacement()),
                 "Boss kill + low health survival profile must select TURTLE_HELMET");
     }
 
@@ -145,7 +146,7 @@ class DistributionDeterminismAuditTest {
         ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
         assertNotNull(transition, "Consistency + survivalStreak + FIRST_BOSS_KILL profile must converge");
         assertEquals("citadel-heart", transition.replacement().getConvergencePath());
-        assertEquals(EquipmentArchetype.NETHERITE_HELMET.id(), transition.replacement().getItemCategory(),
+        assertEquals(EquipmentArchetype.NETHERITE_HELMET.id(), theme(transition.replacement()),
                 "Consistency + streak + boss kill profile must select NETHERITE_HELMET");
     }
 
@@ -179,7 +180,7 @@ class DistributionDeterminismAuditTest {
         ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
         assertNotNull(transition, "Brutality-dominant MELEE_WEAPON must converge via reaper-vow");
         assertEquals("reaper-vow", transition.replacement().getConvergencePath());
-        assertEquals(EquipmentArchetype.NETHERITE_AXE.id(), transition.replacement().getItemCategory(),
+        assertEquals(EquipmentArchetype.NETHERITE_AXE.id(), theme(transition.replacement()),
                 "brutality + MULTIKILL_CHAIN profile must select NETHERITE_AXE");
     }
 
@@ -209,7 +210,7 @@ class DistributionDeterminismAuditTest {
         ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
         assertNotNull(transition, "Precision+consistency MELEE_WEAPON must converge via reaper-vow");
         assertEquals("reaper-vow", transition.replacement().getConvergencePath());
-        assertEquals(EquipmentArchetype.NETHERITE_SWORD.id(), transition.replacement().getItemCategory(),
+        assertEquals(EquipmentArchetype.NETHERITE_SWORD.id(), theme(transition.replacement()),
                 "Precision + consistency + PRECISION_STREAK profile must select NETHERITE_SWORD");
     }
 
@@ -240,7 +241,7 @@ class DistributionDeterminismAuditTest {
         ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
         assertNotNull(transition, "Chaos+mobility MELEE_WEAPON must converge via reaper-vow");
         assertEquals("reaper-vow", transition.replacement().getConvergencePath());
-        assertEquals(EquipmentArchetype.TRIDENT.id(), transition.replacement().getItemCategory(),
+        assertEquals(EquipmentArchetype.TRIDENT.id(), theme(transition.replacement()),
                 "Chaos + mobility + LONG_BATTLE profile must select TRIDENT");
     }
 
@@ -531,7 +532,7 @@ class DistributionDeterminismAuditTest {
                 "variant id must be identical across engine instances");
         assertEquals(t1.replacement().getConvergenceIdentityShape(), t2.replacement().getConvergenceIdentityShape(),
                 "identity shape must be identical across engine instances");
-        assertEquals(t1.replacement().getItemCategory(),         t2.replacement().getItemCategory(),
+        assertEquals(theme(t1.replacement()), theme(t2.replacement()),
                 "target archetype must be identical across engine instances");
     }
 
@@ -572,7 +573,7 @@ class DistributionDeterminismAuditTest {
         assertNotNull(t2);
         assertEquals(t1.replacement().getArtifactSeed(),            t2.replacement().getArtifactSeed());
         assertEquals(t1.replacement().getConvergenceVariantId(),     t2.replacement().getConvergenceVariantId());
-        assertEquals(t1.replacement().getItemCategory(),             t2.replacement().getItemCategory());
+        assertEquals(theme(t1.replacement()), theme(t2.replacement()));
     }
 
     // -----------------------------------------------------------------------

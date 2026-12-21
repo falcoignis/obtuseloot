@@ -63,7 +63,8 @@ class ConvergenceEngineIdentityTransitionTest {
             assertTrue(expressed > 0.15D && expressed < 0.31D, "Convergence must evolve carried genes rather than regenerate them from the new seed");
         }
         assertFalse(new obtuseloot.evolution.GenomeEvolutionEngine().advance(replacement));
-        assertTrue(Set.of(EquipmentArchetype.ELYTRA.id(), EquipmentArchetype.TRIDENT.id()).contains(replacement.getItemCategory()));
+        assertTrue(Set.of(EquipmentArchetype.ELYTRA.id(), EquipmentArchetype.TRIDENT.id()).contains(theme(replacement)));
+        assertEquals(EquipmentArchetype.BOW.id(), replacement.getItemCategory(), "Convergence never changes what the item is");
         assertTrue(replacement.getNotableEvents().stream().anyMatch(event -> event.startsWith("identity.replaced.")));
         assertEquals(artifact.getMemory().pressure(), replacement.getMemory().pressure());
         assertNotEquals("none", replacement.getConvergenceVariantId());
@@ -194,9 +195,9 @@ class ConvergenceEngineIdentityTransitionTest {
         assertEquals("worldpiercer", transition.replacement().getConvergencePath(),
                 "ELYTRA must resolve to worldpiercer after sky-bastion no longer accepts it");
         assertTrue(Set.of(EquipmentArchetype.TRIDENT.id(), EquipmentArchetype.ELYTRA.id())
-                        .contains(transition.replacement().getItemCategory()),
+                        .contains(theme(transition.replacement())),
                 "worldpiercer targets must be TRIDENT or ELYTRA");
-        assertNotEquals(EquipmentArchetype.ELYTRA.id(), transition.replacement().getItemCategory(),
+        assertNotEquals(EquipmentArchetype.ELYTRA.id(), theme(transition.replacement()),
                 "Convergence must produce a distinct identity target");
     }
 
@@ -231,8 +232,16 @@ class ConvergenceEngineIdentityTransitionTest {
     private void assertConvergesToDistinctTarget(ConvergenceEngine engine, Artifact artifact, ArtifactReputation rep) {
         ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
         assertNotNull(transition, () -> "Expected convergence for " + artifact.getItemCategory());
-        assertNotEquals(artifact.getItemCategory(), transition.replacement().getItemCategory(),
+        assertNotEquals(artifact.getItemCategory(), theme(transition.replacement()),
                 () -> "Expected distinct identity target for " + artifact.getItemCategory());
+        assertEquals(artifact.getItemCategory(), transition.replacement().getItemCategory(),
+                "Convergence never changes what the item is");
+    }
+
+    /** The recipe target that shaped the replacement; the item itself keeps its own category. */
+    static String theme(Artifact replacement) {
+        String trace = replacement.getConvergenceExpressionTrace();
+        return trace.substring(0, trace.indexOf(':'));
     }
 
     private Artifact preparedArtifact(long seed, EquipmentArchetype archetype) {
@@ -316,7 +325,7 @@ class ConvergenceEngineIdentityTransitionTest {
             Artifact artifact = preparedArtifact(seed, EquipmentArchetype.BOW);
             ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
             assertNotNull(transition, "Tied-score artifact must converge");
-            targetsSeen.add(transition.replacement().getItemCategory());
+            targetsSeen.add(theme(transition.replacement()));
         }
         assertTrue(targetsSeen.size() >= 2,
                 "Near-tie score spread must allow multiple targets into finalist pool; only saw: " + targetsSeen);
@@ -340,7 +349,7 @@ class ConvergenceEngineIdentityTransitionTest {
             Artifact artifact = preparedArtifact(seed, EquipmentArchetype.BOW);
             ArtifactIdentityTransition transition = engine.evaluateSimulation(artifact, rep);
             assertNotNull(transition, "Dominant-score artifact must converge");
-            targetsSeen.add(transition.replacement().getItemCategory());
+            targetsSeen.add(theme(transition.replacement()));
         }
         assertEquals(1, targetsSeen.size(),
                 "Wide score gap must collapse finalist pool to single winner; saw: " + targetsSeen);

@@ -260,7 +260,9 @@ public class ConvergenceEngine {
             seed = Long.rotateLeft(seed, 19);
         }
 
-        Artifact replacement = new Artifact(artifact.getOwnerId(), target);
+        // The recipe target shapes identity, affinities and genes only. The physical item never changes type, so the
+        // artifact keeps the category of the item it is (owner, 2026-12-21).
+        Artifact replacement = new Artifact(artifact.getOwnerId(), current);
         replacement.setPersistenceOriginTimestamp(artifact.getPersistenceOriginTimestamp());
         replacement.setIdentityBirthTimestamp(System.currentTimeMillis());
         replacement.setArtifactStorageKey(artifact.getArtifactStorageKey());
@@ -301,7 +303,7 @@ public class ConvergenceEngine {
         replacement.setConvergenceExpressionTrace(expansion.expressionTrace());
         replacement.setConvergenceMemorySignature(expansion.memorySignature());
         replacement.setNaming(ArtifactNameResolver.initialize(replacement));
-        replacement.addLoreHistory("Convergence replaced " + current.id() + " with " + target.id() + " via " + recipe.id() + " [" + expansion.variantId() + "]");
+        replacement.addLoreHistory("Convergence reshaped this " + current.id() + " toward " + target.id() + " via " + recipe.id() + " [" + expansion.variantId() + "]");
         replacement.addLoreHistory(textResolver.compose(replacement, ArtifactTextChannel.CONVERGENCE, recipe.id()));
         replacement.addLoreHistory("Convergence identity shaped as " + expansion.identityShape() + "; lore trace=" + expansion.loreTrace());
         replacement.addNotableEvent("identity.replaced." + artifact.getArtifactSeed());
