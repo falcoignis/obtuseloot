@@ -119,6 +119,17 @@ class LocalEcosystemHealthTest {
                 .withObservationKey(key).withPerformance(new AbilityPerformanceMeasurement(benefit, recovery));
         return new AbilityOutcomeObservation(context, result, definition, 0);
     }
+    @Test void evidenceWithoutSamplesReportsNothingInsteadOfNaN() {
+        var manager = new ArtifactManager(new Store()); var item = item(manager, 7, .5);
+        var candidate = new LocalInheritancePool.ParentCandidate(item.getArtifactStorageKey(), item.getArtifactSeed(),
+                item.getGenomeRevision(), item.getLatentLineage(), 1, 0);
+        var empty = new LocalInheritancePool.LocalEvidence(candidate,
+                Map.of("idle", new obtuseloot.evolution.MechanicUtilitySignal("idle", 0, 0, 0, 0, 0, 0, 0, 0, 0)),
+                Map.of("idle", new LocalInheritancePool.PerformanceSummary(0, 0, 0)), Map.of());
+        var activity = LocalEcosystemHealth.capture(1, 1, 1, List.of(empty), List.of(), key -> item).activities().get("idle");
+        assertNull(activity.meanUtility()); assertNull(activity.meanBenefit()); assertNull(activity.meanRecoveryTicks());
+        assertEquals(0, activity.performanceSamples());
+    }
     static final class Store implements PlayerStateStore {
         final Map<String, String> profiles = new HashMap<>(); String ecology; int saves;
         public void saveArtifactProfile(Artifact item) { profiles.put(item.getArtifactStorageKey(), ArtifactProfileCodec.encode(item)); saves++; }

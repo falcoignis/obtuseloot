@@ -90,7 +90,7 @@ public record LocalEcosystemHealth(long gameTick, int radiusChunks, long windowT
         long attempts, meaningful, samples; double utility, benefit, recovery;
         void add(long count, long successes, double value, LocalInheritancePool.PerformanceSummary performance) {
             attempts += count; meaningful += successes; utility += value;
-            if (performance != null) {
+            if (performance != null && performance.samples() > 0) {
                 long total = Math.addExact(samples, performance.samples());
                 double fraction = (double) performance.samples() / total;
                 benefit += (performance.meanBenefit() - benefit) * fraction;
@@ -99,7 +99,7 @@ public record LocalEcosystemHealth(long gameTick, int radiusChunks, long windowT
             }
         }
         Activity snapshot() {
-            return new Activity(attempts, meaningful, Double.isFinite(utility) ? utility / attempts : null,
+            return new Activity(attempts, meaningful, attempts > 0 && Double.isFinite(utility) ? utility / attempts : null,
                     samples, samples == 0 ? null : benefit, samples == 0 ? null : recovery);
         }
     }

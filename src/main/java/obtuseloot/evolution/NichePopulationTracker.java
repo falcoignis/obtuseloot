@@ -143,6 +143,18 @@ public class NichePopulationTracker {
         }
     }
 
+    /** Lineages with at least one item in the current population. */
+    public synchronized Set<String> lineagesInPlay() {
+        Set<String> inPlay = new TreeSet<>();
+        for (Long seed : activeArtifacts) {
+            String lineageId = lineageByArtifact.get(seed);
+            if (lineageId != null) {
+                inPlay.add(lineageId);
+            }
+        }
+        return inPlay;
+    }
+
     public synchronized void markDiscarded(long artifactSeed) {
         activeArtifacts.remove(artifactSeed);
         outOfPlay.remove(artifactSeed);

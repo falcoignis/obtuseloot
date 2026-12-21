@@ -1,13 +1,9 @@
 package obtuseloot.lineage;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class LineageBranchProfile {
     private final String branchId;
     private final String parentLineageId;
     private final EvolutionaryBiasGenome biasGenome;
-    private final List<Long> members = new ArrayList<>();
     private int stabilizationCount;
     private int ageWindows;
     private int windowsSinceLastContribution;
@@ -39,10 +35,6 @@ public class LineageBranchProfile {
         return biasGenome;
     }
 
-    public List<Long> members() {
-        return List.copyOf(members);
-    }
-
     public int stabilizationCount() {
         return stabilizationCount;
     }
@@ -59,8 +51,7 @@ public class LineageBranchProfile {
     public int collapseGraceRemaining() { return collapseGraceRemaining; }
     public String lastCollapseReason() { return lastCollapseReason; }
 
-    public void registerMember(long artifactSeed) {
-        members.add(artifactSeed);
+    public void registerMember() {
         stabilizationCount++;
         windowsSinceLastContribution = 0;
     }

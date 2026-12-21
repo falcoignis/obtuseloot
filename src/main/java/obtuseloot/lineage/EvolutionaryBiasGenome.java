@@ -49,7 +49,7 @@ public class EvolutionaryBiasGenome {
     }
 
     public Map<LineageBiasDimension, Double> tendencies() {
-        return Map.copyOf(tendencies);
+        return java.util.Collections.unmodifiableMap(new EnumMap<>(tendencies));
     }
 
     public EvolutionaryBiasGenome copy() {

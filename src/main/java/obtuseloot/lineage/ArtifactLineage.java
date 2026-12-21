@@ -5,15 +5,17 @@ import obtuseloot.abilities.genome.GenomeTrait;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 public class ArtifactLineage {
-    private static final int OBSERVATION_WINDOW = 16;
     private static final int SPECIALIZATION_WINDOW = 24;
     private static final int SURVIVAL_WINDOW = 8;
     private static final double UNSTABLE_THRESHOLD = 0.22D;
@@ -24,13 +26,12 @@ public class ArtifactLineage {
 
     private final String lineageId;
     private int generationIndex;
-    private final List<Long> ancestorSeeds = new ArrayList<>();
+    private final Set<Long> ancestorSeeds = new LinkedHashSet<>();
     private final List<ArtifactAncestor> ancestors = new ArrayList<>();
     private final Map<String, Double> lineageTraits = new LinkedHashMap<>();
     private final EnumMap<GenomeTrait, Double> genomeTraits = new EnumMap<>(GenomeTrait.class);
     private final EvolutionaryBiasGenome evolutionaryBiasGenome;
     private final Map<String, LineageBranchProfile> branches = new LinkedHashMap<>();
-    private final Deque<EvolutionaryBiasGenome> observedDescendantBiases = new ArrayDeque<>();
     private final Deque<Double> utilityDensityHistory = new ArrayDeque<>();
     private final Deque<Double> ecologicalPressureHistory = new ArrayDeque<>();
     private final Deque<Double> specializationTrajectory = new ArrayDeque<>();
@@ -58,11 +59,12 @@ public class ArtifactLineage {
     public int depth() { return generationIndex; }
     public int generationIndex() { return generationIndex; }
     public List<Long> ancestorSeeds() { return List.copyOf(ancestorSeeds); }
+    public boolean hasAncestor(long artifactSeed) { return ancestorSeeds.contains(artifactSeed); }
     public List<ArtifactAncestor> ancestors() { return ancestors; }
     public Map<String, Double> lineageTraits() { return lineageTraits; }
-    public Map<GenomeTrait, Double> genomeTraits() { return Map.copyOf(genomeTraits); }
+    public Map<GenomeTrait, Double> genomeTraits() { return Collections.unmodifiableMap(new EnumMap<>(genomeTraits)); }
     public EvolutionaryBiasGenome evolutionaryBiasGenome() { return evolutionaryBiasGenome; }
-    public Map<String, LineageBranchProfile> branches() { return Map.copyOf(branches); }
+    public Map<String, LineageBranchProfile> branches() { return Collections.unmodifiableMap(new LinkedHashMap<>(branches)); }
     public int repeatedDivergences() { return repeatedDivergences; }
     public double currentBranchDivergence() { return currentBranchDivergence; }
     public int descendantsObserved() { return descendantsObserved; }
@@ -111,10 +113,6 @@ public class ArtifactLineage {
                                        double utilityDensity,
                                        InheritanceBranchingHeuristics branchingHeuristics) {
         descendantsObserved++;
-        observedDescendantBiases.addLast(observedBias.copy());
-        while (observedDescendantBiases.size() > OBSERVATION_WINDOW) {
-            observedDescendantBiases.removeFirst();
-        }
         utilityDensityHistory.addLast(utilityDensity);
         ecologicalPressureHistory.addLast(ecologicalPressure);
         specializationTrajectory.addLast(observedBias.tendency(LineageBiasDimension.SPECIALIZATION));
@@ -154,13 +152,13 @@ public class ArtifactLineage {
 
         String formedSignature = null;
         boolean shouldBranch = branchingHeuristics.shouldBranch(evolutionaryBiasGenome, observedBias, repeatedDivergences, ecologicalPressure)
-                || (observedDescendantBiases.size() >= 8 && divergence > 0.08D);
+                || (descendantsObserved >= 8 && divergence > 0.08D);
         if (shouldBranch) {
             formedSignature = branchSignature(observedBias);
             final String branchSignature = formedSignature;
             LineageBranchProfile branch = branches.computeIfAbsent(branchSignature,
                     ignored -> new LineageBranchProfile(lineageId + ":" + branchSignature, lineageId, observedBias.copy()));
-            branch.registerMember(artifactSeed);
+            branch.registerMember();
             branchBirths++;
             repeatedDivergences = 0;
         }

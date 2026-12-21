@@ -50,7 +50,8 @@ public class AbilityMutationEngine {
         double specializationBias = nicheProfile.specialization().specializationScore();
         List<AbilityMechanic> underrepresentedUsefulMechanics = utilityHistory.signalByMechanicTrigger().entrySet().stream()
                 .filter(entry -> entry.getValue().utilityDensity() > 0.30D && entry.getValue().attempts() >= 2)
-                .sorted(java.util.Comparator.comparingDouble((java.util.Map.Entry<String, MechanicUtilitySignal> e) -> e.getValue().utilityDensity()).reversed())
+                .sorted(java.util.Comparator.comparingDouble((java.util.Map.Entry<String, MechanicUtilitySignal> e) -> e.getValue().utilityDensity()).reversed()
+                        .thenComparing(java.util.Map.Entry.comparingByKey()))
                 .map(entry -> entry.getKey().split("@")[0])
                 .map(name -> {
                     try {

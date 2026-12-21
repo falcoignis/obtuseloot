@@ -5,6 +5,7 @@ import obtuseloot.config.RuntimeSettings;
 import obtuseloot.reputation.ArtifactReputation;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class ArchetypeResolver {
@@ -14,23 +15,21 @@ public class ArchetypeResolver {
             stats.put(s, effective(s, artifact, reputation));
         }
 
-        Map<String, Double> scores = Map.of(
-                "vanguard", stats.get("survival") + stats.get("consistency"),
-                "deadeye", stats.get("precision") + stats.get("consistency"),
-                "ravager", stats.get("brutality") + stats.get("chaos"),
-                "strider", stats.get("mobility") + stats.get("precision"),
-                "harbinger", stats.get("chaos") + stats.get("survival"),
-                "warden", stats.get("survival") + stats.get("precision")
-        );
+        Map<String, Double> scores = new LinkedHashMap<>();
+        scores.put("vanguard", stats.get("survival") + stats.get("consistency"));
+        scores.put("deadeye", stats.get("precision") + stats.get("consistency"));
+        scores.put("ravager", stats.get("brutality") + stats.get("chaos"));
+        scores.put("strider", stats.get("mobility") + stats.get("precision"));
+        scores.put("harbinger", stats.get("chaos") + stats.get("survival"));
+        scores.put("warden", stats.get("survival") + stats.get("precision"));
 
         String current = artifact.getArchetypePath();
         double inertia = RuntimeSettings.get().currentArchetypeInertia();
         if (scores.containsKey(current)) {
-            scores = new HashMap<>(scores);
             scores.put(current, scores.get(current) + inertia);
         }
 
-        String best = scores.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("vanguard");
+        String best = HighestScore.of(scores, artifact.getArtifactSeed());
         double bestValue = scores.get(best);
         double currentValue = scores.getOrDefault(current, Double.NEGATIVE_INFINITY);
         if (scores.containsKey(current) && bestValue - currentValue < RuntimeSettings.get().archetypeSwitchMargin()) {

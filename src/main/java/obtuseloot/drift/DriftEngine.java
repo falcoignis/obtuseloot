@@ -9,7 +9,6 @@ import org.bukkit.entity.Player;
 import obtuseloot.text.ArtifactTextChannel;
 import obtuseloot.text.ArtifactTextResolver;
 
-import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -76,11 +75,13 @@ public class DriftEngine {
     }
 
     public DriftProfile resolveProfile(Artifact artifact, ArtifactReputation reputation) {
-        Map<String, Integer> m = Map.of(
-                "chaos", reputation.getChaos(), "brutality", reputation.getBrutality(), "precision", reputation.getPrecision(),
-                "survival", reputation.getSurvival(), "mobility", reputation.getMobility());
-        String top = m.entrySet().stream().max(Comparator.comparingInt(Map.Entry::getValue)).map(Map.Entry::getKey).orElse("paradox");
-        return switch (top) {
+        Map<String, Double> scores = new java.util.LinkedHashMap<>();
+        scores.put("chaos", (double) reputation.getChaos());
+        scores.put("brutality", (double) reputation.getBrutality());
+        scores.put("precision", (double) reputation.getPrecision());
+        scores.put("survival", (double) reputation.getSurvival());
+        scores.put("mobility", (double) reputation.getMobility());
+        return switch (obtuseloot.evolution.HighestScore.of(scores, artifact.getArtifactSeed())) {
             case "chaos" -> DriftProfile.VOLATILE;
             case "brutality" -> DriftProfile.PREDATORY;
             case "precision" -> DriftProfile.ASCETIC;

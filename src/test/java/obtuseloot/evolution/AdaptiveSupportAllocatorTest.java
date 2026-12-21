@@ -110,12 +110,12 @@ class AdaptiveSupportAllocatorTest {
         registry.lineages().put("lineage-c", seedLineage("lineage-c", 0.66D, 0.96D, 9));
 
         for (int i = 0; i < 30; i++) {
-            tracker.nichePopulationTracker().recordTelemetry(20_000L + i, Map.of(
+            tracker.nichePopulationTracker().recordTelemetry(20_000L + i, "lineage-a", Map.of(
                     "NAVIGATION_ANCHOR@ON_WORLD_SCAN",
                     new MechanicUtilitySignal("dom" + i, 0.38D, 0.05D, 0.35D, 0.4D, 0.35D, 0.30D, 16L, 2L, 8.0D)));
         }
         for (int i = 0; i < 8; i++) {
-            tracker.nichePopulationTracker().recordTelemetry(30_000L + i, Map.of(
+            tracker.nichePopulationTracker().recordTelemetry(30_000L + i, i % 2 == 0 ? "lineage-b" : "lineage-c", Map.of(
                     "HARVEST_RELAY@ON_BLOCK_HARVEST",
                     new MechanicUtilitySignal("new" + i, 3.8D, 0.42D, 0.75D, 0.12D, 0.10D, 0.10D, 11L, 7L, 5.0D)));
         }
@@ -151,6 +151,27 @@ class AdaptiveSupportAllocatorTest {
         assertTrue(allocation.reinforcementMultiplier() >= 0.45D);
         assertTrue(allocation.mutationOpportunity() >= 0.45D);
         assertTrue(allocation.retentionOpportunity() >= 0.45D);
+    }
+
+    @Test
+    void aLineageNobodyCarriesTakesNoShareFromTheLivingOnes() {
+        ArtifactUsageTracker tracker = new ArtifactUsageTracker();
+        Map<String, MechanicUtilitySignal> signals = Map.of("RITUAL_CHANNEL@ON_MEMORY_EVENT",
+                new MechanicUtilitySignal("useful", 4.5D, 0.55D, 0.82D, 0.10D, 0.10D, 0.10D, 10L, 7L, 4.3D));
+        tracker.nichePopulationTracker().recordTelemetry(1L, "carried", signals);
+        tracker.nichePopulationTracker().recordTelemetry(2L, "put-away", signals);
+        LineageRegistry registry = new LineageRegistry();
+        registry.lineages().put("carried", seedLineage("carried", 0.8D, 1.01D, 14));
+        registry.lineages().put("put-away", seedLineage("put-away", 0.8D, 1.01D, 14));
+        AdaptiveSupportAllocator allocator = new AdaptiveSupportAllocator();
+        assertEquals(0.5D, allocator.buildPool(tracker, registry).lineageMomentumPool().profile("carried").momentum(), 1.0e-9D);
+
+        tracker.nichePopulationTracker().markDiscarded(2L);
+
+        var pool = allocator.buildPool(tracker, registry).lineageMomentumPool();
+        assertEquals(java.util.Set.of("carried"), pool.momentumByLineage().keySet());
+        assertEquals(1.0D, pool.profile("carried").momentum(), 1.0e-9D);
+        assertNotNull(registry.lineageFor("put-away"), "What the lineage learned is kept for its next item");
     }
 
     private ArtifactLineage seedLineage(String id, double utilityDensity, double ecologicalPressure, int samples) {

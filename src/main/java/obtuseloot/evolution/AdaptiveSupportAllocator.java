@@ -1,5 +1,6 @@
 package obtuseloot.evolution;
 
+import obtuseloot.lineage.ArtifactLineage;
 import obtuseloot.lineage.LineageRegistry;
 import obtuseloot.telemetry.EcosystemTelemetryEmitter;
 import obtuseloot.telemetry.EcosystemTelemetryEventType;
@@ -7,6 +8,7 @@ import obtuseloot.telemetry.EcosystemTelemetryEventType;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 public class AdaptiveSupportAllocator {
     private final EcosystemCarryingCapacityModel capacityModel = new EcosystemCarryingCapacityModel();
@@ -23,20 +25,37 @@ public class AdaptiveSupportAllocator {
     }
 
     public EvolutionOpportunityPool buildPool(ArtifactUsageTracker usageTracker, LineageRegistry lineageRegistry) {
+        return buildPool(usageTracker, lineageRegistry, null);
+    }
+
+    private EvolutionOpportunityPool buildPool(ArtifactUsageTracker usageTracker, LineageRegistry lineageRegistry, String askingLineage) {
         Map<MechanicNicheTag, NicheUtilityRollup> rollups = usageTracker.nichePopulationTracker().rollups();
         AdaptiveSupportBudget budget = capacityModel.calculate(rollups);
         Map<MechanicNicheTag, NicheOpportunityAllocation> nicheAllocations = allocateNiches(rollups, budget);
         LineageMomentumPool lineagePool = lineageCompetitionModel.evaluate(
-                lineageRegistry == null ? Map.of() : lineageRegistry.lineages(),
+                lineageRegistry == null ? Map.of() : competingLineages(usageTracker, lineageRegistry, askingLineage),
                 budget);
         return new EvolutionOpportunityPool(budget, nicheAllocations, lineagePool);
+    }
+
+    /** Lineages with an item in play, plus the one asking. A lineage nobody carries takes no share from the living ones. */
+    private Map<String, ArtifactLineage> competingLineages(ArtifactUsageTracker usageTracker, LineageRegistry lineageRegistry,
+                                                          String askingLineage) {
+        Set<String> inPlay = usageTracker.nichePopulationTracker().lineagesInPlay();
+        Map<String, ArtifactLineage> competing = new LinkedHashMap<>();
+        lineageRegistry.lineages().forEach((id, lineage) -> {
+            if (inPlay.contains(id) || id.equals(askingLineage)) {
+                competing.put(id, lineage);
+            }
+        });
+        return competing;
     }
 
     public AdaptiveSupportAllocation allocateFor(long artifactSeed,
                                                  String lineageId,
                                                  ArtifactUsageTracker usageTracker,
                                                  LineageRegistry lineageRegistry) {
-        EvolutionOpportunityPool pool = buildPool(usageTracker, lineageRegistry);
+        EvolutionOpportunityPool pool = buildPool(usageTracker, lineageRegistry, lineageId);
         ArtifactNicheProfile profile = usageTracker.nichePopulationTracker().nicheProfile(artifactSeed);
         NicheOpportunityAllocation niche = pool.nicheAllocations().getOrDefault(profile.dominantNiche(), defaultNiche(profile.dominantNiche()));
         LineageMomentumProfile lineage = lineageId == null
@@ -170,7 +189,7 @@ public class AdaptiveSupportAllocator {
                     mutation,
                     retention));
         }
-        return Map.copyOf(out);
+        return java.util.Collections.unmodifiableMap(out);
     }
 
     private NicheOpportunityAllocation defaultNiche(MechanicNicheTag niche) {
