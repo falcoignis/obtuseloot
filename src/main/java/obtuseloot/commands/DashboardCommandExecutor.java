@@ -80,8 +80,8 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
             return true;
         }
         if (isEcosystemMapSummary(args)) {
-            if (!sender.hasPermission("obtuseloot.info")) {
-                sender.sendMessage("§cYou do not have permission: obtuseloot.info");
+            if (!sender.hasPermission("obtuseloot.admin")) {
+                sender.sendMessage("§cYou do not have permission: obtuseloot.admin");
                 return true;
             }
             sender.sendMessage("§dTrait interaction map: §f" + paths.traitInteractionHeatmap());
@@ -170,7 +170,11 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
     private void regenerateHeatmapAndReport() throws IOException {
         List<Artifact> artifacts = new ArrayList<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            artifacts.add(plugin.getArtifactManager().getOrCreate(player.getUniqueId()));
+            // Only artifacts already loaded: regenerating a report must never create one for a player.
+            Artifact loaded = plugin.getArtifactManager().tryGet(player.getUniqueId());
+            if (loaded != null) {
+                artifacts.add(loaded);
+            }
         }
         var matrix = new TraitInteractionAnalyzer().analyze(artifacts, plugin.getLineageRegistry().lineages().values());
         new InteractionHeatmapExporter().export(
@@ -292,9 +296,9 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
             List<String> merged = new ArrayList<>(delegate.onTabComplete(sender, command, alias, args));
             addIfMissing(merged, "health", args[1]);
             addIfMissing(merged, "dashboard", args[1]);
-            addIfMissing(merged, "map", args[1]);
             addIfMissing(merged, "dump", args[1]);
             if (sender.hasPermission("obtuseloot.admin")) {
+                addIfMissing(merged, "map", args[1]);
                 addIfMissing(merged, "reset-metrics", args[1]);
             }
             return merged;

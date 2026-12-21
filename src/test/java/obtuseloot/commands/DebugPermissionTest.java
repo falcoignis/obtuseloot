@@ -44,6 +44,26 @@ class DebugPermissionTest {
         assertFalse(completer.complete(sender(Player.class, false, true), new String[]{"debug", ""}).isEmpty());
     }
 
+    private static Player player(java.util.Set<String> nodes) {
+        return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (proxy, method, args) -> switch (method.getName()) {
+            case "isOp" -> false;
+            case "hasPermission" -> args[0] instanceof String node && nodes.contains(node);
+            case "hashCode" -> System.identityHashCode(proxy);
+            case "equals" -> proxy == args[0];
+            default -> null;
+        });
+    }
+
+    @Test
+    void ecosystemMapIsOfferedToAdminsOnly() {
+        ObtuseLootCommand command = new ObtuseLootCommand(null);
+        Player infoOnly = player(java.util.Set.of("obtuseloot.info"));
+        Player admin = player(java.util.Set.of("obtuseloot.info", "obtuseloot.admin"));
+        assertFalse(command.onTabComplete(infoOnly, null, "ol", new String[]{"ecosystem", ""}).contains("map"));
+        assertTrue(command.onTabComplete(admin, null, "ol", new String[]{"ecosystem", ""}).contains("map"));
+        assertEquals(java.util.List.of("off"), command.onTabComplete(infoOnly, null, "ol", new String[]{"ecosystem", "map", ""}));
+    }
+
     @Test
     void pluginYmlGrantsDebugToNobodyAndDropsDeadNodes() throws Exception {
         YamlConfiguration pluginYml = new YamlConfiguration();
