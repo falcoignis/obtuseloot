@@ -80,7 +80,13 @@ public class ItemAbilityManager {
 
     public AbilityProfile profileFor(Artifact artifact, ArtifactReputation rep) {
         ArtifactArchetypeValidator.requireValid(artifact, "ability profiling");
-        return resolver.resolve(artifact, rep);
+        var before = artifact.getAbilities();
+        AbilityProfile profile = resolver.resolve(artifact, rep);
+        ObtuseLoot plugin = ObtuseLoot.get();
+        if (artifact.getAbilities() != before && plugin != null && plugin.getArtifactManager() != null) {
+            plugin.getArtifactManager().markDirty(artifact); // a new choice is part of the item
+        }
+        return profile;
     }
 
     public AbilityDispatchResult resolveDispatch(AbilityEventContext context) {

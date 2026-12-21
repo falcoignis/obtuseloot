@@ -170,6 +170,8 @@ and dated validation status; this is not proof of natural niche formation.
 
 ## 3. Ability generation pipeline
 
+**An item chooses its abilities once per genome revision (2026-12-21).** `SeededAbilityResolver.resolve` returns the set stored with the item (`StoredAbilities`, saved in its profile) and only generates when the item has none: a new item, one whose genes, seed or evolution state changed, or `/ol debug ability refresh`. Catalog and config changes, inspection, equipping and restarts leave the set alone; an ability missing from the catalog is left out until it returns. Measured outcomes steer the next revision's choice. The offline harness still generates per encounter.
+
 `ProceduralAbilityGenerator.generate(artifact, stage, memoryProfile)` runs these steps:
 
 1. **Context.** Parse utility history, assign a lineage, and get support/ecology pressure from `ExperienceEvolutionEngine`.

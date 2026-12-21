@@ -48,6 +48,7 @@ public class Artifact {
     public String getGenomeEvolutionState() { return genomeEvolutionState; }
     public void restoreGenomeEvolution(long revision, String state) {
         if (revision < 0 || state == null || state.isBlank()) throw new IllegalArgumentException("Invalid genome evolution receipt");
+        if (revision != genomeRevision || !state.equals(genomeEvolutionState)) abilities = null;
         genomeRevision = revision;
         genomeEvolutionState = state;
     }
@@ -85,8 +86,15 @@ public class Artifact {
         }
         return inheritedGenome;
     }
+    private obtuseloot.abilities.StoredAbilities abilities;
+    /** The abilities chosen for the current genes, or null while none were chosen since the genes last changed. */
+    public obtuseloot.abilities.StoredAbilities getAbilities() { return abilities; }
+    public void setAbilities(obtuseloot.abilities.StoredAbilities abilities) { this.abilities = abilities; }
+
+    /** New genes choose new abilities. */
     public void setGenome(ArtifactGenome genome) {
         if (genome.seed() != artifactSeed) throw new IllegalArgumentException("Genome identity does not match artifact");
+        abilities = null;
         this.inheritedGenome = java.util.Objects.requireNonNull(genome);
     }
     public String getParentStorageKey() { return parentStorageKey; }
@@ -233,6 +241,7 @@ public class Artifact {
     }
 
     public void resetMutableState() {
+        abilities = null;
         driftBiasAdjustments.clear();
         awakeningBiasAdjustments.clear();
         awakeningGainMultipliers.clear();
@@ -283,7 +292,11 @@ public class Artifact {
     }
 
     public long getArtifactSeed() { return artifactSeed; }
-    public void setArtifactSeed(long artifactSeed) { this.artifactSeed = artifactSeed; refreshNamingProjection(); }
+    public void setArtifactSeed(long artifactSeed) {
+        if (artifactSeed != this.artifactSeed) abilities = null;
+        this.artifactSeed = artifactSeed;
+        refreshNamingProjection();
+    }
     public UUID getOwnerId() { return ownerId; }
     public long getPersistenceOriginTimestamp() { return persistenceOriginTimestamp; }
     public void setPersistenceOriginTimestamp(long persistenceOriginTimestamp) {

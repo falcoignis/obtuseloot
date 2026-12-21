@@ -98,7 +98,7 @@ profiles separately, the niches in `niche-state.yml` and one file per lineage in
 Incomplete profiles, invalid traits and malformed evidence are refused. Ecology corruption
 at startup follows the fatal storage-initialization path; runtime item failures use the
 existing load guard and retry backoff. Failed saves remain retryable and are logged.
-Per-item and ecology formats are version 3, with genetic revisions, transition markers,
+Per-item profiles and ecology evidence are version 6, with genetic revisions, transition markers,
 expressed/latent genes, activation flags and revision-specific measured fitness; see
 `durable-genome-evolution.md` and `revision-specific-fitness.md`. No existing-player-data migration is supplied.
 

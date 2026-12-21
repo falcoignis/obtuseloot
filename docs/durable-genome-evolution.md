@@ -46,11 +46,18 @@ Double Jump observations reject a changed genome without resetting player-owned 
 
 Join/load and administrative refresh rebuild profiles without evaluating evolution.
 Measured gameplay windows, ordinary kill processing and explicit debug evolution remain
-write paths. Profile resolution still updates existing diagnostics and population/lineage
-selection bookkeeping; this change guarantees genetic read stability, not complete purity
-of the entire ability resolver.
+write paths.
 
-Per-item profile format is now version 3 for both YAML and SQL. It stores the expressed
+An item chooses its abilities once per genome revision and stores the result in its profile
+(`StoredAbilities`, since 2026-12-21). Every other resolve only reads it, so equipping,
+inspecting, rendering lore or restarting changes neither the item nor its lineage, diversity
+or species bookkeeping. Measured outcomes still steer the choice, at the next revision.
+Changing the genes, the revision, its marker or the seed discards the stored choice.
+Name, family and metadata follow the catalog; a catalog addition or a tuning change does not
+reshuffle existing items. An ability that leaves the catalog is left out while the rest stay,
+and an item that has none left chooses again. `/ol debug ability refresh` chooses again on request.
+
+Per-item profile format (version 6, the same for YAML and SQL) stores the expressed
 and latent values, activation flags, revision and transition marker together. Missing receipts, invalid revisions and non-string/blank state markers fail closed. The owner confirmed no player data exists, so no migration
 or fallback generation is supplied. Revision-specific fitness history and parental genome
 attribution are saved alongside these values; ecology evidence is also version 3.

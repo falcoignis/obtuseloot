@@ -498,6 +498,10 @@ public class DebugCommand {
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
+        if ("refresh".equals(action)) {
+            artifact.setAbilities(null); // choose again; every other action only reads
+            plugin.getItemAbilityManager().rebuildSubscriptions(target.getUniqueId(), artifact, rep, "debug-ability-refresh");
+        }
         AbilityProfile profile = plugin.getItemAbilityManager().profileFor(artifact, rep);
         if ("refresh".equals(action)) {
             sender.sendMessage("§aAbility profile refreshed for " + target.getName() + ": " + profile.profileId());

@@ -386,7 +386,7 @@ class UtilityAbilityEffectsTest {
             assertThrows(RuntimeException.class, () -> ArtifactProfileCodec.decode(item.getArtifactStorageKey(), yaml.saveToString()));
             yaml.loadFromString(encoded); yaml.set("ability-waypoints.entries.0.x", Double.NaN);
             assertThrows(RuntimeException.class, () -> ArtifactProfileCodec.decode(item.getArtifactStorageKey(), yaml.saveToString()));
-            yaml.loadFromString(encoded); yaml.set("profile-version", 4);
+            yaml.loadFromString(encoded); yaml.set("profile-version", 5);
             assertThrows(RuntimeException.class, () -> ArtifactProfileCodec.decode(item.getArtifactStorageKey(), yaml.saveToString()));
         }
     }

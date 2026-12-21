@@ -47,8 +47,24 @@ public class SeededAbilityResolver implements AbilityResolver {
         this.lineageResolver = lineageResolver;
     }
 
+    /**
+     * The item's abilities. They are chosen once for its current genes and then only read, so equipping, inspecting or
+     * restarting changes neither the item nor its lineage.
+     */
     @Override
     public AbilityProfile resolve(Artifact artifact, ArtifactReputation reputation) {
+        if (artifact.getAbilities() != null) {
+            AbilityProfile stored = artifact.getAbilities().restore(registry);
+            if (!stored.abilities().isEmpty()) {
+                return stored;
+            }
+        }
+        AbilityProfile chosen = choose(artifact);
+        artifact.setAbilities(chosen.abilities().isEmpty() ? null : StoredAbilities.of(chosen));
+        return chosen;
+    }
+
+    private AbilityProfile choose(Artifact artifact) {
         ArtifactMemoryProfile memoryProfile = memoryEngine.profile(artifact);
         int stage = ArtifactEvolutionStage.resolveStage(artifact);
         AbilityProfile generated = generator.generate(artifact, stage, memoryProfile);
