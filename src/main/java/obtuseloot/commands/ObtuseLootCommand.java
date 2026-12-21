@@ -676,7 +676,9 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         }
         plugin.getItemAbilityManager().rebuildSubscriptions(player.getUniqueId(), replacement, reputation, reason);
         plugin.getLoreEngine().refreshLore(player, replacement, reputation);
-        player.getInventory().setItemInMainHand(renderArtifactItem(replacement, reputation, player.getInventory().getItemInMainHand()));
+        boolean archetypeChanged = previous != null && !previous.getItemCategory().equals(replacement.getItemCategory());
+        player.getInventory().setItemInMainHand(renderArtifactItem(replacement, reputation,
+                player.getInventory().getItemInMainHand(), archetypeChanged));
         plugin.getArtifactManager().markDirty(player.getUniqueId());
         plugin.getArtifactManager().save(player.getUniqueId());
         plugin.getReputationManager().save(player.getUniqueId());
@@ -710,8 +712,16 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
     }
 
     private ItemStack renderArtifactItem(Artifact artifact, ArtifactReputation reputation, ItemStack original) {
-        // Re-rendering a held item keeps its material (e.g. a smithing upgrade); only new items take the category's.
-        if (original != null && original.getType() != Material.AIR) {
+        return renderArtifactItem(artifact, reputation, original, false);
+    }
+
+    /**
+     * Re-rendering a held item keeps its material (e.g. after a smithing upgrade) unless the artifact's archetype
+     * itself changed, as convergence can; new items take the category's material.
+     */
+    private ItemStack renderArtifactItem(Artifact artifact, ArtifactReputation reputation, ItemStack original,
+                                         boolean archetypeChanged) {
+        if (original != null && original.getType() != Material.AIR && !archetypeChanged) {
             ItemStack item = original.clone();
             plugin.getArtifactItemStorage().stampIdentity(item, artifact);
             return item;
@@ -720,7 +730,8 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         if (material == null || material == Material.AIR) {
             throw new IllegalStateException("Unable to render artifact item for category " + artifact.getItemCategory());
         }
-        ItemStack item = new ItemStack(material);
+        ItemStack item = original == null || original.getType() == Material.AIR ? new ItemStack(material) : original.clone();
+        item.setType(material);
         if (item.getItemMeta() == null) {
             throw new IllegalStateException("Unable to render item meta for " + material);
         }

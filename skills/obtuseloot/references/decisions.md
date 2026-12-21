@@ -100,7 +100,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 | `storage.fallbackToYamlOnFailure` | **Remove the option** (2026-10-19). A startup storage failure always disables the plugin; never silently switch to an empty store. |
 | Reputation load failure | **Same treatment as artifacts** (2026-10-19): never treat a failure as "no record", never overwrite the real row. |
 | Save failures | **Report them** (2026-10-19). A failed save leaves the entry dirty so it retries on the next autosave. Included in the baseline PR. |
-| Loot stamping | **Equipment only:** weapons, tools, armor, elytra. |
+| Loot stamping | **Equipment only:** weapons, tools, armor, elytra. **Shields are included** (owner, 2026-12-21). Shears, fishing rods and brushes are not (owner declined them, 2026-12-21); other utility items stay excluded too. Pickaxes, shovels, hoes, copper gear, spears and the mace count as tools/weapons/armor. |
 | Root `obtuseloot.command` (op) gate | **Not intended.** Everyone can reach `help` and `info`. Every privileged subcommand keeps its own permission check. |
 | `/ol reload` | **Full safe reload** of every section that can be reloaded safely. Merge `/ol debug reload` into it (confirmed). |
 | Debug permission | Console may bypass. **OPs may not.** OPs must hold `obtuseloot.debug` like anyone else, since the server uses LuckPerms. |
@@ -145,6 +145,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 - **Remaining niche-ecology rules (owner, 2026-10-26/27).** "Lets try to remove them all and make sure we retain a healthy ecology" (forced displacement and migration, niche locks, inversion multipliers). The owner chose children defined by observed behavior (option 2). After the 72-window comparison (`docs/organic-niche-membership.md`): niche locks, the continuity sticky lock and inversion multipliers are removed (all health rules held; #432 merged). Corrected per-parent-tag and recency arms also failed the registered extinction rules, including under environmental change (`docs/organic-niche-membership-v2.md`, `docs/organic-niche-environment-shift.md`). Those research arms were not adopted. Forced displacement and soft migration stay; no replacement policy was approved.
 - **Top-down mechanisms not covered by the scaffolding ruling.** These are: forced displacement/migration (removal pending, see above), production safety guards / dominance suppression, progression tier gates, archetype inertia/switch margin, and the drift cap. For each one, ask: remove, replace, or keep as a game rule? (See engine-map.md section 6b.)
 - **Additional AuraSkills XP:** preserving normal XP is required. Whether artifact outcomes should grant extra skill XP remains undecided; no extra awards are implemented.
+- **Duplicated artifact items (asked 2026-12-21).** Copies made by an exploit or creative cloning carry the same storage key, so they share one identity, history, genes and recovery. Today the first player to equip a copy claims it and other players' copies stay inactive until it is released (`EquipmentBindings`), with no message or log. Whether to keep that, report it, fork copies into new individuals, or strip them is undecided.
 - **Branch naming convention** for new work. History uses `codex/<task>` and `claude/<task>-<id>`.
 
 - **HomesteadCraft test and deploy path.** Testing backends versus a local disposable server first. Not decided.
@@ -180,3 +181,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 ## 2026-11-01: Redstone Sympathy reads the clicked state
 
 - Native validation showed the report described the block after vanilla's right-click change. The owner chose to report the state as clicked ("do 1"). The listener copies the clicked block data when the event fires; a material change before dispatch delivers nothing. No merge authorization.
+
+## 2026-12-21: first social ability
+
+- The owner chose the first social interaction: **"seeing" someone within the same chunk**. Another player in the holder's chunk (same world) is the social observation; no line-of-sight or targeting is required. It builds on the existing catalog and its trigger rather than a new invented one.

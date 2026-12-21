@@ -89,6 +89,7 @@ public enum EquipmentArchetype {
     NETHERITE_LEGGINGS("netherite_leggings", EquipmentRole.ARMOR, EquipmentRole.DEFENSIVE_ARMOR, EquipmentRole.LEGGINGS),
     NETHERITE_BOOTS("netherite_boots", EquipmentRole.ARMOR, EquipmentRole.DEFENSIVE_ARMOR, EquipmentRole.BOOTS),
     TURTLE_HELMET("turtle_helmet", EquipmentRole.ARMOR, EquipmentRole.DEFENSIVE_ARMOR, EquipmentRole.HELMET),
+    SHIELD("shield", EquipmentRole.SHIELD),
     ELYTRA("elytra", EquipmentRole.ARMOR, EquipmentRole.MOBILITY, EquipmentRole.TRAVERSAL);
 
     private static final List<EquipmentArchetype> ALL = List.of(values());
@@ -126,6 +127,7 @@ public enum EquipmentArchetype {
         if (id.endsWith("_axe")) return java.util.List.of("Axe");
         if (id.endsWith("bow")) return java.util.List.of("Bow");
         if (this == MACE) return java.util.List.of("Mace");
+        if (this == SHIELD) return java.util.List.of("Shield", "Ward");
         if (id.endsWith("_pickaxe")) return java.util.List.of("Pick");
         if (id.endsWith("_shovel")) return java.util.List.of("Spade");
         if (id.endsWith("_hoe")) return java.util.List.of("Hoe");

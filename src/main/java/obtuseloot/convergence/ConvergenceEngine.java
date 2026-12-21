@@ -322,7 +322,7 @@ public class ConvergenceEngine {
         double roleBias = target.roles().stream().mapToDouble(role -> switch (role) {
             case WEAPON, MELEE_WEAPON -> "brutality".equals(stat) || "precision".equals(stat) ? 0.18D : 0.0D;
             case TOOL, TOOL_WEAPON_HYBRID -> "mobility".equals(stat) || "consistency".equals(stat) ? 0.12D : 0.0D;
-            case DEFENSIVE_ARMOR, ARMOR, HELMET, CHESTPLATE, LEGGINGS, BOOTS -> "survival".equals(stat) || "consistency".equals(stat) ? 0.18D : 0.0D;
+            case DEFENSIVE_ARMOR, ARMOR, HELMET, CHESTPLATE, LEGGINGS, BOOTS, SHIELD -> "survival".equals(stat) || "consistency".equals(stat) ? 0.18D : 0.0D;
             case MOBILITY, TRAVERSAL -> "mobility".equals(stat) ? 0.22D : 0.0D;
             case RANGED_WEAPON, SPEAR -> "precision".equals(stat) || "mobility".equals(stat) ? 0.15D : 0.0D;
         }).sum();

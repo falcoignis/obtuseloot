@@ -51,7 +51,7 @@ public final class ArtifactNameResolver {
         EquipmentArchetype archetype = ArtifactArchetypeValidator.requireValid(artifact, "artifact naming identity tags");
         List<String> tags = new ArrayList<>();
         if (archetype.hasRole(EquipmentRole.WEAPON)) tags.add("weapon");
-        if (archetype.hasRole(EquipmentRole.DEFENSIVE_ARMOR)) tags.add("defensive");
+        if (archetype.hasRole(EquipmentRole.DEFENSIVE_ARMOR) || archetype.hasRole(EquipmentRole.SHIELD)) tags.add("defensive");
         if (archetype.hasRole(EquipmentRole.MOBILITY)) tags.add("mobility");
         if (archetype.hasRole(EquipmentRole.TRAVERSAL)) tags.add("traversal");
         if (archetype.hasRole(EquipmentRole.RANGED_WEAPON)) tags.add("ranged");
