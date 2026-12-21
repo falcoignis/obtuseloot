@@ -348,7 +348,7 @@ class EcosystemTelemetryPipelineTest {
     void snapshotReadReportsInvalidPersistedRollupState() throws Exception {
         Path snapshotPath = tempDir.resolve("bad-rollup.properties");
         Files.writeString(snapshotPath, """
-                version=1
+                version=2
                 createdAtMs=1
                 initializationMode=rehydrated_snapshot
                 snapshot.generatedAtMs=7

@@ -33,7 +33,7 @@ class TelemetryCrashRecoveryTest {
     @Test
     void malformedSnapshotIsMovedAsideAndStartupReplaysTheArchive() throws Exception {
         Path snapshotPath = tempDir.resolve("rollup.properties");
-        Files.writeString(snapshotPath, "version=1\nsnapshot.generatedAtMs=not-a-number\n");
+        Files.writeString(snapshotPath, "version=2\nsnapshot.generatedAtMs=not-a-number\n");
         EcosystemHistoryArchive archive = new EcosystemHistoryArchive(tempDir.resolve("archive.log"));
         archive.append(List.of(event(1L), event(2L)));
         TelemetryAggregationBuffer buffer = new TelemetryAggregationBuffer();

@@ -46,7 +46,7 @@ public class RollupStateHydrator {
         }
         if (snapshotOpt.isPresent()) {
             TelemetryRollupSnapshot snapshot = snapshotOpt.get();
-            buffer.rehydrateFrom(snapshot.ecosystemSnapshot());
+            buffer.rehydrateFrom(snapshot);
             rollups.restore(snapshot.ecosystemSnapshot(), snapshot.ecosystemSnapshot().generatedAtMs());
             return new RehydrationResult("rehydrated_snapshot", 0, started, System.currentTimeMillis(), snapshot.ecosystemSnapshot().generatedAtMs());
         }

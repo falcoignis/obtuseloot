@@ -21,6 +21,7 @@ Analytics resolves datasets via `TelemetryDatasetContract`.
 - `telemetry/rollup-snapshot.properties` (or legacy `rollup-snapshot.properties`)
 
 ### Optional files
+- `telemetry/ecosystem-events.log.1` to `.4`: older events rotated out of a live archive, read in order when present
 - `scenario-metadata.properties`
 
 ### Compatibility notes

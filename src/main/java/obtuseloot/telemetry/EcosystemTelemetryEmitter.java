@@ -61,6 +61,16 @@ public class EcosystemTelemetryEmitter {
         aggregationService.flushAll();
     }
 
+    /** Stops counting an artifact in the reported populations until it next reports. */
+    public void forgetArtifact(long artifactSeed) {
+        aggregationService.forgetArtifact(artifactSeed);
+    }
+
+    /** Final flush, rollup and snapshot. Nothing recorded after this is written. */
+    public void shutdown() {
+        aggregationService.shutdown(System.currentTimeMillis());
+    }
+
     public void scheduledTick(long nowMs) {
         aggregationService.scheduledRollupTick(nowMs);
     }

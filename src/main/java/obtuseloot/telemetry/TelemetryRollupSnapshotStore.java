@@ -12,6 +12,8 @@ import java.util.Optional;
 import java.util.Properties;
 
 public class TelemetryRollupSnapshotStore {
+    private static final String PLACEMENT_PREFIX = "artifact.";
+
     private final Path snapshotPath;
 
     public TelemetryRollupSnapshotStore(Path snapshotPath) {
@@ -54,6 +56,9 @@ public class TelemetryRollupSnapshotStore {
         writeList(p, "dynamicNiches.", eco.dynamicNiches());
         writeLongMap(p, "dynamicNichePopulation.", eco.dynamicNichePopulation());
         writeNestedLongMap(p, "lineage.nicheDistribution.", eco.lineagePopulationRollup().nicheDistributionByLineage());
+        // escape() encodes ':', so it is free to separate the two names.
+        snapshot.placements().forEach((seed, placement) -> p.setProperty(PLACEMENT_PREFIX + seed,
+                escape(orEmpty(placement.niche())) + ":" + escape(orEmpty(placement.lineage()))));
 
         Path temporary = null;
         try {
@@ -94,7 +99,8 @@ public class TelemetryRollupSnapshotStore {
         }
 
         int version = parseIntProperty(p, "version", 0);
-        if (version <= 0 || version > TelemetryRollupSnapshot.CURRENT_VERSION) {
+        // Telemetry is derived data: another version is ignored and state is rebuilt from the archive.
+        if (version != TelemetryRollupSnapshot.CURRENT_VERSION) {
             return Optional.empty();
         }
         long createdAt = parseLongProperty(p, "createdAtMs", 0L);
@@ -137,7 +143,32 @@ public class TelemetryRollupSnapshotStore {
                 parseLongProperty(p, "snapshot.bifurcationCount", 0L),
                 readLongMap(p, "dynamicNichePopulation."));
 
-        return Optional.of(new TelemetryRollupSnapshot(version, createdAt, mode, eco));
+        return Optional.of(new TelemetryRollupSnapshot(version, createdAt, mode, eco, readPlacements(p)));
+    }
+
+    private Map<Long, TelemetryRollupSnapshot.ArtifactPlacement> readPlacements(Properties p) {
+        Map<Long, TelemetryRollupSnapshot.ArtifactPlacement> out = new java.util.HashMap<>();
+        for (String key : p.stringPropertyNames()) {
+            if (!key.startsWith(PLACEMENT_PREFIX)) {
+                continue;
+            }
+            String[] names = p.getProperty(key).split(":", 2);
+            try {
+                out.put(Long.parseLong(key.substring(PLACEMENT_PREFIX.length())),
+                        new TelemetryRollupSnapshot.ArtifactPlacement(emptyToNull(unescape(names[0])), emptyToNull(unescape(names[1]))));
+            } catch (NumberFormatException | ArrayIndexOutOfBoundsException ex) {
+                throw new IllegalArgumentException("Bad persisted rollup state: artifact placement '" + key + "'", ex);
+            }
+        }
+        return out;
+    }
+
+    private static String orEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String emptyToNull(String value) {
+        return value.isEmpty() ? null : value;
     }
 
     private void writeLongMap(Properties p, String prefix, Map<String, Long> map) {

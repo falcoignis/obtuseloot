@@ -29,6 +29,15 @@ This project treats telemetry as a typed ingestion pipeline, not best-effort log
 - Archive decoding validates each persisted line and includes line-number context for malformed persisted events.
 - Snapshot read validates numeric property parsing and unknown event-type keys with explicit "bad persisted rollup state" errors.
 
+- The rollup snapshot stores the last known niche and lineage of every counted artifact. A restart rebuilds populations from those placements, so an artifact that reports again is moved, not counted twice. A snapshot from another format version is ignored and state is rebuilt from the archive.
+
+## Writing and retention
+
+- The live plugin queues file writes to one background thread (`TelemetryWriteQueue`), in order. A failed or rejected write is logged and counted; it is never thrown into ability, lineage or generation code. Offline tools write directly and see failures.
+- On shutdown the plugin writes the remaining events, a final rollup and its snapshot, waiting at most 5 seconds.
+- The live archive rotates at 16 MiB and keeps four older files (`ecosystem-events.log.1` is the newest), about 80 MiB at most. Offline runs never rotate. `readAll()` reads the older files too; copy them with the archive when moving a dataset.
+- Half an event left at the end of the archive by a crash is dropped before the next append.
+
 ## Failure-mode intent
 
 - Bad emitter input should fail before aggregation.

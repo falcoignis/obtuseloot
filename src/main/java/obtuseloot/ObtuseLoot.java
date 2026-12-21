@@ -268,7 +268,10 @@ public class ObtuseLoot extends JavaPlugin {
             getLogger().warning("[Runtime] Failed to write trigger subscription report on disable: " + exception.getMessage());
         }
         if (ecosystemTelemetryEmitter != null) {
-            ecosystemTelemetryEmitter.flushAll();
+            try { ecosystemTelemetryEmitter.shutdown(); }
+            catch (RuntimeException exception) {
+                getLogger().log(java.util.logging.Level.WARNING, "[Telemetry] Failed writing final telemetry", exception);
+            }
         }
     }
 

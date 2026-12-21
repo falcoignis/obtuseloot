@@ -15,6 +15,10 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.logging.Logger;
 
 public final class TelemetryBootstrap {
+    /** At most 80 MiB of event history: the current file and four older ones. */
+    private static final long ARCHIVE_MAX_BYTES = 16L * 1024L * 1024L;
+    private static final int ARCHIVE_OLD_FILES = 4;
+
     private TelemetryBootstrap() {
     }
 
@@ -24,7 +28,7 @@ public final class TelemetryBootstrap {
                 context.require(obtuseloot.evolution.params.EcosystemTuningProfile.class);
         PluginPathLayout paths = context.require(PluginPathLayout.class);
         TelemetryAggregationBuffer telemetryBuffer = new TelemetryAggregationBuffer();
-        EcosystemHistoryArchive telemetryArchive = new EcosystemHistoryArchive(paths.telemetryArchivePath());
+        EcosystemHistoryArchive telemetryArchive = new EcosystemHistoryArchive(paths.telemetryArchivePath(), ARCHIVE_MAX_BYTES, ARCHIVE_OLD_FILES);
         ScheduledEcosystemRollups scheduledRollups = new ScheduledEcosystemRollups(telemetryBuffer, tuningProfile.telemetryRollupIntervalMs());
         TelemetryRollupSnapshotStore snapshotStore = new TelemetryRollupSnapshotStore(paths.telemetrySnapshotPath());
         RollupStateHydrator hydrator = new RollupStateHydrator(snapshotStore, telemetryArchive, tuningProfile.telemetryRehydrateReplayWindowEvents(), logger);
@@ -35,7 +39,8 @@ public final class TelemetryBootstrap {
                 scheduledRollups,
                 tuningProfile.telemetryArchiveBatchSize(),
                 snapshotStore,
-                hydrator);
+                hydrator,
+                obtuseloot.telemetry.TelemetryWriteQueue.background(logger));
         aggregationService.initializeFromHistory();
         logger.info("[Telemetry] initialization mode=" + aggregationService.initialization().mode()
                 + ", replayedEvents=" + aggregationService.initialization().replayedEvents()
