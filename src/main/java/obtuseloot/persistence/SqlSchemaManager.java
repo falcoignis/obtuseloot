@@ -120,7 +120,7 @@ public class SqlSchemaManager {
             statement.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS reputation (
                     player_uuid VARCHAR(36) PRIMARY KEY,
-                    precision INT,
+                    precision_score INT,
                     brutality INT,
                     survival INT,
                     mobility INT,
@@ -136,11 +136,12 @@ public class SqlSchemaManager {
                     FOREIGN KEY (player_uuid) REFERENCES players(player_uuid)
                 )
                 """);
-            statement.executeUpdate("CREATE INDEX IF NOT EXISTS idx_artifact_seed ON artifacts(artifact_seed)");
-            statement.executeUpdate("CREATE INDEX IF NOT EXISTS idx_artifact_owner ON artifacts(owner_uuid)");
-            statement.executeUpdate("CREATE INDEX IF NOT EXISTS idx_artifact_archetype ON artifacts(archetype)");
-            statement.executeUpdate("CREATE INDEX IF NOT EXISTS idx_artifact_evolution ON artifacts(evolution_path)");
-            statement.executeUpdate("CREATE INDEX IF NOT EXISTS idx_artifact_drift_alignment ON artifacts(drift_alignment)");
+            // MySQL 8 has no CREATE INDEX IF NOT EXISTS, so create plainly and accept "already exists".
+            createIndex(statement, "CREATE INDEX idx_artifact_seed ON artifacts(artifact_seed)");
+            createIndex(statement, "CREATE INDEX idx_artifact_owner ON artifacts(owner_uuid)");
+            createIndex(statement, "CREATE INDEX idx_artifact_archetype ON artifacts(archetype)");
+            createIndex(statement, "CREATE INDEX idx_artifact_evolution ON artifacts(evolution_path)");
+            createIndex(statement, "CREATE INDEX idx_artifact_drift_alignment ON artifacts(drift_alignment)");
             tryAddColumn(statement, "ALTER TABLE artifacts ADD COLUMN naming_seed BIGINT");
             tryAddColumn(statement, "ALTER TABLE artifacts ADD COLUMN persistence_origin_timestamp BIGINT");
             tryAddColumn(statement, "ALTER TABLE artifacts ADD COLUMN identity_birth_timestamp BIGINT");
@@ -169,6 +170,25 @@ public class SqlSchemaManager {
             tryAddColumn(statement, "ALTER TABLE artifacts ADD COLUMN awakening_expression_trace TEXT");
             tryAddColumn(statement, "ALTER TABLE artifacts ADD COLUMN awakening_memory_signature TEXT");
         }
+    }
+
+    private void createIndex(Statement statement, String ddl) throws SQLException {
+        try {
+            statement.executeUpdate(ddl);
+        } catch (SQLException exception) {
+            if (!isDuplicateIndex(exception)) {
+                throw exception;
+            }
+        }
+    }
+
+    static boolean isDuplicateIndex(SQLException exception) {
+        // MySQL/MariaDB report error 1061 (duplicate key name); SQLite reports "index ... already exists".
+        if (exception.getErrorCode() == 1061) {
+            return true;
+        }
+        String message = exception.getMessage();
+        return message != null && message.toLowerCase(Locale.ROOT).contains("already exists");
     }
 
     private void tryAddColumn(Statement statement, String ddl) {
