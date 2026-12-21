@@ -205,6 +205,7 @@ public final class ArtifactSignificanceResolver {
         if (archetype.hasRole(EquipmentRole.CHESTPLATE)) return "bulwark plate";
         if (archetype.hasRole(EquipmentRole.LEGGINGS)) return "stride greaves";
         if (archetype.hasRole(EquipmentRole.BOOTS)) return "path boots";
+        if (archetype.hasRole(EquipmentRole.TOOL)) return "working " + archetype.rootForm().toLowerCase(Locale.ROOT);
         return compactWords(archetype.rootForm().toLowerCase(Locale.ROOT));
     }
 
@@ -245,6 +246,7 @@ public final class ArtifactSignificanceResolver {
         if (archetype.hasRole(EquipmentRole.RANGED_WEAPON)) return "true";
         if (archetype.hasRole(EquipmentRole.TOOL_WEAPON_HYBRID)) return "sure";
         if (archetype.hasRole(EquipmentRole.MELEE_WEAPON)) return "measured";
+        if (archetype.hasRole(EquipmentRole.TOOL)) return "patient";
         return "steady";
     }
 
@@ -331,6 +333,7 @@ public final class ArtifactSignificanceResolver {
         if (archetype.hasRole(EquipmentRole.CHESTPLATE)) return "guard";
         if (archetype.hasRole(EquipmentRole.LEGGINGS)) return "stride";
         if (archetype.hasRole(EquipmentRole.BOOTS)) return "footing";
+        if (archetype.hasRole(EquipmentRole.TOOL)) return "craft";
         return compactWords(archetype.rootForm().toLowerCase(Locale.ROOT)).toLowerCase(Locale.ROOT);
     }
 

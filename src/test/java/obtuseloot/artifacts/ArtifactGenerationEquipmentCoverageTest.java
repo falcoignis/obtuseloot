@@ -41,6 +41,25 @@ class ArtifactGenerationEquipmentCoverageTest {
     }
 
     @Test
+    void miningFarmingToolsCopperGearSpearsAndMaceAreArtifacts() {
+        for (String id : Set.of("wooden_pickaxe", "netherite_pickaxe", "copper_shovel", "diamond_hoe",
+                "copper_sword", "copper_axe", "copper_chestplate", "iron_spear", "mace")) {
+            assertTrue(EquipmentArchetype.isEquipment(id), id);
+        }
+        assertTrue(ArtifactEligibility.isToolEligible(artifact("iron_pickaxe")));
+        assertFalse(ArtifactEligibility.isWeaponEligible(artifact("iron_pickaxe")));
+        assertEquals("Spear", EquipmentArchetype.fromId("stone_spear").rootForm());
+    }
+
+    @Test
+    void everyArchetypeIsARealMaterialWithARootForm() {
+        for (EquipmentArchetype archetype : EquipmentArchetype.values()) {
+            assertDoesNotThrow(() -> org.bukkit.Material.valueOf(archetype.id().toUpperCase(java.util.Locale.ROOT)), archetype.id());
+            assertFalse(archetype.rootForms().isEmpty(), archetype.id());
+        }
+    }
+
+    @Test
     void invalidUtilityItemsAndLegacyGenericCategoryAreRejected() {
         for (String invalid : Set.of(
                 "generic",

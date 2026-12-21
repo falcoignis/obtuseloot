@@ -422,6 +422,7 @@ public class LoreFragmentGenerator {
         if (archetype.hasRole(EquipmentRole.CHESTPLATE)) return "holding ground";
         if (archetype.hasRole(EquipmentRole.LEGGINGS)) return "pace";
         if (archetype.hasRole(EquipmentRole.BOOTS)) return "footing";
+        if (archetype.hasRole(EquipmentRole.TOOL)) return "patient work";
         return null;
     }
 
