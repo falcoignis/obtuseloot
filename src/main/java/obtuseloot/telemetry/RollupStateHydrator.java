@@ -1,23 +1,49 @@
 package obtuseloot.telemetry;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.logging.Logger;
 
+/**
+ * Restores rollup state at startup from the latest snapshot, else by replaying recent archive events.
+ *
+ * <p>Telemetry is derived data, so an unreadable snapshot or archive (for example a torn write after a crash) must
+ * not stop the plugin from enabling. The bad file is renamed to {@code *.corrupt-<epochMs>} and kept for inspection,
+ * and startup falls back to the next source: snapshot, then archive replay, then a cold start.
+ */
 public class RollupStateHydrator {
     private final TelemetryRollupSnapshotStore snapshotStore;
     private final EcosystemHistoryArchive archive;
     private final int replayWindowEvents;
+    private final Logger logger;
 
     public RollupStateHydrator(TelemetryRollupSnapshotStore snapshotStore,
                                EcosystemHistoryArchive archive,
                                int replayWindowEvents) {
+        this(snapshotStore, archive, replayWindowEvents, Logger.getLogger("ObtuseLoot"));
+    }
+
+    public RollupStateHydrator(TelemetryRollupSnapshotStore snapshotStore,
+                               EcosystemHistoryArchive archive,
+                               int replayWindowEvents,
+                               Logger logger) {
         this.snapshotStore = snapshotStore;
         this.archive = archive;
         this.replayWindowEvents = Math.max(1, replayWindowEvents);
+        this.logger = logger;
     }
 
     public RehydrationResult rehydrate(TelemetryAggregationBuffer buffer, ScheduledEcosystemRollups rollups) {
         long started = System.currentTimeMillis();
-        var snapshotOpt = snapshotStore.readLatest();
+        Optional<TelemetryRollupSnapshot> snapshotOpt;
+        try {
+            snapshotOpt = snapshotStore.readLatest();
+        } catch (RuntimeException ex) {
+            snapshotOpt = Optional.empty();
+            Optional<java.nio.file.Path> moved = snapshotStore.quarantine();
+            logger.warning("[Telemetry] Rollup snapshot is unreadable (" + ex.getMessage() + "); moved to "
+                    + moved.map(Object::toString).orElse("<missing>") + ". Rebuilding from the archive.");
+        }
         if (snapshotOpt.isPresent()) {
             TelemetryRollupSnapshot snapshot = snapshotOpt.get();
             buffer.rehydrateFrom(snapshot.ecosystemSnapshot());
@@ -28,8 +54,11 @@ public class RollupStateHydrator {
         List<EcosystemTelemetryEvent> replay;
         try {
             replay = archive.readRecent(replayWindowEvents);
-        } catch (IllegalArgumentException ex) {
-            throw new IllegalStateException("Bad persisted telemetry event encountered during replay rehydration", ex);
+        } catch (RuntimeException ex) {
+            Optional<java.nio.file.Path> moved = archive.quarantine();
+            logger.warning("[Telemetry] Telemetry archive is unreadable (" + ex.getMessage() + "); moved to "
+                    + moved.map(Object::toString).orElse("<missing>") + ". Starting telemetry cold.");
+            return new RehydrationResult("cold_start", 0, started, System.currentTimeMillis(), 0L);
         }
         for (EcosystemTelemetryEvent event : replay) {
             buffer.enqueue(event);

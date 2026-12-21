@@ -27,7 +27,7 @@ public final class TelemetryBootstrap {
         EcosystemHistoryArchive telemetryArchive = new EcosystemHistoryArchive(paths.telemetryArchivePath());
         ScheduledEcosystemRollups scheduledRollups = new ScheduledEcosystemRollups(telemetryBuffer, tuningProfile.telemetryRollupIntervalMs());
         TelemetryRollupSnapshotStore snapshotStore = new TelemetryRollupSnapshotStore(paths.telemetrySnapshotPath());
-        RollupStateHydrator hydrator = new RollupStateHydrator(snapshotStore, telemetryArchive, tuningProfile.telemetryRehydrateReplayWindowEvents());
+        RollupStateHydrator hydrator = new RollupStateHydrator(snapshotStore, telemetryArchive, tuningProfile.telemetryRehydrateReplayWindowEvents(), logger);
 
         TelemetryAggregationService aggregationService = new TelemetryAggregationService(
                 telemetryBuffer,

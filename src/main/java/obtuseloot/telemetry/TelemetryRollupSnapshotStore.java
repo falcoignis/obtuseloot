@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -54,14 +55,31 @@ public class TelemetryRollupSnapshotStore {
         writeLongMap(p, "dynamicNichePopulation.", eco.dynamicNichePopulation());
         writeNestedLongMap(p, "lineage.nicheDistribution.", eco.lineagePopulationRollup().nicheDistributionByLineage());
 
+        Path temporary = null;
         try {
             Files.createDirectories(snapshotPath.getParent());
-            try (var out = Files.newOutputStream(snapshotPath, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            // Written beside the target and renamed over it, so a crash mid-write keeps the previous snapshot whole.
+            temporary = Files.createTempFile(snapshotPath.getParent(), snapshotPath.getFileName().toString(), ".pending");
+            try (var out = Files.newOutputStream(temporary, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
                 p.store(out, "telemetry rollup snapshot");
             }
+            Files.move(temporary, snapshotPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ex) {
             throw new IllegalStateException("Unable to persist telemetry rollup snapshot", ex);
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) {
+                    // A leftover .pending file is never read.
+                }
+            }
         }
+    }
+
+    /** Moves an unreadable snapshot aside so startup can continue; returns where it went, or empty if absent. */
+    public synchronized Optional<Path> quarantine() {
+        return TelemetryFiles.quarantine(snapshotPath);
     }
 
     public synchronized Optional<TelemetryRollupSnapshot> readLatest() {
@@ -69,8 +87,8 @@ public class TelemetryRollupSnapshotStore {
             return Optional.empty();
         }
         Properties p = new Properties();
-        try {
-            p.load(Files.newBufferedReader(snapshotPath, StandardCharsets.UTF_8));
+        try (var reader = Files.newBufferedReader(snapshotPath, StandardCharsets.UTF_8)) {
+            p.load(reader);
         } catch (IOException ex) {
             throw new IllegalStateException("Unable to read telemetry rollup snapshot", ex);
         }

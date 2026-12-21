@@ -44,6 +44,11 @@ public class EcosystemHistoryArchive {
         }
     }
 
+    /** Moves an unreadable archive aside so startup can continue; returns where it went, or empty if absent. */
+    public synchronized java.util.Optional<Path> quarantine() {
+        return TelemetryFiles.quarantine(archivePath);
+    }
+
     public synchronized List<EcosystemTelemetryEvent> readAll() {
         if (!Files.exists(archivePath)) {
             return List.of();
