@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 /**
  * Hands out connections and keeps one open between uses, so an ordinary save does not connect and log in again.
@@ -15,18 +16,29 @@ import java.util.concurrent.TimeUnit;
 public class DatabaseManager implements AutoCloseable {
     private static final long TRUSTED_IDLE_NANOS = TimeUnit.SECONDS.toNanos(1);
     private static final int VALIDATION_TIMEOUT_SECONDS = 2;
+    /** A refused connection fails at once and may be tried again at once; only one that kept us waiting is paused. */
+    private static final long SLOW_CONNECT_NANOS = TimeUnit.SECONDS.toNanos(1);
+    private static final long PAUSE_NANOS = TimeUnit.SECONDS.toNanos(10);
 
     private final String jdbcUrl;
     private final String username;
     private final String password;
+    private final LongSupplier nanoClock;
+    private boolean paused;
+    private long pausedSince;
     private Connection idle;
     private long idleSince;
     private boolean closed;
 
     public DatabaseManager(String jdbcUrl, String username, String password) {
+        this(jdbcUrl, username, password, System::nanoTime);
+    }
+
+    DatabaseManager(String jdbcUrl, String username, String password, LongSupplier nanoClock) {
         this.jdbcUrl = jdbcUrl;
         this.username = username;
         this.password = password;
+        this.nanoClock = nanoClock;
     }
 
     /**
@@ -57,7 +69,33 @@ public class DatabaseManager implements AutoCloseable {
         return borrowed(reusable != null ? reusable : connect());
     }
 
+    /**
+     * An autosave writes many items. If the database does not answer, waiting for the time limit once per item would
+     * stop the server just the same, so after one such wait the rest fail at once and are kept for the next save.
+     */
     private Connection connect() throws SQLException {
+        long start = nanoClock.getAsLong();
+        synchronized (this) {
+            if (paused && start - pausedSince < PAUSE_NANOS) {
+                throw new SQLException("The database did not answer a moment ago; not waiting for it again yet");
+            }
+            paused = false;
+        }
+        try {
+            return open();
+        } catch (SQLException failure) {
+            long now = nanoClock.getAsLong();
+            if (now - start >= SLOW_CONNECT_NANOS) {
+                synchronized (this) {
+                    paused = true;
+                    pausedSince = now;
+                }
+            }
+            throw failure;
+        }
+    }
+
+    private Connection open() throws SQLException {
         if (username == null) {
             return DriverManager.getConnection(jdbcUrl);
         }

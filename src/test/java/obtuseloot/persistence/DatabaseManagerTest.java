@@ -61,6 +61,47 @@ class DatabaseManagerTest {
         assertTrue(failure.getMessage().contains("example.NoDriver"));
     }
 
+    /** The driver's own default is to wait without limit, on the server's main thread. */
+    @Test void mysqlNeverWaitsWithoutLimit() {
+        String url = MySqlPersistenceProvider.jdbcUrl(new PersistenceConfig.MySqlConfig("db", 3306, "loot", "u", "p", false));
+        assertTrue(url.startsWith("jdbc:mysql://db:3306/loot?"), url);
+        assertTrue(url.contains("connectTimeout=5000") && url.contains("socketTimeout=10000"), url);
+    }
+
+    @Test void oneLongWaitIsNotRepeatedForEveryItemOfASave() throws Exception {
+        var clock = new java.util.concurrent.atomic.AtomicLong();
+        var attempts = new java.util.concurrent.atomic.AtomicInteger();
+        var waitSeconds = new java.util.concurrent.atomic.AtomicLong(5);
+        var driver = (java.sql.Driver) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{java.sql.Driver.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "connect" -> {
+                        if (!((String) args[0]).startsWith("jdbc:silent:")) yield null;
+                        attempts.incrementAndGet();
+                        clock.addAndGet(java.util.concurrent.TimeUnit.SECONDS.toNanos(waitSeconds.get()));
+                        throw new SQLException("no answer");
+                    }
+                    case "equals" -> proxy == args[0];
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "toString" -> "silent";
+                    default -> throw new AssertionError("Unexpected driver call " + method.getName());
+                });
+        java.sql.DriverManager.registerDriver(driver);
+        try (var database = new DatabaseManager("jdbc:silent:db", null, null, clock::get)) {
+            for (int item = 0; item < 100; item++) assertThrows(SQLException.class, database::openConnection);
+            assertEquals(1, attempts.get());
+            clock.addAndGet(java.util.concurrent.TimeUnit.SECONDS.toNanos(10));
+            assertThrows(SQLException.class, database::openConnection);
+            assertEquals(2, attempts.get(), "tried again after the pause");
+
+            clock.addAndGet(java.util.concurrent.TimeUnit.SECONDS.toNanos(10));
+            waitSeconds.set(0);
+            for (int item = 0; item < 3; item++) assertThrows(SQLException.class, database::openConnection);
+            assertEquals(5, attempts.get(), "a refusal costs no time, so it is not paused");
+        } finally {
+            java.sql.DriverManager.deregisterDriver(driver);
+        }
+    }
+
     @Test void aLostConnectionIsReplacedAndShutdownClosesTheIdleOne() throws Exception {
         var database = database();
         Connection borrowed = database.openConnection();

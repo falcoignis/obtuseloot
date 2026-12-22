@@ -19,7 +19,7 @@ command, not for `/ol` as a whole.
 | Command | What it does | Permission |
 |---|---|---|
 | `/ol reload` | Check and reload `config.yml`. Storage, paths, safety and cache size need a restart, and it says so | `obtuseloot.admin` |
-| `/ol refresh [player]` | Rebuild the abilities and text of a player's held artifact. Its genes don't change | `obtuseloot.admin` |
+| `/ol refresh [player]` | Rebuild the text of a player's held artifact. Its genes and abilities don't change | `obtuseloot.admin` |
 | `/ol reset [player]` | Save a player's artifact data and load it again. Nothing is lost | `obtuseloot.admin` |
 | `/ol dashboard` | Show `/ol ecosystem`, the safety metrics and where reports are | `obtuseloot.admin` |
 | `/ol ecosystem map [lineage\|species\|collapse]` | Show ecosystem hotspots as particles that only you see | `obtuseloot.admin` |

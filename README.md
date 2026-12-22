@@ -44,6 +44,7 @@ All commands and permissions: [commands and permissions](./commands%20and%20perm
 | `sqlite` | One database file |
 | `mysql` | A MySQL 8 server |
 
+Every server needs a storage of its own, behind a proxy too: servers that share one overwrite each other's data.
 If the chosen storage can't be opened, the plugin turns itself off. It never falls back to another one.
 
 ### Reports

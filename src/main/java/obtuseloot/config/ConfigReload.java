@@ -1,7 +1,11 @@
 package obtuseloot.config;
 
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +35,16 @@ public final class ConfigReload {
     );
 
     private ConfigReload() {
+    }
+
+    /**
+     * Reads config.yml, or fails. Bukkit's own {@code getConfig()} answers a file with a typo in it with an empty
+     * config, which would quietly start the plugin on the default storage instead of the server's own.
+     */
+    public static YamlConfiguration read(File file) throws IOException, InvalidConfigurationException {
+        YamlConfiguration config = new YamlConfiguration();
+        config.load(file);
+        return config;
     }
 
     /** Restart-only paths whose values differ between the running config and the candidate. */

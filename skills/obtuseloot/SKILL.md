@@ -146,7 +146,7 @@ docker run --rm --user 1000:1000 -v "$PWD":/src -w /src \
 
 ### Changes, commits, PRs
 
-- **Grouped PRs.** Batch related fixes, for example one "restore green baseline" PR. The owner reviews and merges unless explicitly authorizing a particular merge. Never infer standing merge permission from a one-batch authorization; see `references/decisions.md`.
+- **Grouped PRs.** Batch related fixes, for example one "restore green baseline" PR. Claude may merge a PR once its own build passes (owner, 2026-12-22, ongoing); show the owner the diff and the results first. Tags, test servers and deployment still need approval each time; see `references/decisions.md`.
 - **Show the owner the diff and the test result before pushing or opening a PR.**
 - No branch naming convention has been decided. History uses `codex/<task>` and `claude/<task>-<id>`.
 - Every commit carries `Co-Authored-By` plus the agent's `Claude-Session` or `Codex-Session` trailer. For agent-initiated GitHub merges, supply those trailers in the merge-message body using `gh pr merge --body-file`; default merge messages did not include them in the #413–#416 closeout.

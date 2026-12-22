@@ -10,7 +10,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 ## For players
 
-- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact, and so is equipment you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents, armor, elytra and shields.
+- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact, and so is equipment you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents and armor. Shields come from trial vaults only.
 - **Reading artifacts.** The item shows its name, what it has become, a line or two of story, and each ability with how to use it. `/ol info` shows the same in chat.
 - **Abilities that do something.** An artifact has some of these:
   - *Fleetfoot*: walk faster while it is equipped.
@@ -37,7 +37,8 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 ## Known limits
 
-- Equipment from mobs, fishing, trading and crafting is ordinary until you enchant it at a table.
+- Equipment from mobs, fishing, trading and crafting is ordinary until you enchant it at a table. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
+- Every server needs a storage of its own. Two servers that share one database overwrite each other's artifacts.
 - A duplicated artifact is noticed only while both copies are equipped.
 - Arriving in a chunk on a vehicle doesn't count as meeting someone.
 - Which abilities an artifact gets still depends partly on hand-set weights, not only on how players use artifacts. Later versions will remove those step by step.

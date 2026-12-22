@@ -80,6 +80,36 @@ class TelemetryRestartAndWriteTest {
         assertEquals(2L, service.rollups().lineagePopulationRollup().populationByLineage().get("lin-a"));
     }
 
+    /** Wired as on a server: choosing an item's abilities reports its lineage, its share of support and its bias. */
+    @Test
+    void lootNobodyUsesIsNotPartOfThePopulation() {
+        TelemetryAggregationService service = service(64, TelemetryWriteQueue.direct());
+        EcosystemTelemetryEmitter emitter = new EcosystemTelemetryEmitter(service);
+        var usage = new obtuseloot.evolution.ArtifactUsageTracker();
+        var experience = new obtuseloot.evolution.ExperienceEvolutionEngine(usage, new obtuseloot.evolution.ArtifactFitnessEvaluator());
+        var lineages = new obtuseloot.lineage.LineageRegistry();
+        usage.setTelemetryEmitter(emitter);
+        experience.setTelemetryEmitter(emitter);
+        lineages.setTelemetryEmitter(emitter);
+        var abilities = new obtuseloot.abilities.SeededAbilityResolver(new obtuseloot.abilities.AbilityRegistry().implementedOnly(),
+                new obtuseloot.memory.ArtifactMemoryEngine(), null, lineages, new obtuseloot.lineage.LineageInfluenceResolver(), experience);
+        for (int i = 1; i <= 20; i++) {
+            var loot = new obtuseloot.artifacts.Artifact(java.util.UUID.randomUUID(), "iron_sword");
+            loot.setArtifactSeed(1_000L + i);
+            assertFalse(abilities.resolve(loot, loot.getItemReputation()).abilities().isEmpty());
+        }
+        service.scheduledRollupTick(100L);
+        EcosystemSnapshot unused = service.rollups().ecosystemSnapshot();
+        assertTrue(unused.eventCounts().getOrDefault(EcosystemTelemetryEventType.LINEAGE_UPDATE, 0L) >= 20L, "the items did report");
+        assertEquals(0L, unused.activeArtifactCount());
+        assertEquals(Map.of(), unused.lineagePopulationRollup().populationByLineage());
+
+        service.record(event(5L, 1_001L, "SCOUT", "lin-a"));
+        service.scheduledRollupTick(200L);
+        assertEquals(1L, service.rollups().ecosystemSnapshot().activeArtifactCount());
+        assertEquals(Map.of("lin-a", 1L), service.rollups().lineagePopulationRollup().populationByLineage());
+    }
+
     @Test
     void diskFailuresAreCountedAndNeverReachTheRecordingCode() throws Exception {
         Files.writeString(tempDir.resolve("telemetry"), "a file where the directory should be");

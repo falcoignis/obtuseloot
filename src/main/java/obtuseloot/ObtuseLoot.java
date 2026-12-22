@@ -87,6 +87,14 @@ public class ObtuseLoot extends JavaPlugin {
     public void onEnable() {
         instance = this;
         saveDefaultConfig();
+        try {
+            ConfigReload.read(new java.io.File(getDataFolder(), "config.yml"));
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException exception) {
+            getLogger().severe("config.yml could not be read, so ObtuseLoot stays off and nothing was changed. "
+                    + "Fix the file and restart: " + exception.getMessage());
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         RuntimeSettings.load(getConfig());
         paths = PluginPathLayout.from(this);
 
@@ -137,9 +145,9 @@ public class ObtuseLoot extends JavaPlugin {
         if (!file.isFile()) {
             return ConfigReload.Result.failed("config.yml is missing from " + getDataFolder() + "; nothing was changed.");
         }
-        org.bukkit.configuration.file.YamlConfiguration candidate = new org.bukkit.configuration.file.YamlConfiguration();
+        org.bukkit.configuration.file.YamlConfiguration candidate;
         try {
-            candidate.load(file);
+            candidate = ConfigReload.read(file);
         } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException exception) {
             return ConfigReload.Result.failed("config.yml could not be parsed, so nothing was changed: " + exception.getMessage());
         }
@@ -190,7 +198,9 @@ public class ObtuseLoot extends JavaPlugin {
         } catch (RuntimeException exception) {
             getLogger().log(java.util.logging.Level.SEVERE, "Failed saving the niche ecology; retaining it for the next save", exception);
         }
-        lineageRegistry.saveChanged(niches.lineagesInPlay());
+        var inPlay = niches.lineagesInPlay();
+        lineageRegistry.saveChanged(inPlay);
+        lineageRegistry.dropIdleSpecies(inPlay);
         if (!lineageRegistry.speciesRegistry().hasUnsavedChanges()) {
             return;
         }
@@ -273,10 +283,12 @@ public class ObtuseLoot extends JavaPlugin {
         if (ecosystemMapRenderer != null) {
             ecosystemMapRenderer.shutdown();
         }
-        try {
-            triggerSubscriptionIndexReporter.writeReport(paths.triggerSubscriptionReportPath(), itemAbilityManager);
-        } catch (Exception exception) {
-            getLogger().warning("[Runtime] Failed to write trigger subscription report on disable: " + exception.getMessage());
+        if (itemAbilityManager != null) {
+            try {
+                triggerSubscriptionIndexReporter.writeReport(paths.triggerSubscriptionReportPath(), itemAbilityManager);
+            } catch (Exception exception) {
+                getLogger().warning("[Runtime] Failed to write trigger subscription report on disable: " + exception.getMessage());
+            }
         }
         if (ecosystemTelemetryEmitter != null) {
             try { ecosystemTelemetryEmitter.shutdown(); }

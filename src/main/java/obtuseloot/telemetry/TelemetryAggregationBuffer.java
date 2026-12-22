@@ -8,6 +8,13 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.LongAdder;
 
 public class TelemetryAggregationBuffer {
+    /**
+     * What makes an artifact part of the population. Choosing the abilities of an item found in a chest also sends
+     * events, but nothing would ever report such an item gone, so loot nobody uses would be counted for good.
+     */
+    private static final java.util.Set<EcosystemTelemetryEventType> REPORTS_USE = java.util.Collections.unmodifiableSet(
+            java.util.EnumSet.of(EcosystemTelemetryEventType.ABILITY_EXECUTION, EcosystemTelemetryEventType.NICHE_CLASSIFICATION_CHANGE));
+
     private static final int DEFAULT_MAX_DIMENSION_KEYS = Integer.getInteger("world.telemetryMaxDimensionKeys", 2048);
 
     private final int maxPendingEvents;
@@ -74,7 +81,8 @@ public class TelemetryAggregationBuffer {
         pending.add(event);
         typeCounts.computeIfAbsent(event.type(), ignored -> new LongAdder()).increment();
         long artifactSeed = event.artifactSeed();
-        if (artifactSeed != 0L) {
+        boolean counted = artifactSeed != 0L && (REPORTS_USE.contains(event.type()) || activeArtifactSeeds.contains(artifactSeed));
+        if (counted) {
             activeArtifactSeeds.add(artifactSeed);
         }
         // Prefer the emitted event niche over any legacy attribute-level niche.
@@ -82,7 +90,7 @@ public class TelemetryAggregationBuffer {
         // while the event niche contains the effective dynamic niche (e.g., "RITUAL_A1").
         String niche = normalized(event.niche(), event.attributes().get("niche"));
         String lineage = normalized(event.attributes().get("lineage_id"), event.lineageId());
-        if (artifactSeed != 0L) {
+        if (counted) {
             updateArtifactNamespace(artifactSeed, niche, nicheByArtifactSeed, nicheArtifactCounts);
             updateArtifactNamespace(artifactSeed, lineage, lineageByArtifactSeed, lineageArtifactCounts);
         }

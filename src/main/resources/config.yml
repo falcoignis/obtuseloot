@@ -5,7 +5,7 @@
 # This file is deployed to plugins/ObtuseLoot/config.yml on first run.
 # Reload at runtime with: /ol reload
 #
-# BETA NOTE: Some balance settings may still evolve across beta releases.
+# ALPHA NOTE: settings, balance and saved formats can still change between versions.
 # /ol ecosystem shows which artifacts and abilities are in use.
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -15,7 +15,10 @@
 # Select the persistence backend. Options: yaml, sqlite, mysql
 #   yaml   — Default. File-based, no external dependencies. Fine for small servers.
 #   sqlite — Single-file embedded database. Better for larger player counts.
-#   mysql  — External MySQL/MariaDB. Required for multi-server / proxy setups.
+#   mysql  — An external MySQL 8 server.
+#
+# Every server needs a storage of its own. Two servers that share one database,
+# behind a proxy for example, would overwrite each other's artifacts and ecology.
 #
 # If the selected backend fails to initialize, the plugin disables itself.
 # There is no fallback store: an empty substitute would regenerate every
@@ -65,7 +68,7 @@ persistence:
 # boss-types: Entity types treated as bosses for boss-kill reputation scoring.
 # volatile-decay-interval-seconds: How often volatile reputation stats decay.
 # volatile-decay-factor: Multiplicative factor applied each decay tick (< 1.0).
-# context-cleanup-seconds: How long before a stale combat context is discarded.
+# context-cleanup-seconds: How often fights that ended are cleared from memory.
 # ─────────────────────────────────────────────────────────────────────────────
 reputation:
   combat-window-ms: 10000
@@ -100,7 +103,7 @@ evolution:
 # DRIFT
 # Probabilistic stat drift that introduces natural variation in artifact stats.
 #
-# base-chance: Baseline probability of a drift event per eligible tick.
+# base-chance: Baseline probability of a drift event, rolled at each kill.
 # max-chance: Maximum probability cap after chaos buildup.
 # chaos-multiplier: How much each unit of chaos score increases drift chance.
 # consistency-reduction: How much each unit of consistency score reduces drift chance.
@@ -125,23 +128,10 @@ combat:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # NAMING
-# Controls how artifact names are generated and discovered over time.
-#
-# use-deterministic-owner-seed: When true, each artifact's name is seeded from
-#   its owner UUID, producing stable names across reloads.
-# discovery-thresholds: Kill milestones at which richer name fragments unlock.
-# compression.max-words: Maximum word count for compressed/short-form names.
 # lexeme-pools: In-memory fallback lexeme pools per reputation axis. These are
 #   used if the flat-file name pools are not populated.
 # ─────────────────────────────────────────────────────────────────────────────
 naming:
-  use-deterministic-owner-seed: true
-  discovery-thresholds:
-    known: 3
-    revealed: 8
-    storied: 14
-  compression:
-    max-words: 6
   lexeme-pools:
     defensive: [ward, bastion, vigil]
     chaotic: [ruin, hollow, mire]

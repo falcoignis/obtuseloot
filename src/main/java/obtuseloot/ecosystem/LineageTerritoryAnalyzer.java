@@ -11,8 +11,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 public final class LineageTerritoryAnalyzer {
-    public List<EcosystemHotspot> lineageHotspots(Map<Player, Artifact> artifactsByPlayer) {
-        Map<String, List<Map.Entry<Player, Artifact>>> groups = artifactsByPlayer.entrySet().stream()
+    public List<EcosystemHotspot> lineageHotspots(List<Map.Entry<Player, Artifact>> equipped) {
+        Map<String, List<Map.Entry<Player, Artifact>>> groups = equipped.stream()
                 .collect(Collectors.groupingBy(entry -> normalize(entry.getValue().getLatentLineage())));
 
         List<EcosystemHotspot> hotspots = new ArrayList<>();

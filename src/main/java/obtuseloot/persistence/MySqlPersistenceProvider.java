@@ -10,15 +10,23 @@ public class MySqlPersistenceProvider implements PersistenceProvider {
 
     public MySqlPersistenceProvider(Plugin plugin, PersistenceConfig.MySqlConfig config) {
         DatabaseManager.requireDriver("com.mysql.cj.jdbc.Driver");
-        String jdbcUrl = "jdbc:mysql://" + config.host() + ":" + config.port() + "/" + config.database()
-                + "?useSSL=" + config.useSsl() + "&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-        this.db = new DatabaseManager(jdbcUrl, config.username(), config.password());
+        this.db = new DatabaseManager(jdbcUrl(config), config.username(), config.password());
         this.store = new MySqlPlayerStateStore(db, plugin);
         try (Connection connection = db.openConnection()) {
             new MySqlSchemaManager().ensureSchema(connection);
         } catch (Exception ex) {
             throw new IllegalStateException("MySQL schema initialization failed", ex);
         }
+    }
+
+    /**
+     * Saves and item loads run on the server's main thread. The driver waits without limit by default, and a database
+     * that stops answering would then hold the server until its watchdog stops it.
+     */
+    static String jdbcUrl(PersistenceConfig.MySqlConfig config) {
+        return "jdbc:mysql://" + config.host() + ":" + config.port() + "/" + config.database()
+                + "?useSSL=" + config.useSsl() + "&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+                + "&connectTimeout=5000&socketTimeout=10000";
     }
 
     @Override

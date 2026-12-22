@@ -1111,6 +1111,7 @@ public class DebugCommand {
                 "/" + label + " debug ecosystem [health [player]|bias|balance]",
                 "/" + label + " debug lineage [player]",
                 "/" + label + " debug genome interactions",
+                "/" + label + " debug dashboard",
                 "/" + label + " debug projection [cache|stats]",
                 "/" + label + " debug subscriptions [stats|player]",
                 "/" + label + " debug simulate help"

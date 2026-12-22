@@ -49,10 +49,10 @@ class StoredGenomeConsumersTest {
                 });
         var item = item(0.1D);
         var field = new GenomeTraitField();
-        assertEquals(0.1D, field.traitHotspots(Map.of(player, item), GenomeTrait.KINETIC_BIAS).getFirst().score());
+        assertEquals(0.1D, field.traitHotspots(java.util.List.of(Map.entry(player, item)), GenomeTrait.KINETIC_BIAS).getFirst().score());
         setGenes(item, 0.9D);
         var stored = item.getGenome();
-        assertEquals(0.9D, field.traitHotspots(Map.of(player, item), GenomeTrait.KINETIC_BIAS).getFirst().score());
+        assertEquals(0.9D, field.traitHotspots(java.util.List.of(Map.entry(player, item)), GenomeTrait.KINETIC_BIAS).getFirst().score());
         assertSame(stored, item.getGenome());
     }
 }

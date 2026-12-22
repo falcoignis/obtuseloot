@@ -25,6 +25,17 @@ class ConfigReloadTest {
         return config;
     }
 
+    /** Bukkit's own loader turns this file into an empty config, and the plugin would start on the default storage. */
+    @Test
+    void aConfigWithATypoIsAnErrorAndNotAnEmptyConfig(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) throws Exception {
+        java.nio.file.Path file = folder.resolve("config.yml");
+        java.nio.file.Files.writeString(file, "storage:\n\tbackend: mysql\n");
+        assertThrows(org.bukkit.configuration.InvalidConfigurationException.class, () -> ConfigReload.read(file.toFile()));
+        java.nio.file.Files.writeString(file, "storage:\n  backend: mysql\n");
+        assertEquals("mysql", ConfigReload.read(file.toFile()).getString("storage.backend"));
+        assertThrows(java.io.IOException.class, () -> ConfigReload.read(folder.resolve("missing.yml").toFile()));
+    }
+
     @Test
     void identicalConfigsNeedNoRestart() {
         assertEquals(List.of(), ConfigReload.changedRestartOnly(base(), base()));
