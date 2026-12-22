@@ -7,8 +7,6 @@ import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
 
 public class EcosystemAnalyticsRunner {
     private final AnalyticsJobOrchestrator jobOrchestrator;
@@ -36,28 +34,8 @@ public class EcosystemAnalyticsRunner {
             EcosystemAnalyticsReport report = analyticsOrchestrator.analyze(
                     context.telemetryEvents(), context.selectedWindow(), context.rollupHistory());
 
-            long now = System.currentTimeMillis();
-            String recId = job.jobId() + "-" + UUID.randomUUID();
-            TuningRecommendationRecord record = new TuningRecommendationRecord(
-                    recId,
-                    now,
-                    report.tuningProfileRecommendation(),
-                    new GovernanceMetadata(job.jobId(), now,
-                            job.bucketPolicy() == null ? "scenario" : job.bucketPolicy().bucketType().name(),
-                            context.scenarioMetadata().isEmpty() ? "offline" : "harness"),
-                    RecommendationDecision.PROPOSED,
-                    "pending human review");
-
             Path reportPath = outputDir.resolve(job.jobId() + "-analysis-report.txt");
-            Path historyPath = outputDir.resolve("recommendation-history.log");
-            RecommendationHistoryStore store = new RecommendationHistoryStore(historyPath);
-
-            Optional<String> diff = store.compareAgainstLatest(record);
-            TuningRecommendationRecord persisted = store.append(record.withDecision(RecommendationDecision.PROPOSED,
-                    diff.orElse("baseline comparison unavailable")));
-
-            Path exported = null;
-            writeReport(reportPath, context, report, persisted);
+            writeReport(reportPath, context, report);
 
             AnalysisJobRecord jobRecord = new AnalysisJobRecord(
                     job.jobId(),
@@ -84,22 +62,14 @@ public class EcosystemAnalyticsRunner {
 
             Map<String, String> artifacts = new LinkedHashMap<>();
             artifacts.put("analysisReport", String.valueOf(reportPath));
-            artifacts.put("recommendationHistory", String.valueOf(historyPath));
             artifacts.put("jobRecord", String.valueOf(jobRecordPath));
             artifacts.put("runMetadata", String.valueOf(runMetadataPath));
-            if (exported != null) {
-                artifacts.put("exportedProfile", String.valueOf(exported));
-            }
             Path outputManifestPath = persistence.writeOutputManifest(outputDir, new JobOutputManifest(
                     job.jobId(),
                     Map.copyOf(artifacts),
-                    persisted.recommendationId(),
-                    persisted.decision().name(),
-                    persisted.recommendation().rationale(),
                     report.longTermEvolutionReport().summary()));
 
-            return new AnalyticsOutputBundle(job.jobId(), report, persisted, reportPath, historyPath, exported,
-                    jobRecordPath, runMetadataPath, outputManifestPath, context.scenarioMetadata());
+            return new AnalyticsOutputBundle(job.jobId(), report, reportPath, jobRecordPath, runMetadataPath, outputManifestPath, context.scenarioMetadata());
         } catch (RuntimeException ex) {
             if (outputDir != null) {
                 runMetadataPath = persistence.writeRunMetadata(outputDir, new AnalysisRunMetadata(
@@ -113,8 +83,7 @@ public class EcosystemAnalyticsRunner {
 
     private void writeReport(Path reportPath,
                              AnalysisPipelineContext context,
-                             EcosystemAnalyticsReport report,
-                             TuningRecommendationRecord recommendation) {
+                             EcosystemAnalyticsReport report) {
         try {
             Files.createDirectories(reportPath.getParent());
             String text = "job=" + context.job().jobId() + "\n"
@@ -124,8 +93,6 @@ public class EcosystemAnalyticsRunner {
                     + "runaway_lineages=" + report.anomalyReport().runawayLineages() + "\n"
                     + "niche_collapse=" + report.anomalyReport().nicheCollapse() + "\n"
                     + "severity=" + String.format(Locale.ROOT, "%.3f", report.anomalyReport().anomalySeverityScore()) + "\n"
-                    + "recommendation_id=" + recommendation.recommendationId() + "\n"
-                    + "decision=" + recommendation.decision() + "\n"
                     + "branch_survival_half_life=" + String.format(Locale.ROOT, "%.3f", report.branchSurvivalHalfLifeReport().branchSurvivalHalfLife()) + "\n"
                     + "cohorts_measured=" + report.branchSurvivalHalfLifeReport().cohortsMeasured() + "\n"
                     + "branch_survival_half_life_censored=" + report.branchSurvivalHalfLifeReport().censoredCohorts() + "\n"

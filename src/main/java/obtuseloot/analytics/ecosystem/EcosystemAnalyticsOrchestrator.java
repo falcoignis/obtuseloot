@@ -9,25 +9,22 @@ public class EcosystemAnalyticsOrchestrator {
     private final EcosystemTrendAnalyzer trendAnalyzer;
     private final LineageSuccessAnalyzer lineageSuccessAnalyzer;
     private final EcosystemAnomalyDetector anomalyDetector;
-    private final EcosystemTuningRecommender tuningRecommender;
     private final LongTermEvolutionAnalyzer longTermEvolutionAnalyzer;
     private final BranchSurvivalHalfLifeAnalyzer branchSurvivalHalfLifeAnalyzer;
 
     public EcosystemAnalyticsOrchestrator() {
         this(new EcosystemTrendAnalyzer(), new LineageSuccessAnalyzer(), new EcosystemAnomalyDetector(),
-                new EcosystemTuningRecommender(), new LongTermEvolutionAnalyzer(), new BranchSurvivalHalfLifeAnalyzer());
+                new LongTermEvolutionAnalyzer(), new BranchSurvivalHalfLifeAnalyzer());
     }
 
     public EcosystemAnalyticsOrchestrator(EcosystemTrendAnalyzer trendAnalyzer,
                                           LineageSuccessAnalyzer lineageSuccessAnalyzer,
                                           EcosystemAnomalyDetector anomalyDetector,
-                                          EcosystemTuningRecommender tuningRecommender,
                                           LongTermEvolutionAnalyzer longTermEvolutionAnalyzer,
                                           BranchSurvivalHalfLifeAnalyzer branchSurvivalHalfLifeAnalyzer) {
         this.trendAnalyzer = trendAnalyzer;
         this.lineageSuccessAnalyzer = lineageSuccessAnalyzer;
         this.anomalyDetector = anomalyDetector;
-        this.tuningRecommender = tuningRecommender;
         this.longTermEvolutionAnalyzer = longTermEvolutionAnalyzer;
         this.branchSurvivalHalfLifeAnalyzer = branchSurvivalHalfLifeAnalyzer;
     }
@@ -43,12 +40,11 @@ public class EcosystemAnalyticsOrchestrator {
         LineageSuccessReport lineageReport = lineageSuccessAnalyzer.analyze(
                 analysisWindow.stream().map(TelemetryRollupSnapshot::ecosystemSnapshot).toList());
         EcosystemAnomalyReport anomaly = anomalyDetector.detect(nicheReport, lineageReport, fullHistory);
-        TuningProfileRecommendation tuning = tuningRecommender.recommend(nicheReport, lineageReport, anomaly);
         LongTermEvolutionReport longTerm = longTermEvolutionAnalyzer.analyze(fullHistory,
                 HistoricalBucketPolicy.rollingSnapshots(Math.max(1, analysisWindow.size())));
         BranchSurvivalHalfLifeReport halfLife = branchSurvivalHalfLifeAnalyzer.analyze(telemetryEvents, fullHistory);
 
-        return new EcosystemAnalyticsReport(nicheReport, lineageReport, anomaly, tuning, longTerm, halfLife);
+        return new EcosystemAnalyticsReport(nicheReport, lineageReport, anomaly, longTerm, halfLife);
     }
 
     public EcosystemAnalyticsReport analyze(List<TelemetryRollupSnapshot> analysisWindow,

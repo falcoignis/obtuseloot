@@ -17,7 +17,7 @@ class EcosystemAnalyticsRunnerTest {
     Path tempDir;
 
     @Test
-    void runsEndToEndPipelineWithGovernanceAndExport() throws Exception {
+    void runsEndToEndPipeline() throws Exception {
         Path datasetDir = tempDir.resolve("dataset");
         Path telemetryDir = datasetDir.resolve("telemetry");
         Files.createDirectories(telemetryDir);
@@ -53,22 +53,15 @@ class EcosystemAnalyticsRunnerTest {
         assertEquals("job-e2e", bundle.jobId());
         assertTrue(bundle.report().anomalyReport().anomalySeverityScore() > 0.0D);
         assertFalse(bundle.report().anomalyReport().runawayLineages().isEmpty());
-        assertEquals(RecommendationDecision.PROPOSED, bundle.recommendationRecord().decision());
         assertTrue(Files.exists(bundle.reportPath()));
         String reportText = Files.readString(bundle.reportPath());
         assertTrue(reportText.contains("branch_survival_half_life="));
         assertTrue(reportText.contains("estimate_status="));
         assertTrue(reportText.contains("cohorts_measured="));
-        assertTrue(Files.exists(bundle.recommendationHistoryPath()));
         assertTrue(Files.exists(bundle.jobRecordPath()));
         assertTrue(Files.exists(bundle.runMetadataPath()));
         assertTrue(Files.exists(bundle.outputManifestPath()));
         assertFalse(bundle.report().longTermEvolutionReport().windowDeltas().isEmpty());
-
-        RecommendationHistoryStore store = new RecommendationHistoryStore(bundle.recommendationHistoryPath());
-        TuningRecommendationRecord accepted = store.setDecision(bundle.recommendationRecord().recommendationId(), RecommendationDecision.ACCEPTED, "approved in test").orElseThrow();
-        Path exported = new TuningProfileExport().exportAccepted(accepted, tempDir.resolve("out/job-e2e-tuning-profile.properties"));
-        assertTrue(Files.exists(exported));
     }
 
     private TelemetryRollupSnapshot snapshot(long ts,
