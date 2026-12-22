@@ -54,6 +54,13 @@ class DatabaseManagerTest {
         }
     }
 
+    @Test void aMissingDriverIsNamedInsteadOfFailingLater() {
+        DatabaseManager.requireDriver("org.sqlite.JDBC");
+        DatabaseManager.requireDriver("com.mysql.cj.jdbc.Driver");
+        var failure = assertThrows(IllegalStateException.class, () -> DatabaseManager.requireDriver("example.NoDriver"));
+        assertTrue(failure.getMessage().contains("example.NoDriver"));
+    }
+
     @Test void aLostConnectionIsReplacedAndShutdownClosesTheIdleOne() throws Exception {
         var database = database();
         Connection borrowed = database.openConnection();

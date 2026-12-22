@@ -26,7 +26,10 @@
   Ability budgets forget entries idle for a minute, when they equal new ones; the YAML player cache is bounded and never
   drops unsaved state. An equipment check reads each slot once. Saves still run on the game thread, and a hit still checks
   equipment twice because another plugin may change the item between the two.
-- Local validation of that code: quick tier 693 tests (4 opt-in skips, about 30 seconds) and slow tier 56 tests (8 opt-in
+- **Database drivers.** Checked in the official Purpur 26.2 build 2633 jar without running it: the server supplies both
+  drivers. `pom.xml` now tests with those versions, and a missing driver stops startup by name. Booting a server on SQLite
+  and on MySQL is still to do.
+- Local validation of that code: quick tier 694 tests (4 opt-in skips, about 30 seconds) and slow tier 56 tests (8 opt-in
   skips, under 5 minutes), no failures. `MySqlBackendRoundTripTest` passes against MySQL 8.0.46, ecology and lineage tables
   included. Neither tier changes a tracked file. The world, multi-seed, open-endedness, benchmark and analysis tools were each
   run once at a small size.

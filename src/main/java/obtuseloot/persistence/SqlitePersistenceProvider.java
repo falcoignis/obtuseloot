@@ -10,6 +10,7 @@ public class SqlitePersistenceProvider implements PersistenceProvider {
     private final SqlitePlayerStateStore store;
 
     public SqlitePersistenceProvider(Plugin plugin, File dbFile) {
+        DatabaseManager.requireDriver("org.sqlite.JDBC");
         if (dbFile.getParentFile() != null && !dbFile.getParentFile().exists()) {
             dbFile.getParentFile().mkdirs();
         }

@@ -29,6 +29,19 @@ public class DatabaseManager implements AutoCloseable {
         this.password = password;
     }
 
+    /**
+     * Loads a driver the server supplies. DriverManager only finds drivers visible to whichever plugin used it first,
+     * so relying on that would make storage depend on what else is installed.
+     */
+    static void requireDriver(String className) {
+        try {
+            Class.forName(className);
+        } catch (ClassNotFoundException missing) {
+            throw new IllegalStateException("This server does not supply the database driver " + className
+                    + ". Purpur 26.2 includes it; use the yaml backend on a server without it.", missing);
+        }
+    }
+
     public Connection openConnection() throws SQLException {
         Connection reusable;
         long since;

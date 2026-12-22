@@ -18,7 +18,7 @@ Rename this folder to the release tag when the version is set; `release.yml` pub
 - `/ol reload` checks `config.yml` first, applies what can change while running, and names the settings that need a restart.
 - `obtuseloot.debug` is given to nobody by default, operators included. The console can always use it.
 - Storage problems at startup stop the plugin instead of starting empty. If a player's data can't be read later, that player's artifacts are left alone and retried.
-- MySQL 8 works. One connection is kept open and unchanged items are not saved again; the `mysql.connectionPool` settings are gone. YAML files are replaced in one step, so a crash cannot leave half a file.
+- SQLite and MySQL 8 work with the drivers Purpur 26.2 includes. One connection is kept open and unchanged items are not saved again; the `mysql.connectionPool` settings are gone. YAML files are replaced in one step, so a crash cannot leave half a file.
 - The built-in web server is gone. `/ol debug dashboard` writes a static HTML report from the items players have equipped.
 - The niche and lineage state is saved and runs on game time, so a stopped server doesn't age it.
 - Copies of the same artifact are reported in the server log, with both players' names. One copy works at a time and nothing is deleted.

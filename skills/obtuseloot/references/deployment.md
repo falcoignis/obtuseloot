@@ -14,7 +14,7 @@ The owner selected Minecraft **26.2** on 2026-10-21. Build against the pinned st
 
 ## Installation once the path is authorized
 
-1. Build from a recorded GitHub tag or commit. Inspect the JAR and verify JDBC driver availability for the selected storage backend; do not assume drivers are bundled.
+1. Build from a recorded GitHub tag or commit. The JAR has no JDBC drivers: Purpur 26.2 (build 2633) supplies sqlite-jdbc 3.49.1.0 and mysql-connector-j 9.2.0, the versions `pom.xml` tests with. On another server, check `META-INF/libraries.list` in its jar; a missing driver stops startup with its name.
 2. Record its SHA-256. Published releases use `v`-prefixed tags through `release.yml`.
 3. Review the storage backend, autosave interval, telemetry/analytics output paths and permissions for the target. Keep credentials outside the repository.
 4. Verify storage failure behavior against the decision ledger: fatal at startup, per-player refusal/retry at runtime, failed saves retained as dirty. Never treat failed loads as missing records.

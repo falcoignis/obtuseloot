@@ -160,7 +160,7 @@ and dated validation status; this is not proof of natural niche formation.
 - **Item PDC v3** holds the storage key, owner UUID, seed, mechanic fingerprint and memory pressure. The durable profile lives in the store, not on the item.
 - **Load failure is treated as a missing record.** `JdbcPlayerStateStore.loadArtifact` catches non-`IllegalStateException` exceptions, logs them, and returns `null`. `ArtifactManager.getOrCreate` treats `null` as absent and generates a new identity, which later saves over the real row. The decided behavior is fatal at startup, and at runtime a per-player refusal with retry.
 - **Saves.** SQL saves log failures without reporting success or failure to the caller. The cache marks the entry saved regardless. Some save paths save the same profile twice.
-- **SQL I/O.** It is synchronous `DriverManager` I/O from join, commands and autosave. The MySQL pool settings are parsed but never used.
+- **SQL I/O.** It is synchronous, on the thread that saves (joins, commands, item switches, autosave). `DatabaseManager` keeps one connection open for reuse; an item whose saved form has not changed is not written again (`WrittenPayloads`).
 - **YAML** uses a single-executor, revision-aware write queue.
 - **Item migration.** `ArtifactItemStorage` migration also matches modern items (the current storage key) and restamps them to whoever interacts with them.
 - **Convert/reroll** replace the main-hand item with `new ItemStack(material)`, so enchantments and durability are lost.
@@ -276,7 +276,7 @@ dashboard's `ecosystem-balance-data.json` now comes from `EcosystemBalanceData`:
 
 | Claim | Source | What settles it |
 |---|---|---|
-| **SETTLED 2026-10-19:** JDBC drivers (sqlite-jdbc, mysql-connector-j) are NOT in the jar. A `-DskipTests package` jar had zero `org/sqlite` or `com/mysql` entries. Whether the server supplies them is still unverified (inference: Paper bundles both). Fix options: plugin.yml `libraries:` or shading | A, verified | Check the target server's bundled libraries |
+| **SETTLED 2026-12-22:** JDBC drivers (sqlite-jdbc, mysql-connector-j) are NOT in the plugin jar; the server supplies them. The official Purpur 26.2 build 2633 jar lists sqlite-jdbc 3.49.1.0 and mysql-connector-j 9.2.0 in `META-INF/libraries.list`. The providers load them by name and stop startup with that name if one is missing. | A, verified | Check the target server's bundled libraries |
 | Root `obtuseloot.command` (op) blocks non-ops from help/info | A, B | Bukkit behavior on a test server, or read Paper's command permission handling |
 | ~~Child niches and forced-bifurcation state reset on restart~~ (resolved 2026-12-21: persisted) | D | Read `RollupStateHydrator` and the registry/tracker init |
 | Effective bifurcation gate is share >= 0.13 with one window; specialization gate vacuous | D | Unit test against `NicheBifurcationRegistry`; check whether `specializationScore` can go negative |
