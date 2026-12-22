@@ -251,7 +251,7 @@ public class ConvergenceEngine {
         seed ^= (long) rep.getTotalScore() * 0x6C62272E07BB0142L;
         seed ^= (long) memoryProfile.pressure() * 0xBF58476D1CE4E5B9L;  // multiplicative spread (was << 7, low-entropy)
         seed = Long.rotateLeft(seed, 31) * 0x94D049BB133111EBL;
-        seed ^= artifact.getMemory().snapshot().hashCode() * 0x6C62272E07BB0142L;
+        seed ^= artifact.getMemory().stableHash() * 0x6C62272E07BB0142L;
         seed ^= (long) artifact.getNotableEvents().hashCode() << 13;
         seed ^= (long) artifact.getLoreHistory().hashCode() << 37;      // upper region, separates from notableEvents << 13
         String latentLineage = artifact.getLatentLineage();
@@ -556,7 +556,7 @@ public class ConvergenceEngine {
             h ^= ((long) artifact.getHistoryScore() << 32) | (artifact.getLoreHistory().hashCode() & 0xFFFFFFFFL);
             h = Long.rotateLeft(h, 27) * 0x94D049BB133111EBL;
             h ^= (long) artifact.getNotableEvents().hashCode() << 17;
-            h ^= artifact.getMemory().snapshot().hashCode() * 0x6C62272E07BB0142L;
+            h ^= artifact.getMemory().stableHash() * 0x6C62272E07BB0142L;
             h = Long.rotateLeft(h, 31);
             h ^= ((long) context.rep().getTotalScore() << 13)
                     ^ ((long) context.memoryProfile().pressure() * 0xBF58476D1CE4E5B9L);  // was << 7, low-entropy

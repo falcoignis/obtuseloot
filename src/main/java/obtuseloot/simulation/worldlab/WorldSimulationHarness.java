@@ -266,7 +266,7 @@ public class WorldSimulationHarness {
             for (int j = 0; j < config.artifactsPerPlayer(); j++) {
                 long artifactSeed = deterministicSeed(i, j);
                 initialSeedPool.add(artifactSeed);
-                Artifact artifact = new Artifact(UUID.randomUUID(), "wooden_sword");
+                Artifact artifact = new Artifact(repeatableId("item-" + artifactSeed), "wooden_sword");
                 artifact.setArtifactSeed(artifactSeed);
                 artifact.resetMutableState();
                 seedFactory.applySeedProfile(artifact, artifactSeed);
@@ -274,9 +274,14 @@ public class WorldSimulationHarness {
                 artifacts.add(new SimulatedArtifactAgent(artifact));
             }
             metrics.recordPlayerProfile(profile);
-            players.add(new SimulatedPlayer(UUID.randomUUID(), model, profile, artifacts));
+            players.add(new SimulatedPlayer(repeatableId("player-" + config.seed() + "-" + i), model, profile, artifacts));
         }
         return players;
+    }
+
+    /** Ids feed lineages, so random ones would make the same seed give a different run. */
+    private static UUID repeatableId(String name) {
+        return UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private void simulateRound(List<SimulatedPlayer> players) {
@@ -354,7 +359,7 @@ public class WorldSimulationHarness {
         String currentNicheId = speciesNicheEngine.nicheForArtifact(agent.artifact().getArtifactSeed());
         OpportunityWeightedMutationEngine.OpportunitySignal opportunitySignal = opportunityMutationEngine.signalForRole(currentNicheId);
         double mutationPressure = 0.08D * config.mutationPressureMultiplier() * opportunitySignal.mutationBias();
-        if (random.nextDouble() < mutationPressure || driftEngine.shouldDrift(rep)) {
+        if (random.nextDouble() < mutationPressure || driftEngine.shouldDrift(rep, random.nextDouble())) {
             driftEngine.applyDriftSimulation(agent.artifact(), rep);
         }
         ArtifactIdentityTransition awakeningTransition = awakeningEngine.evaluateSimulation(agent.artifact(), rep);

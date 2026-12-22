@@ -23,11 +23,16 @@ public class DriftEngine {
 
     private final ArtifactTextResolver textResolver = new ArtifactTextResolver();
     public boolean shouldDrift(ArtifactReputation reputation) {
+        return shouldDrift(reputation, ThreadLocalRandom.current().nextDouble());
+    }
+
+    /** With a roll from the caller, so a simulation can draw it from its own seed. */
+    public boolean shouldDrift(ArtifactReputation reputation, double roll) {
         RuntimeSettings.Snapshot s = RuntimeSettings.get();
         double chance = s.driftBaseChance() + reputation.getChaos() * s.driftChaosMultiplier()
                 - reputation.getConsistency() * s.driftConsistencyReduction();
         chance = Math.max(0.0D, Math.min(s.driftMaxChance(), chance));
-        return ThreadLocalRandom.current().nextDouble() < chance;
+        return roll < chance;
     }
 
     public DriftMutation applyDrift(Player player, Artifact artifact, ArtifactReputation reputation) {
