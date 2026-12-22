@@ -312,7 +312,7 @@ public final class ObtuseLootCommand implements TabExecutor {
             if (!sender.hasPermission(PERMISSION_ADMIN)) {
                 return filterByPrefix(List.of("off"), args[2]);
             }
-            return filterByPrefix(List.of("lineage", "genome", "collapse", "species", "off"), args[2]);
+            return filterByPrefix(List.of("lineage", "genome", "species", "off"), args[2]);
         }
 
         if (args.length == 3 && "give-specific".equalsIgnoreCase(args[0])) {

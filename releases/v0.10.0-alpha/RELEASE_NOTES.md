@@ -27,7 +27,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 - **Commands.** `/ol help` lists only what the reader may use. All commands and permissions are in `commands and permissions.md`.
 - **Reloading.** `/ol reload` checks `config.yml` first, applies what can change while running, and names the settings that need a restart.
-- **Debug access.** Nobody has `obtuseloot.debug` by default, operators included. The console can always use it.
+- **Debug access.** Nobody has `obtuseloot.debug` by default, operators included. The console can always use it. Debug commands act on the artifact a player is holding.
 - **Storage.** YAML, SQLite and MySQL 8 work without extra drivers. If the storage can't be opened at startup, the plugin stops instead of starting empty. If one player's data can't be read later, that player's artifacts are left alone and tried again.
 - **Settings that are gone.** `mysql.connectionPool` and the dashboard web server. `/ol debug dashboard` writes the dashboard as an HTML file instead.
 - **Artifact names.** Changing the name pools affects new artifacts only.
@@ -42,6 +42,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 - Only the item in your main hand earns anything from a fight, so worn armor doesn't awaken. An arrow counts for its bow while you still hold it; a thrown trident has left your hand and doesn't count.
 - Most weapons awaken as Stormblade. The other awakenings are rarer.
 - Pickaxes, shovels, hoes, spears and shields can awaken but don't converge.
+- An artifact used up as the second item in an anvil or grindstone is gone, like any other item. Combining it in a crafting grid is blocked.
 - A duplicated artifact is noticed only while both copies are equipped.
 - Arriving in a chunk on a vehicle doesn't count as meeting someone.
 - Which abilities an artifact gets still depends partly on hand-set weights, not only on how players use artifacts. Later versions will remove those step by step.

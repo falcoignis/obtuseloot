@@ -29,7 +29,7 @@ final class CommandHelp {
             node("dashboard", "Show ecosystem health and offline report locations", PERMISSION_ADMIN),
             node("ecosystem dump", "Write a JSON safety snapshot", PERMISSION_ADMIN),
             node("ecosystem reset-metrics", "Clear rolling safety metrics", PERMISSION_ADMIN),
-            node("ecosystem map [lineage|species|collapse]", "Show live ecosystem hotspots", PERMISSION_ADMIN),
+            node("ecosystem map [lineage|species]", "Show live ecosystem hotspots", PERMISSION_ADMIN),
             node("ecosystem map genome <trait>", "Show genome trait hotspots", PERMISSION_ADMIN),
             node("ecosystem map off", "Stop the live ecosystem map", PERMISSION_ADMIN),
             node("refresh [player]", "Rebuild a player's held artifact text; its abilities stay", PERMISSION_ADMIN),

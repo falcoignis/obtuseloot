@@ -143,7 +143,7 @@ class HeldArtifactCommandTest {
         Artifact artifact = wield("diamond_sword");
         assertEquals(List.of("§aset Steve kills: 0 -> 7"), debug("rep set kills 7 Steve"));
         assertEquals(7, artifact.getItemReputation().getKills());
-        assertEquals(List.of("§aSimulated 3 boss kills for Steve."), debug("simulate bosses 3 Steve"));
+        assertEquals("§aSimulated 3 boss kills for Steve.", debug("simulate bosses 3 Steve").getLast()); // the item may also drift
         assertEquals(3, artifacts.getLoadedArtifacts().get(STEVE).getItemReputation().getBossKills());
         assertSame(artifacts.getLoadedArtifacts().get(STEVE), store.items.get(artifact.getArtifactStorageKey()));
     }

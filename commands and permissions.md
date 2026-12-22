@@ -22,7 +22,7 @@ command, not for `/ol` as a whole.
 | `/ol refresh [player]` | Rebuild the text of a player's held artifact. Its genes and abilities don't change | `obtuseloot.admin` |
 | `/ol reset [player]` | Save a player's artifact data and load it again. Nothing is lost | `obtuseloot.admin` |
 | `/ol dashboard` | Show `/ol ecosystem`, the safety metrics and where reports are | `obtuseloot.admin` |
-| `/ol ecosystem map [lineage\|species\|collapse]` | Show ecosystem hotspots as particles that only you see | `obtuseloot.admin` |
+| `/ol ecosystem map [lineage\|species]` | Show ecosystem hotspots as particles that only you see | `obtuseloot.admin` |
 | `/ol ecosystem map genome <trait>` | Show hotspots of one gene | `obtuseloot.admin` |
 | `/ol ecosystem map off` | Stop the map | `obtuseloot.admin` |
 | `/ol ecosystem dump` | Write a JSON snapshot of the safety metrics | `obtuseloot.admin` |

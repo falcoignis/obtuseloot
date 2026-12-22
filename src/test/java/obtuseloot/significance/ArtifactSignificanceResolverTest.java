@@ -44,6 +44,17 @@ class ArtifactSignificanceResolverTest {
         assertEquals("keen close blade", resolver.resolve(new Artifact(UUID.randomUUID(), "diamond_sword")).functionalIdentity());
     }
 
+    /** A hoe that replants crops well is no veteran of battles. */
+    @Test
+    void usefulWorkIsNotCalledBattle() {
+        Artifact artifact = new Artifact(UUID.randomUUID(), "diamond_hoe");
+        artifact.setLastUtilityHistory(new UtilityHistoryRollup(4.0D, 1.0D, 0.9D, 0.1D, 1.0D, 5,
+                Map.of("HARVEST_RELAY@ON_BLOCK_HARVEST", new MechanicUtilitySignal("HARVEST_RELAY@ON_BLOCK_HARVEST", 4.0D, 1.0D, 0.9D, 0, 0, 0, 5, 5, 2))).encode());
+        assertEquals("well-used", resolver.resolve(artifact).state());
+        for (int i = 0; i < 8; i++) artifact.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.PRECISION_STREAK);
+        assertEquals("battle-marked", resolver.resolve(artifact).state());
+    }
+
     @Test
     void aLineageTraceKeepsItsWordsButNotTheGeneratedId() {
         Artifact artifact = new Artifact(UUID.randomUUID(), "diamond_sword");

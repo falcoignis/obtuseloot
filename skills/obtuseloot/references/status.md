@@ -15,6 +15,15 @@
 - **Little variety, left alone:** four of the five ways to fight always ended in Stormblade, the fifth in Executioner's
   Oath. Every hit raises consistency, which favors the precise archetype. Changing that is an owner decision.
 
+## 2026-12-22: release review of the whole plugin (not merged, not tagged)
+
+- 26 reviewers read the whole plugin and reported 175 findings, many of them the same fault seen from several sides. The
+  run was stopped early at the owner's request: most findings got no second opinion, and the final gap check did not run.
+- All findings marked as release blockers or "fix before release" are fixed. The fixes in live play, storage, telemetry,
+  commands, abilities and the dashboard have tests. Many findings marked "later" remain for after the release.
+- **Open for the owner:** with the default settings the drift chance reaches zero after about ten hits, because every hit
+  raises consistency. A lower bound would be new behavior.
+
 ## 2026-12-22: 0.10.0-alpha instead of a beta (not merged, not tagged)
 
 - The owner chose to call the next release an alpha (see `decisions.md`). `pom.xml`, `plugin.yml`, `config.yml`, the README and

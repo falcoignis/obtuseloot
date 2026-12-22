@@ -107,6 +107,7 @@ evolution:
 # max-chance: Maximum probability cap after chaos buildup.
 # chaos-multiplier: How much each unit of chaos score increases drift chance.
 # consistency-reduction: How much each unit of consistency score reduces drift chance.
+#   Every hit adds consistency, so with these defaults drift soon stops unless chaos grows too.
 # instability-duration-seconds: How long an instability state persists before expiring.
 # ─────────────────────────────────────────────────────────────────────────────
 drift:

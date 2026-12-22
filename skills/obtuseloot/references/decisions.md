@@ -201,3 +201,9 @@ choices for review, not a new owner-confirmed balance policy. Read
 
 - The owner approved ("yes, do all that") one pull request with the fixes from the second server run, its merge (#444, `bb39495`), and the tag `v0.10.0-beta` after a passing build of `main`. Before that tag was pushed the owner decided: "should we be calling this beta yet? I think we should call it an alpha". **`v0.10.0-beta` was never tagged;** the version is `0.10.0-alpha`.
 - The alpha ships with the remaining selection aids on and says so in its notes. No live deployment is authorized.
+
+## 2026-12-22: ongoing merge permission, and fewer agents at once
+
+- "you have ongoing permission for merges on this project" (owner): see the PRs row above for what it covers.
+- The owner first invited more sub-agents, then stopped it: "Whoa, way too many, now you're blowing through my 5 hours limit".
+  Work alone by default. Use a sub-agent only where it clearly saves work, and ask before a large multi-agent run.
