@@ -29,5 +29,8 @@ public class MySqlPersistenceProvider implements PersistenceProvider {
     @Override
     public String statusMessage() { return "MySQL connected: " + db.jdbcUrl(); }
     @Override
-    public void close() { store.flushPendingWrites(); }
+    public void close() {
+        store.flushPendingWrites();
+        db.close();
+    }
 }

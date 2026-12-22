@@ -38,9 +38,6 @@ mysql:
   username: root
   password: change-me
   useSsl: false
-  connectionPool:
-    enabled: false
-    maxPoolSize: 10
 
 
 # ─────────────────────────────────────────────────────────────────────────────

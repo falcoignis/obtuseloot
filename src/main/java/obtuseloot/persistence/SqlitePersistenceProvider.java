@@ -31,5 +31,8 @@ public class SqlitePersistenceProvider implements PersistenceProvider {
     @Override
     public String statusMessage() { return "SQLite connected: " + db.jdbcUrl(); }
     @Override
-    public void close() { store.flushPendingWrites(); }
+    public void close() {
+        store.flushPendingWrites();
+        db.close();
+    }
 }

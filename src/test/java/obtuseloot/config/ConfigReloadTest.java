@@ -16,7 +16,7 @@ class ConfigReloadTest {
         config.set("storage.backend", "yaml");
         config.set("sqlite.file", "data/obtuseloot.db");
         config.set("mysql.host", "localhost");
-        config.set("mysql.connectionPool.maxPoolSize", 10);
+        config.set("mysql.port", 3306);
         config.set("runtime.triggerSubscriptionIndexing", true);
         config.set("runtime.activeArtifactCacheMaxEntries", 2048);
         config.set("reputation.combat-window-ms", 10000);
@@ -43,7 +43,7 @@ class ConfigReloadTest {
     void bootBoundSettingChangesAreReported() {
         YamlConfiguration candidate = base();
         candidate.set("storage.backend", "sqlite");
-        candidate.set("mysql.connectionPool.maxPoolSize", 4); // nested leaf inside a restart-only section
+        candidate.set("mysql.port", 3307); // nested leaf inside a restart-only section
         candidate.set("runtime.activeArtifactCacheMaxEntries", 64);
         candidate.set("ecosystem.parameters.telemetryArchiveBatchSize", 32);
         assertEquals(List.of("storage", "mysql", "runtime.activeArtifactCacheMaxEntries",

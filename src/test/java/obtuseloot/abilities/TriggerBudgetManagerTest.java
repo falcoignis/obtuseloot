@@ -83,6 +83,30 @@ class TriggerBudgetManagerTest {
     }
 
     @Test
+    void idleEntriesAreForgottenWithoutChangingAnyDecision() {
+        var now = new java.util.concurrent.atomic.AtomicLong(1_000_000L);
+        TriggerBudgetManager budget = new TriggerBudgetManager(now::get);
+        UUID regular = new UUID(0, 1);
+        List<Boolean> first = burst(budget, regular);
+        assertTrue(first.contains(true) && first.contains(false));
+        for (int i = 2; i < 500; i++) {
+            budget.allowProbe(new UUID(0, i), "artifact:test:" + i, AbilityTrigger.ON_WORLD_SCAN, "probe", 1.2D, false);
+        }
+        int tracked = budget.trackedEntries();
+        now.addAndGet(59_000L);
+        assertFalse(budget.allowProbe(regular, "artifact:test:1", AbilityTrigger.ON_WORLD_SCAN, "probe", 100D, false));
+        assertEquals(tracked, budget.trackedEntries());
+        now.addAndGet(1_000L);
+        assertEquals(first, burst(budget, regular), "a returning player gets exactly a fresh player's budget");
+        assertTrue(budget.trackedEntries() <= 3);
+    }
+
+    private static List<Boolean> burst(TriggerBudgetManager budget, UUID holder) {
+        return java.util.stream.IntStream.range(0, 20).mapToObj(i ->
+                budget.allowProbe(holder, "artifact:test:1", AbilityTrigger.ON_WORLD_SCAN, "probe", 1.2D, false)).toList();
+    }
+
+    @Test
     void probeBudgetThrottlesMovementHeavyListenerStyleChecks() {
         TriggerBudgetManager budget = new TriggerBudgetManager();
         UUID holder = UUID.randomUUID();

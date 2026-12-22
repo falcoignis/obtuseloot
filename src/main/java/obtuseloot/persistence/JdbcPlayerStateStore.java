@@ -30,6 +30,7 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
     private final ArtifactSeedFactory seedFactory = new ArtifactSeedFactory();
     private final Plugin plugin;
     private final Dialect dialect;
+    private final WrittenPayloads writtenProfiles = new WrittenPayloads();
 
     public JdbcPlayerStateStore(DatabaseManager database, Plugin plugin, Dialect dialect) {
         this.database = database;
@@ -40,7 +41,9 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
     @Override
     public void saveArtifactProfile(Artifact artifact) {
         obtuseloot.artifacts.ArtifactStorageKeys.itemId(artifact.getArtifactStorageKey());
-        savePayload("artifact_profiles", "storage_key", artifact.getArtifactStorageKey(), ArtifactProfileCodec.encode(artifact));
+        String key = artifact.getArtifactStorageKey();
+        String payload = ArtifactProfileCodec.encode(artifact);
+        writtenProfiles.write(key, payload, () -> savePayload("artifact_profiles", "storage_key", key, payload));
     }
 
     @Override

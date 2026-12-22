@@ -20,7 +20,13 @@
   repeated the niche counts, support allocation and similarity checks for every candidate and wrote a telemetry record each
   time: 195,116 records and 72 seconds for a run that now takes 2,236 and 7, with the same choices. The world simulation used
   random ids, a randomly ordered player mix and unseeded drift; the same seed now gives the same events in separate JVMs.
-- Local validation of that code: quick tier 686 tests (4 opt-in skips, about 30 seconds) and slow tier 56 tests (8 opt-in
+- **Storage and hot paths.** Switching held items saved the same item from up to three places, each over a new SQL
+  connection. An unchanged item is no longer written again, and one SQL connection is reused (the unused
+  `mysql.connectionPool` settings are gone). A switch on a local MySQL took 4.4 ms and now takes 2.2; SQLite 2.2 and 1.7.
+  Ability budgets forget entries idle for a minute, when they equal new ones; the YAML player cache is bounded and never
+  drops unsaved state. An equipment check reads each slot once. Saves still run on the game thread, and a hit still checks
+  equipment twice because another plugin may change the item between the two.
+- Local validation of that code: quick tier 693 tests (4 opt-in skips, about 30 seconds) and slow tier 56 tests (8 opt-in
   skips, under 5 minutes), no failures. `MySqlBackendRoundTripTest` passes against MySQL 8.0.46, ecology and lineage tables
   included. Neither tier changes a tracked file. The world, multi-seed, open-endedness, benchmark and analysis tools were each
   run once at a small size.

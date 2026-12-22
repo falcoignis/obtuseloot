@@ -73,16 +73,16 @@ public final class EquipmentAbilityService {
         var manager = artifacts;
         var previous = equipped(id);
         var candidates = new EnumMap<EquipmentSlot, Artifact>(EquipmentSlot.class);
-        var keys = new HashSet<String>();
+        // Every hit reconciles more than once, so each slot is read a single time.
+        var worn = new EnumMap<EquipmentSlot, String>(EquipmentSlot.class);
         for (var slot : EquipmentBindings.SLOTS) {
             String key = keyReader.apply(player.getInventory().getItem(slot));
-            if (ArtifactStorageKeys.isItem(key)) keys.add(key);
+            if (ArtifactStorageKeys.isItem(key)) worn.put(slot, key);
         }
-        manager.pinEquipment(id, keys);
-        for (var slot : EquipmentBindings.SLOTS) {
-            var stack = player.getInventory().getItem(slot);
-            String itemKey = keyReader.apply(stack);
-            if (!ArtifactStorageKeys.isItem(itemKey)) continue;
+        manager.pinEquipment(id, new HashSet<>(worn.values()));
+        for (var entry : worn.entrySet()) {
+            var slot = entry.getKey();
+            String itemKey = entry.getValue();
             try {
                 Artifact artifact = artifacts.resolveByStorageKey(itemKey);
                 if (artifact != null) candidates.put(slot, artifact);

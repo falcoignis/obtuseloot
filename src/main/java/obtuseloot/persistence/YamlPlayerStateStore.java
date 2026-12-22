@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 public class YamlPlayerStateStore implements PlayerStateStore {
+    static final int CACHED_PLAYERS = 256;
     private final File playerDataDir;
     private final Logger logger;
 
@@ -33,6 +34,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
     private final ConcurrentHashMap<UUID, CachedPlayerState> cache = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Long> latestRequestedRevision = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Long> latestWrittenRevision = new ConcurrentHashMap<>();
+    private final WrittenPayloads writtenProfiles = new WrittenPayloads();
     private final AtomicLong revisionCounter = new AtomicLong();
     private final java.util.Set<UUID> failedWrites = ConcurrentHashMap.newKeySet();
 
@@ -47,7 +49,10 @@ public class YamlPlayerStateStore implements PlayerStateStore {
     @Override
     public void saveArtifactProfile(Artifact artifact) {
         var id = obtuseloot.artifacts.ArtifactStorageKeys.itemId(artifact.getArtifactStorageKey());
-        writeAtomically(new File(playerDataDir.getParentFile(), "artifacts/" + id + ".yml").toPath(), ArtifactProfileCodec.encode(artifact));
+        var path = new File(playerDataDir.getParentFile(), "artifacts/" + id + ".yml").toPath();
+        String payload = ArtifactProfileCodec.encode(artifact);
+        if (!Files.exists(path)) writtenProfiles.forget(artifact.getArtifactStorageKey());
+        writtenProfiles.write(artifact.getArtifactStorageKey(), payload, () -> writeAtomically(path, payload));
     }
 
     @Override
@@ -230,7 +235,17 @@ public class YamlPlayerStateStore implements PlayerStateStore {
         }
     }
 
+    /** A memory bound only: a player whose newest state is not on disk yet is always kept. */
+    private void trimCache(UUID requested) {
+        if (cache.size() <= CACHED_PLAYERS) return;
+        cache.keySet().removeIf(id -> !id.equals(requested) && !failedWrites.contains(id)
+                && java.util.Objects.equals(latestRequestedRevision.get(id), latestWrittenRevision.get(id)));
+    }
+
+    int cachedPlayers() { return cache.size(); }
+
     private CachedPlayerState stateFor(UUID playerId) {
+        trimCache(playerId);
         return cache.computeIfAbsent(playerId, id -> {
             if (!fileFor(id).exists()) {
                 // No record: start at the current format in memory. Reading must never write a file; one is

@@ -20,9 +20,7 @@ public record PersistenceConfig(
                 config.getString("mysql.database", "obtuseloot"),
                 config.getString("mysql.username", "root"),
                 config.getString("mysql.password", "change-me"),
-                config.getBoolean("mysql.useSsl", false),
-                config.getBoolean("mysql.connectionPool.enabled", false),
-                config.getInt("mysql.connectionPool.maxPoolSize", 10)
+                config.getBoolean("mysql.useSsl", false)
         );
         return new PersistenceConfig(backend, sqliteFile, mysql);
     }
@@ -34,6 +32,6 @@ public record PersistenceConfig(
     }
 
     public record MySqlConfig(String host, int port, String database, String username,
-                              String password, boolean useSsl, boolean poolEnabled, int maxPoolSize) {
+                              String password, boolean useSsl) {
     }
 }
