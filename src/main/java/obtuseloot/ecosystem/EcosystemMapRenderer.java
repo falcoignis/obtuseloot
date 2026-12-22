@@ -145,8 +145,15 @@ public final class EcosystemMapRenderer {
             renderHotspot(player, hotspot, i == 0, session);
         }
 
-        String overlay = hotspots.isEmpty() ? "No active hotspots" : "Hotspot: " + hotspots.get(0).label();
-        player.sendActionBar("§b[Ecosystem Map] §f" + overlay + " §8(" + modeLabel(session.mode, session.trait) + ")");
+        String overlay = hotspots.isEmpty() ? "no artifacts in use" : "strongest spot " + whereIs(player.getLocation(), hotspots.getFirst().location());
+        player.sendActionBar("§bEcosystem map: §f" + overlay + " §8(" + modeLabel(session.mode, session.trait) + ")");
+    }
+
+    /** Where to look, in words; the console list shows the internal label instead. */
+    static String whereIs(Location viewer, Location spot) {
+        if (!java.util.Objects.equals(viewer.getWorld(), spot.getWorld())) return "in another world";
+        long blocks = Math.round(viewer.distance(spot));
+        return blocks < 3 ? "right here" : blocks + " blocks away";
     }
 
     /**

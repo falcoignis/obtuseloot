@@ -43,7 +43,7 @@ public final class MaterialInsightEffect implements LiveAbilityEffect {
             long recovery = performance.recoveryTicks(settings.materialInsightRecoveryTicks());
             long readyAt = Math.addExact(context.gameTick(), recovery);
             Block block = event.getClickedBlock();
-            List<String> facts = facts(block, budget);
+            List<String> facts = facts(block, event.getBlockFace(), budget);
             String report = "Material Insight: " + String.join(" | ", facts);
             var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, facts.size(), null, report)
                     .withObservationKey(block.getWorld().getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ() + ":" + report)
@@ -59,10 +59,10 @@ public final class MaterialInsightEffect implements LiveAbilityEffect {
         } finally { artifact.endAbilityExecution(definition.id()); }
     }
 
-    private List<String> facts(Block block, long budget) {
+    private List<String> facts(Block block, BlockFace side, long budget) {
         var facts = new ArrayList<String>();
         facts.add(label(block.getType().name()));
-        if (facts.size() < budget) facts.add("light level " + block.getLightLevel());
+        if (facts.size() < budget) facts.add("light level " + light(block, side));
         if (facts.size() >= budget) return facts;
         var data = block.getBlockData();
         if (data instanceof Ageable crop) {
@@ -80,6 +80,11 @@ public final class MaterialInsightEffect implements LiveAbilityEffect {
         if (facts.size() < budget && data instanceof Directional facing) facts.add("facing " + label(facing.getFacing().name()));
         if (facts.size() < budget && data instanceof Openable open) facts.add(open.isOpen() ? "open" : "closed");
         return List.copyOf(facts);
+    }
+    /** No light gets into a solid block, so for one the light on the clicked side counts. */
+    private int light(Block block, BlockFace side) {
+        int own = block.getLightLevel();
+        return own == 0 && block.getBlockData().isOccluding() ? block.getRelative(side).getLightLevel() : own;
     }
     private String moisture(Farmland soil) { return "soil moisture " + soil.getMoisture() + " of " + soil.getMaximumMoisture(); }
     private String label(String name) { return name.toLowerCase(Locale.ROOT).replace('_', ' '); }

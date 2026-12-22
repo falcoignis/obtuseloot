@@ -14,6 +14,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Chest;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
+import org.bukkit.event.block.BlockDispenseLootEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.*;
@@ -37,7 +38,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             EquipmentArchetype.NETHERITE_BOOTS);
     private final Map<String, Artifact> items = new LinkedHashMap<>();
     private final Map<String, Object> notes = new LinkedHashMap<>();
-    private final List<Map<String, Object>> loot = new ArrayList<>(), warnings = new ArrayList<>();
+    private final List<Map<String, Object>> loot = new ArrayList<>(), dispensed = new ArrayList<>(), warnings = new ArrayList<>();
     private final Map<UUID, PermissionAttachment> permissions = new HashMap<>();
     private Path root; private String last = "", role = "start"; private long seed = -51000; private boolean record;
 
@@ -185,6 +186,20 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         for (var item : event.getLoot()) { var row = loot.get(from + i++); row.put("after", enchants(item)); track("loot-" + (from + i), row, item);
             row.put("equipment", EquipmentArchetype.isEquipment(item.getType().name().toLowerCase(Locale.ROOT))); }
     }
+    @EventHandler(priority = EventPriority.LOWEST) public void dispenseBefore(BlockDispenseLootEvent event) {
+        for (var item : event.getDispensedLoot()) { var row = new LinkedHashMap<String, Object>(); row.put("block", event.getBlock().getType().name());
+            row.put("type", item.getType().name()); row.put("amount", item.getAmount()); row.put("before", enchants(item)); dispensed.add(row); }
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void dispenseAfter(BlockDispenseLootEvent event) {
+        int from = dispensed.size() - event.getDispensedLoot().size(), i = 0;
+        for (var item : event.getDispensedLoot()) { var row = dispensed.get(from + i++); row.put("after", enchants(item)); track("dispensed-" + (from + i), row, item);
+            row.put("sameItem", item.getType().name().equals(row.get("type")) && row.get("amount").equals(item.getAmount())); row.put("player", event.getPlayer() == null ? null : event.getPlayer().getUniqueId().toString());
+            row.put("equipment", EquipmentArchetype.isEquipment(item.getType().name().toLowerCase(Locale.ROOT))); }
+    }
+    private Map<String, Object> shown(String place, ItemStack item) { // what a player would see on it
+        var row = new LinkedHashMap<String, Object>(); var meta = item.getItemMeta(); row.put("place", place); row.put("type", item.getType().name()); row.put("amount", item.getAmount());
+        row.put("key", core().getArtifactItemStorage().readStorageKey(item)); row.put("enchants", enchants(item)); row.put("name", meta.hasDisplayName() ? meta.getDisplayName() : null); row.put("lore", meta.getLore()); return row;
+    }
     private void track(String name, Map<String, Object> row, ItemStack item) {
         String key = core().getArtifactItemStorage().readStorageKey(item); row.put("key", key);
         if (key == null) return; row.put("item", name); items.put(name, core().getArtifactManager().resolveByStorageKey(key));
@@ -238,6 +253,28 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "chest" -> {
                 var block = world.getBlockAt(2, 64, 0); block.setType(Material.AIR); block.setType(Material.CHEST); var chest = (Chest) block.getState();
                 chest.setLootTable(LootTables.END_CITY_TREASURE.getLootTable()); chest.setSeed(Long.parseLong(request.getProperty("seed"))); chest.update(true, false);
+            }
+            case "vault" -> { // a fresh vault each time, because a vault rewards a player once
+                boolean ominous = Boolean.parseBoolean(request.getProperty("ominous")); var block = world.getBlockAt(2, 64, 0); block.setType(Material.AIR);
+                block.setBlockData(Bukkit.createBlockData("minecraft:vault[facing=west,ominous=" + ominous + "]")); var key = new ItemStack(ominous ? Material.OMINOUS_TRIAL_KEY : Material.TRIAL_KEY);
+                if (ominous) { var vault = (org.bukkit.block.Vault) block.getState(); vault.setLootTable(LootTables.TRIAL_CHAMBERS_REWARD_OMINOUS.getLootTable()); vault.setKeyItem(key); vault.update(true, false); }
+                player.getInventory().setItemInMainHand(key);
+            }
+            case "spawner" -> { // one zombie, then a reward; the vanilla reward holds no equipment, so this one uses a table that does
+                world.setDifficulty(Difficulty.EASY); world.getBlockAt(2, 64, 0).setType(Material.AIR);
+                require(Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "setblock 2 64 0 minecraft:trial_spawner{required_player_range:14,target_cooldown_length:400,normal_config:{spawn_range:2,total_mobs:1.0f,"
+                        + "simultaneous_mobs:1.0f,total_mobs_added_per_player:0.0f,simultaneous_mobs_added_per_player:0.0f,ticks_between_spawn:20,spawn_potentials:[{data:{entity:{id:\"minecraft:zombie\"}},weight:1}],"
+                        + "loot_tables_to_eject:[{data:\"minecraft:chests/end_city_treasure\",weight:1}]}}"), "No trial spawner");
+            }
+            case "spawner-kill" -> world.getEntitiesByClass(Zombie.class).forEach(z -> z.setHealth(0));
+            case "animal" -> { // beside the player, so that a protocol client can right-click it
+                var cow = world.spawn(new Location(world, 2.5, 64, .5), Cow.class, c -> { c.setAI(false); c.setAge(Integer.parseInt(request.getProperty("age", "0"))); }); notes.put("animal", cow.getEntityId());
+            }
+            case "weather" -> { world.setStorm(Boolean.parseBoolean(request.getProperty("rain"))); world.setThundering(false); world.setClearWeatherDuration(0); world.setWeatherDuration(12000); world.setThunderDuration(24000); }
+            case "peaceful" -> world.setDifficulty(Difficulty.PEACEFUL);
+            case "hold" -> { // moves a carried item into the hand
+                var inventory = player.getInventory(); int at = -1; for (int i = 0; i < 36; i++) if (inventory.getItem(i) != null && request.getProperty("key").equals(core().getArtifactItemStorage().readStorageKey(inventory.getItem(i)))) at = i;
+                require(at >= 0, "Not carried: " + request.getProperty("key")); var moved = inventory.getItem(at); inventory.setItem(at, null); put(player, EquipmentSlot.HAND, moved);
             }
             case "table" -> { world.getBlockAt(2, 64, 0).setType(Material.ENCHANTING_TABLE); player.setLevel(30); }
             case "table-fill" -> {
@@ -345,6 +382,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                     obtuseloot.abilities.effects.WitnessImprintEffect.playersInSameChunk(player).size()); players.put(player.getName(), row);
         }
         var result = new LinkedHashMap<String, Object>(); result.put("id", id); result.put("role", role); result.put("tick", core().getLocalEcosystem().pool().gameTick());
+        var visible = new ArrayList<Map<String, Object>>(); for (var item : world.getEntitiesByClass(Item.class)) visible.add(shown("ground", item.getItemStack()));
+        for (var player : Bukkit.getOnlinePlayers()) for (var item : player.getInventory().getContents()) if (item != null) visible.add(shown(player.getName(), item)); result.put("visible", visible); result.put("dispensed", dispensed);
         result.put("players", players); result.put("loot", loot); result.put("notes", notes);
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());

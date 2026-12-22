@@ -1,6 +1,23 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-22: what players see, version 0.10.0-beta (not merged)
+## 2026-12-22: second native run and the 0.10.0-beta release
+
+- "yes, do it" (owner) approved merging #443 and one more disposable Purpur 26.2 build 2633 server, EULA included. #443 was
+  merged at its tested head as `342805b`. The server had no network but loopback and was deleted afterwards.
+- **Passed on YAML, SQLite and MySQL:** 78 of 78 checks each, now with trial vaults (ordinary and ominous), a trial
+  spawner, and the texts of items, abilities, player commands, awakening and convergence; also the storage restart checks.
+  Not repeated: LuckPerms, PlaceholderAPI, AuraSkills. Not seen on a server: the drift message, since nothing drifted.
+- **Two texts fixed:** Material Insight said "light level 0" for every solid block and now reports the light on the clicked
+  side; the operator map's action bar named a lineage id and now gives the distance. Findings and expectations:
+  `server-tests/release-readiness/README.md`.
+- The first build of `342805b` on GitHub stopped before compiling, because Maven Central refused a download (429). The same
+  tree had passed as `3ed685c` (770 tests, 12 opt-in skips).
+- Local, memory-capped, with the two fixes: quick tier 716 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no
+  failures.
+- **Release:** the owner approved merging these fixes and then pushing the tag `v0.10.0-beta` once the build of `main` passes.
+  GitHub's Releases page shows whether it was published; this entry was written before the tag.
+
+## 2026-12-22: what players see, version 0.10.0-beta (PR #443, merged as `342805b`)
 
 - After "Merge it yourself and keep working. Make sure the player facing side of everything looks good" (owner), #442 was
   merged at its tested head and every text a player can read was rendered from the engine and reviewed.
@@ -22,7 +39,7 @@
   They correct four claims of the 0.9.50-beta notes, among them trial vault artifacts, which did not exist. No tag.
 - **Trial vaults and trial spawners** now give artifacts too (`BlockDispenseLootEvent`), as the owner's March change "add
   item discovery in chests and vaults" (#385) only documented. The owner dropped four name parts; see `decisions.md`.
-- Not run on a server: the native scripts in `server-tests/` expect the new texts, but were only checked for syntax.
+- Run on a server afterwards; see the entry above.
 - Local, memory-capped: quick tier 714 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no failures. The slow
   tier ran before trial vaults, the dropped names and the last changes to `/ol info`, tab completion and the version. The build of `cbd1080` passed.
 

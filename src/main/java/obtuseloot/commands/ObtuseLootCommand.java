@@ -541,7 +541,7 @@ public final class ObtuseLootCommand implements TabExecutor {
         Artifact replacement = plugin.getArtifactManager().replaceIdentity(player.getUniqueId(), transition);
         finalizeIdentityReplacement(player, current, replacement, "command-force-awaken");
         plugin.getArtifactUsageTracker().trackAwakening(replacement);
-        sender.sendMessage("§aAwakening forced: §f" + replacement.getAwakeningPath());
+        sender.sendMessage("§aAwakening forced: §f" + obtuseloot.text.ReadableNames.title(replacement.getAwakeningPath()));
         return true;
     }
 
@@ -574,7 +574,7 @@ public final class ObtuseLootCommand implements TabExecutor {
         plugin.getArtifactManager().replaceIdentity(player.getUniqueId(), transition);
         finalizeIdentityReplacement(player, current, replacement, "command-force-converge");
         plugin.getArtifactUsageTracker().trackConvergenceParticipation(replacement);
-        sender.sendMessage("§aConvergence forced: §f" + replacement.getConvergencePath() + " §7variant=§f" + replacement.getConvergenceVariantId());
+        sender.sendMessage("§aConvergence forced: §f" + obtuseloot.text.ReadableNames.title(replacement.getConvergencePath()));
         return true;
     }
 

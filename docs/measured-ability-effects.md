@@ -11,7 +11,7 @@ or wild mutation.
 | Template | Effect | Recorded observation |
 | --- | --- | --- |
 | Gentle Harvest (`survival.gentle_harvest`) | Replants one mature wheat, carrot, potato, beetroot or nether-wart crop at age zero, consuming one matching planting item from that harvest's actual drops. | One committed replant, or zero if unavailable/denied. |
-| Material Insight (`precision.material_insight`) | Sends the holder the inspected block's material and light level, plus growth stage for ageable blocks. Main hand only. | One delivered report, or zero if unavailable/denied. Delivery does not prove the player found the report useful. |
+| Material Insight (`precision.material_insight`) | Sends the holder the inspected block's material and light level (for a solid block, the light on the clicked side), plus growth stage for ageable blocks. Main hand only. | One delivered report, or zero if unavailable/denied. Delivery does not prove the player found the report useful. |
 
 Effects are registered by template ID, so a localized display name does not change behavior.
 Unsupported mechanic/trigger/family variants cannot execute under the mutated identity.

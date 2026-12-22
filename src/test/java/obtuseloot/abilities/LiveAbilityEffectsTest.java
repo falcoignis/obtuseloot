@@ -264,6 +264,29 @@ class LiveAbilityEffectsTest {
         assertEquals(4, ((Ageable) current).getAge());
     }
 
+    /** The first native run reported "light level 0" for every solid block, even in full daylight. */
+    @Test
+    void aSolidBlockReportsTheLightOnItsClickedSide() {
+        var clicked = org.bukkit.block.BlockFace.UP;
+        Block lit = api(Block.class, (method, args) -> method.equals("getLightLevel") ? (byte) 15 : unexpected(method));
+        for (boolean solid : new boolean[]{true, false}) {
+            messages.clear();
+            BlockData stone = api(BlockData.class, (method, args) -> method.equals("isOccluding") ? solid : unexpected(method));
+            Block dark = api(Block.class, (method, args) -> switch (method) {
+                case "getType" -> Material.STONE;
+                case "getBlockData" -> stone;
+                case "getLightLevel" -> (byte) 0;
+                case "getRelative" -> { assertEquals(clicked, args[0]); yield lit; }
+                case "getWorld" -> world;
+                case "getX", "getY", "getZ" -> 100;
+                default -> unexpected(method);
+            });
+            var event = new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, dark, clicked, EquipmentSlot.HAND);
+            assertEquals(2.0, execute("precision.material_insight", event).observedAmount());
+            assertTrue(messages.getFirst().endsWith(solid ? "light level 15" : "light level 0"), messages.getFirst());
+        }
+    }
+
     @Test
     void explicitlyBoundOffhandInspectionWorksAndHonorsFinalItemDenial() {
         current = data(Material.WHEAT, 4);
