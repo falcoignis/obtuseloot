@@ -33,7 +33,7 @@ from statistics import mean, pstdev
 
 out, players, seasons, sessions, *seeds = sys.argv[1:]
 rates = ["dominant_family_rate", "branch_convergence_rate", "dead_branch_rate",
-         "long_run_awakening_adoption", "long_run_fusion_adoption"]
+         "long_run_awakening_adoption", "long_run_convergence_adoption"]
 runs = {seed: json.loads((Path(out) / f"seed-{seed}" / "world-sim-data.json").read_text())["world"] for seed in seeds}
 lines = ["# World simulation across seeds", "",
          f"{len(seeds)} runs of {players} players, {seasons} seasons, {sessions} sessions per season. Measurements only; they set no targets.", "",

@@ -10,6 +10,7 @@ RUN_ID="archive-fix-rerun-${TIMESTAMP}"
 SCENARIOS=(explorer-heavy ritualist-heavy gatherer-heavy mixed random-baseline)
 REQUIRED_COMPLETION_SCENARIOS=(explorer-heavy ritualist-heavy gatherer-heavy mixed random-baseline)
 POINTER_PATH="analytics/validation-suite/latest-run.properties"
+mkdir -p "$(dirname "$POINTER_PATH")"
 POINTER_EXPECTED_SCENARIOS=(explorer-heavy ritualist-heavy gatherer-heavy mixed random-baseline)
 COMPLETION_MARKER_NAME=".dataset-complete.properties"
 

@@ -22,9 +22,9 @@ public record TraitScoringBenchmarkConfig(
                 List.of(10_000, 100_000, 1_000_000),
                 3,
                 20_000,
-                100,
+                12,
                 2,
-                8,
+                4,
                 List.of(ScoringMode.BASELINE, ScoringMode.PROJECTION_NO_CACHE, ScoringMode.PROJECTION_WITH_CACHE)
         );
     }
