@@ -40,7 +40,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 - Equipment from mobs, fishing, trading and crafting is ordinary until you enchant it at a table. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
 - Every server needs a storage of its own. Two servers that share one database overwrite each other's artifacts.
 - Only the item in your main hand earns anything from a fight, so worn armor doesn't awaken. An arrow counts for its bow while you still hold it; a thrown trident has left your hand and doesn't count.
-- Most weapons awaken as Stormblade. The other awakenings are rarer.
+- How you fight decides how an artifact awakens. In our tests strong blows mostly led to Executioner's Oath, critical hits to Stormblade, and fighting on while badly hurt to Bulwark Ascendant. The other three are rare.
 - Pickaxes, shovels, hoes, spears and shields can awaken but don't converge.
 - An artifact used up as the second item in an anvil or grindstone is gone, like any other item. Combining it in a crafting grid is blocked.
 - A duplicated artifact is noticed only while both copies are equipped.

@@ -1,6 +1,22 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-22: awakening and convergence in ordinary play (not merged, not tagged)
+## 2026-12-22: awakening seen on a real server (0.10.0-alpha, not tagged)
+
+- **Purpur 26.2 build 2633, plugin built from `5084a71` (#445).** New `fights` mode of `server-tests/release-readiness`: four
+  players with a sword, a strong axe without armor, a weak sword and a bow fight zombies with attack and bow packets on YAML,
+  SQLite and MySQL. The probe never touches an artifact's progress.
+- **12 of 12 artifacts awakened and then converged after one boss kill,** each after 5 to 23 fights (2 to 9 minutes of
+  fighting without a break). Messages, item text, `/ol info`, material, enchantments and storage key were right, and everything
+  was the same after a restart.
+- **Which awakening:** Executioner's Oath 7, Stormblade 3 (the fighter with many critical hits), Bulwark Ascendant 2 (the badly
+  hurt fighter). Convergence: Reaper Vow 9, Horizon Syndicate 3 (every bow). The simulated fights had given mostly
+  Stormblade, so the release note now follows the server.
+- The two-player checks (73 of 73, then 5 of 5 after the restart) and the storage checks passed on all three storage types.
+- Three faults were in the test kit, not in the plugin: the probe's own time limit ended the first fights early, a
+  "player joined" line of the game counted as item text, and the restart check still expected root species of unused lineages,
+  which are forgotten on purpose since #445.
+
+## 2026-12-22: awakening and convergence in ordinary play (merged in #445, `5084a71`; not tagged)
 
 - **Until this change no artifact could awaken in ordinary play.** Only a first kill was remembered, and awakening needs
   far more. The "natural awakening" of both native runs is wrong evidence: the probe's `history` request wrote the needed
@@ -10,12 +26,12 @@
   No awakening or convergence requirement and no weight changed. Two old faults also blocked it: every kill cleared the
   kill chain, and hits that other plugins cancelled still counted.
 - **Measured through the live listeners** (`EveningOfPlayTest`, five scripted ways to fight, 12 seeds each, 100 fights):
-  59 of 60 items awakened, mostly between fight 5 and 40; a boss kill afterwards leads to convergence. Not yet seen on a
-  server.
-- **Little variety, left alone:** four of the five ways to fight always ended in Stormblade, the fifth in Executioner's
-  Oath. Every hit raises consistency, which favors the precise archetype. Changing that is an owner decision.
+  59 of 60 items awakened, mostly between fight 5 and 40; a boss kill afterwards leads to convergence. Later seen on a
+  server, see above.
+- **Little variety in these simulated fights, left alone:** four of the five ways to fight always ended in Stormblade, the
+  fifth in Executioner's Oath. The server run above shows more. Every hit raises consistency, which favors the precise archetype. Changing that is an owner decision.
 
-## 2026-12-22: release review of the whole plugin (not merged, not tagged)
+## 2026-12-22: release review of the whole plugin (merged in #445, `5084a71`; not tagged)
 
 - 26 reviewers read the whole plugin and reported 175 findings, many of them the same fault seen from several sides. The
   run was stopped early at the owner's request: most findings got no second opinion, and the final gap check did not run.
@@ -24,7 +40,7 @@
 - **Open for the owner:** with the default settings the drift chance reaches zero after about ten hits, because every hit
   raises consistency. A lower bound would be new behavior.
 
-## 2026-12-22: 0.10.0-alpha instead of a beta (not merged, not tagged)
+## 2026-12-22: 0.10.0-alpha instead of a beta (merged in #445, `5084a71`; not tagged)
 
 - The owner chose to call the next release an alpha (see `decisions.md`). `pom.xml`, `plugin.yml`, `config.yml`, the README and
   `releases/v0.10.0-alpha/` say so. Nothing was ever published as `0.10.0-beta`; older entries below keep that name.

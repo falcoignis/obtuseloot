@@ -34,7 +34,8 @@ Storage (`storage`, no optional plugin and no player):
 - S1. The core enables on each storage type with ViaVersion, ViaBackwards, LuckPerms, PlaceholderAPI and AuraSkills absent.
 - S2. After a stop and start, 40 items keep their seed, genome revision, genes, name, abilities, holder, parent and
   recovery deadline.
-- S3. Local reproductive evidence, niches grown from splits, lineage identities and species are identical after the restart.
+- S3. Local reproductive evidence, niches grown from splits, lineage identities, split species and each item's own species
+  are identical after the restart. The root species of a lineage nobody uses is forgotten on purpose since 0.10.0-alpha.
 - S4. Neither start logs a warning, an error or an exception from ObtuseLoot, and both exit with status 0.
 
 Items (`play`):

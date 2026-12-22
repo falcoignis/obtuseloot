@@ -52,7 +52,7 @@ if [ "$BACKEND" = mysql ]; then
 fi
 
 serve() { # name: runs the server to its own shutdown within a finite deadline
-  (cd "$DIR" && timeout --signal=TERM "${DEADLINE:-420}" "$JAVA" -Xmx1500m -Dpaper.disableStartupVersionCheck=true \
+  (cd "$DIR" && timeout --signal=TERM "${DEADLINE:-420}" "$JAVA" -Xmx1500m -Dpaper.disableStartupVersionCheck=true -Dprobe.deadlineTicks=$((${DEADLINE:-420} * 20)) \
     -jar "$WORK/dl/purpur.jar" nogui < /dev/null > "$DIR/$1.log" 2>&1)
 }
 client() { # phase

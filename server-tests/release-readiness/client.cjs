@@ -329,7 +329,8 @@ async function fights() {
   const info = {}; for (const f of FIGHTERS) info[f.p.name] = await f.p.command('ol info'); fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify(info)); const s = await ask('snapshot'); expect('N5:warnings', s.warnings.length === 0, s.warnings); await ask('finish');
 }
 async function afterFights() {
-  const kept = JSON.parse(fs.readFileSync(path.join(root, 'kept.json'))); for (const f of FIGHTERS) { await f.p.join(); const info = await f.p.command('ol info'); expect('N4:' + f.p.name, JSON.stringify(info) === JSON.stringify(kept[f.p.name]), { before: kept[f.p.name], after: info }); }
+  const own = lines => lines.filter(l => !l.startsWith('<')); // without the game's own messages, such as a player joining
+  const kept = JSON.parse(fs.readFileSync(path.join(root, 'kept.json'))); for (const f of FIGHTERS) { await f.p.join(); const info = await f.p.command('ol info'); expect('N4:' + f.p.name, JSON.stringify(own(info)) === JSON.stringify(own(kept[f.p.name])) && own(info).length > 5, { before: kept[f.p.name], after: info }); }
   const s = await request('snapshot'); expect('N5:restart-warnings', s.warnings.length === 0, s.warnings); await request('finish');
 }
 async function restart() {

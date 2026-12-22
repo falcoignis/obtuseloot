@@ -73,7 +73,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             } catch (Throwable failure) { fail(failure); }
         }, 1);
         getServer().getScheduler().runTaskTimer(this, this::control, 1, 1);
-        getServer().getScheduler().runTaskLater(this, () -> fail(new AssertionError("Probe deadline")), 9000);
+        getServer().getScheduler().runTaskLater(this, () -> fail(new AssertionError("Probe deadline")), Integer.getInteger("probe.deadlineTicks", 9000));
     }
     /** Runs before the core is disabled, so this is the state the core is about to save. */
     @Override public void onDisable() {
@@ -98,8 +98,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("evidence", parents == null ? "" : new TreeMap<>(parents.getValues(true)).entrySet().stream()
                 .filter(e -> !(e.getValue() instanceof org.bukkit.configuration.ConfigurationSection)).map(Object::toString).collect(Collectors.joining("\n")));
         result.put("niches", core().getArtifactUsageTracker().nichePopulationTracker().encodeState());
-        result.put("lineages", lineages.toString()); result.put("lineageCount", lineages.size()); result.put("species", new TreeMap<>(species.speciesById()).keySet().toString());
-        result.put("speciesRoots", new TreeMap<>(species.lineageRoots()).toString());
+        result.put("lineages", lineages.toString()); result.put("lineageCount", lineages.size()); // The root species of a lineage nobody uses is forgotten on purpose and returns with its item, so compare splits here and each item's own species below.
+        var splits = species.speciesById().values().stream().filter(s -> !s.parentSpeciesId().equals("none")).toList(); result.put("species", splits.stream().map(s -> s.speciesId()).sorted().toList().toString());
+        result.put("speciesRoots", splits.stream().map(s -> s.originLineageId() + "=" + species.lineageRoots().get(s.originLineageId())).sorted().distinct().toList().toString());
         result.put("dynamicNiches", new TreeSet<>(core().getArtifactUsageTracker().nichePopulationTracker().bifurcationRegistry().dynamicNiches()).toString());
         return result;
     }
@@ -113,7 +114,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var row = new LinkedHashMap<String, Object>(); row.put("key", item.getArtifactStorageKey()); row.put("seed", item.getArtifactSeed());
         row.put("awakening", item.getAwakeningPath()); row.put("convergence", item.getConvergencePath()); row.put("revision", item.getGenomeRevision()); row.put("genes", new TreeMap<>(item.getGenome().traits()).toString());
         row.put("kills", item.getItemReputation().getKills() + "/" + item.getItemReputation().getBossKills()); row.put("memories", item.getMemory().snapshot().toString());
-        row.put("name", item.getDisplayName()); row.put("lineage", item.getLatentLineage()); row.put("holder", String.valueOf(item.getOwnerId()));
+        row.put("name", item.getDisplayName()); row.put("lineage", item.getLatentLineage()); row.put("species", item.getSpeciesId()); row.put("holder", String.valueOf(item.getOwnerId()));
         row.put("parent", item.getParentStorageKey()); row.put("readyAt", item.abilitiesReadyAt());
         row.put("abilities", core().getItemAbilityManager().profileFor(item, item.getItemReputation()).abilities().stream()
                 .map(a -> a.id() + "@" + a.trigger()).toList().toString());
