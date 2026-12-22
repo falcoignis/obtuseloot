@@ -18,7 +18,9 @@ probes where no Docker daemon is available; the server build, Java version and c
 
     run.sh <work-dir> storage <yaml|sqlite|mysql>    # core and probe only: seed, stop, start again, compare
     run.sh <work-dir> play <yaml|sqlite|mysql>       # two clients, then a restart with one of them
+    run.sh <work-dir> fights <yaml|sqlite|mysql>     # four clients fight until their artifacts awaken and converge, then a restart
     ONLY='boots|copy' run.sh ...                     # only the matching client scenarios
+    MINUTES=2 run.sh ... fights ...                  # stop fighting after two minutes instead of twelve
     COMPANIONS=<dir> run.sh ... play ...             # also copy that folder's contents into plugins/
 
 `<work-dir>/dl` holds the verified `purpur.jar`, `viaversion.jar`, `viabackwards.jar` and any companion plugins,
@@ -32,7 +34,8 @@ Storage (`storage`, no optional plugin and no player):
 - S1. The core enables on each storage type with ViaVersion, ViaBackwards, LuckPerms, PlaceholderAPI and AuraSkills absent.
 - S2. After a stop and start, 40 items keep their seed, genome revision, genes, name, abilities, holder, parent and
   recovery deadline.
-- S3. Local reproductive evidence, niches grown from splits, lineage identities and species are identical after the restart.
+- S3. Local reproductive evidence, niches grown from splits, lineage identities, split species and each item's own species
+  are identical after the restart. The root species of a lineage nobody uses is forgotten on purpose since 0.10.0-alpha.
 - S4. Neither start logs a warning, an error or an exception from ObtuseLoot, and both exit with status 0.
 
 Items (`play`):
@@ -100,6 +103,17 @@ Commands:
   entity is added to the world; the action bar says how far the strongest spot is, without an id; `/ol ecosystem map off`
   stops them.
 - C4. `/ol reload` succeeds and abilities still work afterwards.
+
+Real fights (`fights`, added for 0.10.0-alpha, before the first run). Four players each turn an ordinary weapon into an
+artifact with `/ol convert` and fight waves of zombies with attack and bow packets, each with their own habits. The probe
+only spawns enemies, and heals and arms the player between waves. It never touches an artifact's progress.
+
+- N1. At least two of the four artifacts awaken within twelve minutes, and none does before its first kill.
+- N2. No artifact converges before its player kills a boss. After boss kills at least one of the four converges.
+- N3. Each change keeps the material, enchantments and storage key, and tells the player once, as in T2. The item's text
+  meets T1, and `/ol info` prints the same name and lines as the item shows.
+- N4. After a restart every artifact is the same as before, kills and memories included, and `/ol info` prints the same.
+- N5. No warning, error or exception from ObtuseLoot.
 
 Restart with a player:
 

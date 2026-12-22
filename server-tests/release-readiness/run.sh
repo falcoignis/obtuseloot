@@ -52,17 +52,18 @@ if [ "$BACKEND" = mysql ]; then
 fi
 
 serve() { # name: runs the server to its own shutdown within a finite deadline
-  (cd "$DIR" && timeout --signal=TERM "${DEADLINE:-420}" "$JAVA" -Xmx1500m -Dpaper.disableStartupVersionCheck=true \
+  (cd "$DIR" && timeout --signal=TERM "${DEADLINE:-420}" "$JAVA" -Xmx1500m -Dpaper.disableStartupVersionCheck=true -Dprobe.deadlineTicks=$((${DEADLINE:-420} * 20)) \
     -jar "$WORK/dl/purpur.jar" nogui < /dev/null > "$DIR/$1.log" 2>&1)
 }
 client() { # phase
   for _ in $(seq 240); do grep -q 'Done (' "$DIR/$1.log" 2>/dev/null && break; sleep .5; done
-  timeout 400 node "$HERE/client.cjs" "$PROBE" "$WORK/client/node_modules" "$1" 2>&1 | tee "$DIR/client-$1.log"
+  timeout $((${DEADLINE:-420} - 20)) node "$HERE/client.cjs" "$PROBE" "$WORK/client/node_modules" "$1" 2>&1 | tee "$DIR/client-$1.log"
 }
 problems() { # name: unexpected ObtuseLoot log lines and exceptions; Mojang's key lookup and PlaceholderAPI's update check always fail without a network
   grep -nE '(WARN|ERROR|SEVERE).{0,4}\[ObtuseLoot\]|Exception|Error:|^\s+at obtuseloot' "$DIR/$1.log" \
     | grep -vE "Duplicated artifact '|api\.minecraftservices\.com|com\.mojang\.authlib|(check|ecloud)\.placeholderapi\.com" | head -20 || true
 }
+[ "$MODE" != fights ] || { export FIGHTS=1; DEADLINE=${DEADLINE:-1500}; }
 STATUS=0
 if [ "$MODE" = storage ]; then
   DEADLINE=${DEADLINE:-90}; touch "$PROBE/storage-seed"; serve first || { echo "first start exit $?"; problems first; exit 1; }; rm "$PROBE/storage-seed"; [ ! -e "$PROBE/warnings.json" ] || mv "$PROBE/warnings.json" "$PROBE/warnings-first.json"
@@ -73,7 +74,7 @@ else
   cp "$WORK/dl/viaversion.jar" "$WORK/dl/viabackwards.jar" "$DIR/plugins/"
   [ -z "${COMPANIONS:-}" ] || cp -r "$COMPANIONS"/. "$DIR/plugins/"
   serve play & SERVER=$!; client play || STATUS=1; wait $SERVER || { STATUS=1; echo "play server exit $?"; }
-  [ -e "$PROBE/expected.json" ] || { cat "$PROBE/failure.txt" 2>/dev/null; echo "RESULT play $BACKEND FAILED before the restart"; exit 1; }
+  [ -e "$PROBE/expected.json" ] || { cat "$PROBE/failure.txt" 2>/dev/null; echo "RESULT $MODE $BACKEND FAILED before the restart"; exit 1; }
   rm -f "$PROBE/request.properties" "$PROBE/snapshot.json"; cp "$PROBE/expected.json" "$PROBE/expected-play.json" || STATUS=1
   touch "$PROBE/play-check"; serve restart & SERVER=$!; client restart || STATUS=1; wait $SERVER || { STATUS=1; echo "restart server exit $?"; }
   python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps(r)); sys.exit(not r["passed"])' "$PROBE/play-restart.json" || STATUS=1

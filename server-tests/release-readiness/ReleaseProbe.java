@@ -73,7 +73,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             } catch (Throwable failure) { fail(failure); }
         }, 1);
         getServer().getScheduler().runTaskTimer(this, this::control, 1, 1);
-        getServer().getScheduler().runTaskLater(this, () -> fail(new AssertionError("Probe deadline")), 9000);
+        getServer().getScheduler().runTaskLater(this, () -> fail(new AssertionError("Probe deadline")), Integer.getInteger("probe.deadlineTicks", 9000));
     }
     /** Runs before the core is disabled, so this is the state the core is about to save. */
     @Override public void onDisable() {
@@ -98,8 +98,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("evidence", parents == null ? "" : new TreeMap<>(parents.getValues(true)).entrySet().stream()
                 .filter(e -> !(e.getValue() instanceof org.bukkit.configuration.ConfigurationSection)).map(Object::toString).collect(Collectors.joining("\n")));
         result.put("niches", core().getArtifactUsageTracker().nichePopulationTracker().encodeState());
-        result.put("lineages", lineages.toString()); result.put("lineageCount", lineages.size()); result.put("species", new TreeMap<>(species.speciesById()).keySet().toString());
-        result.put("speciesRoots", new TreeMap<>(species.lineageRoots()).toString());
+        result.put("lineages", lineages.toString()); result.put("lineageCount", lineages.size()); // The root species of a lineage nobody uses is forgotten on purpose and returns with its item, so compare splits here and each item's own species below.
+        var splits = species.speciesById().values().stream().filter(s -> !s.parentSpeciesId().equals("none")).toList(); result.put("species", splits.stream().map(s -> s.speciesId()).sorted().toList().toString());
+        result.put("speciesRoots", splits.stream().map(s -> s.originLineageId() + "=" + species.lineageRoots().get(s.originLineageId())).sorted().distinct().toList().toString());
         result.put("dynamicNiches", new TreeSet<>(core().getArtifactUsageTracker().nichePopulationTracker().bifurcationRegistry().dynamicNiches()).toString());
         return result;
     }
@@ -112,7 +113,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     private Map<String, Object> describe(Artifact item) {
         var row = new LinkedHashMap<String, Object>(); row.put("key", item.getArtifactStorageKey()); row.put("seed", item.getArtifactSeed());
         row.put("awakening", item.getAwakeningPath()); row.put("convergence", item.getConvergencePath()); row.put("revision", item.getGenomeRevision()); row.put("genes", new TreeMap<>(item.getGenome().traits()).toString());
-        row.put("name", item.getDisplayName()); row.put("lineage", item.getLatentLineage()); row.put("holder", String.valueOf(item.getOwnerId()));
+        row.put("kills", item.getItemReputation().getKills() + "/" + item.getItemReputation().getBossKills()); row.put("memories", item.getMemory().snapshot().toString());
+        row.put("name", item.getDisplayName()); row.put("lineage", item.getLatentLineage()); row.put("species", item.getSpeciesId()); row.put("holder", String.valueOf(item.getOwnerId()));
         row.put("parent", item.getParentStorageKey()); row.put("readyAt", item.abilitiesReadyAt());
         row.put("abilities", core().getItemAbilityManager().profileFor(item, item.getItemReputation()).abilities().stream()
                 .map(a -> a.id() + "@" + a.trigger()).toList().toString());
@@ -300,6 +302,30 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                     artifact.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.PRECISION_STREAK); artifact.addNotableEvent("probe-event-" + i); }
                 core().getArtifactManager().saveItem(artifact);
             }
+            case "arena" -> { // a walled lane at night, an ordinary weapon and OP for /ol convert
+                role = "fights"; double x = Double.parseDouble(request.getProperty("x")); int at = (int) Math.floor(x); boolean armored = Boolean.parseBoolean(request.getProperty("armor"));
+                for (var rule : List.of(GameRules.KEEP_INVENTORY, GameRules.IMMEDIATE_RESPAWN)) world.setGameRule(rule, true);
+                for (var rule : List.of(GameRules.SPAWN_MOBS, GameRules.ADVANCE_TIME, GameRules.ADVANCE_WEATHER, GameRules.MOB_GRIEFING)) world.setGameRule(rule, false);
+                world.setGameRule(GameRules.RESPAWN_RADIUS, 0); world.setTime(18000); world.setDifficulty(Difficulty.NORMAL); platform(world, at - 13, at + 13);
+                for (int dx = -13; dx <= 13; dx++) for (int z = -4; z <= 4; z++) for (int y = 64; y <= 66; y++) if (Math.abs(dx) == 13 || Math.abs(z) == 4) world.getBlockAt(at + dx, y, z).setType(Material.STONE);
+                var home = new Location(world, x, 64, .5, -90, 0); player.getInventory().clear(); player.setGameMode(GameMode.SURVIVAL); player.setRespawnLocation(home, true); player.teleport(home);
+                if (armored) player.getInventory().setArmorContents(new ItemStack[]{new ItemStack(Material.IRON_BOOTS), new ItemStack(Material.IRON_LEGGINGS), new ItemStack(Material.IRON_CHESTPLATE), new ItemStack(Material.IRON_HELMET)});
+                put(player, EquipmentSlot.HAND, new ItemStack(Material.valueOf(request.getProperty("weapon")))); player.setOp(true);
+            }
+            case "own" -> { player.setOp(false); items.put("fighter:" + player.getName(), core().getArtifactManager().resolveByStorageKey(core().getArtifactItemStorage().readStorageKey(player.getInventory().getItemInMainHand()))); }
+            case "wave" -> { // rest, then enemies on both sides, or a boss
+                world.getNearbyEntities(player.getLocation(), 30, 20, 30, e -> e instanceof Monster || e instanceof Item || e instanceof AbstractArrow).forEach(Entity::remove);
+                player.setHealth(player.getAttribute(Attribute.MAX_HEALTH).getValue()); player.setFoodLevel(20); player.setSaturation(5);
+                var held = player.getInventory().getItemInMainHand(); if (held.getType() == Material.BOW) player.getInventory().setItem(9, new ItemStack(Material.ARROW, 64));
+                var meta = held.getItemMeta(); ((Damageable) meta).setDamage(0); held.setItemMeta(meta); player.getInventory().setItemInMainHand(held);
+                double near = Double.parseDouble(request.getProperty("near", "4")); var ids = new ArrayList<Integer>(); String boss = request.getProperty("boss");
+                if (boss != null) { var mob = (LivingEntity) world.spawnEntity(new Location(world, player.getLocation().getX() + 2, 64, .5, 90, 0), EntityType.valueOf(boss)); mob.setAI(false); mob.setHealth(30); ids.add(mob.getEntityId()); }
+                else for (int i = 0; i < Integer.parseInt(request.getProperty("count")); i++) {
+                    double side = near > 5 || i % 2 == 0 ? 1 : -1, x = Math.max(player.getRespawnLocation().getX() - 12, Math.min(player.getRespawnLocation().getX() + 12, player.getLocation().getX() + side * (near + i * .7)));
+                    ids.add(world.spawn(new Location(world, x, 64, .5), Zombie.class, z -> { z.setAdult(); z.setShouldBurnInDay(false); z.setCanPickupItems(false); z.getEquipment().clear(); z.setTarget(player); }).getEntityId());
+                }
+                notes.put("wave:" + player.getName(), ids);
+            }
             case "kill" -> { // an ordinary melee kill, credited to the player by the server
                 var victim = world.spawn(player.getLocation().add(0, 0, 1.5), org.bukkit.entity.Cow.class, cow -> { cow.setAI(false); cow.setHealth(1); });
                 player.attack(victim);
@@ -377,6 +403,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("awakening", artifact == null ? null : artifact.getAwakeningPath()); row.put("convergence", artifact == null ? null : artifact.getConvergencePath());
             row.put("name", held.hasItemMeta() && held.getItemMeta().hasDisplayName() ? held.getItemMeta().getDisplayName() : null);
             row.put("lore", held.hasItemMeta() ? held.getItemMeta().getLore() : null);
+            if (artifact != null) { var rep = artifact.getItemReputation(); row.put("progress", Map.of("kills", rep.getKills(), "bossKills", rep.getBossKills(), "brutality", rep.getBrutality(), "precision", rep.getPrecision(),
+                    "survival", rep.getSurvival(), "mobility", rep.getMobility(), "chaos", rep.getChaos(), "consistency", rep.getConsistency(), "memories", artifact.getMemory().snapshot().toString(), "archetype", artifact.getArchetypePath())); }
             row.put("equipped", core().getEquipmentAbilities().equipped(player.getUniqueId()).keySet().toString());
             row.put("fleetfootAllowed", player.hasPermission("obtuseloot.ability.mobility.fleetfoot")); row.put("speed", player.getAttribute(Attribute.MOVEMENT_SPEED).getValue()); row.put("chunkPlayers",
                     obtuseloot.abilities.effects.WitnessImprintEffect.playersInSameChunk(player).size()); players.put(player.getName(), row);

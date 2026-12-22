@@ -8,7 +8,7 @@ const plain = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(plain).j
 const text = tag => plain(tag && typeof tag === 'object' && 'type' in tag && 'value' in tag ? nbt.simplify(tag) : tag);
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], particles: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], particles: 0, gone: new Set(), struck: new Set(), deaths: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     const c = this.client = mc.createClient({ host: '127.0.0.1', port: 25598, username: this.name, auth: 'offline', version: '26.1' });
     c.on('position', p => { this.x = p.x; this.y = p.y; this.z = p.z; c.write('teleport_confirm', { teleportId: p.teleportId }); });
@@ -21,13 +21,18 @@ class Player {
     c.on('window_items', p => { if (this.window && p.windowId === this.window.id) Object.assign(this.window, { items: p.items.map(slotText), stateId: p.stateId }); });
     c.on('set_slot', p => { if (this.window && p.windowId === this.window.id) { this.window.items[p.slot] = slotText(p.item); this.window.stateId = p.stateId; } });
     c.on('entity_update_attributes', p => { if (p.entityId === this.entityId) for (const a of p.properties) this.attributes[a.key] = a; });
+    c.on('damage_event', p => { this.struck.add(p.entityId); });
+    c.on('entity_status', p => { if (p.entityStatus === 3) this.gone.add(p.entityId); });
+    c.on('entity_destroy', p => p.entityIds.forEach(id => this.gone.add(id)));
+    c.on('update_health', p => { if (p.health <= 0) { this.fallen = true; this.deaths++; c.write('client_command', { actionId: 'perform_respawn' }); } });
+    c.on('respawn', () => c.write('player_loaded', {}));
     c.on('tab_complete', p => { this.offers = p.matches.map(m => m.match); });
     c.on('error', e => console.error('CLIENT_ERROR', this.name, e.message.slice(0, 300)));
     c.on('kick_disconnect', p => console.error('KICK', this.name, text(p.reason)));
     for (let i = 0; i < 400 && c.state !== 'play'; i++) await sleep(50);
     if (c.state !== 'play') throw Error('login failed ' + this.name);
     c.write('player_loaded', {});
-    this.loop = setInterval(() => { if (c.state === 'play') { c.write('position', { x: this.x, y: this.y, z: this.z, flags: { onGround: true, hasHorizontalCollision: false } }); c.write('tick_end', {}); } }, 50);
+    this.loop = setInterval(() => { if (c.state === 'play') { c.write('position', { x: this.x, y: this.y, z: this.z, flags: { onGround: this.y === 64 || !this.jumping, hasHorizontalCollision: false } }); c.write('tick_end', {}); } }, 50);
     await sleep(600);
   }
   async leave() { clearInterval(this.loop); this.client.end(); await sleep(600); }
@@ -269,6 +274,65 @@ async function play() {
   });
   await request('finish');
 }
+// Real fights: hits, jumps and arrows go through the server's own rules. Expectations N1 to N5.
+const FIGHTERS = [
+  { p: A, weapon: 'DIAMOND_SWORD', kind: 'sword', count: 4, critical: .35, walk: 2, pause: 650, armor: true },
+  { p: B, weapon: 'NETHERITE_AXE', kind: 'axe', count: 4, critical: .3, walk: 2, pause: 1020, armor: false },
+  { p: new Player('OLGamma'), weapon: 'IRON_SWORD', kind: 'sword', count: 5, critical: .1, walk: 3, pause: 650, armor: true },
+  { p: new Player('OLDelta'), weapon: 'BOW', kind: 'bow', count: 3, critical: 0, walk: 0, near: 6, armor: true }];
+let turn = Promise.resolve(); const ask = (...a) => (turn = turn.catch(() => {}).then(() => request(...a)));
+const alive = (p, ids) => ids.filter(id => !p.gone.has(id));
+async function strike(f, target) { // one swing, sometimes a falling one, which is what makes a hit critical
+  const p = f.p; if (Math.random() < f.critical) { p.jumping = true; for (const y of [64.42, 64.75, 65, 65.17, 65.25, 65.24, 65.16, 65]) { p.y = y; await sleep(50); } }
+  p.struck.clear(); p.client.write('attack', { entityId: target }); p.client.write('arm_animation', { hand: 'main_hand' }); await sleep(120); const hit = p.struck.has(target) || p.gone.has(target);
+  if (p.jumping) { for (const y of [64.7, 64.3]) { p.y = y; await sleep(50); } p.y = 64; p.jumping = false; } return hit;
+}
+async function shoot(p) { // a full draw along the lane
+  p.client.write('look', { yaw: -90, pitch: 2, flags: { onGround: true, hasHorizontalCollision: false } }); p.client.write('use_item', { hand: 'main_hand', sequence: ++p.sequence, rotation: { x: -90, y: 2 } }); await sleep(1100);
+  p.client.write('block_dig', { status: 5, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 }); await sleep(250);
+}
+async function fight(f, home, extra) {
+  const p = f.p; p.fallen = false; if (f.weapon === 'BOW') await ask('goto', { player: p.name, x: home - 6, yaw: -90 }); const ids = (await ask('wave', { player: p.name, count: f.count, near: f.near ?? 4, ...extra })).notes['wave:' + p.name];
+  const end = Date.now() + 60000; let way = 1; f.swings ??= 0; f.hits ??= 0;
+  while (alive(p, ids).length && Date.now() < end && !p.fallen) {
+    if (f.weapon === 'BOW') { await shoot(p); f.swings++; continue; }
+    let hit = false; for (const id of alive(p, ids)) { f.swings++; if (hit = await strike(f, id)) break; } if (hit) f.hits++; const until = Date.now() + (hit ? f.pause - 120 : 100);
+    for (let gone = 0; gone < f.walk && Date.now() < until && !extra; gone += .2) { if (Math.abs(p.x + way * .2 - home) > 8) way = -way; p.x += way * .2; await sleep(50); } way = -way; await sleep(Math.max(0, until - Date.now()));
+  }
+  const left = alive(p, ids).length; if (p.fallen) { await sleep(1000); await ask('wave', { player: p.name, count: 0 }); await sleep(500); } f.fights = (f.fights ?? 0) + 1; return left === 0;
+}
+async function changed(f, verb, before, from) { // N3
+  const p = f.p; await sleep(1200); const now = (await ask('snapshot')).players[p.name], heard = p.chat.slice(from).map(strip), said = heard.filter(l => l.includes(' ' + verb + ': ')), at = heard.indexOf(said[0]);
+  expect(`N3:${verb}:${p.name}:told`, said.length === 1 && new RegExp(`^Your ${f.kind} ${verb}: [A-Z][A-Za-z' ]+$`).test(said[0]) && /^[A-Z][^<_]*[.!?]$/.test(heard[at + 1]), heard.slice(Math.max(0, at), at + 3));
+  expect(`N3:${verb}:${p.name}:same-item`, ['held', 'key', 'enchants'].every(k => now[k] === before[k]), [now.held, now.key, now.enchants]);
+  const info = await p.command('ol info'); expect(`N3:${verb}:${p.name}:text`, loreFaults(now.lore).length === 0 && JSON.stringify(readable(info)) === JSON.stringify(readable([now.name, ...now.lore])), { info: readable(info), item: readable([now.name, ...now.lore]) });
+}
+async function fights() {
+  const start = Date.now(), limit = start + 60000 * (process.env.MINUTES || 12), minutes = () => +((Date.now() - start) / 60000).toFixed(1); for (const f of FIGHTERS) await f.p.join();
+  await Promise.all(FIGHTERS.map(async (f, lane) => {
+    const p = f.p, home = .5 + 64 * lane; await ask('arena', { player: p.name, x: home, weapon: f.weapon, armor: f.armor }); await sleep(1500); f.converted = await p.command('ol convert'); await ask('own', { player: p.name });
+    let state = (await ask('snapshot')).players[p.name], from = p.chat.length; f.first = state; let bosses = 0;
+    while (Date.now() < limit && state.awakening === 'dormant') {
+      from = p.chat.length; const won = await fight(f, home); const now = (await ask('snapshot')).players[p.name];
+      if (now.awakening !== 'dormant') { f.awakened = { path: now.awakening, minutes: minutes(), fights: f.fights, progress: now.progress }; expect(`N1:${p.name}:after-kills`, now.progress.kills > 0, f.awakened); expect(`N2:${p.name}:waits`, now.convergence === 'none' && now.progress.bossKills === 0, now.convergence); await changed(f, 'awakened', state, from); }
+      else if (f.fights % 5 === 1) console.log('NOTE', minutes() + ' min', p.name, won, f.swings + ' swings', f.hits + ' hits', p.deaths + ' deaths', JSON.stringify(now.progress));
+      state = now; await sleep(11000);
+    }
+    while (state.awakening !== 'dormant' && state.convergence === 'none' && ++bosses <= 3) {
+      from = p.chat.length; await ask('goto', { player: p.name, x: home, yaw: -90 }); await fight(f, home, { boss: f.weapon === 'BOW' ? 'WARDEN' : 'WITHER' }); const now = (await ask('snapshot')).players[p.name];
+      if (now.convergence !== 'none') { f.converged = { path: now.convergence, minutes: minutes(), bosses: now.progress.bossKills }; expect(`N2:${p.name}:after-boss`, now.progress.bossKills > 0, f.converged); await changed(f, 'converged', state, from); }
+      state = now; if (state.convergence === 'none') { await sleep(11000); await fight(f, home); state = (await ask('snapshot')).players[p.name]; await sleep(11000); }
+    }
+    console.log('FIGHTER', JSON.stringify({ name: p.name, weapon: f.weapon, fights: f.fights, swings: f.swings, hits: f.hits, deaths: p.deaths, awakened: f.awakened, converged: f.converged, before: readable(f.first.lore), after: readable(state.lore), progress: state.progress }));
+  }));
+  expect('N1:awakened', FIGHTERS.filter(f => f.awakened).length >= 2, FIGHTERS.map(f => [f.p.name, f.awakened?.path, f.awakened?.minutes])); expect('N2:converged', FIGHTERS.some(f => f.converged), FIGHTERS.map(f => [f.p.name, f.converged?.path]));
+  const info = {}; for (const f of FIGHTERS) info[f.p.name] = await f.p.command('ol info'); fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify(info)); const s = await ask('snapshot'); expect('N5:warnings', s.warnings.length === 0, s.warnings); await ask('finish');
+}
+async function afterFights() {
+  const own = lines => lines.filter(l => !l.startsWith('<')); // without the game's own messages, such as a player joining
+  const kept = JSON.parse(fs.readFileSync(path.join(root, 'kept.json'))); for (const f of FIGHTERS) { await f.p.join(); const info = await f.p.command('ol info'); expect('N4:' + f.p.name, JSON.stringify(own(info)) === JSON.stringify(own(kept[f.p.name])) && own(info).length > 5, { before: kept[f.p.name], after: info }); }
+  const s = await request('snapshot'); expect('N5:restart-warnings', s.warnings.length === 0, s.warnings); await request('finish');
+}
 async function restart() {
   await A.join(); const kept = JSON.parse(fs.readFileSync(path.join(root, 'kept.json'))); const info = await A.command('ol info'); let s = await request('snapshot');
   expect('R1:same-item', s.players.OLAlpha.key === kept.key && JSON.stringify(info) === JSON.stringify(kept.info), { before: kept.info, after: info }); expect('R1:boots', Math.abs(kept.speed - .105) < 1e-6 && Math.abs(s.players.OLAlpha.speed - .105) < 1e-6, [kept.speed, s.players.OLAlpha.speed]);
@@ -276,9 +340,9 @@ async function restart() {
   await request('goto', { player: A.name, x: .5 }); await request('block', { data: 'minecraft:stone' }); await sleep(400); const from = A.chat.length; await A.click(2, 64, 0); expect('R1:works', told(A, from, 'Material Insight: ').length === 1, told(A, from, 'Material Insight: '));
   s = await request('snapshot'); expect('R2:restart-warnings', s.warnings.length === 0, s.warnings); await request('finish');
 }
-(phase === 'restart' ? restart() : play()).catch(e => { console.error(e.stack); results.push({ id: 'client', passed: false, detail: e.stack.slice(0, 600) }); })
+(process.env.FIGHTS ? (phase === 'restart' ? afterFights() : fights()) : phase === 'restart' ? restart() : play()).catch(e => { console.error(e.stack); results.push({ id: 'client', passed: false, detail: e.stack.slice(0, 600) }); })
   .finally(async () => {
     const failed = results.filter(r => !r.passed); fs.writeFileSync(path.join(root, `client-${phase}.json`), JSON.stringify({ passed: failed.length === 0, checks: results.length, failed: failed.map(r => r.id), results }, null, 2));
-    fs.writeFileSync(path.join(root, `said-${phase}.json`), JSON.stringify({ [A.name]: A.chat, [B.name]: B.chat, bar: [...A.bar, ...B.bar] }, null, 1)); console.log('SUMMARY', phase, results.length - failed.length + '/' + results.length, failed.map(r => r.id).join(' ')); process.exitCode = failed.length ? 1 : 0;
-    for (const p of [A, B]) { clearInterval(p.loop); p.client?.end(); } setTimeout(() => process.exit(), 1500).unref();
+    fs.writeFileSync(path.join(root, `said-${phase}.json`), JSON.stringify({ ...Object.fromEntries(FIGHTERS.map(f => [f.p.name, f.p.chat])), bar: [...A.bar, ...B.bar] }, null, 1)); console.log('SUMMARY', phase, results.length - failed.length + '/' + results.length, failed.map(r => r.id).join(' ')); process.exitCode = failed.length ? 1 : 0;
+    for (const { p } of FIGHTERS) { clearInterval(p.loop); p.client?.end(); } setTimeout(() => process.exit(), 1500).unref();
   });
