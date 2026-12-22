@@ -149,4 +149,36 @@ class NicheDisuseTest {
         assertTrue(registry.isDynamicNiche(tracker.effectiveNicheName(9L)));
         assertEquals(MechanicNicheTag.GENERALIST, tracker.nicheProfile(1L).dominantNiche(), "the old identity is gone");
     }
+
+    /** An awakening or convergence gives the item a new seed. Its past stays with it, and does not count as new work. */
+    @Test
+    void aChangedIdentityKeepsItsHistoryWithoutCountingItTwice() throws Exception {
+        var before = item(41L);
+        use(before, 4);
+        var worked = UtilityHistoryRollup.parse(UtilityHistoryRollup.fromProfile(usage.profileFor(before)).encode()).signalByMechanicTrigger();
+        assertFalse(worked.isEmpty());
+        tracker.evaluateBifurcations(1L); // closes the interval that work belongs to
+
+        var after = item(42L);
+        usage.transitionIdentity(before, after);
+        assertEquals(worked, UtilityHistoryRollup.parse(after.getLastUtilityHistory()).signalByMechanicTrigger(),
+                "New abilities are chosen from what the item has done");
+        assertEquals(0.0D, newWork(42L), 1.0e-9D);
+        use(after, 1);
+        double one = newWork(42L);
+        assertTrue(one > 0.0D);
+        double lifetime = UtilityHistoryRollup.fromProfile(usage.profileFor(after)).signalByMechanicTrigger().values().stream()
+                .mapToDouble(MechanicUtilitySignal::validatedUtility).sum();
+        assertTrue(one < lifetime / 2, one + " of " + lifetime + " is new");
+    }
+
+    private double newWork(long seed) throws Exception {
+        var field = NichePopulationTracker.class.getDeclaredField("intervalEvidenceByArtifact"); field.setAccessible(true);
+        double utility = 0.0D;
+        for (Object evidence : ((Map<?, Map<?, ?>>) field.get(tracker)).getOrDefault(seed, Map.of()).values()) {
+            var accessor = evidence.getClass().getDeclaredMethod("utility"); accessor.setAccessible(true);
+            utility += (double) accessor.invoke(evidence);
+        }
+        return utility;
+    }
 }

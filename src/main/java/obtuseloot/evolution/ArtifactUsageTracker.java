@@ -117,6 +117,8 @@ public class ArtifactUsageTracker {
         }
         signalCache.invalidate(previous.getArtifactSeed());
         signalCache.invalidate(replacement.getArtifactSeed());
+        // Still the same item: its new abilities are chosen from what it has done, and only later work counts as new.
+        replacement.setLastUtilityHistory(UtilityHistoryRollup.fromProfile(profileFor(replacement)).encode());
         nichePopulationTracker.transferIdentity(previous.getArtifactSeed(), replacement.getArtifactSeed(), replacement.getLatentLineage(),
                 UtilityHistoryRollup.parse(replacement.getLastUtilityHistory()).signalByMechanicTrigger());
     }

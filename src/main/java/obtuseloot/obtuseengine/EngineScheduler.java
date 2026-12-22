@@ -119,6 +119,9 @@ public class EngineScheduler {
                     artifact.clearInstability();
                     artifact.addLoreHistory("Instability faded.");
                     artifactManager.markDirty(artifact);
+                    // Its text still says "unstable".
+                    if (plugin instanceof obtuseloot.ObtuseLoot main)
+                        main.getArtifactItemStorage().refreshCarried(artifact.getOwnerId(), artifact);
                 }
             }
         }, 100L, 100L);

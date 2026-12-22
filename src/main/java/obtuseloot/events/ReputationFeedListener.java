@@ -2,12 +2,13 @@ package obtuseloot.events;
 
 import obtuseloot.ObtuseLoot;
 import obtuseloot.combat.CombatContext;
+import obtuseloot.combat.CombatCredit;
 import obtuseloot.config.RuntimeSettings;
+import obtuseloot.obtuseengine.ArtifactProcessor;
 import obtuseloot.reputation.ArtifactReputation;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -16,7 +17,6 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.inventory.ItemStack;
 
 public class ReputationFeedListener implements Listener {
     private final java.util.function.Function<Player, obtuseloot.artifacts.Artifact> activeArtifact;
@@ -32,9 +32,9 @@ public class ReputationFeedListener implements Listener {
     }
 
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOWEST)
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     public void onDamageByEntity(EntityDamageByEntityEvent event) {
-        Player attacker = resolveAttacker(event);
+        Player attacker = CombatCredit.attacker(event.getDamager());
         if (attacker == null || activeArtifact.apply(attacker) == null) {
             return;
         }
@@ -44,13 +44,12 @@ public class ReputationFeedListener implements Listener {
         if (event.getEntity() instanceof LivingEntity target) {
             context.addTarget(target.getUniqueId());
         }
-        context.setLastWeaponCategory(classifyWeapon(attacker));
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onPlayerMove(PlayerMoveEvent event) {
-        if (event.getTo() == null) {
-            return;
+        if (event.getTo() == null || event.getFrom().getWorld() != event.getTo().getWorld()) {
+            return; // another plugin may send the move to a different world, where a distance means nothing
         }
 
         CombatContext context = contexts.get(event.getPlayer().getUniqueId());
@@ -65,10 +64,10 @@ public class ReputationFeedListener implements Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOWEST)
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     public void onEntityDeath(EntityDeathEvent event) {
         Player killer = event.getEntity().getKiller();
-        if (killer == null) {
+        if (killer == null || !CombatCredit.dealtByHeldItem(killer, event.getDamageSource().getDirectEntity())) {
             return;
         }
 
@@ -91,19 +90,20 @@ public class ReputationFeedListener implements Listener {
         int chain = context.countKillsWithinWindow(now, RuntimeSettings.get().killChainWindowMs());
         if (chain >= 2) {
             rep.recordKillChain(chain);
-            rep.recordChaos();
+            ArtifactProcessor.applyReputationGainWithAwakening(artifact, rep, "chaos");
         }
 
         if (context.getRecentTargets().size() >= RuntimeSettings.get().multiTargetChaosThreshold()) {
-            rep.recordChaos();
+            ArtifactProcessor.applyReputationGainWithAwakening(artifact, rep, "chaos");
         }
 
         if (killer.getHealth() <= RuntimeSettings.get().lowHealthThreshold() || context.isLowHealthFlag()) {
-            rep.recordSurvival();
+            ArtifactProcessor.applyReputationGainWithAwakening(artifact, rep, "survival");
         }
     }
 
-    @EventHandler(ignoreCancelled = true)
+    // Before EquipmentAbilityListener puts the holder's equipment away at HIGHEST.
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onPlayerDeath(PlayerDeathEvent event) {
         recordHeldDeath(event.getEntity());
     }
@@ -134,36 +134,7 @@ public class ReputationFeedListener implements Listener {
         }
     }
 
-    public Player resolveAttacker(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Player player) {
-            return player;
-        }
-        if (event.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player player) {
-            return player;
-        }
-        return null;
-    }
-
     public boolean isBoss(Entity entity) {
         return RuntimeSettings.get().bossTypes().contains(entity.getType().name());
-    }
-
-    public boolean isProjectilePrecisionHit(EntityDamageByEntityEvent event) {
-        return event.getDamager() instanceof Projectile && event.getFinalDamage() >= RuntimeSettings.get().precisionThresholdDamage();
-    }
-
-    public String classifyWeapon(Player player) {
-        ItemStack hand = player.getInventory().getItemInMainHand();
-        if (hand == null || hand.getType().isAir()) {
-            return "unarmed";
-        }
-        String name = hand.getType().name();
-        if (name.contains("BOW") || name.contains("CROSSBOW") || name.contains("TRIDENT")) {
-            return "ranged";
-        }
-        if (name.contains("SWORD") || name.contains("AXE")) {
-            return "melee";
-        }
-        return "other";
     }
 }

@@ -12,7 +12,6 @@ public class CombatContext {
     private double recentMovementDistance;
     private final Set<UUID> recentTargets = new HashSet<>();
     private final Deque<Long> recentKillTimestamps = new ArrayDeque<>();
-    private String lastWeaponCategory = "unknown";
     private boolean lowHealthFlag;
     private long lowHealthEnteredAt;
     private double lastKnownHealth = 20.0D;
@@ -35,11 +34,17 @@ public class CombatContext {
         recentMovementDistance = 0D;
         recentTargets.clear();
         recentKillTimestamps.clear();
-        lastWeaponCategory = "unknown";
         lowHealthFlag = false;
         lowHealthEnteredAt = 0L;
         lastKnownHealth = 20.0D;
         lastMovementTimestamp = 0L;
+    }
+
+    /** The next kill is a new fight, but it may still continue a chain of kills. */
+    public void resetAfterKill() {
+        var kills = java.util.List.copyOf(recentKillTimestamps);
+        resetTransient();
+        recentKillTimestamps.addAll(kills);
     }
 
     public long getLastCombatTimestamp() { return lastCombatTimestamp; }
@@ -47,8 +52,6 @@ public class CombatContext {
     public double getRecentMovementDistance() { return recentMovementDistance; }
     public Set<UUID> getRecentTargets() { return recentTargets; }
     public Deque<Long> getRecentKillTimestamps() { return recentKillTimestamps; }
-    public String getLastWeaponCategory() { return lastWeaponCategory; }
-    public void setLastWeaponCategory(String lastWeaponCategory) { this.lastWeaponCategory = lastWeaponCategory; }
     public boolean isLowHealthFlag() { return lowHealthFlag; }
     public void setLowHealthFlag(boolean lowHealthFlag) { this.lowHealthFlag = lowHealthFlag; }
     public long getLowHealthEnteredAt() { return lowHealthEnteredAt; }

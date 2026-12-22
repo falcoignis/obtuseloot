@@ -62,6 +62,7 @@ public final class ArtifactProcessor {
             plugin.getArtifactUsageTracker().transitionIdentity(artifact, replacement);
             plugin.getLineageRegistry().recordIdentityTransition(artifact, replacement, awakeningTransition.reason(), replacement.getConvergencePath());
             artifact = replacement;
+            plugin.getEvolutionEngine().evaluate(player, artifact, rep); // now, so the next kill doesn't change its abilities again
             plugin.getArtifactUsageTracker().trackAwakening(artifact);
             recordMemoryEvent(plugin, artifact, rep, ArtifactMemoryEvent.AWAKENING, "awakening");
             triggerAbility(plugin, artifact, rep, AbilityTrigger.ON_AWAKENING, 1D, artifact.getAwakeningPath());
@@ -72,6 +73,7 @@ public final class ArtifactProcessor {
             plugin.getArtifactUsageTracker().transitionIdentity(artifact, replacement);
             plugin.getLineageRegistry().recordIdentityTransition(artifact, replacement, convergenceTransition.reason(), replacement.getConvergencePath());
             artifact = replacement;
+            plugin.getEvolutionEngine().evaluate(player, artifact, rep);
             plugin.getArtifactUsageTracker().trackConvergenceParticipation(artifact);
             recordMemoryEvent(plugin, artifact, rep, ArtifactMemoryEvent.CONVERGENCE, "convergence");
             triggerAbility(plugin, artifact, rep, AbilityTrigger.ON_CONVERGENCE, 1D, artifact.getConvergencePath());
@@ -79,7 +81,7 @@ public final class ArtifactProcessor {
 
         recordStateTransitions(artifact, oldArchetype, oldEvolution, oldAwakening, oldConvergence, oldDriftLevel);
         plugin.getItemAbilityManager().rebuildSubscriptions(player.getUniqueId(), artifact, rep, "kill-cycle-state-change");
-        context.resetTransient();
+        context.resetAfterKill();
         plugin.getLoreEngine().refreshLore(player, artifact, rep);
         plugin.getArtifactManager().markDirty(player.getUniqueId());
     }
@@ -225,7 +227,7 @@ public final class ArtifactProcessor {
             context.consumeMovement(RuntimeSettings.get().mobilityDistanceThreshold());
         }
 
-        if (context.isLowHealthFlag() || player.getHealth() <= RuntimeSettings.get().lowHealthThreshold()) {
+        if (player.getHealth() <= RuntimeSettings.get().lowHealthThreshold()) {
             applyReputationGainWithAwakening(artifact, rep, "survival");
             triggerAbility(ObtuseLoot.get(), artifact, rep, AbilityTrigger.ON_LOW_HEALTH, player.getHealth(), "low-health");
         }
