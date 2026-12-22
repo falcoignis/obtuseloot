@@ -10,7 +10,7 @@ Rename this folder to the release tag when the version is set; `release.yml` pub
 - Swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents, armor, elytra and shields can turn out to be artifacts. Their name, story and abilities are on the item, each ability with a line on how to use it.
 - Abilities do real things in the world: replanting crops, reading blocks, sensing trails, movement and more. The first social one names the people you meet in your chunk.
 - An artifact keeps its abilities until its genes change through use. It never changes because you looked at it or the server restarted.
-- When artifacts converge, your item stays your item. Its name, story and abilities change.
+- Artifacts with enough history awaken and later converge. Your item stays your item. Its name, story and abilities change.
 - Names you give an item on an anvil and lore from other plugins are kept.
 
 ## For server owners

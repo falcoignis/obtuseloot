@@ -31,6 +31,15 @@ class ArtifactPresentationTest {
         assertTrue(footprint.effectPattern().startsWith("Sneak-right-click"), "hint tells the player how to use it");
     }
 
+    /** Seen on a real server: a mutated ability told players "Equipped gear improves walking speed [mutated:entropy]". */
+    @Test
+    void hintsNeverShowTheGeneratorsMutationTag() {
+        var t = new AbilityRegistry().templateById("mobility.fleetfoot");
+        var mutated = new AbilityDefinition(t.id(), t.name(), t.family(), t.trigger(), t.mechanic(), t.effectPattern() + " [mutated:entropy]",
+                "", "", "", "", "", List.of(), List.of(), t.metadata(), "1", "2", "3", "4", "5");
+        assertEquals("§8  " + t.effectPattern(), ArtifactPresentation.loreLines(List.of(), List.of(mutated)).getLast());
+    }
+
     @Test
     void saysSoWhenNoAbilitiesHaveFormed() {
         assertEquals(List.of("§7Storied", "", "§8No abilities have formed yet."),

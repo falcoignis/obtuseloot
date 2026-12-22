@@ -1,0 +1,5 @@
+name: ObtuseLootReleaseProbe
+version: 1
+main: obtuseloot.servertest.ReleaseProbe
+api-version: '26.2'
+depend: [ObtuseLoot]

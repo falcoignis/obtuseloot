@@ -67,7 +67,12 @@ version before introducing a compiled AuraSkills adapter.
 
 The current coexistence baseline leaves native XP listeners, mana, stats, item requirements
 and placed-block tracking owned by AuraSkills. It neither injects nor intercepts XP events.
-Actual server compatibility remains unverified; no live server configuration was changed.
+No live server configuration was changed.
+
+On 2026-12-22 a disposable Purpur 26.2 server ran with LuckPerms 5.5.95, PlaceholderAPI 2.12.3 and AuraSkills 2.4.2 at their
+default settings (`server-tests/release-readiness/`, X1 to X5). All three were detected, a LuckPerms denial removed a passive
+from an operator and removing it gave it back, placeholders showed the worn gear, and AuraSkills left the walking speed and
+our modifier alone. XP gain, mana abilities, item requirements, Replenish and speed traits above level 0 were not tested.
 
 ## Native movement follow-up
 

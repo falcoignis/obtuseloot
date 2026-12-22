@@ -16,9 +16,8 @@ import obtuseloot.names.ArtifactNameResolver;
 import org.bukkit.Material;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabCompleter;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -30,7 +29,7 @@ import java.util.List;
 /**
  * Runtime command handling for both player and console senders.
  */
-public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
+public final class ObtuseLootCommand implements TabExecutor {
     private static final String PERMISSION_HELP = "obtuseloot.help";
     private static final String PERMISSION_INFO = "obtuseloot.info";
     private static final String PERMISSION_ADMIN = "obtuseloot.admin";
@@ -463,6 +462,8 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         ArtifactReputation reputation = artifact.getItemReputation();
+        // The item's own text dates from its last change; bring it up to date with what is printed here.
+        plugin.getArtifactItemStorage().refreshCarried(player.getUniqueId(), artifact);
         sender.sendMessage(obtuseloot.artifacts.ArtifactPresentation.NAME_STYLE + artifact.getDisplayName());
         List<String> narrative = plugin.getLoreEngine().buildLoreLines(artifact, reputation);
         var abilities = plugin.getItemAbilityManager().profileFor(artifact, reputation).abilities();

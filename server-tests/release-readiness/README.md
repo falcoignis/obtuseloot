@@ -1,0 +1,128 @@
+# Disposable release-readiness test
+
+Checks the features added after `0.9.50-beta` on a real Purpur server with one or two protocol clients: the text on
+found and enchanted items, Witness Imprint, duplicate copies, hand-over, shared recovery, the operator map, command
+permissions, and everything that must survive a restart on YAML, SQLite and MySQL.
+
+Use it only on a fresh, explicitly authorized, unpublished server. Never install it on an existing world: the probe
+creates synthetic gear, grants OP, rewrites terrain and shuts the server down. A failed expectation is a finding for the
+owner. Do not change production code or these expectations to obtain a pass; keep failing evidence separately.
+
+## Isolation
+
+`run.sh` starts every server in its own Linux network namespace that contains only a loopback interface, so nothing
+inside it can reach, or be reached from, any other network. The server binds `127.0.0.1:25598`, RCON and query are
+off, offline mode is used only there, the world is an empty flat world, and every process has a finite deadline.
+MySQL, when tested, is a throwaway instance inside the same namespace. This replaces the Docker containers of the older
+probes where no Docker daemon is available; the server build, Java version and client dependencies are the same.
+
+    run.sh <work-dir> storage <yaml|sqlite|mysql>    # core and probe only: seed, stop, start again, compare
+    run.sh <work-dir> play <yaml|sqlite|mysql>       # two clients, then a restart with one of them
+    ONLY='boots|copy' run.sh ...                     # only the matching client scenarios
+    COMPANIONS=<dir> run.sh ... play ...             # also copy that folder's contents into plugins/
+
+`<work-dir>/dl` holds the verified `purpur.jar`, `viaversion.jar`, `viabackwards.jar` and any companion plugins,
+`<work-dir>/base` the prepared server libraries, `<work-dir>/client` the installed client dependencies of
+`../double-jump/package.json`, and `<work-dir>/jars` the production JAR and the compiled probe.
+
+## Expectations, written before the first run
+
+Storage (`storage`, no optional plugin and no player):
+
+- S1. The core enables on each storage type with ViaVersion, ViaBackwards, LuckPerms, PlaceholderAPI and AuraSkills absent.
+- S2. After a stop and start, 40 items keep their seed, genome revision, genes, name, abilities, holder, parent and
+  recovery deadline.
+- S3. Local reproductive evidence, niches grown from splits, lineage identities and species are identical after the restart.
+- S4. Neither start logs a warning, an error or an exception from ObtuseLoot, and both exit with status 0.
+
+Items (`play`):
+
+- I1. Every single equipment item in a naturally generated End City chest reaches the client with an artifact name and an
+  `Abilities:` list or `No abilities have formed yet.`; other loot has no ObtuseLoot text; enchantments are unchanged.
+- I2. An item enchanted at a table by the client keeps its new enchantments and receives the same text.
+- I3. After the client takes a found item, `/ol info` prints the same name and lines as the item shows.
+- I4. A name set in an anvil is kept when the abilities are rendered again; other lore lines are kept.
+- I5. `/ol force-awaken` and `/ol force-converge` keep the material, enchantments, damage and storage key. A second later,
+  and after the restart, the item is still awakened and converged, and its text names no other equipment and no internal id.
+- I6. An ordinary melee kill by an item with enough history awakens and converges it, with the same guarantees.
+
+Witness Imprint:
+
+- W1. When a player walks into the holder's chunk the holder gets exactly one `Witness Imprint: <name> shares this chunk`.
+  The visitor, who has no such item, gets nothing.
+- W2. Leaving and returning at once is not announced again.
+- W3. Arrival by teleport and by joining the server is announced once each.
+- W4. Two holders each see the other named.
+- W5. A player standing in the next chunk, an invisible player, a spectator and a player hidden from the holder are never
+  named.
+
+Copies and hand-over:
+
+- D1. Two copies on one player: one click gives one Material Insight report, and within three seconds the holder gets
+  exactly one message that the copy is dormant. The server logs one matching warning.
+- D2. A copy on a second player: that player gets one dormant message, `/ol info` says it is dormant, and clicks give
+  nothing; the first player gets no message and their copy still works. The log names both players once.
+- D3. When the first copy is put away, the second works.
+- D4. Dropping an item and another player picking it up gives no duplicate message or warning. The item works for the new
+  holder with the same identity.
+
+Abilities:
+
+- A1. Gentle Harvest does not replant while its item is recovering from Material Insight, and replants, using one seed,
+  once the recovery is over.
+- A2. Fleetfoot boots raise movement speed by 5% (0.1 to 0.105) and taking them off restores 0.1.
+- A3. Redstone Sympathy reports a comparator with its mode as it was before the click.
+
+Commands:
+
+- C1. A normal player's `/ol help` lists `help` and `info` and does not list `give`, `reload` or `debug`.
+- C2. An operator without `obtuseloot.debug` is refused `/ol debug help`; the console may use it.
+- C3. A normal player is refused `/ol ecosystem map`. An operator gets particles that no other player receives, and no
+  entity is added to the world; `/ol ecosystem map off` stops them.
+- C4. `/ol reload` succeeds and abilities still work afterwards.
+
+Restart with a player:
+
+- R1. After a stop with both players online, the first player rejoins with the same held item, `/ol info` text, and a
+  working ability; movement speed is 0.1 without the boots.
+- R2. The only ObtuseLoot warnings in the whole session are the two duplicate reports of D1 and D2, and there is no
+  exception.
+
+With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.sh ... play ...`):
+
+- X1. All three are enabled, `%obtuseloot_integration_<name>%` is `true` for each, and R2 still holds.
+- X2. Denying `obtuseloot.ability.mobility.fleetfoot` through LuckPerms removes the boots' speed even from an operator;
+  removing that entry gives it back.
+- X3. PlaceholderAPI shows the worn boots' abilities and an equipped count of 1.
+- X4. AuraSkills leaves the walking speed alone: 0.1 without the boots, 0.105 with them, 0.1 again afterwards.
+- X5. Every other expectation above still holds.
+
+Measured without a pass mark: main-thread time per melee hit with an artifact and with an empty hand, and per item switch.
+
+## Findings of the first runs (2026-12-22)
+
+Each was a fault in the plugin, was fixed there and has a unit test. After the fixes every expectation held on YAML, SQLite
+and MySQL: 55 checks with two players and 5 after the restart.
+
+- **Awakenings and convergences were lost** (I5, I6). The equipment check took the replaced identity for an item that had
+  been put away and saved it over the new one. This was so since 2026-10-21, for natural ones too.
+- **A new item changed its genes and abilities after its first use** (D3, D4). Its rolled drift alignment counted as an
+  evolution step.
+- **Walking up to someone was not noticed** (W4). The plugin's own checks while a player walks, and counting every use
+  twice, filled the limit of three uses per second or so.
+- **The item text** showed pieces of generated ids, a `[mutated:...]` tag and "Common line", its age never moved on, and an
+  item with equal affinities could read "guarding" before a restart and "swift" after it (I1, I3, R1).
+- **Awakened and converged items** called themselves by the equipment the engine had scored ("Netherite Sword" on a diamond
+  axe), showed internal records and broke off mid-sentence. Nobody had seen it, because the first fault undid them.
+- **`/ol ecosystem map`** without a mode printed a file path instead of starting the map (C3).
+
+Failed preparations, corrected in the probe: lineages were compared before anything had loaded them, a chest kept its
+old contents, a replaced item was compared by its old object, a second item also had Fleetfoot, the awakening item had
+no history, a zombie was spawned on Peaceful, the probe's own permission grants outranked LuckPerms, AuraSkills lacked
+a library, and one start used the wrong Java version. I5 was made stricter and I6 added after the first finding.
+
+Measured on the three servers, all running at once on four cores: a hit with an artifact took 1.31 to 1.36 ms of main-thread
+time (median, vanilla damage included) against 0.69 to 0.75 ms with an empty hand; switching the held item took 2.5 ms.
+
+This is a controlled server and protocol test. It does not certify a graphical client, claim or anticheat plugins, natural
+balance, or long-running ecology. It grants no live deployment authority.

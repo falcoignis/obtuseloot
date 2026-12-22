@@ -59,8 +59,8 @@ public final class TriggerBudgetManager {
         long now = now();
         TriggerBudgetPolicy policy = intentional ? TriggerBudgetPolicy.ACTIVE_INTENTIONAL : TriggerBudgetPolicy.PASSIVE_LOW_PRIORITY;
         TriggerBudgetProfile profile = new TriggerBudgetProfile(cost, Math.max(0.1D, cost * 0.6D), 10.0D, 4.0D, 3, 1000L, intentional ? 80 : 30, policy, intentional, intentional ? 50.0D : 250.0D);
-        // direct pool checks for listener-side probes
-        TriggerSuppressionReason reason = denyReason(holderPool(holderId), profile.evaluationCost(), profile, now, profile.priority(), TriggerSuppressionReason.HOLDER_BUDGET_EXHAUSTED);
+        // A probe is the plugin's own look around, not an ability in use: it must not use up the holder's burst.
+        TriggerSuppressionReason reason = denyReason(holderPool(holderId), profile.evaluationCost(), profile, now, profile.priority(), TriggerSuppressionReason.HOLDER_BUDGET_EXHAUSTED, false);
         if (reason != null) {
             recordSuppression(reason);
             return false;
@@ -119,13 +119,14 @@ public final class TriggerBudgetManager {
         String abilityKey = artifactKey + "#" + ability.id();
         double triggerCost = policyAdjustedTriggerCost(profile, profile.triggerCost());
 
-        TriggerSuppressionReason reason = denyReason(holderPool(holderId), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.HOLDER_BUDGET_EXHAUSTED);
+        // preCheck counted this use towards the burst; its activation is the same use.
+        TriggerSuppressionReason reason = denyReason(holderPool(holderId), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.HOLDER_BUDGET_EXHAUSTED, false);
         if (reason != null) return denied(reason);
-        reason = denyReason(artifactPool(artifactKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.ARTIFACT_BUDGET_EXHAUSTED);
+        reason = denyReason(artifactPool(artifactKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.ARTIFACT_BUDGET_EXHAUSTED, false);
         if (reason != null) return denied(reason);
-        reason = denyReason(triggerPool(triggerKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.TRIGGER_TYPE_BUDGET_EXHAUSTED);
+        reason = denyReason(triggerPool(triggerKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.TRIGGER_TYPE_BUDGET_EXHAUSTED, false);
         if (reason != null) return denied(reason);
-        reason = denyReason(abilityPool(abilityKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.ABILITY_BUDGET_EXHAUSTED);
+        reason = denyReason(abilityPool(abilityKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.ABILITY_BUDGET_EXHAUSTED, false);
         if (reason != null) return denied(reason);
 
         holderPool(holderId).consume(triggerCost, now);
@@ -164,10 +165,14 @@ public final class TriggerBudgetManager {
     }
 
     private TriggerSuppressionReason denyReason(BudgetPool pool, double cost, TriggerBudgetProfile profile, long now, int priority, TriggerSuppressionReason exhaustedReason) {
+        return denyReason(pool, cost, profile, now, priority, exhaustedReason, true);
+    }
+
+    private TriggerSuppressionReason denyReason(BudgetPool pool, double cost, TriggerBudgetProfile profile, long now, int priority, TriggerSuppressionReason exhaustedReason, boolean countBurst) {
         if (!pool.canSpend(cost, now)) {
             return exhaustedReason;
         }
-        if (!pool.withinBurst(profile.burstLimit(), profile.burstWindowMs(), now)) {
+        if (countBurst && !pool.withinBurst(profile.burstLimit(), profile.burstWindowMs(), now)) {
             return TriggerSuppressionReason.BURST_CAP_EXCEEDED;
         }
         if (profile.policy() == TriggerBudgetPolicy.PASSIVE_LOW_PRIORITY && pool.pressure(now) > 0.8D && priority < 60) {

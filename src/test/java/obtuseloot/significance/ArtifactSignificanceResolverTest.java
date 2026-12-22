@@ -38,6 +38,24 @@ class ArtifactSignificanceResolverTest {
         assertTrue(profile.format().contains("— awakened, open field trait-marked, carried 3d"));
     }
 
+    /** Seen on a real server: the same item read "guarding" before a restart and "swift" after it. */
+    @Test
+    void equalAffinitiesAlwaysGiveTheSameWord() {
+        assertEquals("keen close blade", resolver.resolve(new Artifact(UUID.randomUUID(), "diamond_sword")).functionalIdentity());
+    }
+
+    @Test
+    void aLineageTraceKeepsItsWordsButNotTheGeneratedId() {
+        Artifact artifact = new Artifact(UUID.randomUUID(), "diamond_sword");
+        artifact.setLatentLineage("common");
+        artifact.setSpeciesId("species-root-common");
+        assertEquals("Keen Blade Line", resolver.resolve(artifact).lineage());
+        artifact.setSpeciesId("species-root-lineage-aabbccdd-face-3dad-beef-abcdefabcdef");
+        assertEquals("Keen Blade Line", resolver.resolve(artifact).lineage());
+        artifact.setAwakeningLineageTrace("lineage:predatory-vow:lineage-aabbccdd-face-3dad-beef-abcdefabcdef:pressure=12");
+        assertEquals("Predatory Vow line", resolver.resolve(artifact).lineage());
+    }
+
     @Test
     void distinctnessUsesBehavioralFitInsteadOfSignalCountLadder() {
         Artifact artifact = new Artifact(UUID.randomUUID(), "elytra");

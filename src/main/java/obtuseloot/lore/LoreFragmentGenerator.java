@@ -21,6 +21,8 @@ import java.util.regex.Pattern;
 public class LoreFragmentGenerator {
     private static final int MAX_EPITHET_WORDS_PER_SENTENCE = 10;
     private static final Pattern CAMEL_CASE_BOUNDARY = Pattern.compile("(?<=[a-z])(?=[A-Z])");
+    /** Records kept for analysis: seeds, lineage ids and score summaries, not something to tell a player. */
+    private static final Pattern INTERNAL_EVENT = Pattern.compile("^(identity\\.replaced|awakening\\.variant|(awakening|convergence)\\.(lineage|expression|memory))\\.");
     private static final Pattern HEX_LIKE_TOKEN = Pattern.compile("(?i)[0-9a-f]{6,}");
 
     private final ArtifactSignificanceResolver significanceResolver = new ArtifactSignificanceResolver();
@@ -226,7 +228,7 @@ public class LoreFragmentGenerator {
             return identity;
         }
         String identityCore = identity.replaceAll("[.!?]+$", "");
-        String memoryCore = memory.replaceFirst("^It still remembers\s+", "")
+        String memoryCore = memory.replaceFirst("^(It still remembers|Its retelling \\w+ on)\\s+", "")
                 .replaceAll("[.!?]+$", "");
         return identityCore + ", still shadowed by " + memoryCore + ".";
     }
@@ -564,6 +566,9 @@ public class LoreFragmentGenerator {
             return null;
         }
         String normalized = raw.trim();
+        if (INTERNAL_EVENT.matcher(normalized).find()) {
+            return null;
+        }
         if (normalized.startsWith("awakening.")) {
             return "the waking called " + naturalize(normalized.substring("awakening.".length()));
         }
@@ -615,18 +620,16 @@ public class LoreFragmentGenerator {
 
     private boolean looksDebugLike(String value) {
         String lower = value.toLowerCase(Locale.ROOT);
-        return lower.contains("trace=")
+        return ArtifactSignificanceResolver.isGeneratedId(value)
+                || lower.contains("=") // key=value records
                 || lower.contains("debug")
                 || lower.startsWith("artifact-")
                 || lower.contains("->")
-                || lower.contains("pressure=")
-                || lower.contains("boss=")
-                || lower.contains("chain=")
                 || lower.matches(".*:[0-9a-f]{6,}.*");
     }
 
     private String naturalize(String value) {
-        String normalized = CAMEL_CASE_BOUNDARY.matcher(value).replaceAll(" ");
+        String normalized = CAMEL_CASE_BOUNDARY.matcher(ArtifactSignificanceResolver.withoutConvergenceTarget(value)).replaceAll(" ");
         normalized = normalized.replace('[', ' ').replace(']', ' ')
                 .replace('{', ' ').replace('}', ' ')
                 .replace('/', ' ').replace(':', ' ')
@@ -643,6 +646,8 @@ public class LoreFragmentGenerator {
             if (part.isBlank()
                     || part.chars().allMatch(Character::isDigit)
                     || HEX_LIKE_TOKEN.matcher(part).matches()
+                    || words.contains(part)
+                    || "exec".equals(part)
                     || "trace".equals(part)
                     || "debug".equals(part)
                     || "pressure".equals(part)

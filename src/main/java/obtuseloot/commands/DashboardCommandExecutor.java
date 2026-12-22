@@ -12,9 +12,8 @@ import obtuseloot.dashboard.DashboardService;
 import obtuseloot.ecosystem.EcosystemHealthMonitor;
 import obtuseloot.ecosystem.ProductionSafetySnapshot;
 import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabCompleter;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
@@ -24,9 +23,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
+public class DashboardCommandExecutor implements TabExecutor {
     private final ObtuseLoot plugin;
-    private final ObtuseLootCommand delegate;
+    private final TabExecutor delegate;
     private final DashboardService dashboardService;
     private final PluginPathLayout paths;
 
@@ -36,7 +35,7 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
     private DumpCooldownTracker dumpCooldown = null; // lazily initialised after plugin config is available
 
     public DashboardCommandExecutor(ObtuseLoot plugin,
-                                    ObtuseLootCommand delegate,
+                                    TabExecutor delegate,
                                     DashboardService dashboardService,
                                     PluginPathLayout paths) {
         this.plugin = plugin;
@@ -89,14 +88,6 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
                 return true;
             }
             handleEcosystemHealth(sender, canSeeServerPaths(sender));
-            return true;
-        }
-        if (isEcosystemMapSummary(args)) {
-            if (!sender.hasPermission(PERMISSION_ADMIN)) {
-                sender.sendMessage("§cYou do not have permission: " + PERMISSION_ADMIN);
-                return true;
-            }
-            sender.sendMessage("§dTrait interaction map: §f" + paths.traitInteractionHeatmap());
             return true;
         }
 
@@ -266,10 +257,6 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
         return (args.length == 1 && "ecosystem".equalsIgnoreCase(args[0]))
                 || (args.length == 2 && "ecosystem".equalsIgnoreCase(args[0])
                 && ("health".equalsIgnoreCase(args[1]) || "dashboard".equalsIgnoreCase(args[1])));
-    }
-
-    private boolean isEcosystemMapSummary(String[] args) {
-        return args.length == 2 && "ecosystem".equalsIgnoreCase(args[0]) && "map".equalsIgnoreCase(args[1]);
     }
 
     private boolean isEcosystemDump(String[] args) {

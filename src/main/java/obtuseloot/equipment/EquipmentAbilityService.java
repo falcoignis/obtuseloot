@@ -97,6 +97,7 @@ public final class EquipmentAbilityService {
             if (current.values().stream().anyMatch(old::sameIdentity)) continue;
             flush.accept(old.artifact());
             abilities.clearSubscriptions(id, old.key());
+            if (old.artifact().isReplaced()) continue; // awakened or converged: still the same item, not put away
             usage.trackUnequipped(old.artifact());
             try { manager.saveItem(old.artifact()); }
             catch (RuntimeException exception) { logger.log(Level.SEVERE, "Unequipped artifact save failed; retaining dirty profile", exception); }
@@ -241,9 +242,11 @@ public final class EquipmentAbilityService {
     public void release(UUID player) {
         for (var binding : equipped(player).values()) {
             flush.accept(binding.artifact());
-            try { artifacts.saveItem(binding.artifact()); }
+            // The item may have awakened since the last check; then its new identity is the one put away.
+            Artifact item = binding.artifact().isReplaced() ? artifacts.resolveByStorageKey(binding.key()) : binding.artifact();
+            try { artifacts.saveItem(item); }
             catch (RuntimeException exception) { logger.log(Level.SEVERE, "Equipment release save failed; retaining dirty profile", exception); }
-            usage.trackUnequipped(binding.artifact());
+            usage.trackUnequipped(item);
         }
         bindings.clear(player); passives.clear(player); views.remove(player);
         secondaryActions.keySet().removeIf(key -> key.player.equals(player));

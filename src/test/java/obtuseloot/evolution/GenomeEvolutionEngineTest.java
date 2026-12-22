@@ -23,6 +23,22 @@ class GenomeEvolutionEngineTest {
         return artifact;
     }
 
+    /** Seen on a real server: a new item's abilities changed after its first use, with no evolution step taken. */
+    @Test void aNewItemKeepsItsGenesUntilItReallyTakesAStep() {
+        var genetics = new GenomeEvolutionEngine();
+        var evolution = new EvolutionEngine(new ArchetypeResolver(), new HybridEvolutionResolver(), genetics);
+        for (long seed = 1; seed <= 12; seed++) {
+            var artifact = item();
+            new ArtifactSeedFactory().applySeedProfile(artifact, seed);
+            var born = artifact.getGenome();
+            evolution.evaluate(artifact, artifact.getItemReputation());
+            assertSame(born, artifact.getGenome(), "seed " + seed + " " + artifact.getDriftAlignment());
+            assertEquals(0, artifact.getGenomeRevision());
+            artifact.setDriftAlignment("probe-drift");
+            assertTrue(genetics.advance(artifact), "A real alignment change is still a transition");
+        }
+    }
+
     @Test void realPathTransitionsChangeStoredPerformanceOnceIncludingSameStageTransitions() {
         var artifact = item();
         var genetics = new GenomeEvolutionEngine();

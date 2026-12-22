@@ -143,6 +143,7 @@ public class ArtifactManager {
     }
 
     private boolean saveOrKeepDirty(UUID playerId, Artifact artifact) {
+        if (artifact.isReplaced()) return true;
         try {
             if (ArtifactStorageKeys.isItem(artifact.getArtifactStorageKey())) {
                 stateStore.saveArtifactProfile(artifact);
@@ -282,6 +283,7 @@ public class ArtifactManager {
 
     public void activateItem(UUID holder, Artifact artifact) {
         ArtifactStorageKeys.itemId(artifact.getArtifactStorageKey());
+        if (artifact.isReplaced()) throw new IllegalStateException("Cannot use a replaced identity of " + artifact.getArtifactStorageKey());
         Artifact previous = loadedArtifacts.get(holder);
         if (previous != null && previous != artifact && !saveOrKeepDirty(holder, previous)) {
             throw new IllegalStateException("Cannot switch away from an unsaved artifact");
@@ -349,6 +351,7 @@ public class ArtifactManager {
     }
 
     public void markDirty(Artifact artifact) {
+        if (artifact != null && artifact.isReplaced()) return; // its replacement owns the storage key now
         if (artifact != null && ArtifactStorageKeys.isItem(artifact.getArtifactStorageKey())) {
             synchronized (itemProfiles) {
                 dirtyItemProfiles.add(artifact.getArtifactStorageKey());
@@ -448,6 +451,11 @@ public class ArtifactManager {
             throw new IllegalStateException("Artifact transition discarded instance does not match loaded artifact for " + playerId);
         }
         loadedArtifacts.put(playerId, artifact);
+        Artifact discarded = transition.discarded() == null ? previous : transition.discarded();
+        if (discarded != null && discarded != artifact && ArtifactStorageKeys.isItem(discarded.getArtifactStorageKey())
+                && discarded.getArtifactStorageKey().equals(artifact.getArtifactStorageKey())) {
+            discarded.markReplaced();
+        }
         if (previous != null) {
             storageToOwner.remove(previous.getArtifactStorageKey(), playerId);
         }

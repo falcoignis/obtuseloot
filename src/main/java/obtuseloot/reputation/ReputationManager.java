@@ -76,6 +76,7 @@ public class ReputationManager {
         }
         try {
             var item = itemBindings.get(playerId);
+            if (item != null && item.isReplaced()) return true;
             if (item != null) stateStore.saveArtifactProfile(item);
             else stateStore.saveReputation(playerId, rep);
             return true;

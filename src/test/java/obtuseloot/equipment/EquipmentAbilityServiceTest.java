@@ -27,6 +27,7 @@ class EquipmentAbilityServiceTest {
     private final AtomicInteger builds = new AtomicInteger();
     private final NonCombatEvolutionQueue queue = new NonCombatEvolutionQueue();
     private EquipmentAbilityService service;
+    private final Store store = new Store();
     private ArtifactManager artifacts;
     private ItemAbilityManager abilities;
     private Player player;
@@ -64,7 +65,7 @@ class EquipmentAbilityServiceTest {
                 new PassiveAbilityEffect.Contribution("test-speed-" + a.getArtifactStorageKey(), .05, "v1", () -> {
                     assertTrue(applied.add(a.getArtifactStorageKey())); return () -> applied.remove(a.getArtifactStorageKey());
                 }))));
-        var store = new Store(); artifacts = new ArtifactManager(store);
+        artifacts = new ArtifactManager(store);
         abilities = new ItemAbilityManager((a, r) -> { builds.incrementAndGet(); return new AbilityProfile("test", profiles.getOrDefault(a.getArtifactStorageKey(), List.of())); }, registry, usage);
         abilities.setOutcomeObserver(o -> { movementOutcomes.add(o); queue.observe(o); });
         world = api(World.class, (name, args) -> switch (name) { case "isChunkLoaded" -> false;
@@ -393,6 +394,31 @@ class EquipmentAbilityServiceTest {
         assertEquals(1, messages.size()); assertEquals(1, warnings.size());
         assertTrue(warnings.getFirst().contains("First has two copies equipped") && warnings.getFirst().contains("OFF_HAND"), warnings.getFirst());
         assertSame(item, service.mainHand(player)); assertFalse(service.holdsDormantCopy(player));
+    }
+    /** What an awakening or convergence does: the same item gets a new identity while it is held. */
+    private Artifact awaken(Artifact item) {
+        var replacement = new Artifact(owner, item.getItemCategory());
+        replacement.setArtifactStorageKey(item.getArtifactStorageKey()); replacement.setArtifactSeed(item.getArtifactSeed() - 1);
+        replacement.setAwakeningPath("Executioner's Oath");
+        artifacts.replaceIdentity(owner, new ArtifactIdentityTransition(item, replacement, "artifact-awakening:test"));
+        return replacement;
+    }
+    /** Seen on a real server: the equipment check saved the replaced identity over the awakened one. */
+    @Test void anAwakenedItemStaysAwakened() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); assertSame(item, service.mainHand(player));
+        var awakened = awaken(item);
+        for (int i = 0; i < 4; i++) { assertSame(awakened, service.mainHand(player)); ticks(5); }
+        artifacts.markDirty(item); artifacts.saveAll(); // a late caller still holding the old identity
+        assertSame(awakened, artifacts.resolveByStorageKey(item.getArtifactStorageKey()));
+        assertSame(awakened, store.items.get(item.getArtifactStorageKey()));
+        inventory.remove(EquipmentSlot.HAND); service.reconcile(player);
+        assertSame(awakened, store.items.get(item.getArtifactStorageKey()));
+    }
+    @Test void leavingRightAfterAnAwakeningKeepsIt() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); service.mainHand(player);
+        var awakened = awaken(item);
+        online = false; service.forget(player); artifacts.unload(owner);
+        assertSame(awakened, store.items.get(item.getArtifactStorageKey()));
     }
     private Artifact equip(EquipmentSlot slot, String type, AbilityTemplate template) {
         var a = EquipmentBindingsTest.artifact(owner, type); artifacts.registerItem(a);

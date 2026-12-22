@@ -34,7 +34,8 @@ public final class ArtifactPresentation {
                 continue;
             }
             lines.add("§b• " + ability.name());
-            String hint = ability.effectPattern();
+            // The generator marks a mutated pattern with a tag for analysis; the hint itself is unchanged.
+            String hint = ability.effectPattern() == null ? null : ability.effectPattern().replaceAll("\\s*\\[mutated:[^\\]]*]", "");
             if (hint != null && !hint.isBlank()) {
                 lines.add("§8  " + hint);
             }

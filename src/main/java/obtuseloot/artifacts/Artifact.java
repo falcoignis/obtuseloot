@@ -53,6 +53,12 @@ public class Artifact {
         genomeEvolutionState = state;
     }
 
+    private volatile boolean replaced;
+
+    /** True once an awakening, convergence or reroll gave this item another identity. Never saved or used again. */
+    public boolean isReplaced() { return replaced; }
+    void markReplaced() { replaced = true; }
+
     /** Length-prefixed state excludes owner, seed, time, and profile diagnostics. */
     public String evolutionStateKey() {
         StringBuilder key = new StringBuilder();

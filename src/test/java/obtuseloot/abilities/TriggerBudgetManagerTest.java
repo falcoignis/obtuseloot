@@ -124,6 +124,44 @@ class TriggerBudgetManagerTest {
         assertTrue(exhausted);
     }
 
+    /**
+     * Seen on a real server: a holder who walked up to another player was never told, because the listener's own probes
+     * and the double counting of each use had already filled the holder's burst.
+     */
+    @Test
+    void walkingIntoCompanyLeavesRoomForMoreThanOneAbility() {
+        TriggerBudgetManager budget = new TriggerBudgetManager(() -> 1_000_000L);
+        Artifact scanner = artifact(11L), witness = artifact(12L);
+        witness.setOwnerId(scanner.getOwnerId());
+        witness.setArtifactStorageKey("artifact:" + UUID.randomUUID());
+        UUID holder = scanner.getOwnerId();
+        assertTrue(budget.allowProbe(holder, "equipment", AbilityTrigger.ON_WORLD_SCAN, "probe", 0.8D, false));
+        assertTrue(use(budget, scanner, AbilityTrigger.ON_WORLD_SCAN));
+        assertTrue(budget.allowProbe(holder, "equipment", AbilityTrigger.ON_STRUCTURE_SENSE, "probe", 1.2D, false));
+        assertTrue(budget.allowProbe(holder, "equipment", AbilityTrigger.ON_PLAYER_WITNESS, "probe", 1.0D, false));
+        assertTrue(use(budget, witness, AbilityTrigger.ON_PLAYER_WITNESS));
+
+        // The burst cap itself still holds: three uses in one window, then no more.
+        assertTrue(use(budget, artifact(13L, holder), AbilityTrigger.ON_WORLD_SCAN));
+        assertFalse(use(budget, artifact(14L, holder), AbilityTrigger.ON_WORLD_SCAN));
+    }
+
+    private Artifact artifact(long seed, UUID holder) {
+        Artifact artifact = artifact(seed);
+        artifact.setOwnerId(holder);
+        artifact.setArtifactStorageKey("artifact:" + UUID.randomUUID());
+        return artifact;
+    }
+
+    private static boolean use(TriggerBudgetManager budget, Artifact artifact, AbilityTrigger trigger) {
+        var template = new AbilityRegistry().templateById(trigger == AbilityTrigger.ON_PLAYER_WITNESS ? "social.witness_imprint" : "survival.weather_omen");
+        var ability = new AbilityDefinition(template.id(), template.name(), template.family(), trigger, template.mechanic(), "", "", "", "", "", "",
+                List.of(), List.of(), null, "1", "2", "3", "4", "5");
+        var context = new AbilityEventContext(trigger, artifact, new ArtifactReputation(), 1.0D, "probe");
+        var profile = new TriggerBudgetResolver().resolve(ability, context);
+        return budget.preCheck(context, ability, profile).allowed() && budget.consumeActivation(context, ability, profile).allowed();
+    }
+
     private ItemAbilityManager managerWith(AbilityProfile profile) {
         ItemAbilityManager manager = new ItemAbilityManager((artifact, rep) -> profile);
         manager.setTriggerSubscriptionIndexingEnabled(false);

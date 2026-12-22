@@ -64,6 +64,25 @@ class DebugPermissionTest {
         assertEquals(java.util.List.of("off"), command.onTabComplete(infoOnly, null, "ol", new String[]{"ecosystem", "map", ""}));
     }
 
+    /** Seen on a real server: "/ol ecosystem map" alone printed a file path instead of starting the map. */
+    @Test
+    void everyFormOfTheMapCommandReachesTheLiveMap() {
+        var reached = new java.util.ArrayList<String>();
+        var command = new org.bukkit.command.TabExecutor() {
+            @Override public boolean onCommand(CommandSender sender, org.bukkit.command.Command ignored, String label, String[] args) {
+                return reached.add(String.join(" ", args));
+            }
+            @Override public java.util.List<String> onTabComplete(CommandSender sender, org.bukkit.command.Command ignored, String label, String[] args) {
+                return java.util.List.of();
+            }
+        };
+        var executor = new DashboardCommandExecutor(null, command, null, null);
+        Player admin = player(java.util.Set.of("obtuseloot.info", "obtuseloot.admin"));
+        var forms = java.util.List.of("ecosystem map", "ecosystem map species", "ecosystem map off");
+        for (String form : forms) executor.onCommand(admin, null, "ol", form.split(" "));
+        assertEquals(forms, reached);
+    }
+
     @Test
     void pluginYmlGrantsDebugToNobodyAndDropsDeadNodes() throws Exception {
         YamlConfiguration pluginYml = new YamlConfiguration();
