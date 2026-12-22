@@ -20,7 +20,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
   - *Material Insight*, *Herd Instinct* and *Redstone Sympathy*: read the details of a block, an animal or a redstone part.
   - *Witness Imprint*: hear who shares your chunk.
 - **Evolving through use.** An artifact keeps its abilities until its genes change through use. Looking at it or restarting the server never changes it.
-- **Awakening and convergence.** Artifacts with enough history awaken and later converge, and a message tells you what yours became. The item stays the same item: its name, story and abilities change.
+- **Awakening and convergence.** An artifact you fight with awakens after enough hard-won fights, and a boss kill can then make it converge. A message tells you what it became. The item stays the same item: its name, story and abilities change.
 - **Your own touches stay.** Names you give an item on an anvil and text from other plugins are kept.
 
 ## For server owners
@@ -39,6 +39,9 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 - Equipment from mobs, fishing, trading and crafting is ordinary until you enchant it at a table. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
 - Every server needs a storage of its own. Two servers that share one database overwrite each other's artifacts.
+- Only the item in your main hand earns anything from a fight, so worn armor doesn't awaken. An arrow counts for its bow while you still hold it; a thrown trident has left your hand and doesn't count.
+- Most weapons awaken as Stormblade. The other awakenings are rarer.
+- Pickaxes, shovels, hoes, spears and shields can awaken but don't converge.
 - A duplicated artifact is noticed only while both copies are equipped.
 - Arriving in a chunk on a vehicle doesn't count as meeting someone.
 - Which abilities an artifact gets still depends partly on hand-set weights, not only on how players use artifacts. Later versions will remove those step by step.

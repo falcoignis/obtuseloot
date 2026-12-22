@@ -38,9 +38,12 @@ final class LivePlay implements AutoCloseable {
     final Player player;
     final List<String> messages = new ArrayList<>();
     double health = 20;
+    /** Milliseconds; it moves only when a test lets time pass. */
+    long time = 1_000_000;
     private final Map<EquipmentSlot, ItemStack> gear = new EnumMap<>(EquipmentSlot.class);
     private final Store store = new Store();
     private final List<Listener> listeners;
+    private final ReputationFeedListener feed = new ReputationFeedListener();
     private final ObtuseLoot plugin;
     private final World world = api(World.class, (name, args) -> name.equals("getUID") ? new UUID(0, 5) : unexpected(name));
     private final RuntimeSettings.Snapshot previousSettings = RuntimeSettings.get();
@@ -72,7 +75,7 @@ final class LivePlay implements AutoCloseable {
         var base = org.bukkit.plugin.java.JavaPlugin.class;
         field(base, "logger").set(plugin, Logger.getLogger("ObtuseLoot"));
         var artifacts = new ArtifactManager(store); var reputations = new ReputationManager(store);
-        var contexts = new CombatContextManager(); var usage = new ArtifactUsageTracker(); var memory = new ArtifactMemoryEngine();
+        var contexts = new CombatContextManager(() -> time); var usage = new ArtifactUsageTracker(); var memory = new ArtifactMemoryEngine();
         var lineages = new LineageRegistry(); var influence = new LineageInfluenceResolver();
         // Without Fleetfoot: attributes need a server's registry.
         var registry = new AbilityRegistry(new AbilityRegistry().implementedOnly().registrations().stream()
@@ -91,7 +94,7 @@ final class LivePlay implements AutoCloseable {
         set("artifactItemStorage", new ArtifactItemStorage(plugin));
         set("equipmentAbilities", new EquipmentAbilityService(artifacts, abilities, reputations, contexts, usage, plugin.getArtifactItemStorage()::readStorageKey,
                 item -> { }, Logger.getLogger("ObtuseLoot"), () -> List.of(player)));
-        listeners = List.of(new ReputationFeedListener(), new CombatCore(), new EventCore());
+        listeners = List.of(feed, new CombatCore(), new EventCore());
     }
 
     /** Puts a new artifact of this kind in the main hand. */
@@ -117,9 +120,10 @@ final class LivePlay implements AutoCloseable {
     Artifact held() { return plugin.getEquipmentAbilities().mainHand(player); }
     ArtifactUsageTracker usage() { return plugin.getArtifactUsageTracker(); }
 
-    LivingEntity mob(EntityType type) {
+    LivingEntity mob(EntityType type) { return entity(LivingEntity.class, type); }
+    <T extends Entity> T entity(Class<T> kind, EntityType type) {
         var id = UUID.randomUUID();
-        return api(LivingEntity.class, (name, args) -> switch (name) {
+        return api(kind, (name, args) -> switch (name) {
             case "getUniqueId" -> id; case "getType" -> type; case "getKiller" -> player; default -> unexpected(name); });
     }
     /** An arrow or trident of this weapon that the player has already sent off. */
@@ -130,11 +134,16 @@ final class LivePlay implements AutoCloseable {
     }
     void hit(LivingEntity target, double damage) { hit(player, target, damage); }
     void hit(Entity damager, LivingEntity target, double damage) { call(damage(damager, target, damage)); }
-    EntityDamageByEntityEvent damage(Entity damager, LivingEntity target, double damage) {
+    EntityDamageByEntityEvent damage(Entity damager, Entity target, double damage) {
         return new EntityDamageByEntityEvent(damager, target, EntityDamageEvent.DamageCause.ENTITY_ATTACK, source(damager), damage);
     }
     void kill(LivingEntity target) { kill(player, target); }
     void kill(Entity direct, LivingEntity target) { call(new EntityDeathEvent(target, source(direct), new ArrayList<>())); }
+    void die() { feed.recordHeldDeath(player); health = 20; }
+    /** Walks this far in a straight line. */
+    void walk(double blocks) {
+        call(new org.bukkit.event.player.PlayerMoveEvent(player, new Location(world, 0, 64, 0), new Location(world, blocks, 64, 0)));
+    }
     void wound(double damage) {
         call(new EntityDamageEvent(player, EntityDamageEvent.DamageCause.ENTITY_ATTACK, source(null), damage));
         health -= damage;

@@ -13,8 +13,8 @@ public class EventCore implements Listener {
     // After ReputationFeedListener, which records the boss, the chain and the low health of this kill.
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onEntityDeath(EntityDeathEvent event) {
-        Player killer = event.getEntity().getKiller();
-        if (killer != null && CombatCredit.dealtByHeldItem(killer, event.getDamageSource().getDirectEntity())) {
+        Player killer = CombatCredit.killer(event);
+        if (killer != null) {
             ArtifactProcessor.processKill(killer);
         }
     }

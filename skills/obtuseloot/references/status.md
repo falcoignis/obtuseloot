@@ -1,5 +1,20 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-22: awakening and convergence in ordinary play (not merged, not tagged)
+
+- **Until this change no artifact could awaken in ordinary play.** Only a first kill was remembered, and awakening needs
+  far more. The "natural awakening" of both native runs is wrong evidence: the probe's `history` request wrote the needed
+  memories and reputation by hand. Those runs show only that the transition and its message work.
+- **Now** the live listeners record what the simulator already did: a kill chain, three precise hits in a row, a fight of 30
+  seconds, three targets at once, surviving while badly hurt (each once per fight), a first boss kill and each death.
+  No awakening or convergence requirement and no weight changed. Two old faults also blocked it: every kill cleared the
+  kill chain, and hits that other plugins cancelled still counted.
+- **Measured through the live listeners** (`EveningOfPlayTest`, five scripted ways to fight, 12 seeds each, 100 fights):
+  59 of 60 items awakened, mostly between fight 5 and 40; a boss kill afterwards leads to convergence. Not yet seen on a
+  server.
+- **Little variety, left alone:** four of the five ways to fight always ended in Stormblade, the fifth in Executioner's
+  Oath. Every hit raises consistency, which favors the precise archetype. Changing that is an owner decision.
+
 ## 2026-12-22: 0.10.0-alpha instead of a beta (not merged, not tagged)
 
 - The owner chose to call the next release an alpha (see `decisions.md`). `pom.xml`, `plugin.yml`, `config.yml`, the README and
@@ -61,7 +76,8 @@
 - The ecology studies take their genetic step explicitly, so the extra first step did not touch their results. The world
   simulation did take it: its older numbers are not comparable with new runs.
 - **Two players** (protocol clients, with a restart): 60 of 60 checks on each of YAML, SQLite and MySQL. Found and enchanted
-  items, Witness Imprint, duplicate copies, hand-over, recovery, the map, permissions, natural and forced awakening.
+  items, Witness Imprint, duplicate copies, hand-over, recovery, the map, permissions, natural and forced awakening
+  (natural: with a history written by the probe; see 2026-12-22, awakening in ordinary play).
 - **With LuckPerms 5.5.95, PlaceholderAPI 2.12.3 and AuraSkills 2.4.2:** 64 of 64 checks on SQLite, at their default
   settings. Limits are in `docs/plugin-compatibility.md`.
 - A melee hit with an artifact costs about 0.6 ms more main-thread time than one with an empty hand; a held-item switch 2.5 ms.

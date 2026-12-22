@@ -87,7 +87,31 @@ public class ArtifactReputation {
         consistency = Math.max(consistency, 0);
     }
 
+    // The item's current fight. Not saved: a fight does not outlive a restart.
+    private long fightStartedAt;
+    private int preciseHits;
+    private final java.util.Set<obtuseloot.memory.ArtifactMemoryEvent> fightMemories =
+            java.util.EnumSet.noneOf(obtuseloot.memory.ArtifactMemoryEvent.class);
+
+    /** Combat with this item. A fight ends once a whole combat window passes without any; true when this starts one. */
+    public boolean enterFight(long now, long combatWindowMs) {
+        boolean starts = fightStartedAt == 0L || now - lastCombatTimestamp > combatWindowMs;
+        if (starts) {
+            fightStartedAt = now;
+            preciseHits = 0;
+            fightMemories.clear();
+        }
+        lastCombatTimestamp = now;
+        return starts;
+    }
+    public long fightDuration(long now) { return now - fightStartedAt; }
+    /** Precise hits in a row, this one included. */
+    public int recordAimedHit(boolean precise) { return preciseHits = precise ? preciseHits + 1 : 0; }
+    /** True only once in each fight. */
+    public boolean firstInFight(obtuseloot.memory.ArtifactMemoryEvent event) { return fightMemories.add(event); }
+
     public void resetOnDeath() {
+        fightStartedAt = 0L;
         recentKillChain = 0;
         survivalStreak = 0;
         chaos += 2;

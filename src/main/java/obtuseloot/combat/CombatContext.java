@@ -16,7 +16,8 @@ public class CombatContext {
     private long lowHealthEnteredAt;
     private double lastKnownHealth = 20.0D;
 
-    public void markCombat() { lastCombatTimestamp = System.currentTimeMillis(); }
+    public void markCombat() { markCombat(System.currentTimeMillis()); }
+    public void markCombat(long now) { lastCombatTimestamp = now; }
     public void addMovement(double distance) { recentMovementDistance += distance; lastMovementTimestamp = System.currentTimeMillis(); }
     public void consumeMovement(double distance) { recentMovementDistance = Math.max(0D, recentMovementDistance - distance); }
     public void addTarget(UUID entityId) { recentTargets.add(entityId); }

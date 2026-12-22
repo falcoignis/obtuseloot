@@ -1,6 +1,8 @@
 package obtuseloot.combat;
 
 import obtuseloot.obtuseengine.ArtifactProcessor;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -13,7 +15,8 @@ public class CombatCore implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onCombatHit(EntityDamageByEntityEvent event) {
         Player attacker = CombatCredit.attacker(event.getDamager());
-        if (attacker == null) {
+        if (attacker == null || attacker.equals(event.getEntity())
+                || !(event.getEntity() instanceof LivingEntity) || event.getEntity() instanceof ArmorStand) {
             return;
         }
         ArtifactProcessor.processCombat(attacker, event);

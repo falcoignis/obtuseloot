@@ -21,6 +21,13 @@ public final class CombatCredit {
         return player != null && dealtByHeldItem(player, damager) ? player : null;
     }
 
+    /** The player whose held item made this kill, or null. */
+    public static Player killer(org.bukkit.event.entity.EntityDeathEvent event) {
+        Player killer = event.getEntity().getKiller();
+        return killer != null && !killer.equals(event.getEntity())
+                && dealtByHeldItem(killer, event.getDamageSource().getDirectEntity()) ? killer : null;
+    }
+
     public static boolean dealtByHeldItem(Player player, Entity damager) {
         return dealtByHeldItem(player, damager, ObtuseLoot.get().getArtifactItemStorage()::readStorageKey);
     }
