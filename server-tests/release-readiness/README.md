@@ -46,7 +46,7 @@ Items (`play`):
   and after the restart, the item is still awakened and converged, and its text names no other equipment and no internal id.
 - I6. An ordinary melee kill by an item with enough history awakens and converges it, with the same guarantees.
 
-Trial vaults and spawners (added for 0.10.0-beta, before their first run):
+Trial vaults and spawners (added for 0.10.0-alpha, before their first run):
 
 - V1. Ordinary and ominous vaults opened with their key: every single equipment item is an artifact of the player who opened
   the vault, and lies in the world or in their inventory with an artifact name and the text of I1. Other loot has no
@@ -54,7 +54,7 @@ Trial vaults and spawners (added for 0.10.0-beta, before their first run):
 - V2. After the player picks such an item up and holds it, `/ol info` prints the same name and lines as the item shows.
 - V3. A trial spawner whose reward holds equipment gives artifacts too, held by nobody until someone uses them.
 
-What players read (added for 0.10.0-beta, before the first run):
+What players read (added for 0.10.0-alpha, before the first run):
 
 - T1. No line on an item is longer than 40 visible characters, and none holds an internal id, a `[` tag or an underscore.
 - T2. An awakening and a convergence tell the player `Your <kind> awakened: <name>` or `converged`, then one or two whole
@@ -144,7 +144,7 @@ a library, and one start used the wrong Java version. I5 was made stricter and I
 Measured on the three servers, all running at once on four cores: a hit with an artifact took 1.31 to 1.36 ms of main-thread
 time (median, vanilla damage included) against 0.69 to 0.75 ms with an empty hand; switching the held item took 2.5 ms.
 
-## Findings of the 0.10.0-beta runs (2026-12-22)
+## Findings of the 0.10.0-alpha runs (2026-12-22)
 
 Both were faults in what the plugin says, were fixed there and have a unit test. After the fixes every expectation held on
 YAML, SQLite and MySQL: 73 checks with two players and 5 after the restart, and the storage restart checks. LuckPerms,

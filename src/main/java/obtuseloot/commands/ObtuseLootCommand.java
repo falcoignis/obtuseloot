@@ -312,7 +312,7 @@ public final class ObtuseLootCommand implements TabExecutor {
             if (!sender.hasPermission(PERMISSION_ADMIN)) {
                 return filterByPrefix(List.of("off"), args[2]);
             }
-            return filterByPrefix(List.of("lineage", "genome", "collapse", "species", "off"), args[2]);
+            return filterByPrefix(List.of("lineage", "genome", "species", "off"), args[2]);
         }
 
         if (args.length == 3 && "give-specific".equalsIgnoreCase(args[0])) {
@@ -343,7 +343,11 @@ public final class ObtuseLootCommand implements TabExecutor {
                 return List.of();
             }
 
-            return filterByPrefix(NamePoolManager.getPool(pool), args[args.length - 1]);
+            // A name may have several words: match all of them, and offer what follows those already typed.
+            String typed = joinFrom(args, 2);
+            int done = typed.lastIndexOf(' ') + 1;
+            return NamePoolManager.getPool(pool).stream().filter(name -> name.regionMatches(true, 0, typed, 0, typed.length()))
+                    .map(name -> name.substring(done)).toList();
         }
 
         return List.of();
@@ -724,7 +728,8 @@ public final class ObtuseLootCommand implements TabExecutor {
                 if (notify) player.sendMessage(obtuseloot.equipment.EquipmentAbilityService.dormantMessage("§7This copy"));
                 return null;
             }
-            throw new IllegalStateException("Artifact storage key could not be resolved for held item.");
+            if (notify) player.sendMessage("§cThis artifact can't be read right now. Try again shortly.");
+            return null;
         }
         return artifact;
     }

@@ -1,16 +1,19 @@
 package obtuseloot.ecology;
 
+import obtuseloot.ObtuseLoot;
 import obtuseloot.abilities.AbilityOutcomeObservation;
 import obtuseloot.abilities.genome.ArtifactGenome;
 import obtuseloot.abilities.genome.GenomeMutationEngine;
 import obtuseloot.artifacts.*;
 import obtuseloot.config.RuntimeSettings;
 import obtuseloot.names.ArtifactNameResolver;
+import obtuseloot.persistence.PlayerStateLoadException;
 import obtuseloot.persistence.PlayerStateStore;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
+import java.util.logging.Logger;
 import java.util.random.RandomGenerator;
 
 /** Reproduction changes future item ancestry; it never removes an owned item. */
@@ -20,6 +23,7 @@ public final class LocalEcosystem {
     private final LocalInheritancePool pool;
     private final Supplier<String> storageKeys;
     private final GenomeMutationEngine mutation = new GenomeMutationEngine();
+    private final java.util.Set<String> unreadableParents = new java.util.HashSet<>();
     public LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts) {
         this(store, artifacts, LocalInheritancePool.decode(store.loadEcologyState()));
     }
@@ -45,9 +49,22 @@ public final class LocalEcosystem {
                 key -> resolved.computeIfAbsent(key, artifacts::resolveByStorageKey));
     }
     private boolean isCurrent(LocalInheritancePool.ParentCandidate candidate, java.util.Map<String, Artifact> resolved) {
-        Artifact item = resolved.computeIfAbsent(candidate.storageKey(), artifacts::resolveByStorageKey);
+        Artifact item;
+        try {
+            item = resolved.computeIfAbsent(candidate.storageKey(), artifacts::resolveByStorageKey);
+        } catch (PlayerStateLoadException exception) {
+            // One damaged record must not stop every birth near where that item was used. The record stays untouched.
+            if (unreadableParents.add(candidate.storageKey())) {
+                logger().warning("[Ecology] The record of artifact " + candidate.storageKey()
+                        + " cannot be read, so new artifacts do not inherit from it until it loads again: " + exception.getMessage());
+            }
+            return false;
+        }
         if (item == null) throw new IllegalStateException("Missing reproductive parent profile " + candidate.storageKey());
         return item.getArtifactSeed() == candidate.seed() && item.getGenomeRevision() == candidate.genomeRevision();
+    }
+    private static Logger logger() {
+        return ObtuseLoot.get() != null ? ObtuseLoot.get().getLogger() : Logger.getLogger("ObtuseLoot");
     }
     public void advanceTick() { pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks()); }
     public void observe(AbilityOutcomeObservation observation) {

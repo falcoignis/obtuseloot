@@ -65,6 +65,8 @@ public class EcosystemHistoryArchive {
                 }
             }
         } catch (IOException ex) {
+            // A full disk can stop in the middle of a line, just as a crash can.
+            checkedForPartialLine = false;
             throw new IllegalStateException("Unable to append ecosystem telemetry", ex);
         }
     }
@@ -187,7 +189,7 @@ public class EcosystemHistoryArchive {
         }
     }
 
-    /** A crash can leave half an event at the end. Appending to it would corrupt the next event as well. */
+    /** A crash or a failed write can leave half an event at the end. Appending to it would corrupt the next event as well. */
     private void dropPartialLastLine() throws IOException {
         if (!Files.exists(archivePath)) {
             return;

@@ -10,7 +10,7 @@ an owner-reviewed prerequisite, not an authorization to merge either change.
 | Footprint Memory | With the item in the interacting hand, sneak-right-click a block top to remember your current position. Sneak-right-click a side face to read a same-world return bearing, horizontal distance and elevation difference. | Mobility affinity increases recall range and committed recovery. |
 | Weather Omen | While equipped, crossing a chunk boundary reports the holder world's actual weather state and applicable server timers. Paused/unknown natural weather cycling does not produce a timed forecast. | Survival instinct increases information depth and recovery. |
 | Herd Instinct | Right-click the animal being inspected to read its actual type, health, age/growth and breeding condition. | Resonance increases information depth and recovery. |
-| Redstone Sympathy | Right-click an inspected circuit block for applicable power, delay, lock, comparator mode, piston/hopper state, facing or wire-connection data. | Precision affinity increases information depth and recovery. |
+| Redstone Sympathy | Right-click an inspected circuit block for applicable power, delay, lock, comparator mode, piston/hopper state, lit or triggered state, facing or wire-connection data. | Precision affinity increases information depth and recovery. |
 
 The default implemented/selectable catalog grows from three to seven. Double Jump
 retains its existing opt-in setting. New effects have no combat damage, item/XP
@@ -34,9 +34,9 @@ silently losing an anchor. No migration is included under the existing owner dec
 that there is no real player data. Deploy readers together; older builds cannot read
 new profiles. No live server or existing operator files are changed here.
 
-All four effects use the item's existing shared game-tick recovery. Multiple eligible
-effects competing for one input can be limited by dispatch order and that recovery;
-a distinct birth ability set does not guarantee a useful combination. A delivery
+All four effects use the item's existing shared game-tick recovery. Eligible effects
+competing for one input take turns: the one used longest ago answers first, and that
+recovery then holds back the others; a distinct birth ability set does not guarantee a useful combination. A delivery
 reservation blocks same-item reentrancy even at zero configured recovery. A failed
 delivery restores owned state/recovery without overwriting unrelated callback changes.
 Producing genome revisions stay attached to results if evolution occurs during

@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** The niches a server has grown, and how far each one has come, survive a restart. */
 class NicheStateRestartTest {
-    private static final String ROUTE = "NAVIGATION_ANCHOR@ON_WORLD_SCAN";
+    // Not a world scan: that would make terrain awareness, which is in neither child, the main work of both items.
+    private static final String ROUTE = "NAVIGATION_ANCHOR@ON_BLOCK_INSPECT";
     private static final String FRONTIER = "TRAIL_SENSE@ON_WORLD_SCAN";
     private static final int ZERO_WINDOWS_TO_COLLAPSE = 3;
 

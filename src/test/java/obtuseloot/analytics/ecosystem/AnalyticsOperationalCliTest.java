@@ -34,9 +34,29 @@ class AnalyticsOperationalCliTest {
         AnalyticsCliMain.main(new String[]{"analyze", "--dataset", dataset.toString(), "--output", out.toString(), "--job-id", "ops-e2e"});
 
         assertTrue(Files.exists(out.resolve("ops-e2e-output-manifest.properties")));
-        assertTrue(Files.exists(out.resolve("ops-e2e-analysis-report.txt")));
+        String report = Files.readString(out.resolve("ops-e2e-analysis-report.txt"));
+        assertTrue(report.contains("window_size=3\n") && report.contains("severity=0."), report);
         assertThrows(IllegalArgumentException.class, () -> AnalyticsCliMain.main(new String[]{"decide"}),
                 "analysis reports what happened; it never proposes or approves tuning");
+    }
+
+    /** A server keeps one rollup snapshot. The report used to say "no anomalies" with a severity of zero. */
+    @Test
+    void oneSnapshotIsNotReportedAsNoAnomalies() throws Exception {
+        Path telemetry = tempDir.resolve("server").resolve("telemetry");
+        Files.createDirectories(telemetry);
+        new EcosystemHistoryArchive(telemetry.resolve("ecosystem-events.log")).append(List.of(
+                abilityEvent(1_000L, 11L, "lin-a", "SCOUT", Map.of())
+        ));
+        new TelemetryRollupSnapshotStore(telemetry.resolve("rollup-snapshot.properties")).write(snapshot(1_000L, 0.70D, 0.15D));
+
+        Path out = tempDir.resolve("server-out");
+        AnalyticsCliMain.main(new String[]{"analyze", "--dataset", tempDir.resolve("server").toString(), "--output", out.toString(), "--job-id", "server"});
+
+        String report = Files.readString(out.resolve("server-analysis-report.txt"));
+        for (String key : List.of("runaway_lineages", "niche_collapse", "severity")) {
+            assertTrue(report.contains(key + "=not enough snapshots\n"), report);
+        }
     }
 
     @Test

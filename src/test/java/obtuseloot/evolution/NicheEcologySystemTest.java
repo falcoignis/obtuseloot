@@ -375,6 +375,32 @@ class NicheEcologySystemTest {
 
 
     @Test
+    void retiredNichesLeaveTheTelemetry() {
+        TelemetryAggregationBuffer buffer = new TelemetryAggregationBuffer();
+        TelemetryAggregationService service = telemetryService(buffer, new EcosystemHistoryArchive(tempDir.resolve("retired.log")),
+                new ScheduledEcosystemRollups(buffer, 1L), 64, tempDir.resolve("retired-snapshot.properties"));
+        NicheBifurcationRegistry registry = new NicheBifurcationRegistry(1, 1, 0, () -> 0L);
+        NichePopulationTracker tracker = buildSaturatedNavigationEcosystem(registry);
+        tracker.setTelemetryEmitter(new EcosystemTelemetryEmitter(service));
+        buffer.setDynamicNiches(java.util.Set.of("NAVIGATION_A9"));
+
+        tracker.evaluateBifurcations(1L);
+        assertEquals(2, registry.dynamicNicheCount());
+        assertEquals(registry.dynamicNiches(), java.util.Set.copyOf(buffer.dynamicNichesSnapshot()),
+                "a name restored from a snapshot the ecology does not know is dropped");
+
+        for (long seed = 0L; seed < 200L; seed++) {
+            tracker.markOutOfPlay(seed);
+        }
+        for (int window = 2; window < 8; window++) {
+            tracker.evaluateBifurcations(window);
+        }
+        assertEquals(0, registry.dynamicNicheCount());
+        assertEquals(List.of(), buffer.dynamicNichesSnapshot());
+        assertEquals(1L, buffer.bifurcationCountSnapshot(), "the split itself stays counted");
+    }
+
+    @Test
     void occupancyStateTracksEstablishedSupportedChildrenAcrossWindows() {
         NicheBifurcationRegistry registry = new NicheBifurcationRegistry(1, 3, 4, () -> 0L);
         long nowMs = System.currentTimeMillis();
@@ -560,8 +586,10 @@ class NicheEcologySystemTest {
         NicheBifurcationRegistry registry = new NicheBifurcationRegistry(1, 3, 4, () -> 0L);
         NichePopulationTracker tracker = buildSaturatedNavigationEcosystem(registry);
         for (long seed = 10L; seed < 16L; seed++) {
-            tracker.recordTelemetry(seed, seed < 13L ? "lineage-alpha" : "lineage-beta",
-                    navigationSignals(seed == 10L ? 0.4D : 0.2D, seed == 11L ? 0.4D : 0.2D, 10.0D));
+            // One item of each lineage works only the frontier; the others' main subniche belongs to another parent.
+            tracker.recordTelemetry(seed, seed < 13L ? "lineage-alpha" : "lineage-beta", seed == 12L || seed == 15L
+                    ? Map.of("TRAIL_SENSE@ON_WORLD_SCAN", signal("TRAIL_SENSE@ON_WORLD_SCAN", 0.4D, 20.0D))
+                    : navigationSignals(seed == 10L ? 0.4D : 0.2D, seed == 11L ? 0.4D : 0.2D, 10.0D));
         }
 
         tracker.evaluateBifurcations(System.currentTimeMillis());

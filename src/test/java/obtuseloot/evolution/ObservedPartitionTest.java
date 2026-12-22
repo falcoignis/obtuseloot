@@ -56,6 +56,29 @@ class ObservedPartitionTest {
     }
 
     @Test
+    void aLineageSupportsOnlyTheChildItsItemsWorkIn() {
+        String routeOnly = "NAVIGATION_ANCHOR@ON_BLOCK_INSPECT";
+        tracker.recordTelemetry(1L, "route", Map.of(routeOnly, signal(routeOnly, 20.0D, 10.0D)));
+        for (long seed = 2L; seed <= 4L; seed++) {
+            // Most of this work is terrain awareness, a subniche of another parent, so it is in neither child.
+            tracker.recordTelemetry(seed, seed == 4L ? "route" : "terrain", Map.of(ROUTE, signal(ROUTE, 10.0D, 10.0D), FRONTIER, signal(FRONTIER, 1.0D, 10.0D)));
+            assertEquals(MechanicNicheTag.NAVIGATION, tracker.nicheProfile(seed).dominantNiche());
+            assertEquals("terrain_awareness", tracker.nicheProfile(seed).specialization().dominantSubniche());
+        }
+        assertEquals("route_guidance", tracker.nicheProfile(1L).specialization().dominantSubniche());
+
+        tracker.evaluateBifurcations(1L);
+
+        NicheBifurcation split = registry.bifurcations().get(0);
+        assertEquals(split.childNicheB(), registry.assignChildNiche("NAVIGATION", "route_guidance"));
+        Map<String, Map<String, Object>> affinity = tracker.lineageAffinitySnapshot();
+        assertEquals(0, affinity.get(split.childNicheA()).get("affinityCount"));
+        assertEquals(1, affinity.get(split.childNicheB()).get("affinityCount"), "the terrain lineage did no work in either child");
+        assertEquals("route", affinity.get(split.childNicheB()).get("topLineage"));
+        assertEquals(0.5D * 0.93D, (double) affinity.get(split.childNicheB()).get("topAffinity"), 1.0E-9D, "one of its two items, decayed once");
+    }
+
+    @Test
     void discardedItemsDoNotSupplyObservedSubniches() {
         tracker.recordTelemetry(1L, Map.of(ROUTE, signal(ROUTE, 1.0D, 10.0D)));
         tracker.recordTelemetry(2L, Map.of(ROUTE, signal(ROUTE, 1.0D, 10.0D)));

@@ -67,6 +67,9 @@ public class RollupStateHydrator {
         if (!replay.isEmpty()) {
             long at = replay.get(replay.size() - 1).timestampMs();
             rollups.run(at);
+            // The replay shows what was in play then. As with a snapshot, only its totals carry over.
+            buffer.forgetAll();
+            rollups.restore(rollups.ecosystemSnapshot(), at);
             return new RehydrationResult("rehydrated_replay", replay.size(), started, System.currentTimeMillis(), at);
         }
         return new RehydrationResult("cold_start", 0, started, System.currentTimeMillis(), 0L);

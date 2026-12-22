@@ -293,7 +293,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 var held = player.getInventory().getItemInMainHand(); var meta = held.getItemMeta(); ((Damageable) meta).setDamage(37);
                 meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 2, false); held.setItemMeta(meta); player.getInventory().setItemInMainHand(held);
             }
-            case "history" -> { // the combat past that awakening and convergence require
+            case "history" -> { // writes the combat past that awakening and convergence require: shows the transition, not that play leads to it
                 var artifact = core().getEquipmentAbilities().mainHand(player); var rep = artifact.getItemReputation(); artifact.setArchetypePath("ravager");
                 rep.setBrutality(40); rep.setPrecision(30); rep.setConsistency(30); rep.setKills(30); rep.setBossKills(2);
                 for (int i = 0; i < 6; i++) { artifact.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.MULTIKILL_CHAIN);

@@ -41,6 +41,38 @@ class AbilityCatalogTest {
         }
     }
 
+    /** Right-clicking puts armor and elytra on, so "hold it and right-click" can never work there. */
+    @Test
+    void armorAndElytraOnlyGetAbilitiesThatWorkWhileWorn() {
+        var catalog = new AbilityRegistry().implementedOnly();
+        var needClick = catalog.registrations().stream()
+                .filter(entry -> entry.activation().mode() == AbilityActivationPolicy.Mode.ACTION).map(entry -> entry.template().id()).toList();
+        assertEquals(java.util.Set.of("precision.material_insight", "mobility.footprint_memory", "survival.herd_instinct",
+                "engineering.redstone_sympathy"), java.util.Set.copyOf(needClick));
+        var generator = new ProceduralAbilityGenerator(catalog);
+        for (String type : List.of("diamond_chestplate", "leather_boots", "turtle_helmet", "netherite_leggings", "elytra")) {
+            assertEquals(catalog.templates().stream().filter(t -> !needClick.contains(t.id())).toList(), catalog.templatesFor(item(type, 1)), type);
+            for (long seed = 1; seed <= 60; seed++) {
+                var chosen = generator.generate(item(type, seed), 3, new ArtifactMemoryProfile(0, 0, 0, 0, 0, 0, 0, 0)).abilities();
+                assertFalse(chosen.isEmpty(), type);
+                assertTrue(chosen.stream().noneMatch(ability -> needClick.contains(ability.id())), type + " " + seed);
+            }
+        }
+        for (String type : List.of("shield", "bow", "diamond_sword", "iron_pickaxe", "trident", "diamond_hoe")) {
+            assertEquals(catalog.templates(), catalog.templatesFor(item(type, 1)), type);
+        }
+        assertEquals(catalog.templates(), catalog.templatesFor(null), "an unknown kind of item keeps all of them");
+    }
+
+    @Test
+    void onlyTriggersOfWorkingAbilitiesAreWorthLookingFor() {
+        var catalog = new AbilityRegistry().implementedOnly();
+        assertFalse(catalog.hasLiveEffect(AbilityTrigger.ON_STRUCTURE_SENSE), "no working ability answers a nearby structure");
+        assertFalse(new AbilityRegistry().hasLiveEffect(AbilityTrigger.ON_STRUCTURE_SENSE), "a description alone does nothing");
+        assertTrue(catalog.hasLiveEffect(AbilityTrigger.ON_WORLD_SCAN));
+        assertTrue(catalog.hasLiveEffect(AbilityTrigger.ON_PLAYER_WITNESS));
+    }
+
     @Test
     void handlersDoNotChangeTemplateEqualityOrHashesAcrossCatalogs() {
         var first = new AbilityRegistry();
@@ -100,9 +132,11 @@ class AbilityCatalogTest {
                 AbilityRuntimeContext.intentional(AbilitySource.OTHER), null, true);
     }
 
-    private Artifact artifact() {
-        var artifact = new Artifact(new UUID(0, 1), "wooden_sword");
-        artifact.setArtifactSeed(1);
+    private Artifact artifact() { return item("wooden_sword", 1); }
+
+    private Artifact item(String type, long seed) {
+        var artifact = new Artifact(new UUID(0, 1), type);
+        artifact.setArtifactSeed(seed);
         return artifact;
     }
 }

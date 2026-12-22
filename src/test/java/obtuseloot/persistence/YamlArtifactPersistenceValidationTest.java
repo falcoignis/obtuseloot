@@ -44,6 +44,47 @@ class YamlArtifactPersistenceValidationTest {
         assertEquals("elytra", artifact.getItemCategory());
     }
 
+    /** A player's file is written from one reused document, which kept the memories of the artifact that was reset. */
+    @Test
+    void anArtifactThatReplacesAnotherDoesNotInheritItsMemories() {
+        UUID playerId = UUID.randomUUID();
+        YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
+        Artifact old = new Artifact(playerId, "diamond_sword");
+        old.setArtifactSeed(12345L);
+        old.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.FIRST_BOSS_KILL);
+        store.saveArtifact(playerId, old);
+        Artifact fresh = new Artifact(playerId, "diamond_sword");
+        fresh.setArtifactSeed(54321L);
+        fresh.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.FIRST_KILL);
+        store.saveArtifact(playerId, fresh);
+        store.flushPendingWrites();
+        assertEquals(java.util.Map.of(obtuseloot.memory.ArtifactMemoryEvent.FIRST_KILL, 1),
+                new YamlPlayerStateStore(plugin()).loadArtifact(playerId).getMemory().snapshot());
+    }
+
+    /** Turkish turns the i of first_kill into a dotted capital, which names no event. */
+    @Test
+    void memoriesAreReadBackWhateverLanguageTheServerRunsIn() {
+        java.util.Locale before = java.util.Locale.getDefault();
+        UUID playerId = UUID.randomUUID();
+        try {
+            for (String[] languages : new String[][]{{"en", "tr"}, {"tr", "en"}}) {
+                java.util.Locale.setDefault(java.util.Locale.forLanguageTag(languages[0]));
+                YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
+                Artifact artifact = new Artifact(playerId, "diamond_sword");
+                artifact.setArtifactSeed(12345L);
+                artifact.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.FIRST_KILL);
+                store.saveArtifact(playerId, artifact);
+                store.flushPendingWrites();
+                java.util.Locale.setDefault(java.util.Locale.forLanguageTag(languages[1]));
+                assertEquals(java.util.Map.of(obtuseloot.memory.ArtifactMemoryEvent.FIRST_KILL, 1),
+                        new YamlPlayerStateStore(plugin()).loadArtifact(playerId).getMemory().snapshot(), String.join(" to ", languages));
+            }
+        } finally {
+            java.util.Locale.setDefault(before);
+        }
+    }
+
     @Test
     void reloadPreservesNameForSameArtifactIdentityDespiteMutableState() {
         UUID playerId = UUID.randomUUID();

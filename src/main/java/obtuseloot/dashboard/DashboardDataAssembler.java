@@ -15,11 +15,11 @@ public class DashboardDataAssembler {
 
     private final RankAbundanceAnalyzer rankAbundanceAnalyzer = new RankAbundanceAnalyzer();
 
-    public Map<String, Object> assemble(Path analyticsRoot, DashboardMetrics metrics) throws IOException {
+    public Map<String, Object> assemble(Path analyticsRoot, DashboardMetrics metrics, String heatmapImage) throws IOException {
         String content = Files.readString(analyticsRoot.resolve("ecosystem-balance-data.json"));
         Map<String, Integer> archetypes = parseIntegerMap(content, "familyDistribution");
         Map<String, Integer> branches = parseIntegerMap(content, "branchDistribution");
-        Map<String, Integer> lineages = deriveLineages(branches);
+        Map<String, Integer> lineages = parseIntegerMap(content, "lineageDistribution");
         Map<String, Integer> traits = parseIntegerMap(content, "triggerDiversity");
         traits.putAll(parseIntegerMap(content, "mechanicDiversity"));
 
@@ -27,25 +27,15 @@ public class DashboardDataAssembler {
         data.put("metrics", metrics);
         data.put("archetypes", archetypes);
         data.put("branches", branches);
-        data.put("lineages", lineages);
+        data.put("lineages", rankAbundanceAnalyzer.analyze(lineages).rankedAbundance());
         data.put("traits", traits);
         data.put("rank", rankAbundanceAnalyzer.analyze(archetypes).rankedAbundance());
-        data.put("heatmapImage", "../visualizations/trait-interaction-heatmap.png");
+        data.put("heatmapImage", heatmapImage);
         data.put("heatmapJson", "../visualizations/trait-interaction-matrix.json");
         data.put("collapseMetrics", parseCollapse(analyticsRoot.resolve("ecosystem-health-report.md")));
         data.put("speciesNicheMetrics", parseSpeciesNicheMetrics(analyticsRoot));
         data.put("coEvolutionMetrics", parseCoEvolutionMetrics(analyticsRoot));
         return data;
-    }
-
-    private Map<String, Integer> deriveLineages(Map<String, Integer> branchMap) {
-        Map<String, Integer> lineage = new LinkedHashMap<>();
-        for (Map.Entry<String, Integer> entry : branchMap.entrySet()) {
-            String key = entry.getKey();
-            String family = key.contains(".") ? key.substring(0, key.indexOf('.')) : key;
-            lineage.merge(family, entry.getValue(), Integer::sum);
-        }
-        return lineage;
     }
 
     private Map<String, Double> parseCollapse(Path reportPath) throws IOException {

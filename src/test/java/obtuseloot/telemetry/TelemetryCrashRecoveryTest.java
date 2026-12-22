@@ -43,6 +43,9 @@ class TelemetryCrashRecoveryTest {
 
         assertEquals("rehydrated_replay", result.mode());
         assertEquals(2, result.replayedEvents());
+        assertEquals(2L, buffer.typeCountsSnapshot().get(EcosystemTelemetryEventType.ABILITY_EXECUTION));
+        assertEquals(0L, buffer.activeArtifactCountSnapshot(), "replayed artifacts are not in play until they report again");
+        assertEquals(Map.of(), buffer.nichePopulationSnapshot());
         assertFalse(Files.exists(snapshotPath));
         assertEquals(1, corruptCopies("rollup.properties").size(), "the bad snapshot is kept for inspection");
     }

@@ -13,9 +13,9 @@ import java.util.Map;
 
 public final class GenomeTraitField {
 
-    public List<EcosystemHotspot> traitHotspots(Map<Player, Artifact> artifactsByPlayer, GenomeTrait trait) {
+    public List<EcosystemHotspot> traitHotspots(List<Map.Entry<Player, Artifact>> equipped, GenomeTrait trait) {
         List<EcosystemHotspot> hotspots = new ArrayList<>();
-        for (Map.Entry<Player, Artifact> entry : artifactsByPlayer.entrySet()) {
+        for (Map.Entry<Player, Artifact> entry : equipped) {
             Location location = entry.getKey().getLocation();
             if (location.getWorld() == null) {
                 continue;

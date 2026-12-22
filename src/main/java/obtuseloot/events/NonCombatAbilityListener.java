@@ -1,6 +1,7 @@
 package obtuseloot.events;
 
 import obtuseloot.ObtuseLoot;
+import obtuseloot.abilities.AbilityDispatchResult;
 import obtuseloot.abilities.AbilityRuntimeContext;
 import obtuseloot.abilities.AbilitySource;
 import obtuseloot.abilities.AbilityTrigger;
@@ -27,7 +28,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -88,6 +91,7 @@ public class NonCombatAbilityListener implements Listener {
                     AbilitySource.CHUNK_WORLD_SCAN.id(),
                     AbilityRuntimeContext.chunkAware(AbilitySource.CHUNK_WORLD_SCAN, chunk.getChunkKey(), coalesced, chunk.getWorld().getName(), chunk.getWorld().getEnvironment().name()), event
             );
+            if (!ObtuseLoot.get().getItemAbilityManager().registry().hasLiveEffect(AbilityTrigger.ON_STRUCTURE_SENSE)) return;
             long now = System.currentTimeMillis();
             if (now - lastStructureSense.getOrDefault(player.getUniqueId(), 0L) >= STRUCTURE_THROTTLE_MS
                     && allowProbe(player, AbilityTrigger.ON_STRUCTURE_SENSE, AbilitySource.STRUCTURE_SENSE.id(), 1.2D, false)
@@ -156,32 +160,30 @@ public class NonCombatAbilityListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onInteract(PlayerInteractEvent event) {
-        if (event.getHand() == null || event.getAction() != Action.RIGHT_CLICK_BLOCK && event.getAction() != Action.RIGHT_CLICK_AIR) return;
+        // A click at the air never gets here: it starts out with its block use denied, which counts as cancelled.
+        if (event.getHand() == null || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) return;
         var plugin = ObtuseLoot.get();
         var service = plugin.getEquipmentAbilities();
         Player player = event.getPlayer();
         var token = service.capture(player, obtuseloot.abilities.AbilityInput.secondary(event.getHand(), event.getAction()));
         // Vanilla applies the click (lever toggle, repeater delay) after this event; dispatch runs a tick later.
-        var clickedState = event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null
-                ? event.getClickedBlock().getBlockData().clone() : null;
+        Block block = event.getClickedBlock();
+        var clickedState = block.getBlockData().clone();
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!player.isOnline() || event.useInteractedBlock() == org.bukkit.event.Event.Result.DENY
                     || event.useItemInHand() == org.bukkit.event.Event.Result.DENY) return;
             var runtime = AbilityRuntimeContext.intentional(AbilitySource.BLOCK_INSPECT, player.getWorld().getName(),
                     player.getWorld().getEnvironment().name(), clickedState);
-            if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null) {
-                Block block = event.getClickedBlock();
-                boolean socialBlock = Tag.DOORS.isTagged(block.getType()) || Tag.TRAPDOORS.isTagged(block.getType()) || Tag.FENCE_GATES.isTagged(block.getType());
-                if (socialBlock) {
-                    service.dispatch(player, token, AbilityTrigger.ON_SOCIAL_INTERACT, 1, AbilitySource.SOCIAL_INTERACT.id(), runtime, event);
-                }
-                boolean existingRitual = socialBlock || block.getType() == Material.CAMPFIRE || block.getType() == Material.SOUL_CAMPFIRE;
-                service.dispatch(player, token, AbilityTrigger.ON_RITUAL_INTERACT, 1,
-                        existingRitual ? AbilitySource.SOCIAL_INTERACT.id() : AbilitySource.RITUAL_GESTURE.id(), runtime, event);
-                service.dispatch(player, token, AbilityTrigger.ON_BLOCK_INSPECT, 1, AbilitySource.BLOCK_INSPECT.id(), runtime, event);
-            } else if (player.isSneaking()) {
-                service.dispatch(player, token, AbilityTrigger.ON_RITUAL_INTERACT, 1, AbilitySource.RITUAL_GESTURE.id(), runtime, event);
+            boolean socialBlock = Tag.DOORS.isTagged(block.getType()) || Tag.TRAPDOORS.isTagged(block.getType()) || Tag.FENCE_GATES.isTagged(block.getType());
+            var click = new ArrayList<AbilityDispatchResult>();
+            if (socialBlock) {
+                click.add(service.dispatch(player, token, AbilityTrigger.ON_SOCIAL_INTERACT, 1, AbilitySource.SOCIAL_INTERACT.id(), runtime, event));
             }
+            boolean existingRitual = socialBlock || block.getType() == Material.CAMPFIRE || block.getType() == Material.SOUL_CAMPFIRE;
+            click.add(service.dispatch(player, token, AbilityTrigger.ON_RITUAL_INTERACT, 1,
+                    existingRitual ? AbilitySource.SOCIAL_INTERACT.id() : AbilitySource.RITUAL_GESTURE.id(), runtime, event));
+            click.add(service.dispatch(player, token, AbilityTrigger.ON_BLOCK_INSPECT, 1, AbilitySource.BLOCK_INSPECT.id(), runtime, event));
+            service.explainRecovery(player, click);
         });
     }
 
@@ -192,7 +194,8 @@ public class NonCombatAbilityListener implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (event.isCancelled() || !player.isOnline()) return;
             var runtime = AbilityRuntimeContext.intentional(AbilitySource.ENTITY_INSPECT, player.getWorld().getName(), player.getWorld().getEnvironment().name());
-            service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event);
+            service.explainRecovery(player, List.of(
+                    service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event)));
             if (!(event.getRightClicked() instanceof Player))
                 service.dispatch(player, token, AbilityTrigger.ON_WITNESS_EVENT, 1, AbilitySource.WITNESS_EVENT.id(), runtime, event);
         });

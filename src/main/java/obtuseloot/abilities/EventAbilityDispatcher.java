@@ -1,6 +1,7 @@
 package obtuseloot.abilities;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public final class EventAbilityDispatcher {
@@ -14,34 +15,33 @@ public final class EventAbilityDispatcher {
     public AbilityDispatchResult dispatchIndexed(AbilityEventContext context,
                                                  List<ArtifactTriggerBinding> bindings,
                                                  ItemAbilityManager manager) {
-        List<AbilityExecutionResult> executions = new ArrayList<>(bindings.size());
-        int stage = ArtifactEvolutionStage.resolveStage(context.artifact());
-        for (ArtifactTriggerBinding binding : bindings) {
-            if (!executor.eligible(binding.definition(), context)) continue;
-            manager.recordExecution(attempted(binding.definition(), context));
-            AbilityExecutionResult result = executeWithBudget(binding.definition(), context, stage, manager);
-            executions.add(result);
-            manager.recordExecution(result);
-        }
-        return new AbilityDispatchResult(context, List.copyOf(executions));
+        return dispatch(context, bindings.stream().map(ArtifactTriggerBinding::definition).toList(), manager);
     }
 
     public AbilityDispatchResult dispatchFullScan(AbilityEventContext context,
                                                   AbilityProfile profile,
                                                   ItemAbilityManager manager) {
-        List<AbilityExecutionResult> executions = new ArrayList<>();
+        return dispatch(context, profile.abilities().stream().filter(def -> def.trigger() == context.trigger()).toList(), manager);
+    }
+
+    /**
+     * An item's abilities share one recovery, so the first to act holds the others back. The one used longest ago
+     * therefore goes first; in a fixed order the first would block the rest for good.
+     */
+    private AbilityDispatchResult dispatch(AbilityEventContext context, List<AbilityDefinition> answering, ItemAbilityManager manager) {
+        List<AbilityDefinition> turns = new ArrayList<>(answering);
+        turns.sort(Comparator.comparingLong(def -> context.artifact().abilityReadyAt(def.id())));
+        List<AbilityExecutionResult> executions = new ArrayList<>(turns.size());
         int stage = ArtifactEvolutionStage.resolveStage(context.artifact());
-        for (AbilityDefinition def : profile.abilities()) {
-            if (def.trigger() == context.trigger() && executor.eligible(def, context)) {
-                manager.recordExecution(attempted(def, context));
-                AbilityExecutionResult result = executeWithBudget(def, context, stage, manager);
-                executions.add(result);
-                manager.recordExecution(result);
-            }
+        for (AbilityDefinition def : turns) {
+            if (!executor.eligible(def, context)) continue;
+            manager.recordExecution(attempted(def, context));
+            AbilityExecutionResult result = executeWithBudget(def, context, stage, manager);
+            executions.add(result);
+            manager.recordExecution(result);
         }
         return new AbilityDispatchResult(context, List.copyOf(executions));
     }
-
 
     private AbilityExecutionResult attempted(AbilityDefinition definition,
                                              AbilityEventContext context) {
@@ -63,6 +63,8 @@ public final class EventAbilityDispatcher {
                                                      AbilityEventContext context,
                                                      int stage,
                                                      ItemAbilityManager manager) {
+        // Every harvest is another crop that was really broken and costs its own seed: refusing one leaves a bare spot.
+        if (context.trigger() == AbilityTrigger.ON_BLOCK_HARVEST) return executor.execute(definition, context, stage);
         TriggerBudgetProfile profile = budgetResolver.resolve(definition, context);
         TriggerBudgetDecision precheck = manager.triggerBudgetManager().preCheck(context, definition, profile);
         if (!precheck.allowed()) {

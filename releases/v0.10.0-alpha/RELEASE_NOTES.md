@@ -1,14 +1,16 @@
-# ObtuseLoot 0.10.0-beta
+# ObtuseLoot 0.10.0-alpha
 
 Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 **For:** Paper or Purpur 26.2, Java 25.
 
+**This is an alpha.** Use it on a test server, or keep backups. It is the first version whose abilities do something in the world, it has been tested with test clients but not yet played by people, and saved formats and balance can still change. A later version may need an empty plugin folder again. That is why it is called an alpha although the version before it was called a beta.
+
 **Coming from 0.9.50-beta:** start with an empty plugin folder and database. The saved formats changed, and old files are refused, not converted.
 
 ## For players
 
-- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact, and so is equipment you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents, armor, elytra and shields.
+- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact, and so is equipment you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents and armor. Shields come from trial vaults only.
 - **Reading artifacts.** The item shows its name, what it has become, a line or two of story, and each ability with how to use it. `/ol info` shows the same in chat.
 - **Abilities that do something.** An artifact has some of these:
   - *Fleetfoot*: walk faster while it is equipped.
@@ -18,14 +20,14 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
   - *Material Insight*, *Herd Instinct* and *Redstone Sympathy*: read the details of a block, an animal or a redstone part.
   - *Witness Imprint*: hear who shares your chunk.
 - **Evolving through use.** An artifact keeps its abilities until its genes change through use. Looking at it or restarting the server never changes it.
-- **Awakening and convergence.** Artifacts with enough history awaken and later converge, and a message tells you what yours became. The item stays the same item: its name, story and abilities change.
+- **Awakening and convergence.** An artifact you fight with awakens after enough hard-won fights, and a boss kill can then make it converge. A message tells you what it became. The item stays the same item: its name, story and abilities change.
 - **Your own touches stay.** Names you give an item on an anvil and text from other plugins are kept.
 
 ## For server owners
 
 - **Commands.** `/ol help` lists only what the reader may use. All commands and permissions are in `commands and permissions.md`.
 - **Reloading.** `/ol reload` checks `config.yml` first, applies what can change while running, and names the settings that need a restart.
-- **Debug access.** Nobody has `obtuseloot.debug` by default, operators included. The console can always use it.
+- **Debug access.** Nobody has `obtuseloot.debug` by default, operators included. The console can always use it. Debug commands act on the artifact a player is holding.
 - **Storage.** YAML, SQLite and MySQL 8 work without extra drivers. If the storage can't be opened at startup, the plugin stops instead of starting empty. If one player's data can't be read later, that player's artifacts are left alone and tried again.
 - **Settings that are gone.** `mysql.connectionPool` and the dashboard web server. `/ol debug dashboard` writes the dashboard as an HTML file instead.
 - **Artifact names.** Changing the name pools affects new artifacts only.
@@ -35,7 +37,12 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 ## Known limits
 
-- Equipment from mobs, fishing, trading and crafting is ordinary until you enchant it at a table.
+- Equipment from mobs, fishing, trading and crafting is ordinary until you enchant it at a table. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
+- Every server needs a storage of its own. Two servers that share one database overwrite each other's artifacts.
+- Only the item in your main hand earns anything from a fight, so worn armor doesn't awaken. An arrow counts for its bow while you still hold it; a thrown trident has left your hand and doesn't count.
+- Most weapons awaken as Stormblade. The other awakenings are rarer.
+- Pickaxes, shovels, hoes, spears and shields can awaken but don't converge.
+- An artifact used up as the second item in an anvil or grindstone is gone, like any other item. Combining it in a crafting grid is blocked.
 - A duplicated artifact is noticed only while both copies are equipped.
 - Arriving in a chunk on a vehicle doesn't count as meeting someone.
 - Which abilities an artifact gets still depends partly on hand-set weights, not only on how players use artifacts. Later versions will remove those step by step.

@@ -80,6 +80,27 @@ class ArtifactManagerRegenerationTest {
     }
 
     @Test
+    void aPhysicalItemKeepsItsEquipmentTypeUnderANewIdentity() {
+        Artifact bow = new Artifact(UUID.randomUUID(), "bow");
+        bow.setArtifactStorageKey("artifact:" + UUID.randomUUID());
+        bow.setArtifactSeed(-777L);
+        PlayerStateStore store = new InMemoryPlayerStateStore() {
+            @Override public void saveArtifactProfile(Artifact artifact) { }
+        };
+        ArtifactManager manager = new ArtifactManager(store);
+        manager.activateItem(bow.getOwnerId(), bow);
+        long otherType = 1L;
+        while (ArtifactGenerator.resolveCategory(otherType).equals("bow")) {
+            otherType++;
+        }
+
+        assertEquals("bow", manager.reseed(bow.getOwnerId(), otherType).getItemCategory());
+        for (int i = 0; i < 5; i++) {
+            assertEquals("bow", manager.recreate(bow.getOwnerId()).getItemCategory());
+        }
+    }
+
+    @Test
     void elytraArchetypesRemainValidAtConstruction() {
         Artifact artifact = new Artifact(UUID.randomUUID(), EquipmentArchetype.ELYTRA);
 
@@ -89,7 +110,7 @@ class ArtifactManagerRegenerationTest {
         );
     }
 
-    private static final class InMemoryPlayerStateStore implements PlayerStateStore {
+    private static class InMemoryPlayerStateStore implements PlayerStateStore {
         private final Map<UUID, Artifact> artifacts = new HashMap<>();
         private final Map<UUID, ArtifactReputation> reputations = new HashMap<>();
         private SpeciesRegistrySnapshot speciesSnapshot;

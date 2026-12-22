@@ -227,7 +227,7 @@ public final class ArtifactProfileCodec {
         artifact.setAwakeningMemorySignature(yaml.getString("artifact.awakening-memory-signature", "none"));
         for (String key : yaml.getConfigurationSection("artifact.memory-events") != null ? yaml.getConfigurationSection("artifact.memory-events").getKeys(false) : java.util.Set.<String>of()) {
             try {
-                obtuseloot.memory.ArtifactMemoryEvent event = obtuseloot.memory.ArtifactMemoryEvent.valueOf(key.toUpperCase());
+                obtuseloot.memory.ArtifactMemoryEvent event = obtuseloot.memory.ArtifactMemoryEvent.valueOf(key.toUpperCase(Locale.ROOT));
                 int count = yaml.getInt("artifact.memory-events." + key, 0);
                 for (int i = 0; i < count; i++) {
                     artifact.getMemory().record(event);
@@ -332,7 +332,9 @@ public final class ArtifactProfileCodec {
         yaml.set(base + "awakening-continuity-trace", artifact.getAwakeningContinuityTrace());
         yaml.set(base + "awakening-expression-trace", artifact.getAwakeningExpressionTrace());
         yaml.set(base + "awakening-memory-signature", artifact.getAwakeningMemorySignature());
-        artifact.getMemory().snapshot().forEach((event, count) -> yaml.set(base + "memory-events." + event.name().toLowerCase(), count));
+        // A player's document is reused, so the memories of an artifact this one replaced have to go first.
+        yaml.set(base + "memory-events", null);
+        artifact.getMemory().snapshot().forEach((event, count) -> yaml.set(base + "memory-events." + event.name().toLowerCase(Locale.ROOT), count));
     }
 
     static void writeReputation(YamlConfiguration yaml, ArtifactReputation reputation) {

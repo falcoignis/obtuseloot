@@ -62,7 +62,7 @@ public final class ArtifactSignificanceResolver {
         String title = Character.toUpperCase(word.charAt(0)) + word.substring(1) + " "
                 + obtuseloot.text.ReadableNames.kind(archetype.id());
         String state = deriveState(artifact);
-        return java.util.Set.of("unstable", "drift-worn", "battle-marked").contains(state) ? title + ", " + state : title;
+        return java.util.Set.of("unstable", "drift-worn", "battle-marked", "well-used").contains(state) ? title + ", " + state : title;
     }
 
     private String deriveLineage(Artifact artifact) {
@@ -125,8 +125,11 @@ public final class ArtifactSignificanceResolver {
         if (artifact.getDriftLevel() >= 5 || artifact.getTotalDrifts() >= 8) {
             return "drift-worn";
         }
-        if (memory.pressure() >= 8 || utility.hasUtilityHistory() && utility.meaningfulRate() >= 0.6D) {
+        if (memory.pressure() >= 8) {
             return "battle-marked";
+        }
+        if (utility.hasUtilityHistory() && utility.meaningfulRate() >= 0.6D) {
+            return "well-used";
         }
         return "steady";
     }

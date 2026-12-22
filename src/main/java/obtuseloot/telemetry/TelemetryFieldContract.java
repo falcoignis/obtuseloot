@@ -32,10 +32,8 @@ public final class TelemetryFieldContract {
         out.put("lineage_id", NOT_APPLICABLE);
         out.put("branch_id", NOT_APPLICABLE);
         out.put("generation", NOT_APPLICABLE);
-        out.put("player_id", NOT_APPLICABLE);
         out.put("world", NOT_APPLICABLE);
         out.put("dimension", NOT_APPLICABLE);
-        out.put("chunk", NOT_APPLICABLE);
         out.put("trigger", NOT_APPLICABLE);
         out.put("mechanic", NOT_APPLICABLE);
         out.put("ability_id", NOT_APPLICABLE);
@@ -121,7 +119,7 @@ public final class TelemetryFieldContract {
         map.put(EcosystemTelemetryEventType.ABILITY_EXECUTION,
                 new SchemaContract(
                         required("ability_id", "trigger", "mechanic", "execution_status"),
-                        optional("lineage_id", "generation", "player_id", "world", "dimension", "chunk", "niche", "utility_score", "utility_density", "budget_cost", "context_tags"),
+                        optional("lineage_id", "generation", "world", "dimension", "niche", "utility_score", "utility_density", "budget_cost", "context_tags"),
                         absent("branch_id", "mutation_influence", "drift_window_remaining", "branch_divergence", "reinforcement_multiplier", "lineage_momentum", "subniche")));
 
         map.put(EcosystemTelemetryEventType.LINEAGE_UPDATE,

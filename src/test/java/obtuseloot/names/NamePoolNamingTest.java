@@ -1,15 +1,92 @@
 package obtuseloot.names;
 
+import org.bukkit.plugin.Plugin;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NamePoolNamingTest {
+    private static final List<String> STATE = List.of("prefixes", "suffixes", "namesDirectory");
+    private final List<Object> saved = new java.util.ArrayList<>();
+    @TempDir Path folder;
+
+    @BeforeEach void rememberPools() throws Exception {
+        for (String name : STATE) saved.add(field(name).get(null));
+    }
+
+    @AfterEach void restorePools() throws Exception {
+        for (int i = 0; i < STATE.size(); i++) field(STATE.get(i)).set(null, saved.get(i));
+    }
+
+    private static java.lang.reflect.Field field(String name) throws Exception {
+        var field = NamePoolManager.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field;
+    }
+
+    /** The add command used to write the built-in list over a file the operator had saved in another encoding. */
+    @Test void aPoolFileThatCannotBeReadKeepsTheNamesInUseAndIsNeverWrittenOver() throws Exception {
+        Path file = Files.createDirectories(folder.resolve("names")).resolve("prefixes.txt");
+        Files.writeString(file, "Gilded\nAmber\n");
+        NamePoolManager.initialize(plugin());
+        assertEquals(List.of("Gilded", "Amber"), NamePoolManager.prefixes());
+
+        byte[] windowsText = "Gilded\nAmber\nDor\u00e9\n".getBytes(StandardCharsets.ISO_8859_1);
+        Files.write(file, windowsText);
+        NamePoolManager.initialize(plugin());
+        assertEquals(List.of("Gilded", "Amber"), NamePoolManager.prefixes());
+        for (var edit : List.<org.junit.jupiter.api.function.Executable>of(
+                () -> NamePoolManager.addName("prefixes", "Frost"), () -> NamePoolManager.removeName("prefixes", "Gilded"))) {
+            var refusal = assertThrows(IOException.class, edit);
+            assertTrue(refusal.getMessage().contains("names/prefixes.txt"), refusal.getMessage());
+        }
+        assertArrayEquals(windowsText, Files.readAllBytes(file));
+        assertEquals(List.of("Gilded", "Amber"), NamePoolManager.prefixes());
+        assertTrue(NamePoolManager.addName("suffixes", "of the Test Bench"), "the other pool still works");
+    }
+
+    @Test void nameEditsKeepWhatTheOperatorWroteAndLastUntilTheNextStart() throws Exception {
+        NamePoolManager.initialize(plugin());
+        Path file = folder.resolve("names").resolve("suffixes.txt");
+        Files.writeString(file, "of Dawn\nof Dusk\n"); // edited by hand, without a reload
+        assertTrue(NamePoolManager.addName("suffixes", "of Noon"));
+        assertFalse(NamePoolManager.addName("suffixes", "OF NOON"));
+        assertTrue(NamePoolManager.removeName("suffixes", "of dawn"));
+        assertEquals(List.of("of Dusk", "of Noon"), Files.readAllLines(file));
+        restorePools();
+        NamePoolManager.initialize(plugin());
+        assertEquals(List.of("of Dusk", "of Noon"), NamePoolManager.suffixes());
+        try (var files = Files.list(folder.resolve("names"))) {
+            assertEquals(java.util.Set.of("prefixes.txt", "suffixes.txt"),
+                    files.map(path -> path.getFileName().toString()).collect(java.util.stream.Collectors.toSet()));
+        }
+    }
+
+    private Plugin plugin() {
+        return (Plugin) Proxy.newProxyInstance(Plugin.class.getClassLoader(), new Class<?>[]{Plugin.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getDataFolder" -> folder.toFile();
+                    case "getLogger" -> Logger.getLogger("NamePoolNamingTest");
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+    }
+
     @Test void operatorPoolReplacementInvalidatesCachedNameParts() throws Exception {
         var prefixes = NamePoolManager.class.getDeclaredField("prefixes");
         var suffixes = NamePoolManager.class.getDeclaredField("suffixes");

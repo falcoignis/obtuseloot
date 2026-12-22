@@ -5,6 +5,7 @@ import obtuseloot.abilities.AbilityRegistry;
 import obtuseloot.abilities.AbilityTemplate;
 import obtuseloot.artifacts.Artifact;
 import obtuseloot.artifacts.EquipmentArchetype;
+import obtuseloot.dashboard.DashboardMetrics;
 import obtuseloot.ecosystem.EcosystemHealthMonitor;
 import obtuseloot.ecosystem.EnvironmentPressureEngine;
 import obtuseloot.ecosystem.ProductionSafetyConfig;
@@ -35,6 +36,21 @@ class EcosystemOutputTest {
                 DashboardCommandExecutor.liveSummary(List.of(sword, boots), a -> a == sword
                         ? List.of(ability("survival.weather_omen"), ability("survival.herd_instinct"))
                         : List.of(ability("survival.weather_omen"))));
+    }
+
+    @Test
+    void theReportLineSaysWhenThereWasNothingToCount() {
+        assertEquals("§7Last report: no artifacts were in use.",
+                DashboardCommandExecutor.reportLine(metrics(null, null)));
+        assertEquals("§7Last report: dominance §f0.5000§7, branch entropy §f0.5000§7, trait variance §f0.5000"
+                        + "§7, lineage concentration §f0.2500",
+                DashboardCommandExecutor.reportLine(metrics(0.5D, 0.25D)));
+        assertTrue(DashboardCommandExecutor.reportLine(metrics(0.5D, null)).endsWith("lineage concentration §fno data"));
+    }
+
+    private static DashboardMetrics metrics(Double counted, Double lineages) {
+        return new DashboardMetrics(counted, counted, lineages, counted, null, null, null, null, null,
+                List.of(), List.of(), List.of(), List.of(), "", null, null, null, List.of(), null, null, null, List.of());
     }
 
     /** Nothing feeds these metrics on a running server, so rows of zeros would look like a broken ecosystem. */

@@ -407,8 +407,7 @@ public class ArtifactManager {
         long seed = rollSeed();
         EquipmentArchetype archetype = forcedArchetype != null
                 ? forcedArchetype
-                : ArtifactArchetypeValidator.requireValidArchetype(ArtifactGenerator.resolveCategory(seed),
-                "artifact baseline identity regeneration");
+                : regeneratedArchetype(previous, seed);
 
         Artifact replacement = new Artifact(ownerId, archetype);
         if (preservePersistenceOrigin && previous != null) {
@@ -425,10 +424,15 @@ public class ArtifactManager {
         return replacement;
     }
 
+    /** A physical item stays the equipment it is; without one, the seed decides. */
+    private static EquipmentArchetype regeneratedArchetype(Artifact previous, long seed) {
+        return previous != null && ArtifactStorageKeys.isItem(previous.getArtifactStorageKey())
+                ? ArtifactArchetypeValidator.requireValid(previous, "artifact regeneration")
+                : ArtifactArchetypeValidator.requireValidArchetype(ArtifactGenerator.resolveCategory(seed), "artifact regeneration");
+    }
+
     private Artifact createRegeneratedArtifact(Artifact previous, long seed) {
-        EquipmentArchetype archetype = ArtifactArchetypeValidator.requireValidArchetype(
-                ArtifactGenerator.resolveCategory(seed),
-                "artifact baseline identity regeneration");
+        EquipmentArchetype archetype = regeneratedArchetype(previous, seed);
         Artifact replacement = new Artifact(previous.getOwnerId(), archetype);
         replacement.setPersistenceOriginTimestamp(previous.getPersistenceOriginTimestamp());
         replacement.setIdentityBirthTimestamp(System.currentTimeMillis());

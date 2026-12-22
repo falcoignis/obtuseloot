@@ -43,12 +43,7 @@ public final class RuntimeSettings {
                 config.getDouble("drift.consistency-reduction", 0.005D),
                 config.getInt("drift.instability-duration-seconds", 600),
                 config.getInt("persistence.autosave-interval-seconds", 300),
-                config.getBoolean("naming.use-deterministic-owner-seed", true),
                 readLexemePools(config),
-                config.getInt("naming.discovery-thresholds.known", 3),
-                config.getInt("naming.discovery-thresholds.revealed", 8),
-                config.getInt("naming.discovery-thresholds.storied", 14),
-                config.getInt("naming.compression.max-words", 6),
                 config.getInt("text.channels.name.max-words", 4),
                 config.getInt("text.channels.lore.max-words", 18),
                 config.getInt("text.channels.identify.max-words", 16),
@@ -143,12 +138,7 @@ public final class RuntimeSettings {
             double driftConsistencyReduction,
             int driftInstabilityDurationSeconds,
             int autosaveIntervalSeconds,
-            boolean namingUseDeterministicOwnerSeed,
             Map<String, List<String>> namingLexemePools,
-            int namingDiscoveryKnownThreshold,
-            int namingDiscoveryRevealedThreshold,
-            int namingDiscoveryStoriedThreshold,
-            int namingCompressionMaxWords,
             int textNameMaxWords,
             int textLoreMaxWords,
             int textIdentifyMaxWords,
@@ -193,8 +183,7 @@ public final class RuntimeSettings {
         private static Snapshot defaults() {
             return new Snapshot(10000L, 6.0D, 12.0D, 8000L, 3, List.of("ENDER_DRAGON", "WITHER", "WARDEN"),
                     300, 0.96D, 120, 10.0D, 10, 25, 45, 70, 4.0D, 2.0D, 0.05D, 0.40D, 0.01D, 0.005D, 600, 300,
-                    true, ArtifactLexemeRegistry.defaultPools(),
-                    3, 8, 14, 6,
+                    ArtifactLexemeRegistry.defaultPools(),
                     4, 18, 16, 18, 16, 16, 16, 16, true, true, 2048, 300000L, 100L, 20, 6000L, 0.05D, obtuseloot.abilities.PassiveAbilityEffect.Stacking.STRONGEST, false, 0.42D, 60L, 4, 60L, Map.of());
         }
     }

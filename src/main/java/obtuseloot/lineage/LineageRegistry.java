@@ -113,6 +113,11 @@ public class LineageRegistry {
         }
     }
 
+    /** Forgets species that only unused loot ever belonged to; see {@link SpeciesRegistry#dropIdleRoots}. */
+    public void dropIdleSpecies(Set<String> inPlay) {
+        speciesSignatures.keySet().removeAll(speciesRegistry.dropIdleRoots(inPlay));
+    }
+
     public void setDriftWindowDurationTicks(int driftWindowDurationTicks) {
         this.driftWindowDurationTicks = Math.max(1, driftWindowDurationTicks);
     }

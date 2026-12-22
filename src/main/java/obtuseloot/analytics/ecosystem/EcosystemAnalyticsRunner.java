@@ -86,13 +86,15 @@ public class EcosystemAnalyticsRunner {
                              EcosystemAnalyticsReport report) {
         try {
             Files.createDirectories(reportPath.getParent());
+            // Trends compare the first and last snapshot; one snapshot shows neither an anomaly nor its absence.
+            boolean comparable = context.selectedWindow().size() >= 2;
             String text = "job=" + context.job().jobId() + "\n"
                     + "rollups_loaded=" + context.rollupHistory().size() + "\n"
                     + "window_size=" + context.selectedWindow().size() + "\n"
                     + "telemetry_events=" + context.telemetryEvents().size() + "\n"
-                    + "runaway_lineages=" + report.anomalyReport().runawayLineages() + "\n"
-                    + "niche_collapse=" + report.anomalyReport().nicheCollapse() + "\n"
-                    + "severity=" + String.format(Locale.ROOT, "%.3f", report.anomalyReport().anomalySeverityScore()) + "\n"
+                    + "runaway_lineages=" + (comparable ? report.anomalyReport().runawayLineages() : "not enough snapshots") + "\n"
+                    + "niche_collapse=" + (comparable ? report.anomalyReport().nicheCollapse() : "not enough snapshots") + "\n"
+                    + "severity=" + (comparable ? String.format(Locale.ROOT, "%.3f", report.anomalyReport().anomalySeverityScore()) : "not enough snapshots") + "\n"
                     + "branch_survival_half_life=" + String.format(Locale.ROOT, "%.3f", report.branchSurvivalHalfLifeReport().branchSurvivalHalfLife()) + "\n"
                     + "cohorts_measured=" + report.branchSurvivalHalfLifeReport().cohortsMeasured() + "\n"
                     + "branch_survival_half_life_censored=" + report.branchSurvivalHalfLifeReport().censoredCohorts() + "\n"

@@ -17,10 +17,16 @@ import obtuseloot.artifacts.ArtifactIdentityTransition;
 import obtuseloot.reputation.ArtifactReputation;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 
 import java.util.List;
 
 public final class ArtifactProcessor {
+    /** Two precise hits kill an ordinary mob of 20 health, so a streak outlasts one enemy. */
+    private static final int PRECISION_STREAK_HITS = 3;
+    /** A battle is long once it has lasted this many combat windows: 30 seconds with the default settings. */
+    private static final int LONG_BATTLE_WINDOWS = 3;
+
     private ArtifactProcessor() {
     }
 
@@ -62,6 +68,7 @@ public final class ArtifactProcessor {
             plugin.getArtifactUsageTracker().transitionIdentity(artifact, replacement);
             plugin.getLineageRegistry().recordIdentityTransition(artifact, replacement, awakeningTransition.reason(), replacement.getConvergencePath());
             artifact = replacement;
+            plugin.getEvolutionEngine().evaluate(player, artifact, rep); // now, so the next kill doesn't change its abilities again
             plugin.getArtifactUsageTracker().trackAwakening(artifact);
             recordMemoryEvent(plugin, artifact, rep, ArtifactMemoryEvent.AWAKENING, "awakening");
             triggerAbility(plugin, artifact, rep, AbilityTrigger.ON_AWAKENING, 1D, artifact.getAwakeningPath());
@@ -72,6 +79,7 @@ public final class ArtifactProcessor {
             plugin.getArtifactUsageTracker().transitionIdentity(artifact, replacement);
             plugin.getLineageRegistry().recordIdentityTransition(artifact, replacement, convergenceTransition.reason(), replacement.getConvergencePath());
             artifact = replacement;
+            plugin.getEvolutionEngine().evaluate(player, artifact, rep);
             plugin.getArtifactUsageTracker().trackConvergenceParticipation(artifact);
             recordMemoryEvent(plugin, artifact, rep, ArtifactMemoryEvent.CONVERGENCE, "convergence");
             triggerAbility(plugin, artifact, rep, AbilityTrigger.ON_CONVERGENCE, 1D, artifact.getConvergencePath());
@@ -79,7 +87,7 @@ public final class ArtifactProcessor {
 
         recordStateTransitions(artifact, oldArchetype, oldEvolution, oldAwakening, oldConvergence, oldDriftLevel);
         plugin.getItemAbilityManager().rebuildSubscriptions(player.getUniqueId(), artifact, rep, "kill-cycle-state-change");
-        context.resetTransient();
+        context.resetAfterKill();
         plugin.getLoreEngine().refreshLore(player, artifact, rep);
         plugin.getArtifactManager().markDirty(player.getUniqueId());
     }
@@ -94,10 +102,20 @@ public final class ArtifactProcessor {
         plugin.getArtifactUsageTracker().trackUse(artifact);
         CombatContext context = plugin.getCombatContextManager().get(player.getUniqueId());
 
-        context.markCombat();
-        rep.setLastCombatTimestamp(System.currentTimeMillis());
+        long now = plugin.getCombatContextManager().now();
+        enterFight(context, rep, now);
+        context.addTarget(event.getEntity().getUniqueId());
 
-        if (event.getFinalDamage() >= RuntimeSettings.get().precisionThresholdDamage()) {
+        boolean precise = event.getFinalDamage() >= RuntimeSettings.get().precisionThresholdDamage();
+        boolean aimed = event.getCause() == DamageCause.ENTITY_ATTACK || event.getCause() == DamageCause.PROJECTILE;
+        if (aimed && rep.recordAimedHit(precise) >= PRECISION_STREAK_HITS) {
+            recordMemoryOfFight(artifact, ArtifactMemoryEvent.PRECISION_STREAK);
+        }
+        if (rep.fightDuration(now) >= LONG_BATTLE_WINDOWS * RuntimeSettings.get().combatWindowMs()) {
+            recordMemoryOfFight(artifact, ArtifactMemoryEvent.LONG_BATTLE);
+        }
+
+        if (precise) {
             applyReputationGainWithAwakening(artifact, rep, "precision");
         } else {
             applyReputationGainWithAwakening(artifact, rep, "brutality");
@@ -169,8 +187,7 @@ public final class ArtifactProcessor {
         plugin.getArtifactUsageTracker().trackUse(artifact);
         CombatContext context = plugin.getCombatContextManager().get(player.getUniqueId());
 
-        context.markCombat();
-        rep.setLastCombatTimestamp(System.currentTimeMillis());
+        enterFight(context, rep, plugin.getCombatContextManager().now());
 
         if (damage >= RuntimeSettings.get().precisionThresholdDamage()) {
             applyReputationGainWithAwakening(artifact, rep, "precision");
@@ -225,7 +242,7 @@ public final class ArtifactProcessor {
             context.consumeMovement(RuntimeSettings.get().mobilityDistanceThreshold());
         }
 
-        if (context.isLowHealthFlag() || player.getHealth() <= RuntimeSettings.get().lowHealthThreshold()) {
+        if (player.getHealth() <= RuntimeSettings.get().lowHealthThreshold()) {
             applyReputationGainWithAwakening(artifact, rep, "survival");
             triggerAbility(ObtuseLoot.get(), artifact, rep, AbilityTrigger.ON_LOW_HEALTH, player.getHealth(), "low-health");
         }
@@ -271,6 +288,26 @@ public final class ArtifactProcessor {
             return plugin.getEquipmentAbilities().dispatch(player, token, trigger, value, source, runtimeContext, null);
         }
         return plugin.getItemAbilityManager().resolveDispatch(new AbilityEventContext(trigger, artifact, rep, value, source, runtimeContext, null, true));
+    }
+
+    /** The held item is in combat now. A new fight starts with no targets. */
+    public static void enterFight(CombatContext context, ArtifactReputation rep, long now) {
+        if (rep.enterFight(now, RuntimeSettings.get().combatWindowMs())) {
+            context.getRecentTargets().clear();
+        }
+        context.markCombat(now);
+    }
+
+    /** Something the held item lived through. */
+    public static void recordMemory(Artifact artifact, ArtifactMemoryEvent event) {
+        recordMemoryEvent(ObtuseLoot.get(), artifact, artifact.getItemReputation(), event, "live");
+    }
+
+    /** At most once in each fight: a memory is a notable moment, not a count of hits. */
+    public static void recordMemoryOfFight(Artifact artifact, ArtifactMemoryEvent event) {
+        if (artifact.getItemReputation().firstInFight(event)) {
+            recordMemory(artifact, event);
+        }
     }
 
     private static void recordMemoryEvent(ObtuseLoot plugin,

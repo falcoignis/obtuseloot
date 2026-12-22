@@ -88,6 +88,63 @@ class PlayerStateStoreFailureTest {
     }
 
     @Test
+    void yamlEmptySpeciesRegistryIsDamagedButASavedRegistryWithoutSpeciesIsNot() throws Exception {
+        Path file = tempDir.resolve("species-registry.yml");
+        YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
+        store.saveSpeciesSnapshot(new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of(), java.util.Map.of()));
+        assertTrue(store.loadSpeciesSnapshot().speciesById().isEmpty());
+        Files.writeString(file, "", StandardCharsets.UTF_8);
+        assertThrows(IllegalStateException.class, store::loadSpeciesSnapshot);
+        assertEquals("", Files.readString(file, StandardCharsets.UTF_8));
+    }
+
+    /** The log said only that some state was unreadable: not which file to restore, nor what is wrong with it. */
+    @Test
+    void anAbortedStartNamesTheDamagedFileAndLogsTheCause() throws Exception {
+        for (String name : java.util.List.of("ecology-state.yml", "niche-state.yml", "species-registry.yml")) {
+            Path file = tempDir.resolve(name);
+            Files.writeString(file, "parents: [unterminated\n", StandardCharsets.UTF_8);
+            var logged = abortedStart("yaml");
+            assertTrue(logged.getMessage().contains(name), logged.getMessage());
+            assertInstanceOf(org.bukkit.configuration.InvalidConfigurationException.class, logged.getThrown().getCause());
+            assertEquals("parents: [unterminated\n", Files.readString(file, StandardCharsets.UTF_8));
+            Files.delete(file);
+        }
+        var sqlite = new SqlitePersistenceProvider(plugin(), tempDir.resolve("data/obtuseloot.db").toFile());
+        sqlite.playerStateStore().saveNicheState("parents: [unterminated\n");
+        sqlite.close();
+        var logged = abortedStart("sqlite");
+        assertTrue(logged.getMessage().contains("table ecology_state, record niches"), logged.getMessage());
+    }
+
+    private java.util.logging.LogRecord abortedStart(String backend) throws Exception {
+        var records = new java.util.ArrayList<java.util.logging.LogRecord>();
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new java.util.logging.Handler() {
+            @Override public void publish(java.util.logging.LogRecord record) { records.add(record); }
+            @Override public void flush() { }
+            @Override public void close() { }
+        });
+        // JavaPlugin's constructor needs the server's class loader; the bootstrap needs only its folder and logger here.
+        var unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        unsafeField.setAccessible(true);
+        var plugin = (obtuseloot.ObtuseLoot) ((sun.misc.Unsafe) unsafeField.get(null)).allocateInstance(obtuseloot.ObtuseLoot.class);
+        for (var entry : java.util.Map.of("dataFolder", tempDir.toFile(), "logger", logger).entrySet()) {
+            var field = org.bukkit.plugin.java.JavaPlugin.class.getDeclaredField(entry.getKey());
+            field.setAccessible(true);
+            field.set(plugin, entry.getValue());
+        }
+        var config = new org.bukkit.configuration.file.YamlConfiguration();
+        config.set("storage.backend", backend);
+        var context = new obtuseloot.bootstrap.BootstrapContext();
+        context.register(obtuseloot.ObtuseLoot.class, plugin);
+        context.register(org.bukkit.configuration.file.FileConfiguration.class, config);
+        assertFalse(obtuseloot.bootstrap.PersistenceBootstrap.initialize(context));
+        return records.stream().filter(record -> record.getMessage().contains("Startup aborted")).findFirst().orElseThrow();
+    }
+
+    @Test
     void yamlSpeciesRegistryRoundTripsAndMissingFileIsNoRecord() {
         YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
         assertNull(store.loadSpeciesSnapshot());

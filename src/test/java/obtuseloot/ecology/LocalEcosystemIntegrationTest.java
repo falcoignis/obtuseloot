@@ -67,19 +67,46 @@ class LocalEcosystemIntegrationTest {
         assertNotEquals(parent.getLatentLineage(), distant.getLatentLineage());
     }
 
-    @Test void missingRecordedParentRefusesBirthInsteadOfInventingAnUnrelatedLineage() throws Exception {
+    /** One damaged record used to fail every chest, vault and enchantment near where that item was last used. */
+    @Test void anUnreadableParentIsLeftOutAndNeverStopsOtherBirths() throws Exception {
         var store = store();
-        var manager = new ArtifactManager(store);
-        var ecosystem = new LocalEcosystem(store, manager);
-        var parent = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_AXE, origin, new Random(1));
-        ecosystem.observe(LocalInheritancePoolTest.observation(parent, origin, true, 1, 1, "success"));
+        var ecosystem = new LocalEcosystem(store, new ArtifactManager(store));
+        var damaged = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_AXE, origin, new Random(1));
+        var missing = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_AXE, origin, new Random(2));
+        ecosystem.observe(LocalInheritancePoolTest.observation(damaged, origin, true, 1, 1, "damaged"));
+        ecosystem.observe(LocalInheritancePoolTest.observation(missing, origin, true, 1, 1, "missing"));
         ecosystem.save();
         var database = database();
-        try (var connection = database.openConnection(); var delete = connection.prepareStatement("DELETE FROM artifact_profiles WHERE storage_key=?")) {
-            delete.setString(1, parent.getArtifactStorageKey()); delete.executeUpdate();
+        try (var connection = database.openConnection(); var damage = connection.prepareStatement("UPDATE artifact_profiles SET payload='damaged' WHERE storage_key=?");
+             var delete = connection.prepareStatement("DELETE FROM artifact_profiles WHERE storage_key=?")) {
+            damage.setString(1, damaged.getArtifactStorageKey()); damage.executeUpdate();
+            delete.setString(1, missing.getArtifactStorageKey()); delete.executeUpdate();
         }
-        var reopened = new LocalEcosystem(store, new ArtifactManager(store));
-        assertThrows(IllegalStateException.class, () -> reopened.createEquipment(owner, EquipmentArchetype.IRON_AXE, origin, new Random(2)));
+        var warnings = new ArrayList<String>();
+        var logger = java.util.logging.Logger.getLogger("ObtuseLoot");
+        var handler = new java.util.logging.Handler() {
+            @Override public void publish(java.util.logging.LogRecord record) {
+                if (record.getMessage().startsWith("[Ecology]")) warnings.add(record.getMessage());
+            }
+            @Override public void flush() { }
+            @Override public void close() { }
+        };
+        logger.addHandler(handler);
+        try {
+            var reopened = new LocalEcosystem(store, new ArtifactManager(store));
+            var founder = reopened.createEquipment(owner, EquipmentArchetype.IRON_AXE, origin, new Random(3));
+            assertNull(founder.getParentStorageKey(), "Without a readable parent the item is a founder");
+            reopened.observe(LocalInheritancePoolTest.observation(founder, origin, true, 1, 1, "readable"));
+            for (int seed = 4; seed < 12; seed++) assertEquals(founder.getArtifactStorageKey(),
+                    reopened.createEquipment(owner, EquipmentArchetype.IRON_AXE, origin, new Random(seed)).getParentStorageKey());
+        } finally {
+            logger.removeHandler(handler);
+        }
+        assertEquals(2, warnings.size(), "once per unreadable record: " + warnings);
+        for (var key : List.of(damaged.getArtifactStorageKey(), missing.getArtifactStorageKey()))
+            assertTrue(warnings.stream().anyMatch(warning -> warning.contains(key)));
+        assertThrows(PlayerStateLoadException.class, () -> store.loadArtifactProfile(damaged.getArtifactStorageKey()), "the record stays as it was");
+        assertNull(store.loadArtifactProfile(missing.getArtifactStorageKey()));
     }
 
     @Test void switchingMeasuredSuccessSwitchesInheritedLineageAtTheSameLocation() throws Exception {

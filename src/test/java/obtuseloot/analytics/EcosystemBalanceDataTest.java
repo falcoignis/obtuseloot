@@ -35,7 +35,7 @@ class EcosystemBalanceDataTest {
         for (long seed = 1; seed <= 12; seed++) {
             var item = new Artifact(new UUID(7L, seed), "diamond_sword");
             item.setArtifactSeed(seed);
-            item.setLatentLineage("line");
+            item.setLatentLineage(seed <= 9 ? "line" : "other-line");
             abilities += resolver.resolve(item, item.getItemReputation()).abilities().size();
             items.add(item);
         }
@@ -48,6 +48,7 @@ class EcosystemBalanceDataTest {
         for (Map<String, Integer> counts : List.of(data.families(), data.branches(), data.triggers(), data.mechanics())) {
             assertEquals(abilities, counts.values().stream().mapToInt(Integer::intValue).sum(), counts.toString());
         }
+        assertEquals(Map.of("line", 9, "other-line", 3), data.lineages());
         assertNull(unseen.getAbilities(), "a report never chooses abilities for an item");
 
         Path file = folder.resolve("ecosystem-balance-data.json");
@@ -56,12 +57,15 @@ class EcosystemBalanceDataTest {
         var metrics = service.calculateMetrics();
         int top = data.families().values().stream().mapToInt(Integer::intValue).max().orElseThrow();
         assertEquals(top / (double) abilities, metrics.dominanceIndex(), 1.0E-9);
+        assertEquals(0.75D * 0.75D + 0.25D * 0.25D, metrics.lineageConcentration(), 1.0E-9);
         assertTrue(Files.exists(service.regenerateDashboard()));
     }
 
     @Test
     void anEmptyServerStillGetsADashboard() throws Exception {
         EcosystemBalanceData.of(List.of(), catalog).write(folder.resolve("ecosystem-balance-data.json"));
-        assertTrue(Files.exists(new DashboardService(folder).regenerateDashboard()));
+        var service = new DashboardService(folder);
+        String page = Files.readString(service.regenerateDashboard());
+        assertFalse(page.contains("0.0000"), "nothing was counted, so there are no zeros to report");
     }
 }

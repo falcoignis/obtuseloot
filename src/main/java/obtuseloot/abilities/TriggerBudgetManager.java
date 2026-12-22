@@ -31,7 +31,8 @@ public final class TriggerBudgetManager {
     private final LongSupplier clock;
     private volatile long lastSweepMs;
 
-    public TriggerBudgetManager() { this(System::currentTimeMillis); }
+    /** Never the wall clock: after it is set back, nothing would refill until it had caught up again. */
+    public TriggerBudgetManager() { this(() -> System.nanoTime() / 1_000_000L); }
 
     TriggerBudgetManager(LongSupplier clock) {
         this.clock = clock;

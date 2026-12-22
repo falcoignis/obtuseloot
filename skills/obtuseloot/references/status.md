@@ -1,6 +1,35 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-22: second native run and the 0.10.0-beta release
+## 2026-12-22: awakening and convergence in ordinary play (not merged, not tagged)
+
+- **Until this change no artifact could awaken in ordinary play.** Only a first kill was remembered, and awakening needs
+  far more. The "natural awakening" of both native runs is wrong evidence: the probe's `history` request wrote the needed
+  memories and reputation by hand. Those runs show only that the transition and its message work.
+- **Now** the live listeners record what the simulator already did: a kill chain, three precise hits in a row, a fight of 30
+  seconds, three targets at once, surviving while badly hurt (each once per fight), a first boss kill and each death.
+  No awakening or convergence requirement and no weight changed. Two old faults also blocked it: every kill cleared the
+  kill chain, and hits that other plugins cancelled still counted.
+- **Measured through the live listeners** (`EveningOfPlayTest`, five scripted ways to fight, 12 seeds each, 100 fights):
+  59 of 60 items awakened, mostly between fight 5 and 40; a boss kill afterwards leads to convergence. Not yet seen on a
+  server.
+- **Little variety, left alone:** four of the five ways to fight always ended in Stormblade, the fifth in Executioner's
+  Oath. Every hit raises consistency, which favors the precise archetype. Changing that is an owner decision.
+
+## 2026-12-22: release review of the whole plugin (not merged, not tagged)
+
+- 26 reviewers read the whole plugin and reported 175 findings, many of them the same fault seen from several sides. The
+  run was stopped early at the owner's request: most findings got no second opinion, and the final gap check did not run.
+- All findings marked as release blockers or "fix before release" are fixed. The fixes in live play, storage, telemetry,
+  commands, abilities and the dashboard have tests. Many findings marked "later" remain for after the release.
+- **Open for the owner:** with the default settings the drift chance reaches zero after about ten hits, because every hit
+  raises consistency. A lower bound would be new behavior.
+
+## 2026-12-22: 0.10.0-alpha instead of a beta (not merged, not tagged)
+
+- The owner chose to call the next release an alpha (see `decisions.md`). `pom.xml`, `plugin.yml`, `config.yml`, the README and
+  `releases/v0.10.0-alpha/` say so. Nothing was ever published as `0.10.0-beta`; older entries below keep that name.
+
+## 2026-12-22: second native run (PR #444, merged as `bb39495`)
 
 - "yes, do it" (owner) approved merging #443 and one more disposable Purpur 26.2 build 2633 server, EULA included. #443 was
   merged at its tested head as `342805b`. The server had no network but loopback and was deleted afterwards.
@@ -14,8 +43,6 @@
   tree had passed as `3ed685c` (770 tests, 12 opt-in skips).
 - Local, memory-capped, with the two fixes: quick tier 716 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no
   failures.
-- **Release:** the owner approved merging these fixes and then pushing the tag `v0.10.0-beta` once the build of `main` passes.
-  GitHub's Releases page shows whether it was published; this entry was written before the tag.
 
 ## 2026-12-22: what players see, version 0.10.0-beta (PR #443, merged as `342805b`)
 
@@ -58,7 +85,8 @@
 - The ecology studies take their genetic step explicitly, so the extra first step did not touch their results. The world
   simulation did take it: its older numbers are not comparable with new runs.
 - **Two players** (protocol clients, with a restart): 60 of 60 checks on each of YAML, SQLite and MySQL. Found and enchanted
-  items, Witness Imprint, duplicate copies, hand-over, recovery, the map, permissions, natural and forced awakening.
+  items, Witness Imprint, duplicate copies, hand-over, recovery, the map, permissions, natural and forced awakening
+  (natural: with a history written by the probe; see 2026-12-22, awakening in ordinary play).
 - **With LuckPerms 5.5.95, PlaceholderAPI 2.12.3 and AuraSkills 2.4.2:** 64 of 64 checks on SQLite, at their default
   settings. Limits are in `docs/plugin-compatibility.md`.
 - A melee hit with an artifact costs about 0.6 ms more main-thread time than one with an empty hand; a held-item switch 2.5 ms.

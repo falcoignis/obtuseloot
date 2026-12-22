@@ -15,7 +15,9 @@ public class AnalysisWindowSelector {
         }
         return switch (policy.bucketType()) {
             case ROLLING_WINDOW, GENERATION_WINDOW -> {
-                int keep = Math.min(Math.max(1, policy.rollingWindowSnapshots()), history.size());
+                // Zero is the default of the command line and the job file: no limit was asked for.
+                int limit = policy.rollingWindowSnapshots() <= 0 ? history.size() : policy.rollingWindowSnapshots();
+                int keep = Math.min(limit, history.size());
                 yield List.copyOf(history.subList(history.size() - keep, history.size()));
             }
             case HOURLY, DAILY -> {

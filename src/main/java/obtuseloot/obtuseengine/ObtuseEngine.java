@@ -29,6 +29,7 @@ public class ObtuseEngine {
         Bukkit.getPluginManager().registerEvents(new LootInsertionListener(), plugin);
         Bukkit.getPluginManager().registerEvents(new obtuseloot.events.EquipmentAbilityListener(), plugin);
         var main = ObtuseLoot.get();
+        Bukkit.getPluginManager().registerEvents(new obtuseloot.events.CraftingRepairListener(main.getArtifactItemStorage()::isArtifactItem), plugin);
         Bukkit.getPluginManager().registerEvents(new obtuseloot.events.AirJumpListener(main.getAirJumps(),
                 task -> main.getServer().getScheduler().runTask(main, task)), plugin);
         // A join whose storage load failed skipped subscription wiring; finish it once a retried load succeeds.

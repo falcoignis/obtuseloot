@@ -1,30 +1,24 @@
 package obtuseloot.combat;
 
 import obtuseloot.obtuseengine.ArtifactProcessor;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 
 public class CombatCore implements Listener {
 
-    @EventHandler(ignoreCancelled = true)
+    // Last, so a hit that a protection plugin cancels earns nothing.
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onCombatHit(EntityDamageByEntityEvent event) {
-        Player attacker = resolveAttacker(event);
-        if (attacker == null) {
+        Player attacker = CombatCredit.attacker(event.getDamager());
+        if (attacker == null || attacker.equals(event.getEntity())
+                || !(event.getEntity() instanceof LivingEntity) || event.getEntity() instanceof ArmorStand) {
             return;
         }
         ArtifactProcessor.processCombat(attacker, event);
-    }
-
-    private Player resolveAttacker(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Player player) {
-            return player;
-        }
-        if (event.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player player) {
-            return player;
-        }
-        return null;
     }
 }

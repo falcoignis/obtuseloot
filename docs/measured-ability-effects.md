@@ -11,7 +11,7 @@ or wild mutation.
 | Template | Effect | Recorded observation |
 | --- | --- | --- |
 | Gentle Harvest (`survival.gentle_harvest`) | Replants one mature wheat, carrot, potato, beetroot or nether-wart crop at age zero, consuming one matching planting item from that harvest's actual drops. | One committed replant, or zero if unavailable/denied. |
-| Material Insight (`precision.material_insight`) | Sends the holder the inspected block's material and light level (for a solid block, the light on the clicked side), plus growth stage for ageable blocks. Main hand only. | One delivered report, or zero if unavailable/denied. Delivery does not prove the player found the report useful. |
+| Material Insight (`precision.material_insight`) | Sends the holder the inspected block's material and light level (for a solid block, the light on the clicked side), plus growth stage for ageable blocks. Either hand. | One delivered report, or zero if unavailable/denied. Delivery does not prove the player found the report useful. |
 
 Effects are registered by template ID, so a localized display name does not change behavior.
 Unsupported mechanic/trigger/family variants cannot execute under the mutated identity.
@@ -19,9 +19,8 @@ Live selection retains their executable original and records the fallback; direc
 unsupported definitions return an unmeasured no-op. See
 [noncombat timing and the ability catalog](noncombat-evolution-timing.md).
 Their measurements enter the existing utility profile, niche telemetry and selection-history
-snapshot immediately. The utility cache is invalidated after each observation; autosave is
-no longer required before selection can read the new history. Existing fitness and selection
-rules remain unchanged.
+snapshot immediately; autosave is no longer required before selection can read the new history.
+Existing fitness and selection rules remain unchanged.
 
 The follow-up [noncombat evolution schedule](noncombat-evolution-timing.md) evaluates normal
 stages and refreshes subscriptions after measured effects, on a configurable game-tick
@@ -41,7 +40,10 @@ Harvest dispatch waits until the `BlockDropItemEvent` has completed, retaining i
 block-state snapshot. Cancelled breaks and breaks with drops disabled do not produce this
 event. The executor rechecks cancellation, survival mode, holder/world, mature crop, empty
 replacement block, correct soil, and an available unmodified planting-item drop. It never
-creates a seed or consumes a customized planting item.
+creates a seed or consumes a customized planting item. The use budget that spaces out other
+abilities does not apply to harvests: each one is another broken crop that pays its own seed,
+so a quickly harvested field is replanted without gaps. An item that is still recovering from
+another of its abilities does not replant.
 
 A provisional age-zero crop is presented through a `BlockPlaceEvent`, including the air
 snapshot it replaces and the planting item. Cancellation or `canBuild=false` rolls it back

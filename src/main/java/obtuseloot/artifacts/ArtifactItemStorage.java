@@ -197,7 +197,6 @@ public final class ArtifactItemStorage {
         }
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         Integer version = pdc.get(keys.artifactVersionKey(), PersistentDataType.INTEGER);
-        String owner = pdc.get(keys.artifactOwnerKey(), PersistentDataType.STRING);
-        return "key=" + key + ", owner=" + Objects.toString(owner, "unknown") + ", version=" + Objects.toString(version, "?");
+        return "key=" + key + ", version=" + Objects.toString(version, "?");
     }
 }

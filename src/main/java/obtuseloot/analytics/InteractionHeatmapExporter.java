@@ -78,11 +78,11 @@ public class InteractionHeatmapExporter {
         Files.createDirectories(output.getParent());
         Set<String> traitSet = matrix.traits();
         List<String> traits = new ArrayList<>(traitSet);
-        int n = Math.max(1, traits.size());
+        int n = traits.size();
         int cell = 36;
         int left = 260;
-        int top = 110;
-        int width = left + (n * cell) + 80;
+        int top = 190; // room for the slanted column labels below the title
+        int width = Math.max(480, left + (n * cell) + 80);
         int height = top + (n * cell) + 80;
         int max = Math.max(1, matrix.maxFrequency());
 
@@ -96,7 +96,7 @@ public class InteractionHeatmapExporter {
         g.setFont(new Font("SansSerif", Font.BOLD, 20));
         g.drawString("Trait Interaction Heatmap", 24, 36);
         g.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        g.drawString("Co-occurrence frequency across genomes, lineages, and expressions", 24, 58);
+        g.drawString(n == 0 ? "No traits to compare yet" : "Co-occurrence frequency across genomes, lineages, and expressions", 24, 58);
 
         for (int row = 0; row < n; row++) {
             for (int col = 0; col < n; col++) {

@@ -1,6 +1,7 @@
 package obtuseloot.abilities.effects;
 
 import obtuseloot.abilities.*;
+import org.bukkit.Material;
 import org.bukkit.block.data.*;
 import org.bukkit.block.data.type.*;
 import org.bukkit.entity.Player;
@@ -22,9 +23,15 @@ public final class RedstoneSympathyEffect extends MeasuredUtilityEffect {
         var clicked = context.runtimeContext() == null ? null : context.runtimeContext().clickedBlockState();
         if (clicked != null && clicked.getMaterial() != block.getType()) return null;
         var data = clicked != null ? clicked : block.getBlockData();
+        // Candles, furnaces and campfires can be lit too, but not by redstone.
+        boolean redstoneLight = switch (block.getType()) {
+            case REDSTONE_TORCH, REDSTONE_WALL_TORCH, REDSTONE_LAMP -> data instanceof Lightable;
+            default -> false;
+        };
         if (!(data instanceof AnaloguePowerable || data instanceof Powerable || data instanceof Switch
                 || data instanceof Repeater || data instanceof org.bukkit.block.data.type.Comparator
-                || data instanceof Piston || data instanceof Hopper)) return null;
+                || data instanceof Piston || data instanceof Hopper || data instanceof Dispenser
+                || data instanceof Crafter || redstoneLight)) return null;
         var facts = new ArrayList<String>();
         facts.add(block.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
         if (data instanceof AnaloguePowerable power) facts.add("signal " + power.getPower() + " of " + power.getMaximumPower());
@@ -35,6 +42,9 @@ public final class RedstoneSympathyEffect extends MeasuredUtilityEffect {
         if (data instanceof org.bukkit.block.data.type.Comparator comparator) facts.add(comparator.getMode().name().toLowerCase(Locale.ROOT) + " mode");
         if (data instanceof Piston piston) facts.add(piston.isExtended() ? "extended" : "retracted");
         if (data instanceof Hopper hopper) facts.add(hopper.isEnabled() ? "running" : "stopped by redstone");
+        if (data instanceof Dispenser dispenser) facts.add(dispenser.isTriggered() ? "triggered" : "not triggered");
+        if (data instanceof Crafter crafter) facts.add(crafter.isTriggered() ? "triggered" : "not triggered");
+        if (redstoneLight) facts.add(((Lightable) data).isLit() ? "lit" : "not lit");
         if (data instanceof Directional facing) facts.add("facing " + facing.getFacing().name().toLowerCase(Locale.ROOT));
         if (data instanceof RedstoneWire wire) for (var face : wire.getAllowedFaces().stream().sorted().toList())
             facts.add(face.name().toLowerCase(Locale.ROOT) + switch (wire.getFace(face)) {

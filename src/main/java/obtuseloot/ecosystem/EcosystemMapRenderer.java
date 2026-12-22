@@ -2,31 +2,33 @@ package obtuseloot.ecosystem;
 
 import obtuseloot.ObtuseLoot;
 import obtuseloot.artifacts.Artifact;
+import obtuseloot.equipment.EquippedArtifact;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
 
 import obtuseloot.abilities.genome.GenomeTrait;
-import obtuseloot.dashboard.DashboardMetrics;
 
 public final class EcosystemMapRenderer {
     public enum MapMode {
         DEFAULT,
         LINEAGE,
         SPECIES,
-        COLLAPSE,
         GENOME
     }
 
@@ -53,8 +55,6 @@ public final class EcosystemMapRenderer {
                 mode = MapMode.LINEAGE;
             } else if ("species".equals(token)) {
                 mode = MapMode.SPECIES;
-            } else if ("collapse".equals(token)) {
-                mode = MapMode.COLLAPSE;
             } else if ("genome".equals(token)) {
                 mode = MapMode.GENOME;
                 if (ecosystemArgs.length >= 4) {
@@ -103,17 +103,16 @@ public final class EcosystemMapRenderer {
     }
 
     public List<EcosystemHotspot> hotspots(MapMode mode, GenomeTrait trait) {
-        Map<Player, Artifact> artifactsByPlayer = onlineArtifacts();
-        if (artifactsByPlayer.isEmpty()) {
+        List<Map.Entry<Player, Artifact>> equipped = equippedArtifacts();
+        if (equipped.isEmpty()) {
             return List.of();
         }
 
         return switch (mode) {
-            case LINEAGE -> lineageAnalyzer.lineageHotspots(artifactsByPlayer);
-            case SPECIES -> speciesClusterer.clusterBySpecies(artifactsByPlayer);
-            case COLLAPSE -> collapseHotspots(artifactsByPlayer);
-            case GENOME -> traitField.traitHotspots(artifactsByPlayer, trait);
-            default -> defaultHotspots(artifactsByPlayer);
+            case LINEAGE -> lineageAnalyzer.lineageHotspots(equipped);
+            case SPECIES -> speciesClusterer.clusterBySpecies(equipped);
+            case GENOME -> traitField.traitHotspots(equipped, trait);
+            default -> defaultHotspots(equipped);
         };
     }
 
@@ -174,7 +173,7 @@ public final class EcosystemMapRenderer {
         List<EcosystemHotspot> hotspots = hotspots(mode, trait);
         sender.sendMessage("ObtuseLoot ecosystem map " + modeLabel(mode, trait) + " hotspots:");
         if (hotspots.isEmpty()) {
-            sender.sendMessage("- none (no online players with loaded artifacts)");
+            sender.sendMessage("- none (nobody online has an artifact equipped)");
             return;
         }
 
@@ -194,9 +193,9 @@ public final class EcosystemMapRenderer {
         }
     }
 
-    private List<EcosystemHotspot> defaultHotspots(Map<Player, Artifact> artifactsByPlayer) {
+    private List<EcosystemHotspot> defaultHotspots(List<Map.Entry<Player, Artifact>> equipped) {
         Map<String, List<Map.Entry<Player, Artifact>>> byLineage = new LinkedHashMap<>();
-        for (Map.Entry<Player, Artifact> entry : artifactsByPlayer.entrySet()) {
+        for (Map.Entry<Player, Artifact> entry : equipped) {
             byLineage.computeIfAbsent(entry.getValue().getLatentLineage(), ignored -> new ArrayList<>()).add(entry);
         }
         List<EcosystemHotspot> hotspots = new ArrayList<>();
@@ -208,36 +207,24 @@ public final class EcosystemMapRenderer {
         return hotspots;
     }
 
-    private List<EcosystemHotspot> collapseHotspots(Map<Player, Artifact> artifactsByPlayer) {
-        double collapseRisk = 0.5D;
-        try {
-            DashboardMetrics.CollapseRisk risk = plugin.getDashboardService().calculateMetrics().collapseRisk();
-            collapseRisk = switch (risk) {
-                case LOW -> 0.35D;
-                case MEDIUM -> 0.65D;
-                case HIGH -> 0.90D;
-            };
-        } catch (IOException ignored) {
-        }
-
-        List<EcosystemHotspot> baseline = speciesClusterer.clusterBySpecies(artifactsByPlayer);
-        List<EcosystemHotspot> weighted = new ArrayList<>();
-        for (EcosystemHotspot hotspot : baseline) {
-            weighted.add(new EcosystemHotspot(hotspot.location(), hotspot.score() * collapseRisk, "collapse:" + hotspot.label()));
-        }
-        weighted.sort(Comparator.comparingDouble(EcosystemHotspot::score).reversed());
-        return weighted;
+    private List<Map.Entry<Player, Artifact>> equippedArtifacts() {
+        return equippedArtifacts(plugin.getServer().getOnlinePlayers(), plugin.getEquipmentAbilities()::equipped);
     }
 
-    private Map<Player, Artifact> onlineArtifacts() {
-        Map<Player, Artifact> artifactsByPlayer = new LinkedHashMap<>();
-        for (Player player : plugin.getServer().getOnlinePlayers()) {
-            Artifact artifact = plugin.getArtifactManager().tryGet(player.getUniqueId());
-            if (artifact != null) {
-                artifactsByPlayer.put(player, artifact);
+    /**
+     * Every artifact in use, worn ones included. It only reads what is already equipped: asking the artifact manager
+     * for a player's artifact would create one for a player who has none.
+     */
+    static List<Map.Entry<Player, Artifact>> equippedArtifacts(Collection<? extends Player> online,
+                                                               Function<UUID, Map<EquipmentSlot, EquippedArtifact>> equipped) {
+        List<Map.Entry<Player, Artifact>> found = new ArrayList<>();
+        for (Player player : online) {
+            Map<EquipmentSlot, EquippedArtifact> slots = equipped.apply(player.getUniqueId());
+            if (slots != null) {
+                slots.values().forEach(item -> found.add(Map.entry(player, item.artifact())));
             }
         }
-        return artifactsByPlayer;
+        return found;
     }
 
     private String modeLabel(MapMode mode, GenomeTrait trait) {

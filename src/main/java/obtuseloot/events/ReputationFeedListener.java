@@ -1,60 +1,36 @@
 package obtuseloot.events;
 
 import obtuseloot.ObtuseLoot;
+import obtuseloot.artifacts.Artifact;
 import obtuseloot.combat.CombatContext;
+import obtuseloot.combat.CombatContextManager;
+import obtuseloot.combat.CombatCredit;
 import obtuseloot.config.RuntimeSettings;
+import obtuseloot.memory.ArtifactMemoryEvent;
+import obtuseloot.obtuseengine.ArtifactProcessor;
 import obtuseloot.reputation.ArtifactReputation;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.inventory.ItemStack;
 
 public class ReputationFeedListener implements Listener {
-    private final java.util.function.Function<Player, obtuseloot.artifacts.Artifact> activeArtifact;
-    private final obtuseloot.combat.CombatContextManager contexts;
-
-    public ReputationFeedListener() {
-        this(player -> ObtuseLoot.get().getArtifactItemStorage().activateHeld(player), ObtuseLoot.get().getCombatContextManager());
-    }
-    public ReputationFeedListener(java.util.function.Function<Player, obtuseloot.artifacts.Artifact> activeArtifact,
-                                  obtuseloot.combat.CombatContextManager contexts) {
-        this.activeArtifact = java.util.Objects.requireNonNull(activeArtifact);
-        this.contexts = java.util.Objects.requireNonNull(contexts);
-    }
-
-
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOWEST)
-    public void onDamageByEntity(EntityDamageByEntityEvent event) {
-        Player attacker = resolveAttacker(event);
-        if (attacker == null || activeArtifact.apply(attacker) == null) {
-            return;
-        }
-
-        CombatContext context = contexts.get(attacker.getUniqueId());
-        context.markCombat();
-        if (event.getEntity() instanceof LivingEntity target) {
-            context.addTarget(target.getUniqueId());
-        }
-        context.setLastWeaponCategory(classifyWeapon(attacker));
-    }
+    private static CombatContextManager contexts() { return ObtuseLoot.get().getCombatContextManager(); }
+    private static Artifact held(Player player) { return ObtuseLoot.get().getArtifactItemStorage().activateHeld(player); }
 
     @EventHandler(ignoreCancelled = true)
     public void onPlayerMove(PlayerMoveEvent event) {
-        if (event.getTo() == null) {
-            return;
+        if (event.getTo() == null || event.getFrom().getWorld() != event.getTo().getWorld()) {
+            return; // another plugin may send the move to a different world, where a distance means nothing
         }
 
-        CombatContext context = contexts.get(event.getPlayer().getUniqueId());
-        long now = System.currentTimeMillis();
+        CombatContext context = contexts().get(event.getPlayer().getUniqueId());
+        long now = contexts().now();
         if (!context.isInCombatWindow(now, RuntimeSettings.get().combatWindowMs())) {
             return;
         }
@@ -65,9 +41,9 @@ public class ReputationFeedListener implements Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOWEST)
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     public void onEntityDeath(EntityDeathEvent event) {
-        Player killer = event.getEntity().getKiller();
+        Player killer = CombatCredit.killer(event);
         if (killer == null) {
             return;
         }
@@ -76,44 +52,54 @@ public class ReputationFeedListener implements Listener {
     }
 
     void recordKillContext(Player killer, Entity killed) {
-        var artifact = activeArtifact.apply(killer);
+        var artifact = held(killer);
         if (artifact == null) return;
         ArtifactReputation rep = artifact.getItemReputation();
-        CombatContext context = contexts.get(killer.getUniqueId());
+        CombatContext context = contexts().get(killer.getUniqueId());
 
-        long now = System.currentTimeMillis();
+        long now = contexts().now();
+        ArtifactProcessor.enterFight(context, rep, now); // fire or a thorn may finish an enemy long after the last hit
         context.addKillTimestamp(now);
 
         if (isBoss(killed)) {
             rep.recordBossKill();
+            if (rep.getBossKills() == 1) ArtifactProcessor.recordMemory(artifact, ArtifactMemoryEvent.FIRST_BOSS_KILL);
         }
 
         int chain = context.countKillsWithinWindow(now, RuntimeSettings.get().killChainWindowMs());
         if (chain >= 2) {
             rep.recordKillChain(chain);
-            rep.recordChaos();
+            ArtifactProcessor.applyReputationGainWithAwakening(artifact, rep, "chaos");
+            ArtifactProcessor.recordMemoryOfFight(artifact, ArtifactMemoryEvent.MULTIKILL_CHAIN);
         }
 
         if (context.getRecentTargets().size() >= RuntimeSettings.get().multiTargetChaosThreshold()) {
-            rep.recordChaos();
+            ArtifactProcessor.applyReputationGainWithAwakening(artifact, rep, "chaos");
+            ArtifactProcessor.recordMemoryOfFight(artifact, ArtifactMemoryEvent.CHAOS_RAMPAGE);
         }
 
         if (killer.getHealth() <= RuntimeSettings.get().lowHealthThreshold() || context.isLowHealthFlag()) {
-            rep.recordSurvival();
+            ArtifactProcessor.applyReputationGainWithAwakening(artifact, rep, "survival");
+        }
+        // Badly hurt in this fight, and still standing when the enemy fell.
+        if (context.isLowHealthFlag() && now - context.getLowHealthEnteredAt() <= RuntimeSettings.get().combatWindowMs()) {
+            ArtifactProcessor.recordMemoryOfFight(artifact, ArtifactMemoryEvent.LOW_HEALTH_SURVIVAL);
         }
     }
 
-    @EventHandler(ignoreCancelled = true)
+    // Before EquipmentAbilityListener puts the holder's equipment away at HIGHEST.
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onPlayerDeath(PlayerDeathEvent event) {
         recordHeldDeath(event.getEntity());
     }
 
     void recordHeldDeath(Player player) {
-        var artifact = activeArtifact.apply(player);
+        var artifact = held(player);
         if (artifact == null) return;
         ArtifactReputation rep = artifact.getItemReputation();
-        CombatContext context = contexts.get(player.getUniqueId());
+        CombatContext context = contexts().get(player.getUniqueId());
 
+        ArtifactProcessor.recordMemory(artifact, ArtifactMemoryEvent.PLAYER_DEATH_WHILE_BOUND);
         rep.resetOnDeath();
         context.resetTransient();
     }
@@ -124,46 +110,17 @@ public class ReputationFeedListener implements Listener {
             return;
         }
 
-        CombatContext context = contexts.get(player.getUniqueId());
+        CombatContext context = contexts().get(player.getUniqueId());
         double postDamageHealth = Math.max(0.0D, player.getHealth() - event.getFinalDamage());
         context.setLastKnownHealth(postDamageHealth);
 
         if (postDamageHealth <= RuntimeSettings.get().lowHealthThreshold()) {
             context.setLowHealthFlag(true);
-            context.setLowHealthEnteredAt(System.currentTimeMillis());
+            context.setLowHealthEnteredAt(contexts().now());
         }
-    }
-
-    public Player resolveAttacker(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Player player) {
-            return player;
-        }
-        if (event.getDamager() instanceof Projectile projectile && projectile.getShooter() instanceof Player player) {
-            return player;
-        }
-        return null;
     }
 
     public boolean isBoss(Entity entity) {
         return RuntimeSettings.get().bossTypes().contains(entity.getType().name());
-    }
-
-    public boolean isProjectilePrecisionHit(EntityDamageByEntityEvent event) {
-        return event.getDamager() instanceof Projectile && event.getFinalDamage() >= RuntimeSettings.get().precisionThresholdDamage();
-    }
-
-    public String classifyWeapon(Player player) {
-        ItemStack hand = player.getInventory().getItemInMainHand();
-        if (hand == null || hand.getType().isAir()) {
-            return "unarmed";
-        }
-        String name = hand.getType().name();
-        if (name.contains("BOW") || name.contains("CROSSBOW") || name.contains("TRIDENT")) {
-            return "ranged";
-        }
-        if (name.contains("SWORD") || name.contains("AXE")) {
-            return "melee";
-        }
-        return "other";
     }
 }
