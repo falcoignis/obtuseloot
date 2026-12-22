@@ -95,6 +95,46 @@ class LootInheritanceIntegrationTest {
         assertEquals(Material.IRON_AXE, loot.getType()); assertFalse(event.isCancelled());
     }
 
+    /** The 0.9.50 notes promised artifacts from trial vaults; vault loot has its own event, which nothing listened to. */
+    @Test void trialVaultRewardsBecomeArtifactsOfThePlayerWhoOpenedTheVault() throws Exception {
+        var ecosystem = ecosystem(store());
+        var listener = new LootInsertionListener(ecosystem, item -> false, stamped::put, Logger.getLogger("loot-test"));
+        var player = new UUID(0, 77);
+        var weapon = stack(Material.CROSSBOW, 1);
+        var gem = stack(Material.EMERALD, 4);
+        var event = dispensed(player, List.of(weapon, gem));
+        listener.onLootDispensed(event);
+        assertEquals(1, stamped.size()); assertTrue(stamped.containsKey(weapon));
+        assertEquals("crossbow", stamped.get(weapon).getItemCategory());
+        assertEquals(player, stamped.get(weapon).getOwnerId());
+        assertEquals(2, event.getDispensedLoot().size());
+        assertSame(weapon, event.getDispensedLoot().getFirst()); assertSame(gem, event.getDispensedLoot().getLast());
+
+        stamped.clear();
+        listener.onLootDispensed(dispensed(null, List.of(stack(Material.IRON_AXE, 1))));
+        assertEquals(1, stamped.size(), "a trial spawner has no single player");
+        stamped.clear();
+        var cancelled = dispensed(player, List.of(stack(Material.IRON_AXE, 1)));
+        cancelled.setCancelled(true); listener.onLootDispensed(cancelled);
+        assertTrue(stamped.isEmpty());
+    }
+
+    private org.bukkit.event.block.BlockDispenseLootEvent dispensed(UUID player, List<ItemStack> items) {
+        World world = api(World.class);
+        var block = (org.bukkit.block.Block) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.block.Block.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getWorld" -> world;
+                    case "getLocation" -> new Location(world, 0, 64, 0);
+                    case "getX", "getZ" -> 0;
+                    case "getY" -> 64;
+                    default -> throw new AssertionError("Unexpected API call " + method.getName());
+                });
+        var opener = player == null ? null : (org.bukkit.entity.Player) Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.entity.Player.class}, (proxy, method, args) -> {
+                    assertEquals("getUniqueId", method.getName()); return player; });
+        return new org.bukkit.event.block.BlockDispenseLootEvent(opener, block, items, api(LootTable.class));
+    }
+
     private ItemStack stack(Material material, int initialAmount) {
         return new ItemStack() {
             private int amount = initialAmount;

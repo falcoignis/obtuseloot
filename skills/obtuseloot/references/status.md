@@ -19,10 +19,12 @@
 - `/ol info` says where artifacts come from. Help, tab completion and permission text show players only what they can use.
   "commands and permissions.md" was rewritten from the code, and `CommandGuideTest` keeps it in step.
 - **0.10.0-beta** is set in `pom.xml`, `plugin.yml`, `config.yml` and the README, with notes in `releases/v0.10.0-beta/`.
-  They correct four claims of the 0.9.50-beta notes, among them trial vault artifacts, which never existed. No tag.
+  They correct four claims of the 0.9.50-beta notes, among them trial vault artifacts, which did not exist. No tag.
+- **Trial vaults and trial spawners** now give artifacts too (`BlockDispenseLootEvent`), as the owner's March change "add
+  item discovery in chests and vaults" (#385) only documented. The owner dropped four name parts; see `decisions.md`.
 - Not run on a server: the native scripts in `server-tests/` expect the new texts, but were only checked for syntax.
-- Local, memory-capped: quick tier 713 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no failures. The slow
-  tier ran before the last changes to `/ol info`, tab completion and the version number. The build of `cbd1080` passed.
+- Local, memory-capped: quick tier 714 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no failures. The slow
+  tier ran before trial vaults, the dropped names and the last changes to `/ol info`, tab completion and the version. The build of `cbd1080` passed.
 
 ## 2026-12-22: first native run of the release features (PR #442, merged as `cbd1080`)
 

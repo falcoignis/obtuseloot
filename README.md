@@ -13,7 +13,8 @@ New artifacts inherit from the ones that did well nearby.
 
 ## How it plays
 
-1. **Find one.** Equipment from generated chests, or enchanted at a table, is an artifact. Its text says what it can do.
+1. **Find one.** Equipment from generated chests and trial vaults, or enchanted at a table, is an artifact. Its text says
+   what it can do.
 2. **Use it.** Its abilities replant crops, read blocks and animals, point the way back, or notice who is near.
 3. **It changes.** Fighting, exploring and surviving shape its reputation and genes, and with them its abilities.
 4. **It becomes something.** With enough history an artifact awakens, and later converges with a second theme. The item
