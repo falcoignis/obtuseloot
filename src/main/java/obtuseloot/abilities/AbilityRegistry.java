@@ -21,6 +21,7 @@ public class AbilityRegistry {
                         metadata(Set.of("traversal", "exploration"), Set.of("jump-input"), Set.of("exploration", "mobility"),
                                 0.5D, 0.8D, 0.3D, 0.1D, 0.1D, 0.3D))
                         .withLiveEffect(new obtuseloot.abilities.effects.DoubleJumpEffect())
+                        .withPlayerHint("Press jump in mid-air to jump again.")
                         .withPerformanceModel(AbilityPerformanceModel.tradeoff(
                                 obtuseloot.abilities.genome.GenomeTrait.KINETIC_BIAS, 0.25D, 0.50D)),
                 template("mobility.fleetfoot", "Fleetfoot", AbilityCategory.TRAVERSAL_MOBILITY, AbilityFamily.MOBILITY,
@@ -28,7 +29,8 @@ public class AbilityRegistry {
                         "Equipped gear improves walking speed", "steady footwork", "varied footwork", "steady stride", "shared route memory", "remembers traveled paths",
                         metadata(Set.of("traversal", "exploration"), Set.of("equipped-passive"), Set.of("exploration", "mobility"),
                                 0.5D, 0.8D, 0.3D, 0.1D, 0.1D, 0.3D))
-                        .withPassiveEffect(AbilityActivationPolicy.EQUIPMENT, new obtuseloot.abilities.effects.WalkingSpeedEffect()),
+                        .withPassiveEffect(AbilityActivationPolicy.EQUIPMENT, new obtuseloot.abilities.effects.WalkingSpeedEffect())
+                        .withPlayerHint("Walk faster while it is equipped."),
                 template("precision.echo_locator", "Echo Locator", AbilityCategory.SENSING_INFORMATION, AbilityFamily.PRECISION, AbilityTrigger.ON_WORLD_SCAN, AbilityMechanic.SENSE_PING,
                         "Resonant pulses reveal nearby hollows when crossing new terrain", "deeper echo strata", "drift introduces phantom echoes", "awakening stabilizes pulse geometry", "convergence shares cave cues", "memory records hollow corridors",
                         metadata(Set.of("environmental-sensing", "information"), Set.of("movement-throttled"), Set.of("watchful", "exploration", "memory"), 0.72D, 0.81D, 0.78D, 0.22D, 0.20D, 0.41D)),
@@ -38,6 +40,7 @@ public class AbilityRegistry {
                 template("precision.material_insight", "Material Insight", AbilityCategory.SENSING_INFORMATION, AbilityFamily.PRECISION, AbilityTrigger.ON_BLOCK_INSPECT, AbilityMechanic.INSIGHT_REVEAL,
                         "Inspected blocks whisper practical context and odd utility lore", "broader material lexicon", "drift adds cryptic readings", "awakening clarifies odd traits", "convergence links shared interpretations", "memory curates known materials",
                         metadata(Set.of("information", "world-interpretation"), Set.of("intentional-interact"), Set.of("watchful", "curious"), 0.61D, 0.44D, 0.90D, 0.25D, 0.24D, 0.51D)).withLiveEffect(new MaterialInsightEffect())
+                        .withPlayerHint("Hold it and right-click a block to read its details.")
                         .withPerformanceModel(AbilityPerformanceModel.tradeoff(
                                 obtuseloot.abilities.genome.GenomeTrait.PRECISION_AFFINITY, 0.50D, 0.50D)),
 
@@ -45,6 +48,7 @@ public class AbilityRegistry {
                         "Sneak-right-click: block top marks a return point; block side reveals its bearing", "wider recall range costs longer recovery", "recalled bearings remain same-world", "remembers one return point per item", "remembered position stays with traded gear", "persistent return-point memory",
                         metadata(Set.of("navigation", "memory-history"), Set.of("gesture-based"), Set.of("memory", "exploration", "worldkeeper"), 0.79D, 0.88D, 0.52D, 0.35D, 0.22D, 0.55D))
                         .withLiveEffect(new obtuseloot.abilities.effects.FootprintMemoryEffect())
+                        .withPlayerHint("Hold it, sneak and right-click: the top of a block marks a return point, the side points the way back.")
                         .withPerformanceModel(AbilityPerformanceModel.tradeoff(
                                 obtuseloot.abilities.genome.GenomeTrait.MOBILITY_AFFINITY, 0.50D, 0.50D)),
                 template("mobility.compass_stories", "Compass of Stories", AbilityCategory.TRAVERSAL_MOBILITY, AbilityFamily.MOBILITY, AbilityTrigger.ON_MEMORY_EVENT, AbilityMechanic.NAVIGATION_ANCHOR,
@@ -56,7 +60,8 @@ public class AbilityRegistry {
 
                 template("survival.gentle_harvest", "Gentle Harvest", AbilityCategory.SURVIVAL_ADAPTATION, AbilityFamily.SURVIVAL, AbilityTrigger.ON_BLOCK_HARVEST, AbilityMechanic.HARVEST_RELAY,
                         "Mature crops are replanted with respectful timing", "more crop families supported", "drift occasionally skips replant", "awakening stabilizes replant certainty", "convergence helps nearby harvested rows", "memory tracks fertile habits",
-                        metadata(Set.of("farming-building", "world-interaction"), Set.of("block-break-filtered"), Set.of("worldkeeper", "support"), 0.57D, 0.38D, 0.34D, 0.20D, 0.59D, 0.91D)).withLiveEffect(new GentleHarvestEffect()),
+                        metadata(Set.of("farming-building", "world-interaction"), Set.of("block-break-filtered"), Set.of("worldkeeper", "support"), 0.57D, 0.38D, 0.34D, 0.20D, 0.59D, 0.91D)).withLiveEffect(new GentleHarvestEffect())
+                        .withPlayerHint("Harvest a fully grown crop and it replants itself with one of its seeds."),
                 template("survival.ember_keeper", "Ember Keeper", AbilityCategory.SURVIVAL_ADAPTATION, AbilityFamily.SURVIVAL, AbilityTrigger.ON_RITUAL_INTERACT, AbilityMechanic.RITUAL_CHANNEL,
                         "Campfires retain gentle utility states when tended by hand", "longer ember memory", "drift causes flicker moods", "awakening steadies flame intent", "convergence shares ember calm", "memory ties warmth to safe sites",
                         metadata(Set.of("ritual-utility", "world-interaction"), Set.of("campfire-interact"), Set.of("reverent", "support", "ritual"), 0.46D, 0.41D, 0.31D, 0.88D, 0.52D, 0.74D)),
@@ -75,6 +80,7 @@ public class AbilityRegistry {
                         "Reads world weather conditions and remaining weather timers", "deeper weather readings cost longer recovery", "reports actual conditions without invented omens", "distinguishes paused weather from running timers", "reads only the holder world", "observes weather as it changes",
                         metadata(Set.of("environmental-sensing", "information"), Set.of("weather-poll"), Set.of("watchful", "support"), 0.66D, 0.58D, 0.84D, 0.31D, 0.42D, 0.63D))
                         .withLiveEffect(new obtuseloot.abilities.effects.WeatherOmenEffect())
+                        .withPlayerHint("Tells you the weather as you travel.")
                         .withPerformanceModel(AbilityPerformanceModel.tradeoff(
                                 obtuseloot.abilities.genome.GenomeTrait.SURVIVAL_INSTINCT, 0.50D, 0.50D)),
                 template("precision.artifact_sympathy", "Artifact Sympathy", AbilityCategory.SENSING_INFORMATION, AbilityFamily.PRECISION, AbilityTrigger.ON_SOCIAL_INTERACT, AbilityMechanic.SOCIAL_ATTUNEMENT,
@@ -90,6 +96,7 @@ public class AbilityRegistry {
                         "Inspects the targeted animal condition, growth and breeding readiness", "deeper animal readings cost longer recovery", "reports observed animal condition", "separates young animals from breeding adults", "inspects only the intentionally targeted animal", "recognizes changing animal condition",
                         metadata(Set.of("environmental-sensing", "social-world-behavior"), Set.of("entity-interact"), Set.of("support", "watchful", "worldkeeper"), 0.63D, 0.74D, 0.82D, 0.20D, 0.58D, 0.70D))
                         .withLiveEffect(new obtuseloot.abilities.effects.HerdInstinctEffect())
+                        .withPlayerHint("Hold it and right-click an animal to read its condition.")
                         .withPerformanceModel(AbilityPerformanceModel.tradeoff(
                                 obtuseloot.abilities.genome.GenomeTrait.RESONANCE, 0.50D, 0.50D)),
 
@@ -127,6 +134,7 @@ public class AbilityRegistry {
                         "Notices other players who share your chunk", "naming more companions costs longer recovery", "reports only players you can see", "stays quiet while the same company travels together", "reads only the holder chunk", "notices new arrivals as they come",
                         metadata(Set.of("social", "lineage-narrative", "co-presence"), Set.of("player-witness", "event-local-proximity"), Set.of("social", "memory", "lineage"), 0.72D, 0.62D, 0.84D, 0.28D, 0.97D, 0.42D))
                         .withLiveEffect(new obtuseloot.abilities.effects.WitnessImprintEffect())
+                        .withPlayerHint("Tells you who shares your chunk.")
                         .withPerformanceModel(AbilityPerformanceModel.tradeoff(
                                 obtuseloot.abilities.genome.GenomeTrait.RESONANCE, 0.50D, 0.50D)),
                 template("social.collective_insight", "Collective Insight", AbilityCategory.SOCIAL_SUPPORT_COORDINATION, AbilityFamily.MOBILITY, AbilityTrigger.ON_PLAYER_GROUP_ACTION, AbilityMechanic.COLLECTIVE_RELAY,
@@ -265,6 +273,7 @@ public class AbilityRegistry {
                         "Reads inspected redstone signal, facing, delay and connection states", "deeper diagnostics cost longer recovery", "reports actual block state", "reads available signal and timing details", "keeps inspection local to one block", "recognizes changing circuit state",
                         metadata(Set.of("engineering", "machine-diagnostics"), Set.of("intentional-interact", "workshop-inspect"), Set.of("builder", "automation", "information"), 0.79D, 0.49D, 0.94D, 0.14D, 0.27D, 0.86D))
                         .withLiveEffect(new obtuseloot.abilities.effects.RedstoneSympathyEffect())
+                        .withPlayerHint("Hold it and right-click a redstone part to read its state.")
                         .withPerformanceModel(AbilityPerformanceModel.tradeoff(
                                 obtuseloot.abilities.genome.GenomeTrait.PRECISION_AFFINITY, 0.50D, 0.50D)),
                 template("engineering.pattern_forge", "Pattern Forge", AbilityCategory.CRAFTING_ENGINEERING_AUTOMATION, AbilityFamily.CONSISTENCY, AbilityTrigger.ON_REPEATED_BLOCK_PATTERN, AbilityMechanic.PATTERN_RESONANCE,
@@ -359,6 +368,11 @@ public class AbilityRegistry {
                 .filter(entry -> entry.liveEffect() == null || entry.liveEffect().enabledForSelection()).toList());
     }
     public AbilityRegistration registrationById(String id) { return byId.get(id); }
+    /** The usage text shown on items, or null when the ability has none. */
+    public String playerHint(String id) {
+        AbilityRegistration registration = byId.get(id);
+        return registration == null ? null : registration.playerHint();
+    }
     public AbilityTemplate templateById(String id) {
         AbilityRegistration registration = byId.get(id);
         return registration == null ? null : registration.template();

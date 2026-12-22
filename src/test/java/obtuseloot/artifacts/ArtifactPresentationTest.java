@@ -6,8 +6,10 @@ import obtuseloot.abilities.AbilityTemplate;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ArtifactPresentationTest {
@@ -23,27 +25,51 @@ class ArtifactPresentationTest {
         AbilityDefinition harvest = definition(registry.templateById("survival.gentle_harvest"));
 
         List<String> lines = ArtifactPresentation.loreLines(List.of("§7Storied", "", "§oA fragment"),
-                List.of(footprint, harvest, footprint));
+                List.of(footprint, harvest, footprint), Map.of(footprint.id(), "Look down.", harvest.id(), "")::get);
 
-        assertEquals(List.of("§7Storied", "§oA fragment", "", "§7Abilities:",
-                "§b• Footprint Memory", "§8  " + footprint.effectPattern(),
-                "§b• Gentle Harvest", "§8  " + harvest.effectPattern()), lines);
-        assertTrue(footprint.effectPattern().startsWith("Sneak-right-click"), "hint tells the player how to use it");
+        assertEquals(List.of("§7Storied", "§oA fragment", "", "§fAbilities",
+                "§b• Footprint Memory", "  §7Look down.", "§b• Gentle Harvest"), lines);
+    }
+
+    /** Players read these words on the item: every ability that can appear needs them, in plain terms and short. */
+    @Test
+    void everyAbilityPlayersCanGetSaysHowToUseIt() {
+        for (var registration : new AbilityRegistry().registrations()) {
+            if (!registration.implemented()) continue;
+            String hint = registration.playerHint();
+            assertTrue(hint != null && hint.endsWith(".") && hint.length() <= 105, registration.template().id() + ": " + hint);
+            assertNotEquals(registration.template().effectPattern(), hint, registration.template().id());
+            assertTrue(ArtifactPresentation.wrap(hint, "  ").size() <= 3, registration.template().id());
+        }
+    }
+
+    /** Seen in rendered samples: story lines ran to 230 characters, and Minecraft does not wrap item text. */
+    @Test
+    void longLinesBreakBetweenWordsAndKeepTheirColor() {
+        assertEquals(List.of("§7§oIt trusts close pressure above", "§7§oall else. It is still restless", "§7§ofrom a volatile turn."),
+                ArtifactPresentation.wrap("§7§oIt trusts close pressure above all else. It is still restless from a volatile turn.", ""));
+        assertEquals(List.of("  §7Hold it and right-click a", "§7  block to read its details."),
+                ArtifactPresentation.wrap("§7Hold it and right-click a block to read its details.", "  "));
+        assertEquals(List.of("§dAwakened: §fExecutioner's Oath"), ArtifactPresentation.wrap("§dAwakened: §fExecutioner's Oath", ""));
+        String unbroken = "x".repeat(90);
+        assertEquals(List.of("a", unbroken, "b"), ArtifactPresentation.wrap("a " + unbroken + " b", ""), "a word is never cut");
     }
 
     /** Seen on a real server: a mutated ability told players "Equipped gear improves walking speed [mutated:entropy]". */
     @Test
     void hintsNeverShowTheGeneratorsMutationTag() {
-        var t = new AbilityRegistry().templateById("mobility.fleetfoot");
+        var registry = new AbilityRegistry();
+        var t = registry.templateById("mobility.fleetfoot");
         var mutated = new AbilityDefinition(t.id(), t.name(), t.family(), t.trigger(), t.mechanic(), t.effectPattern() + " [mutated:entropy]",
                 "", "", "", "", "", List.of(), List.of(), t.metadata(), "1", "2", "3", "4", "5");
-        assertEquals("§8  " + t.effectPattern(), ArtifactPresentation.loreLines(List.of(), List.of(mutated)).getLast());
+        assertEquals("  §7Walk faster while it is equipped.",
+                ArtifactPresentation.loreLines(List.of(), List.of(mutated), registry::playerHint).getLast());
     }
 
     @Test
     void saysSoWhenNoAbilitiesHaveFormed() {
         assertEquals(List.of("§7Storied", "", "§8No abilities have formed yet."),
-                ArtifactPresentation.loreLines(List.of("§7Storied"), List.of()));
+                ArtifactPresentation.loreLines(List.of("§7Storied"), List.of(), id -> null));
     }
 
     @Test

@@ -105,12 +105,13 @@ class DebugPermissionTest {
         java.util.List<String> playerHelp = CommandHelp.linesFor(player(java.util.Set.of("obtuseloot.help", "obtuseloot.info")), "ol");
         assertTrue(playerHelp.stream().anyMatch(line -> line.contains("/ol info")));
         assertTrue(playerHelp.stream().anyMatch(line -> line.contains("/ol ecosystem [health]")));
-        assertFalse(playerHelp.stream().anyMatch(line -> line.contains("obtuseloot.admin")));
+        assertFalse(playerHelp.stream().anyMatch(line -> line.contains("obtuseloot.")), "a player has no use for permission nodes");
+        assertFalse(playerHelp.stream().anyMatch(line -> line.contains("map off")), "only administrators can start the map");
         assertFalse(playerHelp.stream().anyMatch(line -> line.contains("debug")));
         assertFalse(playerHelp.stream().anyMatch(line -> line.contains("addname")));
 
         java.util.List<String> adminHelp = CommandHelp.linesFor(player(java.util.Set.of("obtuseloot.info", "obtuseloot.admin", "obtuseloot.edit.prefixes")), "ol");
-        assertTrue(adminHelp.stream().anyMatch(line -> line.contains("/ol reload")));
+        assertTrue(adminHelp.stream().anyMatch(line -> line.contains("/ol reload") && line.contains("[obtuseloot.admin]")));
         assertTrue(adminHelp.stream().anyMatch(line -> line.contains("/ol ecosystem dump")));
         assertTrue(adminHelp.stream().anyMatch(line -> line.contains("/ol addname")));
         assertFalse(adminHelp.stream().anyMatch(line -> line.contains("/ol debug help")));

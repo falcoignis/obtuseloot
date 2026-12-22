@@ -60,7 +60,7 @@ class UtilityAbilityEffectsTest {
             assertEquals(AbilityExecutionStatus.SUPPRESSED, f.execute(FOOT, replacement, 159, f.blockEvent(EquipmentSlot.HAND, BlockFace.NORTH)).status());
             var recall = f.execute(FOOT, replacement, 160, f.blockEvent(EquipmentSlot.HAND, BlockFace.NORTH));
             assertEquals(AbilityOutcomeType.NAVIGATION_HINT, recall.outcomeType());
-            assertTrue(recall.outputText().contains("east, 100 blocks; 4 blocks up"));
+            assertTrue(recall.outputText().contains("the return point is 100 blocks east and 4 blocks up"));
             var newIdentity = f.item(.5); ArtifactIdentityTransition.regenerate(replacement, newIdentity);
             assertNull(newIdentity.abilityWaypoint(FOOT));
             assertTrue(newIdentity.abilityRecoverySnapshot().isEmpty());
@@ -157,7 +157,7 @@ class UtilityAbilityEffectsTest {
             var high = f.execute(REDSTONE, f.item(1), 100, f.blockEvent(EquipmentSlot.HAND));
             assertEquals(2, low.observedAmount()); assertEquals(40, low.performance().recoveryTicks());
             assertEquals(5, high.observedAmount()); assertEquals(120, high.performance().recoveryTicks());
-            assertTrue(high.outputText().contains("delay 3 redstone ticks")); assertTrue(high.outputText().contains("locked true"));
+            assertTrue(high.outputText().contains("delay 3 of 4")); assertTrue(high.outputText().contains("| locked"));
             assertTrue(high.outputText().contains("facing north"));
             assertEquals(high.observedAmount(), high.performance().benefit());
         }
@@ -168,12 +168,12 @@ class UtilityAbilityEffectsTest {
             // The live block (delay 3, locked) stands for the state after vanilla handled the click.
             var clicked = Fixture.api(Repeater.class, (name, args) -> switch (name) {
                 case "getMaterial" -> Material.REPEATER; case "isPowered", "isLocked" -> false;
-                case "getDelay" -> 1; case "getFacing" -> BlockFace.EAST; default -> Fixture.unexpected(name);
+                case "getDelay" -> 1; case "getMaximumDelay" -> 4; case "getFacing" -> BlockFace.EAST; default -> Fixture.unexpected(name);
             });
             var definition = f.definition(REDSTONE);
             var result = f.executor.execute(definition, f.context(definition, f.item(1), 100, f.blockEvent(EquipmentSlot.HAND), clicked), 1);
             assertEquals(AbilityExecutionStatus.SUCCESS, result.status());
-            assertEquals("Redstone Sympathy: repeater | powered false | delay 1 redstone ticks | locked false | facing east", f.messages.getLast());
+            assertEquals("§bRedstone Sympathy:§7 repeater §8| §7not powered §8| §7delay 1 of 4 §8| §7not locked §8| §7facing east", f.messages.getLast());
             var replaced = Fixture.api(Repeater.class, (name, args) -> switch (name) {
                 case "getMaterial" -> Material.LEVER; default -> Fixture.unexpected(name);
             });
@@ -239,7 +239,7 @@ class UtilityAbilityEffectsTest {
             var low = f.execute(HERD, f.item(0), 100, f.animalEvent());
             var high = f.execute(HERD, f.item(1), 100, f.animalEvent());
             assertEquals(2, low.observedAmount()); assertEquals(5, high.observedAmount());
-            assertTrue(high.outputText().contains("health 7.5")); assertTrue(high.outputText().contains("breeding ready true"));
+            assertTrue(high.outputText().contains("7.5 health")); assertTrue(high.outputText().contains("| ready to breed"));
             var denied = f.animalEvent(); denied.setCancelled(true);
             assertEquals(AbilityExecutionStatus.SUPPRESSED, f.execute(HERD, f.item(1), 100, denied).status());
             assertTrue(denied.isCancelled()); f.visible = false;
@@ -277,7 +277,7 @@ class UtilityAbilityEffectsTest {
             assertEquals(300, report.performance().recoveryTicks());
             f.cycle = false;
             var paused = f.execute(WEATHER, f.item(1), 500, null);
-            assertEquals(3, paused.observedAmount()); assertTrue(paused.outputText().contains("paused"));
+            assertEquals(3, paused.observedAmount()); assertTrue(paused.outputText().contains("the weather is held as it is"));
             assertFalse(paused.outputText().contains("starts in"));
             f.environment = World.Environment.NETHER;
             assertEquals(0, f.execute(WEATHER, f.item(1), 1000, null).observedAmount());
@@ -318,7 +318,7 @@ class UtilityAbilityEffectsTest {
             assertTrue(f.messages.getLast().contains("no return point in this world"), f.messages.getLast());
             item.setAbilityWaypoint(FOOT, new ArtifactWaypoint(Fixture.WORLD, 5000, 64, 0));
             assertEquals(0, f.execute(FOOT, item, 100, f.blockEvent(EquipmentSlot.HAND, BlockFace.NORTH)).observedAmount());
-            assertTrue(f.messages.getLast().contains("too far to sense (5000 blocks"), f.messages.getLast());
+            assertTrue(f.messages.getLast().contains("too far away to sense (5000 blocks"), f.messages.getLast());
             assertEquals(0, item.abilityReadyAt(FOOT));
         }
     }
@@ -334,7 +334,7 @@ class UtilityAbilityEffectsTest {
             f.companions.add(f.companion("Unseen", 7, GameMode.SURVIVAL));
             var seen = f.execute(WITNESS, f.item(1), 100, null);
             assertEquals(2, seen.observedAmount());
-            assertEquals("Witness Imprint: Amy shares this chunk | zed shares this chunk", f.messages.getLast());
+            assertEquals("§bWitness Imprint:§7 Amy shares this chunk §8| §7zed shares this chunk", f.messages.getLast());
             var shallow = f.execute(WITNESS, f.item(0), 100, null);
             assertEquals(1, shallow.observedAmount());
         }
@@ -452,7 +452,7 @@ class UtilityAbilityEffectsTest {
                 default -> unexpected(name);
             });
             var data = api(Repeater.class, (name, args) -> switch (name) {
-                case "isPowered", "isLocked" -> true; case "getDelay" -> 3; case "getFacing" -> BlockFace.NORTH;
+                case "isPowered", "isLocked" -> true; case "getDelay" -> 3; case "getMaximumDelay" -> 4; case "getFacing" -> BlockFace.NORTH;
                 default -> unexpected(name);
             });
             block = api(Block.class, (name, args) -> switch (name) {

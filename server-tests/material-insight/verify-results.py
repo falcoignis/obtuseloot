@@ -14,11 +14,23 @@ assert standalone['passed'] and standalone['minecraft'] == '26.2'
 assert result['passed'] and result['minecraft'] == '26.2' and result['client'] == '26.1'
 assert restart['passed'] and restart['readyAt'] > restart['currentTick'] >= restart['priorTick']
 assert not (root / 'failure.txt').exists() and not (root / 'client-failure.txt').exists()
-reports = []
-for packet in result['messages']:
-    for text in packet.get('content', {}).get('value', {}).get('extra', {}).get('value', {}).get('value', []):
-        if isinstance(text, str) and text.startswith('Material Insight: '):
-            reports.append(text)
+
+
+def plain(tag):
+    """One line of text from a chat component; a colored report arrives as several components."""
+    if isinstance(tag, str):
+        return tag
+    if isinstance(tag, list):
+        return ''.join(map(plain, tag))
+    if not isinstance(tag, dict):
+        return ''
+    if 'type' in tag and 'value' in tag:
+        return plain(tag['value'])
+    return plain(tag.get('text', tag.get('', ''))) + plain(tag.get('extra', ''))
+
+
+reports = [text for text in (plain(packet.get('content', '')) for packet in result['messages'])
+           if text.startswith('Material Insight: ')]
 assert len(reports) == 5, reports
 assert sorted(len(report.split(' | ')) for report in reports) == [2, 2, 5, 5, 5]
 for case in result['cases']:

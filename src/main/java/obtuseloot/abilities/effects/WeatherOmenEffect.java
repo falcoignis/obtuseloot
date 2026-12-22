@@ -20,17 +20,17 @@ public final class WeatherOmenEffect extends MeasuredUtilityEffect {
         if (world.getEnvironment() != World.Environment.NORMAL) return null;
         var facts = new ArrayList<String>();
         boolean storm = world.hasStorm(), thunder = world.isThundering();
-        facts.add(storm ? "world storm active" : "world weather clear");
-        facts.add("thunder " + thunder);
+        facts.add(storm ? "it is raining" : "the sky is clear");
+        facts.add(!thunder ? "no thunder" : storm ? "with thunder" : "thunder joins the next rain");
         Boolean cycle = weatherCycle.apply(world);
-        facts.add("natural weather cycle " + (Boolean.TRUE.equals(cycle) ? "running" : "paused or unavailable"));
+        facts.add(Boolean.TRUE.equals(cycle) ? "the weather changes on its own" : "the weather is held as it is");
         var identities = new ArrayList<>(facts);
         if (Boolean.TRUE.equals(cycle)) {
             int clear = world.getClearWeatherDuration();
             int weather = Math.max(0, world.getWeatherDuration()), thunderTimer = Math.max(0, world.getThunderDuration());
             if (clear > 0) {
-                facts.add("forced clear for " + GameDurations.describeTicks(clear));
-                facts.add("natural rain and thunder held off during this window");
+                facts.add("clear for at least " + GameDurations.describeTicks(clear));
+                facts.add("no rain or thunder until then");
             } else {
                 facts.add((storm ? "rain ends in " : "rain starts in ") + GameDurations.describeTicks(weather));
                 facts.add((thunder ? "thunder ends in " : "thunder starts in ") + GameDurations.describeTicks(thunderTimer));

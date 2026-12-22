@@ -19,10 +19,10 @@ public final class HerdInstinctEffect extends MeasuredUtilityEffect {
         boolean adult = animal.isAdult(), breed = animal.canBreed();
         int love = animal.getLoveModeTicks();
         facts.add(animal.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
-        facts.add(String.format(Locale.ROOT, "health %.1f", health));
-        facts.add(adult ? "adult" : "young; grows up in " + GameDurations.describeTicks(-(long) animal.getAge()));
-        facts.add("breeding ready " + breed);
-        facts.add("love mode " + love + " ticks");
+        facts.add(String.format(Locale.ROOT, "%.1f health", health));
+        facts.add(adult ? "adult" : "young, grows up in " + GameDurations.describeTicks(-(long) animal.getAge()));
+        facts.add(breed ? "ready to breed" : "not ready to breed");
+        facts.add(love > 0 ? "in love for " + GameDurations.describeTicks(love) : "not in love");
         var identities = new ArrayList<>(facts);
         identities.set(2, adult ? "adult" : "young"); identities.set(4, "love mode " + (love > 0));
         return information("Herd Instinct", facts, identities, output, "animal:" + animal.getUniqueId());

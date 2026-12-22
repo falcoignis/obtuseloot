@@ -70,7 +70,7 @@ final class Suffixes {
             "of the Passing Age", "of the Quiet Years", "of the Ruined Age",
             "of the Second Age", "of the Third Age", "of the Undying Age",
             "of the Vanished Era", "of the Waning Days", "of the Xenolith Age",
-            "of the Yore", "of the Zero Hour", "of the Ashen Age",
+            "of Yore", "of the Zero Hour", "of the Ashen Age",
             "of the Black Years", "of the Crumbling Age", "of the Dying Era",
             "of the Elder Days", "of the Forsaken Age", "of the Golden Age",
             "of the Hallowed Era", "of the Iron Years", "of the Jade Age",
@@ -212,7 +212,7 @@ final class Suffixes {
             // ── Cryptids — well-known ─────────────────────────────────────────
             "of the Mothman", "of the Wendigo", "of the Chupacabra",
             "of the Skinwalker", "of the Jersey Devil", "of the Black Shuck",
-            "of the Yeti", "of the Kraken",
+            "of the Kraken",
 
             // ── Cryptids — obscure ────────────────────────────────────────────
             // The Flatwoods Monster (1952, WV), Dover Demon (1977, MA),
@@ -238,7 +238,7 @@ final class Suffixes {
             "of Herobrine", "of the Far Lands", "of the First Night", "of the Ancient City",
             "of the Deep Dark", "of the Stronghold", "of the Warden",
             "of the Crimson", "of the Wall of Flesh", "of the Moon Lord",
-            "of the Hallow", "of the Corruption", "of the Blood Moon", "of the Underworld",
+            "of the Hallow", "of the Corruption", "of the Blood Moon",
             "of the Stardrop", "of the Junimos",
             "of Bahamut", "of Gilgamesh",
 

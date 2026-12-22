@@ -18,15 +18,15 @@ public class ArtifactTextComposer {
         int maxWords = maxWords(channel);
         String raw = switch (channel) {
             case NAME -> seededName(artifact, identity, context, maxWords);
-            case LORE -> lore(identity);
+            case LORE -> lore(identity, maxWords);
             case IDENTIFY -> identify(identity);
-            case AWAKENING -> awakening(identity, context);
+            case AWAKENING -> awakening(identity, context, maxWords);
             case LINEAGE -> lineage(identity, context);
-            case MEMORY -> memory(identity, context);
-            case DRIFT -> drift(identity, context);
-            case CONVERGENCE -> convergence(identity, context);
-            case DISCOVERY -> discovery(identity);
-            case EVENT -> event(identity, context);
+            case MEMORY -> memory(identity, context, maxWords);
+            case DRIFT -> drift(identity, context, maxWords);
+            case CONVERGENCE -> convergence(identity, context, maxWords);
+            case DISCOVERY -> discovery(identity, maxWords);
+            case EVENT -> event(identity, context, maxWords);
         };
         String safe = safetyFilter.sanitize(raw);
         String bounded = validator.validate(channel, identity, safe, maxWords);
@@ -82,14 +82,14 @@ public class ArtifactTextComposer {
         };
     }
 
-    private String lore(ArtifactTextIdentity identity) {
+    private String lore(ArtifactTextIdentity identity, int maxWords) {
         return twoBeat(identity, "lore",
                 List.of(
                         "It keeps " + article(lastMotif(identity)) + " " + lastMotif(identity) + " behind a careful hush.",
                         "Its voice stays " + identity.cadence() + ", with " + identity.motifs().getFirst() + " at the edges.",
                         "It does not rush what it means to keep."
                 ),
-                signalDriven(identity, "lore"));
+                signalDriven(identity, "lore"), maxWords);
     }
 
     private String identify(ArtifactTextIdentity identity) {
@@ -99,15 +99,15 @@ public class ArtifactTextComposer {
         return "It answers as " + identity.voice().replace('-', ' ') + ", carrying " + lastMotif(identity) + ".";
     }
 
-    private String awakening(ArtifactTextIdentity identity, String context) {
+    private String awakening(ArtifactTextIdentity identity, String context, int maxWords) {
         List<String> base = List.of(
-                "Its name returns with " + identity.motifs().getFirst() + ".",
-                "What was hidden now answers in " + lastMotif(identity) + ".",
+                "Its name returns with " + motifPhrase(identity.motifs().getFirst()) + ".",
+                "What was hidden now answers as " + motifPhrase(lastMotif(identity)) + ".",
                 "It is no longer content to remain quiet."
         );
         return twoBeat(identity, context == null ? "awakening" : context,
                 base,
-                signalDriven(identity, "awakening"));
+                signalDriven(identity, "awakening"), maxWords);
     }
 
     private String lineage(ArtifactTextIdentity identity, String lineage) {
@@ -125,38 +125,45 @@ public class ArtifactTextComposer {
         return "Its making belongs to " + source + ", where craft ran toward " + identity.motifs().getFirst() + "." + branchHint;
     }
 
-    private String memory(ArtifactTextIdentity identity, String event) {
+    private String memory(ArtifactTextIdentity identity, String event, int maxWords) {
         String anchor = event == null || event.isBlank() ? "a vanished moment" : event.replace('_', ' ');
         return twoBeat(identity, anchor,
                 List.of("It remembers " + anchor + " not as record, but as " + identity.motifs().getFirst() + "."),
-                signalDriven(identity, "memory"));
+                signalDriven(identity, "memory"), maxWords);
     }
 
-    private String drift(ArtifactTextIdentity identity, String drift) {
-        String direction = drift == null || drift.isBlank() ? lastMotif(identity) : drift.toLowerCase(Locale.ROOT);
+    private String drift(ArtifactTextIdentity identity, String drift, int maxWords) {
+        String direction = drift == null || drift.isBlank() ? "strange" : driftWord(drift.toLowerCase(Locale.ROOT));
         return twoBeat(identity, direction,
-                List.of("It leans toward " + direction + ", slowly and without apology."),
-                signalDriven(identity, "drift"));
+                List.of("It is turning " + direction + ", without apology."),
+                signalDriven(identity, "drift"), maxWords);
     }
 
-    private String convergence(ArtifactTextIdentity identity, String path) {
-        String convergencePath = path == null || path.isBlank() ? "a second inheritance" : path;
-        return twoBeat(identity, convergencePath,
-                List.of("Two intentions now share one edge: " + convergencePath + "."),
-                signalDriven(identity, "convergence"));
+    private static String driftWord(String drift) {
+        return switch (drift) {
+            case "tempest" -> "stormy";
+            case "paradox" -> "paradoxical";
+            default -> drift;
+        };
     }
 
-    private String discovery(ArtifactTextIdentity identity) {
+    private String convergence(ArtifactTextIdentity identity, String path, int maxWords) {
+        return twoBeat(identity, path == null || path.isBlank() ? "a second inheritance" : path,
+                List.of("Two intentions now share one shape."),
+                signalDriven(identity, "convergence"), maxWords);
+    }
+
+    private String discovery(ArtifactTextIdentity identity, int maxWords) {
         return twoBeat(identity, "discovery",
                 List.of("It opens only by degrees, keeping " + identity.motifs().getFirst() + " close."),
-                signalDriven(identity, "discovery"));
+                signalDriven(identity, "discovery"), maxWords);
     }
 
-    private String event(ArtifactTextIdentity identity, String eventId) {
+    private String event(ArtifactTextIdentity identity, String eventId, int maxWords) {
         String marker = eventId == null ? "the passing" : eventId.replace('.', ' ');
         return twoBeat(identity, marker,
                 List.of("Something in it marked " + marker + " and kept the afterimage."),
-                signalDriven(identity, "event"));
+                signalDriven(identity, "event"), maxWords);
     }
 
     private List<String> signalDriven(ArtifactTextIdentity identity, String salt) {
@@ -201,17 +208,22 @@ public class ArtifactTextComposer {
         return lines;
     }
 
-    private String twoBeat(ArtifactTextIdentity identity, String salt, List<String> base, List<String> extensionPool) {
+    private String twoBeat(ArtifactTextIdentity identity, String salt, List<String> base, List<String> extensionPool, int maxWords) {
         String first = pick(identity, salt + ":first", base);
         boolean addSecond = identity.implicationScore() >= 0.45D || identity.signalTags().size() >= 3;
         if (!addSecond) {
             return first;
         }
-        String second = pick(identity, salt + ":second", extensionPool);
-        if (second.equals(first)) {
-            return first;
+        // Starts at the identity's own choice and moves on only while a sentence is too long to say.
+        int room = maxWords - first.split(" ").length;
+        int start = extensionPool.indexOf(pick(identity, salt + ":second", extensionPool));
+        for (int i = 0; i < extensionPool.size(); i++) {
+            String second = extensionPool.get((start + i) % extensionPool.size());
+            if (!second.equals(first) && second.split(" ").length <= room) {
+                return first + " " + second;
+            }
         }
-        return first + " " + second;
+        return first;
     }
 
 
@@ -271,6 +283,15 @@ public class ArtifactTextComposer {
 
     private String lastMotif(ArtifactTextIdentity identity) {
         return identity.motifs().size() > 1 ? identity.motifs().get(1) : identity.motifs().getFirst();
+    }
+
+    /** "an echo", "a vigil", but "patience": some of these words take no article. */
+    static String motifPhrase(String motif) {
+        return switch (motif) {
+            case "appetite", "remembrance", "ruin", "release", "becoming", "gravity", "devotion", "secrecy", "patience",
+                 "dusk", "hollowing" -> motif;
+            default -> ("aeiou".indexOf(motif.charAt(0)) >= 0 ? "an " : "a ") + motif;
+        };
     }
 
     private String article(String value) {

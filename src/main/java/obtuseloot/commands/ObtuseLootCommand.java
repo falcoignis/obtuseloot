@@ -106,7 +106,7 @@ public final class ObtuseLootCommand implements TabExecutor {
 
             sender.sendMessage("§aRefreshed artifact profile for §f" + target.getName() + "§a: §d" + refreshed.getName());
             if (!sender.equals(target)) {
-                target.sendMessage("§dYour ObtuseLoot artifact profile was refreshed by an administrator.");
+                target.sendMessage("§dAn administrator refreshed your held artifact.");
             }
             return true;
         }
@@ -123,9 +123,9 @@ public final class ObtuseLootCommand implements TabExecutor {
 
             plugin.getArtifactManager().unload(target.getUniqueId());
             plugin.getReputationManager().unload(target.getUniqueId());
-            sender.sendMessage("§aCleared tracked ObtuseLoot state for §f" + target.getName() + "§a.");
+            sender.sendMessage("§aSaved and unloaded artifact data for §f" + target.getName() + "§a. It loads again on next use.");
             if (!sender.equals(target)) {
-                target.sendMessage("§dYour ObtuseLoot progression state was reset by an administrator.");
+                target.sendMessage("§dAn administrator reloaded your artifact data. Your artifacts keep their history.");
             }
             return true;
         }
@@ -145,11 +145,7 @@ public final class ObtuseLootCommand implements TabExecutor {
             if (args.length >= 2 && "environment".equalsIgnoreCase(args[1])) {
                 var pressureEngine = plugin.getExperienceEvolutionEngine().pressureEngine();
                 var event = pressureEngine.currentEvent();
-                sender.sendMessage("§dEnvironmental event: §f" + event.name() + " §7(remaining seasons: " + event.remainingSeasons() + ")");
-                for (GenomeTrait trait : GenomeTrait.values()) {
-                    double multiplier = pressureEngine.multiplierFor(trait);
-                    sender.sendMessage("§7- §f" + trait.name().toLowerCase() + " §8x§d" + String.format(java.util.Locale.ROOT, "%.3f", multiplier));
-                }
+                environmentLines(event, pressureEngine.currentModifiers()).forEach(sender::sendMessage);
                 return true;
             }
             if (args.length >= 2 && "map".equalsIgnoreCase(args[1])) {
@@ -303,8 +299,9 @@ public final class ObtuseLootCommand implements TabExecutor {
         }
 
         if (args.length == 2 && "ecosystem".equalsIgnoreCase(args[0])) {
-            List<String> ecosystemSubs = new ArrayList<>(List.of("health", "dashboard", "environment", "dump"));
+            List<String> ecosystemSubs = new ArrayList<>(List.of("health", "environment"));
             if (sender.hasPermission(PERMISSION_ADMIN)) {
+                ecosystemSubs.add("dump");
                 ecosystemSubs.add("map");
                 ecosystemSubs.add("reset-metrics");
             }
@@ -443,15 +440,40 @@ public final class ObtuseLootCommand implements TabExecutor {
         return true;
     }
 
+    /** One season lasts one Minecraft day of game time. */
+    static List<String> environmentLines(obtuseloot.ecosystem.EnvironmentalEvent event, java.util.Map<GenomeTrait, Double> modifiers) {
+        int days = event.remainingSeasons();
+        List<String> lines = new java.util.ArrayList<>();
+        lines.add("§dEnvironment: §f" + obtuseloot.text.ReadableNames.title(event.name())
+                + " §7(" + days + (days == 1 ? " more Minecraft day)" : " more Minecraft days)"));
+        for (boolean favored : new boolean[]{true, false}) {
+            String traits = modifiers.entrySet().stream()
+                    .filter(e -> favored ? e.getValue() > 1.0D : e.getValue() < 1.0D)
+                    .sorted(java.util.Comparator.comparingDouble(e -> -Math.abs(e.getValue() - 1.0D)))
+                    .map(e -> obtuseloot.text.ReadableNames.words(e.getKey().name())
+                            + String.format(java.util.Locale.ROOT, " %+d%%", Math.round((e.getValue() - 1.0D) * 100.0D)))
+                    .collect(java.util.stream.Collectors.joining(", "));
+            if (!traits.isEmpty()) {
+                lines.add((favored ? "§7Favors: §a" : "§7Holds back: §c") + traits);
+            }
+        }
+        return lines;
+    }
+
+    /** Ordinary equipment never turns into an artifact by itself, so a new player needs to know where artifacts come from. */
+    static final List<String> ABOUT = List.of("§dArtifacts are equipment that evolves from how you use it.",
+            "§7Equipment from generated chests is an artifact, and so is equipment you enchant at a table.");
+
     /** What any player may see about the artifact in their hand: its name, story and abilities. */
     private boolean showHeldArtifactInfo(CommandSender sender) {
-        sender.sendMessage("§dObtuseLoot: equipment becomes an artifact that evolves from how you use it.");
         if (!(sender instanceof Player player)) {
+            ABOUT.forEach(sender::sendMessage);
             return true;
         }
         ItemStack held = player.getInventory().getItemInMainHand();
         if (!plugin.getArtifactItemStorage().isArtifactItem(held)) {
-            sender.sendMessage("§7Hold an artifact to see its abilities.");
+            ABOUT.forEach(sender::sendMessage);
+            sender.sendMessage("§7Hold an artifact to see what it can do.");
             return true;
         }
         Artifact artifact = plugin.getArtifactItemStorage().activateHeld(player);
@@ -467,7 +489,8 @@ public final class ObtuseLootCommand implements TabExecutor {
         sender.sendMessage(obtuseloot.artifacts.ArtifactPresentation.NAME_STYLE + artifact.getDisplayName());
         List<String> narrative = plugin.getLoreEngine().buildLoreLines(artifact, reputation);
         var abilities = plugin.getItemAbilityManager().profileFor(artifact, reputation).abilities();
-        for (String line : obtuseloot.artifacts.ArtifactPresentation.loreLines(narrative, abilities)) {
+        for (String line : obtuseloot.artifacts.ArtifactPresentation.loreLines(narrative, abilities,
+                plugin.getItemAbilityManager().registry()::playerHint)) {
             if (!line.isEmpty()) {
                 sender.sendMessage(line);
             }

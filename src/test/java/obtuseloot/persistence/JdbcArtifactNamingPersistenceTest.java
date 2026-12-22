@@ -44,7 +44,8 @@ class JdbcArtifactNamingPersistenceTest {
         artifact.getNaming().setNamingSeed(987654321L);
         ArtifactNameResolver.refresh(artifact, artifact.getNaming());
 
-        String originalName = artifact.getDisplayName();
+        String originalName = "Kelpie Wings of an Older Pool";
+        artifact.setDisplayName(originalName);
         long originalNamingSeed = artifact.getNaming().getNamingSeed();
 
         store.saveArtifact(playerId, artifact);

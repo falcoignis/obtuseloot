@@ -1,5 +1,6 @@
 package obtuseloot.drift;
 
+import obtuseloot.text.TransitionMessage;
 import obtuseloot.evolution.GenomeEvolutionEngine;
 
 import obtuseloot.artifacts.Artifact;
@@ -75,7 +76,7 @@ public class DriftEngine {
         artifact.addLoreHistory(msg);
         artifact.addNotableEvent("drift." + profile.name().toLowerCase());
         genomeEvolution.advance(artifact);
-        player.sendMessage(msg);
+        player.sendMessage(TransitionMessage.of("§5", artifact, "drifted", profile.name(), msg));
         return new DriftMutation(true, profile.name().toLowerCase(), msg, true, instability);
     }
 
@@ -107,6 +108,6 @@ public class DriftEngine {
     }
 
     public String buildDriftMessage(Artifact artifact, DriftProfile profile) {
-        return "§5" + textResolver.compose(artifact, ArtifactTextChannel.DRIFT, profile.name().toLowerCase());
+        return textResolver.compose(artifact, ArtifactTextChannel.DRIFT, profile.name().toLowerCase());
     }
 }

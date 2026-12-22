@@ -81,7 +81,7 @@ async function play() {
     for (const seed of [11, 22, 33]) {
       await request('chest', { seed }); await A.click(2, 64, 0); await sleep(500); const s = await request('snapshot');
       const rows = s.loot.slice(total); total = s.loot.length; const shown = (A.window?.items ?? []).slice(0, 27).filter(Boolean);
-      const gear = shown.filter(i => i.lore.some(l => l === 'Abilities:' || l === 'No abilities have formed yet.')), equipment = rows.filter(r => r.equipment && r.amount === 1);
+      const gear = shown.filter(i => i.lore.some(l => l === 'Abilities' || l === 'No abilities have formed yet.')), equipment = rows.filter(r => r.equipment && r.amount === 1);
       expect('I1:text-' + seed, equipment.length === gear.length && gear.every(i => i.name), { equipment: equipment.length, readable: gear.length, sample: gear[0] });
       expect('I1:other-' + seed, pieces(shown.filter(i => !gear.includes(i)), i => i.count) === pieces(rows.filter(r => !r.equipment), r => r.amount) && rows.filter(r => !r.equipment).every(r => r.key === null) && shown.every(i => gear.includes(i) || !i.name && !i.lore.length), shown.filter(i => !gear.includes(i)));
       expect('I1:enchants-' + seed, rows.every(r => r.before === r.after), rows.map(r => r.type + r.after));
@@ -96,7 +96,7 @@ async function play() {
     await place(.5, 30.5); await request('table'); await A.click(2, 64, 0); await request('table-fill'); await sleep(600);
     A.client.write('enchant_item', { windowId: A.window.id, enchantment: 0 }); await sleep(700); const s = await request('table-read'), item = A.window.items[0], row = s.notes.enchanted;
     expect('I2:enchanted', row.after !== '{}' && s.notes.enchantAdded.every(e => row.after.includes(e)), { added: s.notes.enchantAdded, after: row.after });
-    expect('I2:text', row.key && item?.name && item.lore.some(l => l === 'Abilities:' || l === 'No abilities have formed yet.'), item); await A.close();
+    expect('I2:text', row.key && item?.name && item.lore.some(l => l === 'Abilities' || l === 'No abilities have formed yet.'), item); await A.close();
   });
   await scenario('names', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'info' }); const before = (await request('snapshot')).players.OLAlpha;
@@ -191,7 +191,7 @@ async function play() {
   });
   await scenario('comparator', async () => {
     await place(.5, 30.5); await request('fixture', { abilities: 'engineering.redstone_sympathy', trait: 'PRECISION_AFFINITY', gene: 1, item: 'circuit' }); await request('block', { data: 'minecraft:comparator[facing=east,mode=compare,powered=false]' }); const a = A.chat.length; await A.click(2, 64, 0); const s = await request('snapshot'), got = told(A, a, 'Redstone Sympathy: ');
-    expect('A3:comparator', got.length === 1 && got[0] === 'Redstone Sympathy: comparator | powered false | mode compare | facing east' && s.block.includes('mode=subtract'), { got, block: s.block });
+    expect('A3:comparator', got.length === 1 && got[0] === 'Redstone Sympathy: comparator | not powered | compare mode | facing east' && s.block.includes('mode=subtract'), { got, block: s.block });
   });
   await scenario('commands', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'command' }); const help = (await B.command('ol help')).join('\n'), usage = u => help.includes('/ol ' + u + ' ');
