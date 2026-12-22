@@ -1,32 +1,17 @@
-# World Simulation Lab
+# World simulation lab
 
-Server-scale seasonal simulation harness for long-horizon ecosystem validation.
+Runs the plugin's engine over simulated players and seasons, without a server. Nothing here feeds back into the plugin:
+the results are measurements, not tuning input.
 
-## Run
+| Command | What it does |
+|---|---|
+| `./scripts/run-world-simulation.sh` | One run with the defaults in `WorldSimulationConfig.defaults()`, all reports and the static dashboard |
+| `./scripts/run-world-lab-validation.sh` | The same simulation with several seeds and a table of how much they differ. Set `WORLD_PLAYERS`, `WORLD_SEASONS`, `WORLD_SESSIONS`, `WORLD_SCORING_MODE` or `WORLD_SEEDS` to change it |
+| `./scripts/run-open-endedness-test.sh` | The full system next to three worlds with one part switched off |
+| `./scripts/run-ecosystem-analysis.sh <spec.properties>` | Analyses telemetry from a run or a server |
 
-```bash
-mvn -q -DskipTests compile
-mvn -q -DskipTests -Dexec.mainClass=obtuseloot.simulation.worldlab.WorldSimulationRunner -Dexec.classpathScope=compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java
-```
+`WorldSimulationRunner` reads every setting as a `-Dworld.*` system property, for example `-Dworld.seed=7`. `scenarios/`
+holds behaviour mixes for `-Dworld.scenarioConfigPath`.
 
-## Configuration defaults
-
-`WorldSimulationConfig.defaults()` provides:
-
-- `player_count=120`
-- `artifacts_per_player=4`
-- `sessions_per_season=18`
-- `season_count=6`
-- `boss_frequency=0.18`
-- `encounter_density=7`
-- `chaos_event_rate=0.20`
-- `low_health_event_rate=0.15`
-- `mutation_pressure_multiplier=1.0`
-- `memory_event_multiplier=1.0`
-
-## Outputs
-
-- `analytics/world-lab/world-sim-report.md`
-- `analytics/world-lab/world-sim-data.json`
-- `analytics/world-lab/world-sim-balance-findings.md`
-- `analytics/world-lab/world-sim-meta-shifts.md`
+Reports are written to `analytics/` in the working directory, or to the folder given by `-Dobtuseloot.analytics.dir`.
+The folder is not tracked; reports committed before December 2026 are in the Git history.

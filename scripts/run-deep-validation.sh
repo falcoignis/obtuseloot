@@ -175,9 +175,8 @@ write_manifest() {
 resolve_config_path() {
   local scenario="$1"
   local candidates=(
-    "analytics/validation-suite/configs/${scenario}-run.properties"
-    "analytics/validation-suite/configs/${scenario}.properties"
-    "analytics/validation-suite-rerun/configs/${scenario}.properties"
+    "simulation/world-simulation-lab/scenarios/${scenario}-run.properties"
+    "simulation/world-simulation-lab/scenarios/${scenario}.properties"
   )
   local p
   for p in "${candidates[@]}"; do

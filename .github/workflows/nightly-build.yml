@@ -1,9 +1,11 @@
-name: Nightly Build
+# Kept for manual runs only; the owner decided against a nightly schedule.
+name: Full build and simulation
 
 on:
-  schedule:
-    - cron: '0 3 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -22,17 +24,11 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Build plugin
-        run: mvn -B -ntp clean package
+      - name: Build and run every test
+        run: mvn -B -ntp clean package -Pfull -DforkCount=3 -DargLine=-Xmx2g
 
-      - name: Run simulations
-        run: |
-          ./scripts/run-chaos-tests.sh
-          ./scripts/run-population-simulation.sh
-          ./scripts/run-world-simulation.sh
-
-      - name: Run meta-analysis and confidence scoring
-        run: ./scripts/run-meta-analysis.sh
+      - name: Run the world simulation
+        run: ./scripts/run-world-simulation.sh
 
       - name: Upload reports
         uses: actions/upload-artifact@v4

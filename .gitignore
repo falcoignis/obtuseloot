@@ -14,11 +14,5 @@
 .DS_Store
 Thumbs.db
 
-# temp analytics scratch
-analytics/**/temp/
-analytics/**/scratch/
-
-# generated visualization artifacts (do not commit binaries)
-analytics/visualizations/*.png
-analytics/validation-suite-rerun/**/telemetry/ecosystem-events.log
-analytics/world-lab/telemetry/
+# generated simulation reports (history keeps the old ones)
+/analytics/

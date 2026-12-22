@@ -2,6 +2,7 @@ package obtuseloot.abilities;
 
 import obtuseloot.analytics.RelativeDiversityHealth;
 import obtuseloot.evolution.ExperienceEvolutionEngine;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -12,6 +13,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Soft-cap ablation, pre-registered in docs/soft-cap-ablation.md: composite scores are sampled as measured. */
+@Tag("slow")
 class SoftCapAblationTest {
     @Test
     void compositeScoresAreSampledWithoutTheMeanRelativeCap() {

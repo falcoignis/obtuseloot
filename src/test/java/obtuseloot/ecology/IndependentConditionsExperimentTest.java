@@ -7,6 +7,7 @@ import obtuseloot.config.RuntimeSettings;
 import obtuseloot.evolution.*;
 import obtuseloot.persistence.*;
 import obtuseloot.reputation.ArtifactReputation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import java.nio.file.*;
@@ -15,6 +16,7 @@ import java.util.random.RandomGenerator;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Controlled input experiment, not native play or procedurally selected loadouts. */
+@Tag("slow")
 class IndependentConditionsExperimentTest {
     private static final int SITES = 4, COHORT = 16, GENERATIONS = 8, ROUNDS = 12, STEP = 20;
     /** The pre-registered research runs use 40 generations, so founders need many births to drift or be selected. */

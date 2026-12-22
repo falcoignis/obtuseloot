@@ -61,7 +61,7 @@ jobs:
           fi
 
       - name: Build release artifact
-        run: mvn -B -ntp clean package
+        run: mvn -B -ntp clean package -Pfull -DforkCount=3 -DargLine=-Xmx2g
 
       - name: Resolve finalized JAR path
         id: finalized_jar

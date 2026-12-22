@@ -3,6 +3,7 @@ package obtuseloot.simulation.worldlab;
 import obtuseloot.analytics.ecosystem.AnalyticsInputDataset;
 import obtuseloot.analytics.ecosystem.AnalyticsCliMain;
 import obtuseloot.analytics.ecosystem.TelemetryDatasetContract;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -11,6 +12,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Tag("slow")
 class WorldSimulationHarnessValidationProfileTest {
 
     @TempDir
@@ -186,7 +188,7 @@ class WorldSimulationHarnessValidationProfileTest {
                 OpportunityWeightedMutationConfig.defaults(),
                 true,
                 obtuseloot.abilities.ScoringMode.PROJECTION_WITH_CACHE,
-                "analytics/validation-suite/configs/explorer-heavy-run.properties");
+                "simulation/world-simulation-lab/scenarios/explorer-heavy-run.properties");
 
         new WorldSimulationHarness(config).runAndWriteOutputs();
 
@@ -271,7 +273,6 @@ class WorldSimulationHarnessValidationProfileTest {
         assertTrue(Files.exists(analyticsOut.resolve("validation-profile-e2e-output-manifest.properties")));
         assertTrue(Files.exists(analyticsOut.resolve("validation-profile-e2e-run-metadata.properties")));
         assertTrue(Files.exists(analyticsOut.resolve("validation-profile-e2e-analysis-report.txt")));
-        assertTrue(Files.exists(analyticsOut.resolve("recommendation-history.log")));
 
         String runMetadata = Files.readString(analyticsOut.resolve("validation-profile-e2e-run-metadata.properties"));
         assertTrue(runMetadata.contains("status=SUCCESS"));

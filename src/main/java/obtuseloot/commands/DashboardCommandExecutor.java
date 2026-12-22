@@ -1,6 +1,7 @@
 package obtuseloot.commands;
 
 import obtuseloot.ObtuseLoot;
+import obtuseloot.analytics.EcosystemBalanceData;
 import obtuseloot.analytics.InteractionHeatmapExporter;
 import obtuseloot.bootstrap.PluginPathLayout;
 import obtuseloot.analytics.TraitInteractionAnalyzer;
@@ -10,7 +11,6 @@ import obtuseloot.dashboard.DashboardMetrics;
 import obtuseloot.dashboard.DashboardService;
 import obtuseloot.ecosystem.EcosystemHealthMonitor;
 import obtuseloot.ecosystem.ProductionSafetySnapshot;
-import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -110,7 +110,7 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
         }
 
         try {
-            regenerateHeatmapAndReport();
+            regenerateReportData();
             Path output = dashboardService.regenerateDashboard();
             sender.sendMessage("§aDashboard regenerated at: §f" + output);
             sender.sendMessage("§aHeatmap regenerated at: §f" + paths.traitInteractionHeatmap());
@@ -179,15 +179,10 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private void regenerateHeatmapAndReport() throws IOException {
-        List<Artifact> artifacts = new ArrayList<>();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            // Only artifacts already loaded: regenerating a report must never create one for a player.
-            Artifact loaded = plugin.getArtifactManager().tryGet(player.getUniqueId());
-            if (loaded != null) {
-                artifacts.add(loaded);
-            }
-        }
+    private void regenerateReportData() throws IOException {
+        // Equipped items only, as already loaded: regenerating a report must never create one for a player.
+        List<Artifact> artifacts = List.copyOf(plugin.getArtifactManager().equippedProfiles());
+        EcosystemBalanceData.of(artifacts, plugin.getItemAbilityManager().registry()).write(paths.ecosystemBalanceDataPath());
         var matrix = new TraitInteractionAnalyzer().analyze(artifacts, plugin.getLineageRegistry().lineages().values());
         new InteractionHeatmapExporter().export(
                 matrix,
@@ -204,8 +199,8 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
     }
 
     /**
-     * Live health always comes from the in-process monitor. The offline balance report only exists where the
-     * analytics pipeline has been run, so its metrics are shown when present and never treated as an error.
+     * Live health always comes from the in-process monitor. The report only exists once {@code /ol debug dashboard}
+     * or an offline simulation has written it, so its metrics are shown when present and never treated as an error.
      */
     private void handleEcosystemHealth(CommandSender sender, boolean showPaths) {
         sender.sendMessage("§d=== ObtuseLoot Ecosystem Health ===");
@@ -219,13 +214,13 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
         Path balanceData = paths.ecosystemBalanceDataPath();
         if (!Files.exists(balanceData)) {
             if (showPaths) {
-                sender.sendMessage("§8No offline analytics report has been generated (" + balanceData + ").");
+                sender.sendMessage("§8No report has been generated (" + balanceData + ").");
             }
             return;
         }
         try {
             DashboardMetrics metrics = dashboardService.calculateMetrics();
-            sender.sendMessage("§7Offline report: dominance §f" + format(metrics.dominanceIndex())
+            sender.sendMessage("§7Last report: dominance §f" + format(metrics.dominanceIndex())
                     + "§7, branch entropy §f" + format(metrics.branchEntropy())
                     + "§7, trait variance §f" + format(metrics.traitVariance())
                     + "§7, lineage concentration §f" + format(metrics.lineageConcentration())
@@ -236,8 +231,8 @@ public class DashboardCommandExecutor implements CommandExecutor, TabCompleter {
                 sender.sendMessage("§8Latest season snapshot: " + latestSeasonSnapshot());
             }
         } catch (IOException | RuntimeException exception) {
-            plugin.getLogger().warning("Could not read the offline ecosystem report: " + exception.getMessage());
-            sender.sendMessage("§cThe offline ecosystem report could not be read.");
+            plugin.getLogger().warning("Could not read the ecosystem report: " + exception.getMessage());
+            sender.sendMessage("§cThe ecosystem report could not be read.");
         }
     }
 

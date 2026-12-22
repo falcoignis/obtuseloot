@@ -1,17 +1,10 @@
-name: Benchmark ObtuseLoot
+name: Benchmark trait scoring
 
 on:
   workflow_dispatch:
-    inputs:
-      benchmark_mode:
-        description: "Benchmark mode to run"
-        required: false
-        default: "chaos"
-        type: choice
-        options:
-          - chaos
-          - population
-          - both
+
+permissions:
+  contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -31,25 +24,15 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Build with Maven
-        run: mvn -B -ntp clean package -DskipTests
-
-      - name: Run benchmark workload
+      - name: Run the engine benchmark
         run: |
-          mode="${{ inputs.benchmark_mode }}"
-          if [ "$mode" = "chaos" ] || [ "$mode" = "both" ]; then
-            ./scripts/run-chaos-tests.sh
-          fi
-          if [ "$mode" = "population" ] || [ "$mode" = "both" ]; then
-            ./scripts/run-population-simulation.sh
-          fi
+          mvn -B -ntp -q -DskipTests compile
+          mvn -B -ntp -q -DskipTests -Dexec.mainClass=obtuseloot.analytics.performance.TraitScoringBenchmarkMain \
+            -Dexec.classpathScope=compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java
 
       - name: Upload benchmark results
         uses: actions/upload-artifact@v4
         with:
           name: benchmark-results
-          path: |
-            analytics/performance/
-            analytics/meta/
-            analytics/population/
-          if-no-files-found: ignore
+          path: analytics/performance/
+          if-no-files-found: error

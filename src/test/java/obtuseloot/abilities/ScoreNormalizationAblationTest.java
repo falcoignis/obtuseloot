@@ -4,6 +4,7 @@ import obtuseloot.analytics.RelativeDiversityHealth;
 import obtuseloot.artifacts.Artifact;
 import obtuseloot.evolution.ExperienceEvolutionEngine;
 import obtuseloot.memory.ArtifactMemoryProfile;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Gamma/mean-blend ablation only. The soft cap was removed later (docs/soft-cap-ablation.md); both arms here
  * restore it from {@link LegacySoftCap} so this historical comparison is unchanged.
  */
+@Tag("slow")
 class ScoreNormalizationAblationTest {
     @Test
     void rawScoresReachTheExistingSoftCapWithoutGammaOrMeanBlending() {

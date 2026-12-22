@@ -1,9 +1,0 @@
-# Ecology Rebind Open-Endedness Review
-
-Classification: adaptive but bounded.
-
-- Species meaningfulness improved through cleanup: 69 active species after cosmetic merge/retire.
-- Cosmetic species counts dropped via merge set: {}.
-- Co-evolution discriminativeness: competition/support means=0.9815470982840898/0.842069554510538, suppression=[{pair=species-root-lineage-1ad0bfbb-7d1a-3a19-b050-e4ccca2ecb58<->species-root-lineage-3281f0cc-53c0-3bde-8e56-31161ebd3b6f, score=0.8448000000000001, sharedNicheFraction=1.0}, {pair=species-root-lineage-e174cf69-dfb3-3715-88c7-59afe9685f15<->species-root-lineage-434ae97e-ee28-3f73-a23f-d8a8daa01ff0, score=0.8448000000000001, sharedNicheFraction=1.0}, {pair=species-root-lineage-a1a2e5b5-2f90-3fff-8e2e-f6ad3f7c3704<->species-root-lineage-ab4485e1-6c77-3962-a5c9-1eb6aa1e7e23, score=0.8448000000000001, sharedNicheFraction=1.0}, {pair=species-root-lineage-0e3a01fd-75eb-3b26-a9b1-3a9e815811a8<->species-root-lineage-36e40733-bc04-34dd-b6e9-964d63fb8312, score=0.8448000000000001, sharedNicheFraction=1.0}, {pair=species-root-lineage-9a048c66-816f-3ef6-ad0f-20a8af40482c<->species-root-lineage-a1a2e5b5-2f90-3fff-8e2e-f6ad3f7c3704, score=0.8144, sharedNicheFraction=1.0}, {pair=species-root-lineage-9a048c66-816f-3ef6-ad0f-20a8af40482c<->species-root-lineage-ab4485e1-6c77-3962-a5c9-1eb6aa1e7e23, score=0.8144, sharedNicheFraction=1.0}, {pair=species-root-lineage-2ea80179-d76b-307c-a9a4-2fab95af21c0<->species-root-lineage-a68e0396-6bd6-392c-bf9e-afaaa62bfda3, score=0.8144, sharedNicheFraction=1.0}, {pair=species-root-lineage-e174cf69-dfb3-3715-88c7-59afe9685f15<->species-root-lineage-7cac2463-b421-3535-99bf-ba2b746b90d4, score=0.8144, sharedNicheFraction=1.0}].
-- Niche coexistence: niche timeline=[2, 2], crowding activation=0.96796875.
-- Dominant attractor trend: concentration timeline=[0.125, 0.125].

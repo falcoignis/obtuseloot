@@ -7,6 +7,7 @@ import obtuseloot.config.RuntimeSettings;
 import obtuseloot.evolution.*;
 import obtuseloot.persistence.*;
 import obtuseloot.reputation.ArtifactReputation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import java.nio.file.*;
 import java.util.*;
@@ -14,6 +15,7 @@ import java.util.random.RandomGenerator;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Actual inspection handler with Bukkit doubles + modeled jump physics; never a native-health verdict. */
+@Tag("slow")
 class MixedAbilityEvolutionTest {
     private static final int COHORT = 16, GENERATIONS = 8, SWAP_AT = 4;
     private final AbilityRegistry catalog = new AbilityRegistry();

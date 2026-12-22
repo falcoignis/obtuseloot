@@ -32,6 +32,7 @@
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <test.excludedGroups>slow</test.excludedGroups>
     </properties>
 
     <repositories>
@@ -126,6 +127,14 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
+                <configuration>
+                    <!-- The long simulations carry @Tag("slow"); the full profile runs them too. -->
+                    <excludedGroups>${test.excludedGroups}</excludedGroups>
+                    <systemPropertyVariables>
+                        <!-- Generated reports never land in tracked files; one folder per fork. -->
+                        <obtuseloot.analytics.dir>${project.build.directory}/analytics-${surefire.forkNumber}</obtuseloot.analytics.dir>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
         </plugins>
 
@@ -145,14 +154,13 @@
 
     <profiles>
         <!--
-          Fast local packaging profile.
-          Use only when you intentionally want to skip tests:
-          mvn -Pfast clean package
+          Every test, including the long simulations. Run before each PR and in CI:
+          mvn -Pfull clean package
         -->
         <profile>
-            <id>fast</id>
+            <id>full</id>
             <properties>
-                <maven.test.skip>true</maven.test.skip>
+                <test.excludedGroups/>
             </properties>
         </profile>
     </profiles>

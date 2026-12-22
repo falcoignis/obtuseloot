@@ -6,6 +6,7 @@ import obtuseloot.lineage.LineageBiasDimension;
 import obtuseloot.lineage.LineageInfluenceResolver;
 import obtuseloot.lineage.LineageRegistry;
 import obtuseloot.memory.ArtifactMemoryProfile;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
@@ -25,11 +26,12 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("slow")
 class ColdCompletionDeepValidationTest {
 
     private static final int NORMAL_GENERATIONS_PER_SCENARIO = 1_000;
     private static final int FORCED_GENERATIONS_PER_CATEGORY = 500;
-    private static final Path OUTPUT = Path.of("docs/deep-cold-completion-validation-final.md");
+    private static final Path OUTPUT = Path.of("target/deep-cold-completion-validation-final.md");
 
     @Test
     void generateDeepColdCompletionValidationReport() throws Exception {
@@ -43,6 +45,7 @@ class ColdCompletionDeepValidationTest {
         ForcedProbeResult forced = runForcedCategoryProbe(registry);
         boolean success = passesStrictSuccessCriteria(templateTotals, forced.categoryMetrics());
         String report = renderReport(templateTotals, normal, forced, success);
+        Files.createDirectories(OUTPUT.getParent());
         Files.writeString(OUTPUT, report);
         assertTrue(Files.exists(OUTPUT), "Validation report should be written.");
     }

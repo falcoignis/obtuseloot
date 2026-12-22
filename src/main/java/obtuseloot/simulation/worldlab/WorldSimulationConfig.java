@@ -45,7 +45,7 @@ public record WorldSimulationConfig(
                 0.15D,
                 1.0D,
                 1.0D,
-                "analytics/world-lab",
+                AnalyticsOutput.path("world-lab").toString(),
                 true,
                 true,
                 true,

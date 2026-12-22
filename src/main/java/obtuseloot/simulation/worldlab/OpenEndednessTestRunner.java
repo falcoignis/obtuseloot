@@ -31,7 +31,7 @@ public final class OpenEndednessTestRunner {
                 "world.sessionsPerSeason",
                 String.valueOf(defaults.sessionsPerSeason())));
 
-        Path outputDir = Path.of("analytics/world-lab/open-endedness");
+        Path outputDir = AnalyticsOutput.path("world-lab/open-endedness");
         Files.createDirectories(outputDir);
 
         List<WorldSpec> worlds = List.of(

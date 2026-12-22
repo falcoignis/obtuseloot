@@ -6,6 +6,7 @@ import obtuseloot.evolution.ArtifactNicheProfile;
 import obtuseloot.evolution.NicheVariantProfile;
 import obtuseloot.evolution.UtilityHistoryRollup;
 import obtuseloot.memory.ArtifactMemoryProfile;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
@@ -19,6 +20,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@Tag("slow")
 class IntraCategoryNormalizationProbeTest {
 
     @Test
