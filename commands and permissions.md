@@ -64,7 +64,7 @@ Denying an ability also works on operators. A change takes effect within a secon
 
 Ability ids: `mobility.fleetfoot`, `mobility.double_jump`, `precision.material_insight`, `mobility.footprint_memory`,
 `survival.gentle_harvest`, `survival.weather_omen`, `survival.herd_instinct`, `social.witness_imprint`,
-`engineering.redstone_sympathy`.
+`engineering.redstone_sympathy`, `perception.sense` (every sense, such as Wheat Sense).
 
 ## Debug commands
 

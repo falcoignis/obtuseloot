@@ -119,7 +119,7 @@ class LocalInheritancePoolTest {
                 List.of(), List.of(), t.metadata(), "1", "2", "3", "4", "5");
         var context = new AbilityEventContext(t.trigger(), artifact, new ArtifactReputation(), 1, "inspect",
                 AbilityRuntimeContext.intentional(AbilitySource.BLOCK_INSPECT), null, live).withPosition(position);
-        var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, amount, null, "measured")
+        var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.CROP_REPLANT, amount, null, "measured")
                 .withObservationKey(key);
         return new AbilityOutcomeObservation(context, result, definition, oldDelta);
     }

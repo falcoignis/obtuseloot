@@ -32,7 +32,7 @@ class UtilityAbilityEffectsTest {
     @Test void allUtilityHandlersAreSelectableAndTheirGenesExpressBenefitsAndRecovery() throws Exception {
         try (var f = new Fixture()) {
             var catalog = new AbilityRegistry().implementedOnly();
-            assertEquals(8, catalog.templates().size());
+            assertEquals(9, catalog.templates().size());
             for (String id : List.of(FOOT, WEATHER, HERD, REDSTONE, WITNESS)) {
                 var registration = catalog.registrationById(id);
                 assertNotNull(registration.liveEffect(), id);

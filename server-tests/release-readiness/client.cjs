@@ -253,6 +253,38 @@ async function play() {
     await place(.5, 30.5); await request('fixture', { abilities: 'engineering.redstone_sympathy', trait: 'PRECISION_AFFINITY', gene: 1, item: 'circuit' }); await request('block', { data: 'minecraft:comparator[facing=east,mode=compare,powered=false]' }); const a = A.chat.length; await A.click(2, 64, 0); const s = await request('snapshot'), got = told(A, a, 'Redstone Sympathy: ');
     expect('A3:comparator', got.length === 1 && got[0] === 'Redstone Sympathy: comparator | not powered | compare mode | facing east' && s.block.includes('mode=subtract'), { got, block: s.block });
   });
+  const crossing = async () => { await request('goto', { player: A.name, x: 14.5 }); await sleep(500); const chat = A.chat.length, bar = A.bar.length; await A.walk(3); return { bar: A.bar.slice(bar).map(strip), chat: A.chat.slice(chat).map(strip) }; };
+  const parent = async item => { const s = await request('parents'); return s.notes.parents.includes(s.items[item].key); };
+  const poppy = async (wall = 'air') => { await request('at', { x: 19, y: 63, z: 3, data: 'minecraft:grass_block' }); await request('at', { x: 19, z: 3, data: 'minecraft:poppy' }); for (let z = 0; z <= 5; z++) for (const y of [64, 65, 66]) await request('at', { x: 18, y, z, data: 'minecraft:' + wall }); };
+  await scenario('sense-travel', async () => {
+    await place(14.5, 60.5); await poppy('stone'); await request('sense', { item: 'poppies', program: 'on_world_scan tell holder/near:poppy[]:8.where' }); await sleep(400);
+    let got = await crossing(); expect('E2:walled', got.bar.length === 0 && got.chat.length === 0, got);
+    await poppy(); got = await crossing(); expect('E1:told', got.bar.length === 1 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.bar[0]) && got.chat.length === 0, got);
+    const before = await parent('poppies'); await A.click(17, 63, 1); const other = await parent('poppies'); await A.dig(19, 64, 3); const after = await parent('poppies'), left = (await request('snapshot')).drops;
+    expect('E3:credit', !before && !other && after, { before, other, after, left });
+    const s = await request('offspring'), kin = s.notes.offspring, own = s.items.poppies; const same = kin.filter(k => k.abilities.includes(own.abilities.slice(1, -1))).length;
+    expect('E5:descend', kin.every(k => k.parent === own.key) && same > 10 && kin.every(k => k.abilities !== '[]'), { own: own.abilities, same, abilities: kin.map(k => k.abilities) });
+  });
+  await scenario('sense-click', async () => {
+    await place(.5, 60.5); await request('at', { x: 2, z: 0, data: 'minecraft:poppy' }); await request('sense', { item: 'namer', program: 'on_block_inspect tell target.kind' }); await sleep(400);
+    const from = A.chat.length; await A.click(2, 64, 0); await settle('namer'); await A.click(2, 64, 0); await settle('namer'); const said = A.chat.slice(from).map(strip), clicked = await parent('namer'); await A.dig(2, 64, 0); const broken = await parent('namer');
+    expect('E4:clicks', said.length === 2 && said.every(l => l === 'Name Sense: poppy') && !clicked && broken, { said, clicked, broken });
+  });
+  await scenario('sense-hidden', async () => {
+    await place(.5, 60.5); for (const y of [64, 65]) await request('at', { x: 2, y, z: 0, data: 'minecraft:stone' }); await request('at', { x: 2, y: 63, z: 0, data: 'minecraft:diamond_ore' });
+    await request('sense', { item: 'digger', program: 'on_block_inspect tell target/down/down.kind' }); await sleep(400);
+    let from = A.chat.length; await A.click(2, 65, 0); await settle('digger'); const hidden = A.chat.slice(from).map(strip);
+    await request('at', { x: 1, y: 63, z: 0, data: 'minecraft:air' }); await request('at', { x: 2, y: 64, z: 0, data: 'minecraft:air' }); from = A.chat.length; await A.click(2, 65, 0); await settle('digger'); const open = A.chat.slice(from).map(strip);
+    await request('at', { x: 1, y: 63, z: 0, data: 'minecraft:stone' }); await request('at', { x: 2, y: 65, z: 0, data: 'minecraft:air' });
+    expect('E7:hidden', hidden.length === 0 && open.length === 1 && open[0] === 'Name Sense: diamond ore', { hidden, open });
+  });
+  await scenario('sense-return', async () => {
+    await place(.5, 60.5); await request('at', { x: 2, z: 0, data: 'minecraft:stone' }); await request('at', { x: -7, z: 0, data: 'minecraft:stone' }); await request('sense', { item: 'returner', program: 'on_block_inspect tell mark.where + target.remember' }); await sleep(400);
+    const from = A.chat.length; for (let i = 0; i < 3; i++) { await A.click(2, 64, 0); await settle('returner'); } await sleep(1500); const stayed = await parent('returner');
+    await A.walk(-6); await A.click(-7, 64, 0); await settle('returner'); await sleep(1500); const away = await parent('returner'); await A.walk(6); await sleep(1500); const back = await parent('returner');
+    expect('E8:return', !stayed && !away && back, { stayed, away, back, said: A.chat.slice(from).map(strip) });
+  });
+  await scenario('sense-cost', async () => { await place(15.5, 60.5); await request('crossings'); await sleep(9500); const s = await request('snapshot'); console.log('COST', JSON.stringify({ crossing: s.notes.crossings })); results.push({ id: 'sense-cost', passed: !!s.notes.crossings, detail: s.notes.crossings }); });
   await scenario('commands', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'command' }); const help = (await B.command('ol help')).join('\n'), usage = u => help.includes('/ol ' + u + ' ');
     expect('C1:help', usage('help') && usage('info') && !['give', 'reload', 'debug'].some(u => help.includes('/ol ' + u)), help.split('\n')); const refused = await B.command('ol ecosystem map'); expect('C3:refused', refused.length === 1 && /permission/i.test(refused[0]), refused);
@@ -268,8 +300,9 @@ async function play() {
     console.log('COST', JSON.stringify({ artifact: s0.notes['hits:artifact'], plain: s.notes['hits:empty hand'], switches: s.notes.switches })); results.push({ id: 'cost', passed: true, detail: s.notes });
   });
   await scenario('before-restart', async () => {
-    await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400); const info = await A.command('ol info'), s = await request('snapshot');
-    fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify({ info, key: s.players.OLAlpha.key, speed: s.players.OLAlpha.speed }));
+    await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
+    await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('give', { item: 'kept' }); await sleep(400); const info = await A.command('ol info'), s = await request('snapshot');
+    fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify({ info, senseInfo, sense: s.items['kept-sense'].abilities, key: s.players.OLAlpha.key, speed: s.players.OLAlpha.speed }));
     const odd = s.warnings.filter(w => !w.text.startsWith("Duplicated artifact '")); expect('R2:warnings', odd.length === 0 && (process.env.ONLY ? s.warnings.length <= 2 : s.warnings.length === 2), s.warnings);
   });
   await request('finish');
@@ -338,6 +371,8 @@ async function restart() {
   expect('R1:same-item', s.players.OLAlpha.key === kept.key && JSON.stringify(info) === JSON.stringify(kept.info), { before: kept.info, after: info }); expect('R1:boots', Math.abs(kept.speed - .105) < 1e-6 && Math.abs(s.players.OLAlpha.speed - .105) < 1e-6, [kept.speed, s.players.OLAlpha.speed]);
   await request('clear', { slot: 'FEET' }); await sleep(300); s = await request('snapshot'); expect('R1:speed', Math.abs(s.players.OLAlpha.speed - .1) < 1e-6, s.players.OLAlpha.speed);
   await request('goto', { player: A.name, x: .5 }); await request('block', { data: 'minecraft:stone' }); await sleep(400); const from = A.chat.length; await A.click(2, 64, 0); expect('R1:works', told(A, from, 'Material Insight: ').length === 1, told(A, from, 'Material Insight: '));
+  await request('give', { item: 'kept-sense' }); await sleep(500); const senseInfo = await A.command('ol info'); s = await request('snapshot');
+  expect('E6:kept', s.items['kept-sense'].abilities === kept.sense && JSON.stringify(senseInfo) === JSON.stringify(kept.senseInfo) && kept.sense.includes('perception.sense#'), { before: kept.senseInfo, after: senseInfo, sense: kept.sense });
   s = await request('snapshot'); expect('R2:restart-warnings', s.warnings.length === 0, s.warnings); await request('finish');
 }
 (process.env.FIGHTS ? (phase === 'restart' ? afterFights() : fights()) : phase === 'restart' ? restart() : play()).catch(e => { console.error(e.stack); results.push({ id: 'client', passed: false, detail: e.stack.slice(0, 600) }); })

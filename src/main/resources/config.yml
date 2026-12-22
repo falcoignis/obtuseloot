@@ -271,9 +271,10 @@ safety:
     cooldownMs: 3000
 
 # New equipment inherits only from recent measured activity within this same-world radius.
+# Activity counts for one Minecraft day: 24000 ticks, or 20 minutes of server time.
 ecology:
   inheritance-radius-chunks: 20
-  inheritance-outcome-window-ticks: 6000
+  inheritance-outcome-window-ticks: 24000
 
 # Additive means base-speed bonuses sum: two 5% contributions give +10%, never 1.05 squared.
 abilities:
@@ -309,3 +310,6 @@ abilities:
     witness-imprint:
       base-output: 3
       recovery-ticks: 100
+    # Senses are inherited and made of parts; this is the recovery for each part. They have no output setting.
+    sense:
+      recovery-ticks: 20

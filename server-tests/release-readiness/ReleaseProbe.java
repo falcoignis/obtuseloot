@@ -273,6 +273,16 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 var cow = world.spawn(new Location(world, 2.5, 64, .5), Cow.class, c -> { c.setAI(false); c.setAge(Integer.parseInt(request.getProperty("age", "0"))); }); notes.put("animal", cow.getEntityId());
             }
             case "weather" -> { world.setStorm(Boolean.parseBoolean(request.getProperty("rain"))); world.setThundering(false); world.setClearWeatherDuration(0); world.setWeatherDuration(12000); world.setThunderDuration(24000); }
+            case "at" -> world.getBlockAt(Integer.parseInt(request.getProperty("x")), Integer.parseInt(request.getProperty("y", "64")), Integer.parseInt(request.getProperty("z")))
+                    .setBlockData(Bukkit.createBlockData(request.getProperty("data")), false);
+            case "sense" -> put(player, slot(request), stack(sensing(player, request.getProperty("item", role), slot(request), request.getProperty("program").split(";"))));
+            case "parents" -> notes.put("parents", core().getLocalEcosystem().pool().candidates(obtuseloot.ecology.WorldPosition.from(player.getLocation()), 20, 24_000).stream().map(p -> p.storageKey()).toList());
+            case "offspring" -> { // found beside the player, as the plugin makes any found item
+                var born = new ArrayList<Map<String, Object>>();
+                for (int i = 0; i < 20; i++) born.add(describe(core().getLocalEcosystem().createEquipment(player.getUniqueId(), EquipmentArchetype.IRON_PICKAXE, obtuseloot.ecology.WorldPosition.from(player.getLocation()))));
+                notes.put("offspring", born);
+            }
+            case "crossings" -> crossings(player);
             case "peaceful" -> world.setDifficulty(Difficulty.PEACEFUL);
             case "hold" -> { // moves a carried item into the hand
                 var inventory = player.getInventory(); int at = -1; for (int i = 0; i < 36; i++) if (inventory.getItem(i) != null && request.getProperty("key").equals(core().getArtifactItemStorage().readStorageKey(inventory.getItem(i)))) at = i;
@@ -368,6 +378,30 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             items.put(request.getProperty("item", role), item); notes.put("fixture:" + request.getProperty("item", role), archetype.id() + " after " + tries); return item;
         }
         throw new AssertionError("No fixture with " + abilities + " after " + tries);
+    }
+    private Artifact sensing(Player player, String name, EquipmentSlot slot, String... programs) throws Exception {
+        var item = new Artifact(player.getUniqueId(), slot == EquipmentSlot.HAND ? EquipmentArchetype.IRON_PICKAXE : EquipmentArchetype.fromId(GEAR.get(slot).getKey().getKey()));
+        item.setArtifactStorageKey(ArtifactStorageKeys.create()); new ArtifactSeedFactory().applySeedProfile(item, seed--);
+        item.setLatentLineage("lineage-" + ArtifactStorageKeys.itemId(item.getArtifactStorageKey()));
+        var entry = StoredAbilities.class.getDeclaredMethod("entry", AbilityTemplate.class, obtuseloot.abilities.sense.Sense.class); entry.setAccessible(true);
+        var entries = new ArrayList<StoredAbilities.Entry>(); var catalog = core().getItemAbilityManager().registry();
+        for (var program : programs) entries.add((StoredAbilities.Entry) entry.invoke(null, catalog.templateById("perception.sense"), obtuseloot.abilities.sense.Sense.parse(program)));
+        item.setAbilities(new StoredAbilities("probe", entries)); item.setNaming(obtuseloot.names.ArtifactNameResolver.initialize(item));
+        core().getArtifactManager().registerItem(item); items.put(name, item); return item;
+    }
+    private static final Map<EquipmentSlot, Material> GEAR = Map.of(EquipmentSlot.OFF_HAND, Material.SHIELD, EquipmentSlot.HEAD, Material.IRON_HELMET,
+            EquipmentSlot.CHEST, Material.IRON_CHESTPLATE, EquipmentSlot.LEGS, Material.IRON_LEGGINGS, EquipmentSlot.FEET, Material.IRON_BOOTS, EquipmentSlot.HAND, Material.IRON_PICKAXE);
+    // The worst a crossing can cost: nothing is found, so nothing recovers and every sense searches its whole range again.
+    private void crossings(Player player) throws Exception {
+        for (var slot : GEAR.keySet()) put(player, slot, stack(sensing(player, "crossing-" + slot, slot, "on_world_scan tell holder/near:diamond_ore[]:10.where",
+                "on_world_scan tell holder/near:deepslate[axis=x]:10.where", "on_world_scan tell holder/near:deepslate[axis=z]:10.where")));
+        for (int x = 5; x <= 26; x++) for (int z = -10; z <= 10; z++) for (int y = 54; y <= 62; y++) player.getWorld().getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData("minecraft:deepslate[axis=y]"), false);
+        var nanos = new ArrayList<Long>(); var task = new org.bukkit.scheduler.BukkitTask[1]; var here = new Location(player.getWorld(), 15.5, 64, .5); var there = new Location(player.getWorld(), 16.5, 64, .5);
+        task[0] = getServer().getScheduler().runTaskTimer(this, () -> {
+            boolean out = nanos.size() % 2 == 0; long start = System.nanoTime();
+            getServer().getPluginManager().callEvent(new org.bukkit.event.player.PlayerMoveEvent(player, out ? here : there, out ? there : here)); nanos.add(System.nanoTime() - start);
+            if (nanos.size() == 140) { task[0].cancel(); notes.put("crossings", spread(nanos.subList(40, 140))); }
+        }, 20, 1);
     }
     // One melee hit per tick for seven seconds; only the attack call is timed.
     private void hits(Player player, String label) {

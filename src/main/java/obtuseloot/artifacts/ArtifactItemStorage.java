@@ -114,7 +114,7 @@ public final class ArtifactItemStorage {
         java.util.List<obtuseloot.abilities.AbilityDefinition> abilities = plugin.getItemAbilityManager() == null
                 ? java.util.List.of() : plugin.getItemAbilityManager().profileFor(artifact, reputation).abilities();
         java.util.List<String> rendered = ArtifactPresentation.loreLines(narrative, abilities,
-                id -> plugin.getItemAbilityManager().registry().playerHint(id));
+                plugin.getItemAbilityManager().registry()::playerHint);
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         Integer previous = pdc.get(keys.renderedLoreLinesKey(), PersistentDataType.INTEGER);
         meta.setLore(ArtifactPresentation.mergeLore(meta.getLore(), previous == null ? 0 : previous, rendered));

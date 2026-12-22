@@ -93,6 +93,11 @@ public class AbilityRegistry {
                 template("consistency.structure_echo", "Structure Echo", AbilityCategory.SENSING_INFORMATION, AbilityFamily.CONSISTENCY, AbilityTrigger.ON_STRUCTURE_SENSE, AbilityMechanic.SENSE_PING,
                         "Ruins and dungeons project directional echo gradients", "higher structure certainty", "drift can offset bearings", "awakening locks ancient signatures", "convergence triangulates echoes", "memory keeps stable structure routes",
                         metadata(Set.of("structure-awareness", "navigation"), Set.of("chunk-structure-entry"), Set.of("exploration", "watchful"), 0.78D, 0.88D, 0.71D, 0.40D, 0.29D, 0.52D)),
+                template(obtuseloot.abilities.effects.SenseEffect.ID, "Sense", AbilityCategory.SENSING_INFORMATION, AbilityFamily.PRECISION, AbilityTrigger.ON_WORLD_SCAN, AbilityMechanic.SENSE_PING,
+                        "Looks for what its lineage learned to look for", "grows new parts from generation to generation", "each part may be lost or altered at birth", "tells only what the holder can see", "longer senses need longer recovery", "learns words from what its holder acts on",
+                        metadata(Set.of("environmental-sensing", "information", "exploration"), Set.of("intentional-interact"), Set.of("watchful", "exploration", "memory"), 0.80D, 0.80D, 0.80D, 0.20D, 0.40D, 0.60D))
+                        .withLiveEffect(new obtuseloot.abilities.effects.SenseEffect())
+                        .withPlayerHint("Tells what its lineage learned to look for."),
                 template("survival.herd_instinct", "Herd Instinct", AbilityCategory.SURVIVAL_ADAPTATION, AbilityFamily.SURVIVAL, AbilityTrigger.ON_ENTITY_INSPECT, AbilityMechanic.INSIGHT_REVEAL,
                         "Inspects the targeted animal condition, growth and breeding readiness", "deeper animal readings cost longer recovery", "reports observed animal condition", "separates young animals from breeding adults", "inspects only the intentionally targeted animal", "recognizes changing animal condition",
                         metadata(Set.of("environmental-sensing", "social-world-behavior"), Set.of("entity-interact"), Set.of("support", "watchful", "worldkeeper"), 0.63D, 0.74D, 0.82D, 0.20D, 0.58D, 0.70D))
@@ -368,20 +373,21 @@ public class AbilityRegistry {
         return new AbilityRegistry(registrations.stream().filter(AbilityRegistration::implemented)
                 .filter(entry -> entry.liveEffect() == null || entry.liveEffect().enabledForSelection()).toList());
     }
-    public AbilityRegistration registrationById(String id) { return byId.get(id); }
+    public AbilityRegistration registrationById(String id) { return byId.get(AbilityDefinition.catalogId(id)); }
     /** The usage text shown on items, or null when the ability has none. */
-    public String playerHint(String id) {
-        AbilityRegistration registration = byId.get(id);
-        return registration == null ? null : registration.playerHint();
+    public String playerHint(AbilityDefinition ability) {
+        var sense = ability.sense();
+        AbilityRegistration registration = registrationById(ability.id());
+        return sense != null ? sense.describe() : registration == null ? null : registration.playerHint();
     }
     public AbilityTemplate templateById(String id) {
-        AbilityRegistration registration = byId.get(id);
+        AbilityRegistration registration = registrationById(id);
         return registration == null ? null : registration.template();
     }
 
     /** An unsupported mutation must not strand an otherwise executable ability. */
     public AbilityDefinition executableVariant(AbilityDefinition variant, AbilityDefinition original) {
-        AbilityRegistration entry = byId.get(variant.id());
+        AbilityRegistration entry = registrationById(variant.id());
         return entry != null && entry.implemented() && !entry.supports(variant) ? original : variant;
     }
 
@@ -399,7 +405,7 @@ public class AbilityRegistry {
     }
 
 
-    private AbilityMetadata withBudgetDefaults(AbilityTrigger trigger, AbilityMetadata metadata) {
+    AbilityMetadata withBudgetDefaults(AbilityTrigger trigger, AbilityMetadata metadata) {
         TriggerBudgetProfile profile = switch (trigger) {
             case ON_WORLD_SCAN, ON_CHUNK_ENTER, ON_BIOME_CHANGE, ON_TIME_OF_DAY_TRANSITION, ON_WEATHER_CHANGE, ON_ELEVATION_CHANGE -> new TriggerBudgetProfile(1.4D, 0.9D, 10.0D, 3.0D, 3, 1200L, 35, TriggerBudgetPolicy.PASSIVE_LOW_PRIORITY, false, 280.0D);
             case ON_STRUCTURE_SENSE, ON_STRUCTURE_DISCOVERY, ON_STRUCTURE_PROXIMITY -> new TriggerBudgetProfile(2.3D, 1.2D, 8.0D, 2.3D, 2, 2200L, 28, TriggerBudgetPolicy.STRICT, false, 500.0D);
@@ -422,7 +428,7 @@ public class AbilityRegistry {
 
     /** True when a working ability answers this trigger, so looking for its cause is worth the server's time. */
     public boolean hasLiveEffect(AbilityTrigger trigger) {
-        return registrations.stream().anyMatch(entry -> entry.liveEffect() != null && entry.template().trigger() == trigger);
+        return registrations.stream().anyMatch(entry -> entry.liveEffect() != null && entry.answers(trigger));
     }
 
     public List<AbilityTemplate> byFamily(AbilityFamily family) {

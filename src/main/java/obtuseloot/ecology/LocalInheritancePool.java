@@ -22,6 +22,11 @@ public final class LocalInheritancePool {
         if (gameTick % 100 == 0) prune(windowTicks);
     }
     public void record(AbilityOutcomeObservation observation, long windowTicks) {
+        record(observation, ActionTarget.of(observation.context().liveEvent()), windowTicks);
+    }
+    /** {@code target} is the kind of block or creature acted on. */
+    public void record(AbilityOutcomeObservation observation, String target, long windowTicks) {
+        if (!ActionTarget.valid(target)) throw new IllegalArgumentException("Invalid action target");
         if (!observation.liveMeasured() || observation.context().position() == null) return;
         var artifact = observation.context().artifact();
         if (!ArtifactStorageKeys.isItem(artifact.getArtifactStorageKey())) return;
@@ -35,7 +40,7 @@ public final class LocalInheritancePool {
         var identity = new Identity(artifact.getArtifactStorageKey(), observation.context().genomeRevision());
         Evidence current = evidence.computeIfAbsent(identity, ignored -> new Evidence(identity, artifact.getLatentLineage()));
         current.samples.addLast(new Sample(gameTick, observation.context().position(), outcome, result.holderId(),
-                ActionTarget.of(observation.context().liveEvent())));
+                target));
         prune(windowTicks);
     }
     public List<ParentCandidate> candidates(WorldPosition origin, int radiusChunks, long windowTicks) {

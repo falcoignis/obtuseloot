@@ -9,7 +9,7 @@ public final class AbilityExecutor {
     public boolean eligible(AbilityDefinition definition, AbilityEventContext context) {
         var registration = registry.registrationById(definition.id());
         if (!context.liveExecution()) return true;
-        if (context.activation() != null && (registration == null || !context.activation().allows(registration))) return false;
+        if (context.activation() != null && (registration == null || !context.activation().allows(registration, definition))) return false;
         return registration == null || registration.liveEffect() == null || registration.liveEffect().applicable(context);
     }
 
@@ -46,7 +46,7 @@ public final class AbilityExecutor {
 
         AbilityRegistration registration = registry.registrationById(definition.id());
         if (context.liveExecution() && context.activation() != null
-                && (registration == null || !context.activation().allows(registration))) {
+                && (registration == null || !context.activation().allows(registration, definition))) {
             return new AbilityExecutionResult(definition.id(), definition.mechanic(), context.trigger(),
                     context.artifact().getArtifactStorageKey(), context.artifact().getOwnerId(),
                     AbilityExecutionStatus.SUPPRESSED, AbilityOutcomeType.FLAVOR_ONLY, false, "activation-ineligible", null);

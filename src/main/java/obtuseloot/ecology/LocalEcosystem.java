@@ -23,6 +23,8 @@ public final class LocalEcosystem {
     private final LocalInheritancePool pool;
     private final Supplier<String> storageKeys;
     private final GenomeMutationEngine mutation = new GenomeMutationEngine();
+    private final obtuseloot.abilities.AbilityInheritance abilities;
+    private final FollowThrough followThrough = new FollowThrough();
     private final java.util.Set<String> unreadableParents = new java.util.HashSet<>();
     public LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts) {
         this(store, artifacts, LocalInheritancePool.decode(store.loadEcologyState()));
@@ -30,9 +32,17 @@ public final class LocalEcosystem {
     public LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool) {
         this(store, artifacts, pool, ArtifactStorageKeys::create);
     }
+    public LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool,
+                          obtuseloot.abilities.AbilityRegistry catalog) {
+        this(store, artifacts, pool, catalog, ArtifactStorageKeys::create);
+    }
+    LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool, Supplier<String> storageKeys) {
+        this(store, artifacts, pool, new obtuseloot.abilities.AbilityRegistry().implementedOnly(), storageKeys);
+    }
     /** Tests can replay item identities independently of the birth/parent-choice RNG. */
     LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool,
-                   Supplier<String> storageKeys) {
+                   obtuseloot.abilities.AbilityRegistry catalog, Supplier<String> storageKeys) {
+        this.abilities = new obtuseloot.abilities.AbilityInheritance(catalog);
         this.store = Objects.requireNonNull(store); this.artifacts = Objects.requireNonNull(artifacts);
         this.pool = Objects.requireNonNull(pool);
         this.storageKeys = Objects.requireNonNull(storageKeys);
@@ -67,9 +77,38 @@ public final class LocalEcosystem {
         return ObtuseLoot.get() != null ? ObtuseLoot.get().getLogger() : Logger.getLogger("ObtuseLoot");
     }
     public void advanceTick() { pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks()); }
+    /** A physical effect counts at once. A report counts when its holder acts on what it named. */
     public void observe(AbilityOutcomeObservation observation) {
-        pool.record(observation, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        if (FollowThrough.isReport(observation)) observe(observation, asked(observation.context().liveEvent()));
+        else pool.record(observation, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
     }
+    /** A report asked for on that thing, or on nothing when null. */
+    public void observe(AbilityOutcomeObservation report, String asked) { followThrough.told(report, asked, pool.gameTick()); }
+    private static String asked(org.bukkit.event.Event event) {
+        if (event instanceof org.bukkit.event.player.PlayerInteractEntityEvent click) return obtuseloot.abilities.effects.ServerSurroundings.subject(click.getRightClicked());
+        if (event instanceof org.bukkit.event.player.PlayerInteractEvent click && click.getClickedBlock() != null) return obtuseloot.abilities.effects.ServerSurroundings.subject(click.getClickedBlock());
+        if (event instanceof org.bukkit.event.block.BlockEvent block) return obtuseloot.abilities.effects.ServerSurroundings.subject(block.getBlock());
+        return null;
+    }
+
+    /** A holder acted on something, by a click or by breaking or hitting it; returns the outcomes this settled. */
+    public java.util.List<AbilityOutcomeObservation> acted(UUID holder, obtuseloot.abilities.sense.Thing thing, boolean click, WorldPosition where) {
+        lately.addLast(new Act(where, thing.words()));
+        if (lately.size() > ACTS_REMEMBERED) lately.removeFirst();
+        return settle(holder, thing.id(), thing.kind(), click, where);
+    }
+    /** A holder reached a remembered place. */
+    public void arrived(UUID holder, String place, WorldPosition where) { settle(holder, place, ActionTarget.NONE, false, where); }
+    private java.util.List<AbilityOutcomeObservation> settle(UUID holder, String subject, String kind, boolean click, WorldPosition where) {
+        var outcomes = followThrough.acted(holder, subject, click, where, pool.gameTick());
+        for (var outcome : outcomes) pool.record(outcome, kind, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        return outcomes;
+    }
+    private record Act(WorldPosition where, String words) { }
+    private static final int ACTS_REMEMBERED = 1024;
+    /** What holders everywhere did lately. A founder has no parent to learn from, so it learns from those near its birthplace. */
+    private final java.util.ArrayDeque<Act> lately = new java.util.ArrayDeque<>();
+    public FollowThrough followThrough() { return followThrough; }
     public void save() { store.saveEcologyState(pool.encode()); }
     public Artifact createEquipment(UUID initialHolder, EquipmentArchetype archetype, WorldPosition origin) {
         return createEquipment(initialHolder, archetype, origin, ThreadLocalRandom.current());
@@ -94,10 +133,13 @@ public final class LocalEcosystem {
         if (parent == null) {
             child.setLatentLineage("lineage-" + ArtifactStorageKeys.itemId(child.getArtifactStorageKey()));
             child.getGenome();
+            for (var act : lately) if (act.where().within(origin, settings.inheritanceRadiusChunks())) child.addExperience(act.words());
         } else {
             var inherited = new ArtifactGenome(seed, parent.getGenome().traits(), parent.getGenome().latentTraits(), parent.getGenome().activatedLatentTraits());
             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
             child.setGenome(mutation.mutate(inherited, 2));
+            child.setAbilities(abilities.inherit(parent, child, random));
+            parent.getExperience().forEach(child::addExperience);
             child.setLatentLineage(parent.getLatentLineage());
             child.setParentStorageKey(parent.getArtifactStorageKey());
             child.setParentGenomeRevision(parent.getGenomeRevision());

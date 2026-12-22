@@ -16,6 +16,7 @@ public final class GenomeEvolutionEngine {
     private final ExperienceEvolutionEngine experience;
     private final TraitInterferenceResolver interference;
     private final GenomeMutationEngine mutation = new GenomeMutationEngine();
+    private final obtuseloot.abilities.AbilityInheritance abilities;
     private final LatentTraitActivationResolver activation = new LatentTraitActivationResolver();
 
     public GenomeEvolutionEngine() {
@@ -28,6 +29,7 @@ public final class GenomeEvolutionEngine {
                                  ExperienceEvolutionEngine experience,
                                  ScoringMode scoringMode) {
         this.registry = registry;
+        this.abilities = new obtuseloot.abilities.AbilityInheritance(registry);
         this.memoryEngine = memoryEngine;
         this.lineages = lineages;
         this.lineageResolver = lineageResolver;
@@ -75,6 +77,7 @@ public final class GenomeEvolutionEngine {
             var result = activation.resolve(genome, context);
             artifact.setGenome(result.genome());
             artifact.restoreGenomeEvolution(revision, state);
+            if (stage >= 4) artifact.setAbilities(abilities.grow(artifact, new java.util.Random(artifact.getArtifactSeed() ^ revision * 0x9E3779B97F4A7C15L)));
             if (lineage != null) lineage.observeGenome(result.genome());
             artifact.setLastLatentActivationRate(result.activationRate());
             artifact.setLastActivatedLatentTraits(result.activatedTraits().toString());

@@ -2,6 +2,10 @@ name: Open Endedness Experiment
 
 on:
   workflow_dispatch:
+    inputs:
+      turns:
+        description: Turns per run; the longer run of the documentation uses 24000
+        default: '12000'
 
 permissions:
   contents: read
@@ -24,16 +28,16 @@ jobs:
           java-version: '25'
           cache: maven
 
-      # One run covers the full system and the three worlds with a part switched off, and compares them.
       - name: Run the comparison
-        run: ./scripts/run-open-endedness-test.sh
+        env:
+          TURNS: ${{ inputs.turns }}
+        run: |
+          ./scripts/run-open-endedness-test.sh
+          cat target/open-ended-evolution/*.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
         uses: actions/upload-artifact@v4
         with:
           name: open-endedness-results
-          path: |
-            analytics/world-lab/open-endedness/
-            analytics/persistent-novel-niche-report.md
-            analytics/persistent-novel-niche.json
+          path: target/open-ended-evolution/
           if-no-files-found: error

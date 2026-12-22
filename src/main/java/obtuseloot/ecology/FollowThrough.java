@@ -1,0 +1,93 @@
+package obtuseloot.ecology;
+
+import obtuseloot.abilities.AbilityEventContext;
+import obtuseloot.abilities.AbilityExecutionResult;
+import obtuseloot.abilities.AbilityOutcomeObservation;
+import obtuseloot.abilities.AbilityOutcomeType;
+import obtuseloot.abilities.AbilityPerformanceMeasurement;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Whether a report was of any use. Being told something is not an outcome in the world; clicking, breaking, hitting or
+ * reaching the thing afterwards is. One act credits each ability once, for its latest report about that thing.
+ */
+public final class FollowThrough {
+    /** Thirty seconds: long enough to walk to anything a sense can see. */
+    public static final long WINDOW_TICKS = 600L;
+    private record Told(AbilityOutcomeObservation report, String asked, Set<String> subjects, long tick) { }
+    private final Map<UUID, Deque<Told>> told = new HashMap<>();
+
+    /** Reports are judged here; physical effects such as a replanted crop are outcomes already. */
+    public static boolean isReport(AbilityOutcomeObservation observation) {
+        return switch (observation.result().outcomeType()) {
+            case INFORMATION, NAVIGATION_HINT, MEMORY_MARK -> true;
+            default -> false;
+        };
+    }
+
+    /** {@code asked} is the thing whose click or harvest caused the report, or null. */
+    public void told(AbilityOutcomeObservation report, String asked, long tick) {
+        if (!report.liveMeasured() || report.result().subjects().isEmpty()) return;
+        var recent = recent(report.result().holderId(), tick);
+        recent.addLast(new Told(report, asked, new HashSet<>(report.result().subjects()), tick));
+    }
+
+    /**
+     * The outcomes earned by acting on {@code subject}, newest report first. Clicking a thing again is no sign that
+     * hearing about it was of use, so {@code again} acts leave out reports asked for on that same thing.
+     */
+    public List<AbilityOutcomeObservation> acted(UUID holder, String subject, boolean again, WorldPosition where, long tick) {
+        if (!told.containsKey(holder)) return List.of();
+        var earned = new ArrayList<AbilityOutcomeObservation>();
+        var credited = new HashSet<String>();
+        for (var entries = recent(holder, tick).descendingIterator(); entries.hasNext(); ) {
+            var entry = entries.next();
+            if (entry.tick() >= tick || again && subject.equals(entry.asked()) || !entry.subjects().remove(subject)) continue;
+            var report = entry.report();
+            if (!holder.equals(report.context().artifact().getOwnerId())) continue; // handed over since
+            if (credited.add(report.context().artifact().getArtifactStorageKey() + "|" + report.definition().id())) {
+                var outcome = outcome(report, subject, where);
+                if (outcome.liveMeasured()) earned.add(outcome);
+            }
+        }
+        return earned;
+    }
+
+    /** Remembered places the holder was pointed to and could still reach. */
+    public Set<String> places(UUID holder, long tick) {
+        var places = new HashSet<String>();
+        if (told.containsKey(holder)) for (var entry : recent(holder, tick))
+            for (String subject : entry.subjects()) if (subject.startsWith("place:")) places.add(subject);
+        return places;
+    }
+    public Set<UUID> holders() { return Set.copyOf(told.keySet()); }
+    public void forget(UUID holder) { told.remove(holder); }
+
+    private Deque<Told> recent(UUID holder, long tick) {
+        var recent = told.computeIfAbsent(holder, ignored -> new ArrayDeque<>());
+        while (!recent.isEmpty() && recent.getFirst().tick() + WINDOW_TICKS < tick) recent.removeFirst();
+        return recent;
+    }
+
+    /** Credit belongs to the genes and the trigger that told it, at the place and on the thing acted on. */
+    private static AbilityOutcomeObservation outcome(AbilityOutcomeObservation report, String subject, WorldPosition where) {
+        AbilityEventContext at = report.context();
+        var context = new AbilityEventContext(at.trigger(), at.artifact(), at.reputation(), at.value(), at.source(), at.runtimeContext(),
+                null, true, where == null ? at.position() : where, at.activation(), at.genomeRevision(), at.gameTick());
+        var told = report.result();
+        long recovery = told.performance() == null ? 0 : told.performance().recoveryTicks();
+        var result = AbilityExecutionResult.observed(report.definition(), context, AbilityOutcomeType.INFORMATION, 1, null, Objects.toString(told.outputText(), ""))
+                .withObservationKey("acted:" + subject).withPerformance(new AbilityPerformanceMeasurement(1, recovery));
+        return new AbilityOutcomeObservation(context, result, report.definition(), 0);
+    }
+}

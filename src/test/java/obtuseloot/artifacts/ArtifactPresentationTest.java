@@ -25,7 +25,7 @@ class ArtifactPresentationTest {
         AbilityDefinition harvest = definition(registry.templateById("survival.gentle_harvest"));
 
         List<String> lines = ArtifactPresentation.loreLines(List.of("§7Storied", "", "§oA fragment"),
-                List.of(footprint, harvest, footprint), Map.of(footprint.id(), "Look down.", harvest.id(), "")::get);
+                List.of(footprint, harvest, footprint), ability -> Map.of(footprint.id(), "Look down.", harvest.id(), "").get(ability.id()));
 
         assertEquals(List.of("§7Storied", "§oA fragment", "", "§fAbilities",
                 "§b• Footprint Memory", "  §7Look down.", "§b• Gentle Harvest"), lines);

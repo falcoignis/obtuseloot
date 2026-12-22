@@ -23,6 +23,18 @@ public record AbilityDefinition(
         String stage4,
         String stage5
 ) {
+    /** The catalog entry this ability belongs to. A sense's id also names its program, as one item can hold several. */
+    public String catalogId() { return catalogId(id); }
+    public static String catalogId(String id) {
+        int program = id.indexOf('#');
+        return program < 0 ? id : id.substring(0, program);
+    }
+
+    /** The inherited program of a sense, or null for every other ability. */
+    public obtuseloot.abilities.sense.Sense sense() {
+        return id.indexOf('#') < 0 ? null : obtuseloot.abilities.sense.Sense.parse(effectPattern);
+    }
+
     public String stageDescription(int stage) {
         return switch (Math.max(1, Math.min(5, stage))) {
             case 1 -> stage1;

@@ -140,7 +140,7 @@ public final class EquipmentAbilityService {
             for (var definition : definitions(id, binding.artifact())) {
                 var registration = abilities.registry().registrationById(definition.id());
                 if (registration == null || !registration.supports(definition)
-                        || !registration.activation().slots().contains(slot) || !permitted(player, registration)) continue;
+                        || !registration.activationFor(definition).slots().contains(slot) || !permitted(player, registration)) continue;
                 display.add(definition.name());
                 if (registration.passiveEffect() == null || player.isDead()) continue;
                 try {
@@ -218,7 +218,7 @@ public final class EquipmentAbilityService {
             for (var definition : definitions(token.player, binding.artifact())) {
                 var registration = abilities.registry().registrationById(definition.id());
                 if (definition.trigger() != trigger || registration == null || registration.liveEffect() == null
-                        || !registration.supports(definition) || !registration.activation().accepts(slot, token.input)
+                        || !registration.supports(definition) || !registration.activationFor(definition).accepts(slot, token.input)
                         || !permitted(player, registration)) continue;
                 if (!handled.contains(definition.id()) && !claimedAbilities.contains(definition.id())) allowed.add(definition.id());
             }
@@ -263,7 +263,7 @@ public final class EquipmentAbilityService {
         var registration = abilities.registry().registrationById(definition.id());
         return binding != null && binding.artifact() == context.artifact() && binding.sameIdentity(token.bindings().get(binding.slot()))
                 && registration != null && registration.supports(definition) && permitted(player, registration)
-                && context.activation().allows(registration) && definitions(token.player(), binding.artifact()).contains(definition);
+                && context.activation().allows(registration, definition) && definitions(token.player(), binding.artifact()).contains(definition);
     }
     private String target(Event event, Token token) {
         if (event instanceof org.bukkit.event.player.PlayerInteractEntityEvent interaction)

@@ -41,11 +41,12 @@ public final class WitnessImprintEffect extends MeasuredUtilityEffect {
             identities.add(other.getUniqueId().toString());
         }
         // The same company seen again keeps one identity, so repeats stay redundant.
-        return information("Witness Imprint", facts, identities, output, "witness");
+        var report = information("Witness Imprint", facts, identities, output, "witness");
+        return report.about(identities.subList(0, (int) report.benefit()));
     }
 
     // Travelling together stays quiet; meeting the same company again after five minutes apart is announced.
-    @Override protected long repeatQuietTicks() { return 6_000L; }
+    @Override protected long repeatQuietTicks(AbilityEventContext context) { return 6_000L; }
 
     public static List<Player> playersInSameChunk(Player holder) {
         var location = holder.getLocation();

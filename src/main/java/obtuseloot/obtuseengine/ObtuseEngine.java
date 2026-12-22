@@ -26,6 +26,7 @@ public class ObtuseEngine {
         Bukkit.getPluginManager().registerEvents(new PlayerJoinLoadListener(), plugin);
         Bukkit.getPluginManager().registerEvents(new PlayerStateCleanupListener(), plugin);
         Bukkit.getPluginManager().registerEvents(new NonCombatAbilityListener(), plugin);
+        Bukkit.getPluginManager().registerEvents(new obtuseloot.events.FollowThroughListener(), plugin);
         Bukkit.getPluginManager().registerEvents(new LootInsertionListener(), plugin);
         Bukkit.getPluginManager().registerEvents(new obtuseloot.events.EquipmentAbilityListener(), plugin);
         var main = ObtuseLoot.get();

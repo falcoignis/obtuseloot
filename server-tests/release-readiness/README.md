@@ -131,7 +131,25 @@ With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.s
 - X4. AuraSkills leaves the walking speed alone: 0.1 without the boots, 0.105 with them, 0.1 again afterwards.
 - X5. Every other expectation above still holds.
 
-Measured without a pass mark: main-thread time per melee hit with an artifact and with an empty hand, and per item switch.
+Senses and inheritance (`play`, added with inherited abilities, before their first run). The probe gives an item a sense with
+a known program; everything after that is ordinary play.
+
+- E1. After a chunk crossing, an item that looks for poppies names the nearest one in the action bar with its distance and
+  compass direction. Nothing appears in chat.
+- E2. The same poppy behind a wall is not told.
+- E3. The item becomes a possible parent when its holder breaks that poppy, not when told, and not when they click another
+  block.
+- E4. A sense that names the clicked block answers two clicks on it and earns nothing from them. Breaking the block does.
+- E5. Of twenty items found beside a parent all descend from it, more than half have its sense unchanged, and all have at
+  least one ability.
+- E7. A sense that asks for the block two below the one clicked says nothing while solid ground hides it, and names it once
+  the clicked column is open to view.
+- E8. A sense that remembers where its holder stands and tells the way back earns nothing while they stay there. Walking
+  seven blocks away, asking, and walking back earns credit.
+- E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
+
+Measured without a pass mark: main-thread time per chunk crossing with six items of three senses each that search ten
+blocks in vain, two of them through 4,000 blocks of the right type in the wrong state, main-thread time per melee hit with an artifact and with an empty hand, and per item switch.
 
 ## Findings of the first runs (2026-12-22)
 

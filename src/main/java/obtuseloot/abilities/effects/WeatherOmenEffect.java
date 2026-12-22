@@ -43,5 +43,5 @@ public final class WeatherOmenEffect extends MeasuredUtilityEffect {
         return information("Weather Omen", facts, identities, output, "weather:" + world.getUID());
     }
     // Movement polls this ability; an unchanged forecast is not repeated in chat.
-    @Override protected long repeatQuietTicks() { return Long.MAX_VALUE; }
+    @Override protected long repeatQuietTicks(AbilityEventContext context) { return Long.MAX_VALUE; }
 }

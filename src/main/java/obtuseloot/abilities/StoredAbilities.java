@@ -2,14 +2,16 @@ package obtuseloot.abilities;
 
 import obtuseloot.evolution.SavedState;
 
+import obtuseloot.abilities.sense.Sense;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * The abilities an item chose for its current genome revision, saved with the item. Name, family and metadata are not
- * part of it: those are catalog facts and follow the catalog.
+ * The abilities an item was born with or gained, saved with the item. Name, family and metadata are not part of it:
+ * those are catalog facts and follow the catalog.
  */
 public record StoredAbilities(String profileId, List<Entry> entries) {
     public record Entry(String id, AbilityTrigger trigger, AbilityMechanic mechanic, String effectPattern, String memoryVariant,
@@ -19,6 +21,20 @@ public record StoredAbilities(String profileId, List<Entry> entries) {
             effects = List.copyOf(effects);
             modifiers = List.copyOf(modifiers);
         }
+        /** The inherited program of a sense, which is saved as its effect pattern; null for every other ability. */
+        public Sense sense() { return id.indexOf('#') < 0 ? null : Sense.parse(effectPattern); }
+    }
+
+    static Entry entry(AbilityTemplate template) {
+        return new Entry(template.id(), template.trigger(), template.mechanic(), template.effectPattern(), template.memoryVariant(),
+                List.of(template.effectPattern(), template.evolutionVariant(), template.driftVariant(), template.awakeningVariant(),
+                        template.convergenceVariant()), List.of(), template.supportModifiers());
+    }
+    /** The id names the program, because an item can hold several senses and each recovers on its own. */
+    static Entry entry(AbilityTemplate template, Sense sense) {
+        String program = sense.encode();
+        return new Entry(template.id() + "#" + String.format("%08x", program.hashCode()), sense.input(), template.mechanic(), program,
+                template.memoryVariant(), java.util.Collections.nCopies(5, sense.name()), List.of(), template.supportModifiers());
     }
 
     public StoredAbilities {
@@ -39,19 +55,23 @@ public record StoredAbilities(String profileId, List<Entry> entries) {
     AbilityProfile restore(AbilityRegistry registry) {
         List<AbilityDefinition> abilities = new ArrayList<>();
         for (Entry entry : entries) {
-            AbilityTemplate template = registry.templateById(entry.id());
-            if (template == null) {
-                continue;
-            }
-            AbilityDefinition ability = new AbilityDefinition(template.id(), template.name(), template.family(), entry.trigger(), entry.mechanic(),
-                    entry.effectPattern(), template.evolutionVariant(), template.driftVariant(), template.awakeningVariant(),
-                    template.convergenceVariant(), entry.memoryVariant(), entry.modifiers(), entry.effects(), template.metadata(),
-                    entry.stages().get(0), entry.stages().get(1), entry.stages().get(2), entry.stages().get(3), entry.stages().get(4));
-            if (registry.executableVariant(ability, null) != null) {
+            AbilityDefinition ability = definition(entry, registry);
+            if (ability != null && registry.executableVariant(ability, null) != null) {
                 abilities.add(ability);
             }
         }
         return new AbilityProfile(profileId, List.copyOf(abilities));
+    }
+
+    static AbilityDefinition definition(Entry entry, AbilityRegistry registry) {
+        AbilityTemplate template = registry.templateById(entry.id());
+        if (template == null) return null;
+        Sense sense = entry.sense();
+        return new AbilityDefinition(entry.id(), sense == null ? template.name() : sense.name(), template.family(), entry.trigger(), entry.mechanic(),
+                entry.effectPattern(), template.evolutionVariant(), template.driftVariant(), template.awakeningVariant(),
+                template.convergenceVariant(), entry.memoryVariant(), entry.modifiers(), entry.effects(),
+                sense == null ? template.metadata() : registry.withBudgetDefaults(entry.trigger(), template.metadata()),
+                entry.stages().get(0), entry.stages().get(1), entry.stages().get(2), entry.stages().get(3), entry.stages().get(4));
     }
 
     public List<Map<String, Object>> toRows() {
@@ -107,6 +127,7 @@ public record StoredAbilities(String profileId, List<Entry> entries) {
                             wording(modifier, "description"), SavedState.number(modifier, "scale"),
                             SavedState.flag(modifier, "behavioral"))).toList()));
         }
+        entries.forEach(Entry::sense); // an unreadable program is refused here, not when it is first used
         if (profileId == null || profileId.isBlank() || entries.isEmpty()) {
             throw new IllegalArgumentException("Incomplete ability set");
         }

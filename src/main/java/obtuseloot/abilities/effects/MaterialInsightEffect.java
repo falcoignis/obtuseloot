@@ -52,7 +52,8 @@ public final class MaterialInsightEffect implements LiveAbilityEffect {
             String report = "Material Insight: " + String.join(" | ", facts);
             var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, facts.size(), null, report)
                     .withObservationKey(block.getWorld().getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ() + ":" + report)
-                    .withPerformance(new AbilityPerformanceMeasurement(facts.size(), recovery));
+                    .withPerformance(new AbilityPerformanceMeasurement(facts.size(), recovery))
+                    .withSubjects(List.of(ServerSurroundings.subject(block)));
             // Reserve before the external delivery call, including zero-recovery reentrancy.
             artifact.setAbilityReadyAt(definition.id(), readyAt);
             try { player.sendMessage(MeasuredUtilityEffect.chat(report)); }

@@ -110,7 +110,10 @@ public class NonCombatAbilityListener implements Listener {
 
     /** A teleport has its own handler list, so it never reaches {@link #onMove}. */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onTeleport(PlayerTeleportEvent event) { enterChunk(event.getPlayer(), event.getTo()); }
+    public void onTeleport(PlayerTeleportEvent event) {
+        lastChunkKey.remove(event.getPlayer().getUniqueId()); // walking back into the chunk they left is travel again
+        enterChunk(event.getPlayer(), event.getTo());
+    }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) { enterChunk(event.getPlayer(), event.getPlayer().getLocation()); }

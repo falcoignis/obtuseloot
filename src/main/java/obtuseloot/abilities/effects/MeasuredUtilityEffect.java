@@ -30,10 +30,15 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
         return "§b" + report.substring(0, title + 1) + "§7" + report.substring(title + 1).replace(" | ", " §8| §7");
     }
     protected record Report(String text, String key, double benefit, AbilityOutcomeType type,
-                            Runnable commit, Runnable rollback) {
+                            Runnable commit, Runnable rollback, List<String> subjects) {
+        protected Report(String text, String key, double benefit, AbilityOutcomeType type, Runnable commit, Runnable rollback) {
+            this(text, key, benefit, type, commit, rollback, List.of());
+        }
         protected Report(String text, String key, double benefit, AbilityOutcomeType type) {
             this(text, key, benefit, type, () -> { }, () -> { });
         }
+        /** The blocks, creatures or places the text is about. The report earns credit when the holder acts on one. */
+        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things); }
     }
     protected static Report information(String title, List<String> facts, double output, String key) {
         return information(title, facts, facts, output, key);
@@ -51,8 +56,11 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
      * How long an unchanged report stays out of chat after it was last observed: 0 always announces (deliberate
      * input), Long.MAX_VALUE never repeats. Scoring is unaffected; it applies its own repeat penalty.
      */
-    protected long repeatQuietTicks() { return 0L; }
-    private record Listener(String artifactKey, java.util.UUID holder) { }
+    protected long repeatQuietTicks(AbilityEventContext context) { return 0L; }
+    protected void tell(Player player, String text, AbilityEventContext context) { player.sendMessage(text); }
+    /** Recovery is per part; only an ability made of parts has more than one. */
+    protected long parts(AbilityDefinition definition) { return 1; }
+    private record Listener(String artifactKey, java.util.UUID holder, String ability) { }
     private record Announced(String reportKey, long gameTick) { }
     private static final int ANNOUNCED_LIMIT = 4096;
     private final java.util.Map<Listener, Announced> lastAnnounced = java.util.Collections.synchronizedMap(
@@ -64,8 +72,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
     @Override public final void forget(java.util.UUID holder) {
         lastAnnounced.keySet().removeIf(listener -> listener.holder().equals(holder));
     }
-    private boolean shouldAnnounce(Listener listener, String reportKey, long gameTick) {
-        long quiet = repeatQuietTicks();
+    private boolean shouldAnnounce(Listener listener, String reportKey, long gameTick, long quiet) {
         if (quiet <= 0L || listener.artifactKey() == null) return true;
         var previous = lastAnnounced.get(listener);
         return previous == null || !previous.reportKey().equals(reportKey) || gameTick - previous.gameTick() > quiet;
@@ -97,7 +104,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             return suppressed(definition, context, "holder-unavailable");
         if (context.position() != null && !context.position().worldId().equals(player.getWorld().getUID()))
             return suppressed(definition, context, "world-changed");
-        if (!player.hasPermission("obtuseloot.abilities") || !player.hasPermission("obtuseloot.ability." + definition.id()))
+        if (!player.hasPermission("obtuseloot.abilities") || !player.hasPermission("obtuseloot.ability." + definition.catalogId()))
             return suppressed(definition, context, "permission-denied");
         var artifact = context.artifact();
         if (context.gameTick() < 0 || !Objects.equals(context.genomeRevision(), GenomeRevision.capture(artifact)))
@@ -107,7 +114,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
         try {
             var settings = RuntimeSettings.get();
             double output = performance.output(settings.utilityOutput(tuningKey, defaultOutput));
-            long recovery = performance.recoveryTicks(settings.utilityRecovery(tuningKey, defaultRecovery));
+            long recovery = Math.multiplyExact(parts(definition), performance.recoveryTicks(settings.utilityRecovery(tuningKey, defaultRecovery)));
             Report report = prepare(definition, context, player, output);
             if (report == null) return AbilityExecutionResult.observed(definition, context,
                     AbilityOutcomeType.INFORMATION, 0, "utility-unavailable", null);
@@ -119,9 +126,15 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             try {
                 report.commit().run();
                 // Kept per holder: whoever takes the item over has not heard any of it yet.
-                var listener = new Listener(artifact.getArtifactStorageKey(), player.getUniqueId());
-                if (shouldAnnounce(listener, report.key(), context.gameTick())) player.sendMessage(chat(report.text()));
-                if (repeatQuietTicks() > 0L && listener.artifactKey() != null)
+                var listener = new Listener(artifact.getArtifactStorageKey(), player.getUniqueId(), definition.id());
+                long quiet = repeatQuietTicks(context);
+                if (shouldAnnounce(listener, report.key(), context.gameTick(), quiet)) {
+                    tell(player, chat(report.text()), context);
+                    // Being at a place already is not going there.
+                    result = result.withSubjects(report.subjects().stream().filter(subject -> !subject.startsWith("place:")
+                            || !ServerSurroundings.arrived(player.getLocation(), subject)).toList());
+                }
+                if (quiet > 0L && listener.artifactKey() != null)
                     lastAnnounced.put(listener, new Announced(report.key(), context.gameTick()));
             } catch (RuntimeException | Error failure) {
                 try { report.rollback().run(); } catch (RuntimeException | Error rollback) { failure.addSuppressed(rollback); }

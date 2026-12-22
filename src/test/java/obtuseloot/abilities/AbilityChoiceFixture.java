@@ -1,0 +1,26 @@
+package obtuseloot.abilities;
+
+import obtuseloot.artifacts.Artifact;
+
+import java.util.List;
+import java.util.random.RandomGenerator;
+
+/** Abilities without the generator: two even draws from what the item can use. */
+public final class AbilityChoiceFixture {
+    private AbilityChoiceFixture() { }
+    public static StoredAbilities evenly(AbilityRegistry catalog, Artifact item, RandomGenerator random) {
+        return new StoredAbilities("evenly", new AbilityInheritance(catalog).draw(item, List.of(), 2, random));
+    }
+
+    /** The generator compares founders with those chosen lately in the whole process; {@link Runnable#run} brings the earlier ones back. */
+    @SuppressWarnings("unchecked") public static Runnable forgetEarlierFounders() {
+        try {
+            var field = AbilityDiversityIndex.class.getDeclaredField("recent");
+            field.setAccessible(true);
+            var recent = (java.util.Deque<Object>) field.get(AbilityDiversityIndex.instance());
+            var before = List.copyOf(recent);
+            recent.clear();
+            return () -> { recent.clear(); recent.addAll(before); };
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+}
