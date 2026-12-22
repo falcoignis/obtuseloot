@@ -38,6 +38,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 - Equipment from trial vaults, mobs, fishing, trading and crafting is ordinary until you enchant it at a table.
 - A duplicated artifact is noticed only while both copies are equipped.
 - Arriving in a chunk on a vehicle doesn't count as meeting someone.
+- Which abilities an artifact gets still depends partly on hand-set weights, not only on how players use artifacts. Later versions will remove those step by step.
 - Tested on small servers and in simulation, with test clients instead of people. Claim and anticheat plugins are untested, and balance may still change.
 
 ## Corrections to the 0.9.50-beta notes

@@ -60,15 +60,16 @@ flowchart TD
     B[Reputation, memory and measured ability results]
     C[Genes change: drift, awakening, convergence]
     D[New abilities, name and story]
-    E[Results decide which artifacts<br/>new ones inherit from]
+    E[Good results make an artifact<br/>a likelier parent for new ones]
 
     A --> B --> C --> D --> A
     B --> E --> A
 ```
 
 - **Identity.** Every artifact has its own seed, genome, reputation and history, saved with the item's key.
-- **Measured results.** What an ability really did (crops replanted, facts delivered) decides what does well.
-- **Ecology.** Artifacts used in similar ways share a niche and compete. Lineages are born and die out.
+- **Measured results.** What an ability really did (crops replanted, facts delivered) counts when a new artifact picks a
+  parent. The choice of abilities still depends partly on hand-set weights.
+- **Ecology.** Artifacts used in similar ways share a niche and compete, and related artifacts form lineages.
 
 The code starts in `obtuseloot.ObtuseLoot`; `src/main/java/obtuseloot/bootstrap/` puts the parts together. The same engine
 runs without a server in `simulation/world-simulation-lab/`, for experiments.
