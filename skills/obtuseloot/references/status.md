@@ -15,10 +15,15 @@
   propose-and-accept tuning loop are removed. Workflows run the Java engine, nothing is scheduled.
 - **Docs.** Everything last written before October 2026 is in `docs/archive/`. Draft release notes:
   `releases/unreleased/RELEASE_NOTES.md`.
-- Local validation of the final engine code: 699 tests (4 opt-in skips) and the nine longest classes (39 tests, 8 opt-in
-  skips). One simulation test failed in that second run because season dashboards still read the removed synthetic data
-  file; fixed and rerun. `MySqlBackendRoundTripTest` passes against MySQL 8.0.46, ecology and lineage tables included.
-  The quick tier is 683 tests in 41 seconds and leaves no tracked file changed.
+- Running the simulation tools in a fresh clone found three more engine faults, all fixed. Awakening and convergence mixed a
+  per-JVM hash into an item's new seed, so the same history could give a different item after a restart. Choosing abilities
+  repeated the niche counts, support allocation and similarity checks for every candidate and wrote a telemetry record each
+  time: 195,116 records and 72 seconds for a run that now takes 2,236 and 7, with the same choices. The world simulation used
+  random ids, a randomly ordered player mix and unseeded drift; the same seed now gives the same events in separate JVMs.
+- Local validation of that code: quick tier 686 tests (4 opt-in skips, about 30 seconds) and slow tier 56 tests (8 opt-in
+  skips, under 5 minutes), no failures. `MySqlBackendRoundTripTest` passes against MySQL 8.0.46, ecology and lineage tables
+  included. Neither tier changes a tracked file. The world, multi-seed, open-endedness, benchmark and analysis tools were each
+  run once at a small size.
 - **Not verified on a native server:** item text rendering, the particle map, Witness Imprint, duplicate-copy reports
   and the restart behavior of the ecology.
 - Open tooling work: two Maven modules, one turnover definition, computed open-endedness verdict, branch cleanup.
