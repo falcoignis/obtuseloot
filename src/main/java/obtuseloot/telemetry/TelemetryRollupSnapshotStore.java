@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,6 +12,8 @@ import java.util.Optional;
 import java.util.Properties;
 
 public class TelemetryRollupSnapshotStore {
+    private static final String PLACEMENT_PREFIX = "artifact.";
+
     private final Path snapshotPath;
 
     public TelemetryRollupSnapshotStore(Path snapshotPath) {
@@ -53,15 +56,35 @@ public class TelemetryRollupSnapshotStore {
         writeList(p, "dynamicNiches.", eco.dynamicNiches());
         writeLongMap(p, "dynamicNichePopulation.", eco.dynamicNichePopulation());
         writeNestedLongMap(p, "lineage.nicheDistribution.", eco.lineagePopulationRollup().nicheDistributionByLineage());
+        // escape() encodes ':', so it is free to separate the two names.
+        snapshot.placements().forEach((seed, placement) -> p.setProperty(PLACEMENT_PREFIX + seed,
+                escape(orEmpty(placement.niche())) + ":" + escape(orEmpty(placement.lineage()))));
 
+        Path temporary = null;
         try {
             Files.createDirectories(snapshotPath.getParent());
-            try (var out = Files.newOutputStream(snapshotPath, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
+            // Written beside the target and renamed over it, so a crash mid-write keeps the previous snapshot whole.
+            temporary = Files.createTempFile(snapshotPath.getParent(), snapshotPath.getFileName().toString(), ".pending");
+            try (var out = Files.newOutputStream(temporary, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
                 p.store(out, "telemetry rollup snapshot");
             }
+            Files.move(temporary, snapshotPath, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ex) {
             throw new IllegalStateException("Unable to persist telemetry rollup snapshot", ex);
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) {
+                    // A leftover .pending file is never read.
+                }
+            }
         }
+    }
+
+    /** Moves an unreadable snapshot aside so startup can continue; returns where it went, or empty if absent. */
+    public synchronized Optional<Path> quarantine() {
+        return TelemetryFiles.quarantine(snapshotPath);
     }
 
     public synchronized Optional<TelemetryRollupSnapshot> readLatest() {
@@ -69,14 +92,15 @@ public class TelemetryRollupSnapshotStore {
             return Optional.empty();
         }
         Properties p = new Properties();
-        try {
-            p.load(Files.newBufferedReader(snapshotPath, StandardCharsets.UTF_8));
+        try (var reader = Files.newBufferedReader(snapshotPath, StandardCharsets.UTF_8)) {
+            p.load(reader);
         } catch (IOException ex) {
             throw new IllegalStateException("Unable to read telemetry rollup snapshot", ex);
         }
 
         int version = parseIntProperty(p, "version", 0);
-        if (version <= 0 || version > TelemetryRollupSnapshot.CURRENT_VERSION) {
+        // Telemetry is derived data: another version is ignored and state is rebuilt from the archive.
+        if (version != TelemetryRollupSnapshot.CURRENT_VERSION) {
             return Optional.empty();
         }
         long createdAt = parseLongProperty(p, "createdAtMs", 0L);
@@ -119,7 +143,32 @@ public class TelemetryRollupSnapshotStore {
                 parseLongProperty(p, "snapshot.bifurcationCount", 0L),
                 readLongMap(p, "dynamicNichePopulation."));
 
-        return Optional.of(new TelemetryRollupSnapshot(version, createdAt, mode, eco));
+        return Optional.of(new TelemetryRollupSnapshot(version, createdAt, mode, eco, readPlacements(p)));
+    }
+
+    private Map<Long, TelemetryRollupSnapshot.ArtifactPlacement> readPlacements(Properties p) {
+        Map<Long, TelemetryRollupSnapshot.ArtifactPlacement> out = new java.util.HashMap<>();
+        for (String key : p.stringPropertyNames()) {
+            if (!key.startsWith(PLACEMENT_PREFIX)) {
+                continue;
+            }
+            String[] names = p.getProperty(key).split(":", 2);
+            try {
+                out.put(Long.parseLong(key.substring(PLACEMENT_PREFIX.length())),
+                        new TelemetryRollupSnapshot.ArtifactPlacement(emptyToNull(unescape(names[0])), emptyToNull(unescape(names[1]))));
+            } catch (NumberFormatException | ArrayIndexOutOfBoundsException ex) {
+                throw new IllegalArgumentException("Bad persisted rollup state: artifact placement '" + key + "'", ex);
+            }
+        }
+        return out;
+    }
+
+    private static String orEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String emptyToNull(String value) {
+        return value.isEmpty() ? null : value;
     }
 
     private void writeLongMap(Properties p, String prefix, Map<String, Long> map) {

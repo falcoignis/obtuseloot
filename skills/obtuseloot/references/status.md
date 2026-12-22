@@ -1,5 +1,63 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-22: first native run of the release features (PR #442, not merged)
+
+- The owner approved one disposable Purpur 26.2 build 2633 server in the cloud workspace, EULA included. It ran without any
+  network but loopback and was deleted afterwards. Probe, expectations and findings: `server-tests/release-readiness/`.
+- **Storage** passed on YAML, SQLite and MySQL 8.0.46: 40 items, evidence, grown niches, lineages and species are identical
+  after a restart, and each start used its own backend.
+- **Six faults found and fixed,** each with a unit test. The serious one: every awakening and convergence since
+  2026-10-21 was undone a moment later, because the equipment check saved the replaced identity over the new one. A new
+  item also took a genetic step on its first use without any transition, against the 2026-10-21 durable-genes decision.
+  The others: Witness Imprint missed people you walk up to; found items showed internal ids, and their text could change
+  over a restart; awakened and converged items called themselves by another equipment type and showed internal records,
+  against the 2026-12-21 convergence decision; `/ol ecosystem map` alone started nothing.
+- The ecology studies take their genetic step explicitly, so the extra first step did not touch their results. The world
+  simulation did take it: its older numbers are not comparable with new runs.
+- **Two players** (protocol clients, with a restart): 60 of 60 checks on each of YAML, SQLite and MySQL. Found and enchanted
+  items, Witness Imprint, duplicate copies, hand-over, recovery, the map, permissions, natural and forced awakening.
+- **With LuckPerms 5.5.95, PlaceholderAPI 2.12.3 and AuraSkills 2.4.2:** 64 of 64 checks on SQLite, at their default
+  settings. Limits are in `docs/plugin-compatibility.md`.
+- A melee hit with an artifact costs about 0.6 ms more main-thread time than one with an empty hand; a held-item switch 2.5 ms.
+- The complete two-player runs used a jar that differs from the committed code only in a declared parameter type in the
+  command classes. Storage on all three, and the command and restart checks on MySQL, were repeated with the final jar.
+- Local, memory-capped: quick tier 705 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no failures.
+- Not covered: a graphical client, claim and anticheat plugins, AuraSkills XP and mana abilities, long-running ecology.
+
+## 2026-12-21: release readiness, phases 0 to 4 (PR #442, not merged)
+
+- Work follows an audit of main `b32d05f`, in five phases: blockers, operations, player-facing gaps, engine and
+  telemetry correctness, tooling. The owner reviews and merges. No deployment is authorized.
+- **Engine and telemetry.** Restarts no longer add saved populations to live ones; archive writes happen off the game
+  thread and rotate. Put-away items leave the niche ecology. Lineage ids are unique per seed and evolution choices no
+  longer depend on JVM map order. Niches, lineage affinities, lineages and seasons run on the saved game tick and
+  survive a restart. This closes the ledger item "game time, persisted ecology".
+- **Abilities are chosen once per genome revision** and saved with the item (profile version 6). Before, every look at an
+  item could re-roll them. Measured outcomes now act on the next revision's choice, not inside the current one.
+- **Tooling.** `analytics/` is untracked; run configurations moved to `simulation/world-simulation-lab/scenarios/`.
+  Tests write only to `target/`. Quick and full test tiers (`-Pfull`). The Python synthetic pipeline and the
+  propose-and-accept tuning loop are removed. Workflows run the Java engine, nothing is scheduled.
+- **Docs.** Everything last written before October 2026 is in `docs/archive/`. Draft release notes:
+  `releases/unreleased/RELEASE_NOTES.md`.
+- Running the simulation tools in a fresh clone found three more engine faults, all fixed. Awakening and convergence mixed a
+  per-JVM hash into an item's new seed, so the same history could give a different item after a restart. Choosing abilities
+  repeated the niche counts, support allocation and similarity checks for every candidate and wrote a telemetry record each
+  time: 195,116 records and 72 seconds for a run that now takes 2,236 and 7, with the same choices. The world simulation used
+  random ids, a randomly ordered player mix and unseeded drift; the same seed now gives the same events in separate JVMs.
+- **Storage and hot paths.** Switching held items saved the same item from up to three places, each over a new SQL
+  connection. An unchanged item is no longer written again, and one SQL connection is reused (the unused
+  `mysql.connectionPool` settings are gone). A switch on a local MySQL took 4.4 ms and now takes 2.2; SQLite 2.2 and 1.7.
+  Ability budgets forget entries idle for a minute, when they equal new ones; the YAML player cache is bounded and never
+  drops unsaved state. An equipment check reads each slot once. Saves still run on the game thread, and a hit still checks
+  equipment twice because another plugin may change the item between the two.
+- **Database drivers.** Checked in the official Purpur 26.2 build 2633 jar without running it: the server supplies both
+  drivers. `pom.xml` now tests with those versions, and a missing driver stops startup by name.
+- Local validation of that code: quick tier 694 tests (4 opt-in skips, about 30 seconds) and slow tier 56 tests (8 opt-in
+  skips, under 5 minutes), no failures. `MySqlBackendRoundTripTest` passes against MySQL 8.0.46, ecology and lineage tables
+  included. Neither tier changes a tracked file. The world, multi-seed, open-endedness, benchmark and analysis tools were each
+  run once at a small size.
+- Open tooling work: two Maven modules, one turnover definition, computed open-endedness verdict, branch cleanup.
+
 ## 2026-11-27: observed partitions and interval-measured membership merged
 
 - The 2026-11-26 measured child-membership arms (run 45902238858) were not adoptable

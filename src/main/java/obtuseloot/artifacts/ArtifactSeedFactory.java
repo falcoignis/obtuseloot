@@ -22,6 +22,9 @@ public class ArtifactSeedFactory {
         artifact.setSeedConsistencyAffinity(randomAffinity(random));
         artifact.setLatentLineage(rollLineage(random));
         artifact.setDriftAlignment(rollAlignment(random));
+        // The rolled alignment is where the item starts, not a step it took: without this the first ordinary use
+        // looks like a transition and changes the item's genes and abilities. Loading restores the saved marker later.
+        artifact.restoreGenomeEvolution(artifact.getGenomeRevision(), artifact.evolutionStateKey());
     }
 
     public void regenerateFromSeed(Artifact artifact, long seed) {

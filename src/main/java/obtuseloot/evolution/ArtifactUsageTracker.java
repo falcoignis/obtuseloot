@@ -68,8 +68,33 @@ public class ArtifactUsageTracker {
     }
 
     public void trackDiscard(Artifact artifact) {
-        profileFor(artifact).recordDiscard(nowMs());
+        forgetProfile(artifact);
         nichePopulationTracker.markDiscarded(artifact.getArtifactSeed());
+    }
+
+    /** An online player wears or holds the item, so it takes part in the niche ecology. */
+    public void trackEquipped(Artifact artifact) {
+        profileFor(artifact).setPutAway(false);
+        rejoinNicheEcology(artifact);
+    }
+
+    private void rejoinNicheEcology(Artifact artifact) {
+        long seed = artifact.getArtifactSeed();
+        if (!nichePopulationTracker.markInPlay(seed)) {
+            nichePopulationTracker.restore(seed, artifact.getLatentLineage(), profileFor(artifact).utilitySignalsByMechanic());
+        }
+    }
+
+    /** The item was put away or its holder left. Unless it is used again soon, it leaves the niche ecology. */
+    public void trackUnequipped(Artifact artifact) {
+        profileFor(artifact).setPutAway(true);
+        nichePopulationTracker.markOutOfPlay(artifact.getArtifactSeed());
+    }
+
+    /** Drops the in-memory usage profile; {@link #hydrateFromArtifact} rebuilds it from the item's saved history. */
+    public void forgetProfile(Artifact artifact) {
+        profiles.remove(artifact.getArtifactSeed());
+        signalCache.invalidate(artifact.getArtifactSeed());
     }
 
     public void trackConvergenceParticipation(Artifact artifact) {
@@ -92,9 +117,7 @@ public class ArtifactUsageTracker {
         }
         signalCache.invalidate(previous.getArtifactSeed());
         signalCache.invalidate(replacement.getArtifactSeed());
-        nichePopulationTracker.markDiscarded(previous.getArtifactSeed());
-        nichePopulationTracker.markCreated(replacement.getArtifactSeed());
-        nichePopulationTracker.recordTelemetry(replacement.getArtifactSeed(), replacement.getLatentLineage(),
+        nichePopulationTracker.transferIdentity(previous.getArtifactSeed(), replacement.getArtifactSeed(), replacement.getLatentLineage(),
                 UtilityHistoryRollup.parse(replacement.getLastUtilityHistory()).signalByMechanicTrigger());
     }
 
@@ -105,6 +128,12 @@ public class ArtifactUsageTracker {
         if (artifact == null || context == null || result == null || definition == null) {
             return 0.0D;
         }
+        ArtifactUsageProfile profile = profileFor(artifact);
+        // Before recording, so an item that had left is measured from its earlier totals, not credited with them again.
+        rejoinNicheEcology(artifact);
+        if (profile.isPutAway()) {
+            nichePopulationTracker.markOutOfPlay(artifact.getArtifactSeed());
+        }
         TriggerBudgetProfile budgetProfile = budgetResolver.resolve(definition, context);
         boolean intentional = (context.runtimeContext() != null && context.runtimeContext().intentional())
                 || budgetProfile.intentionalPreferred();
@@ -114,7 +143,6 @@ public class ArtifactUsageTracker {
                 * nichePopulationTracker.nicheAdoptionFitnessMultiplier(artifact.getArtifactSeed());
         double budgetCost = budgetProfile.triggerCost() + budgetProfile.evaluationCost();
 
-        ArtifactUsageProfile profile = profileFor(artifact);
         String mechanicKey = result.mechanic().name() + "@" + result.trigger().name();
         MechanicUtilitySignal previous = profile.utilitySignalsByMechanic().get(mechanicKey);
         var outcome = new UtilityOutcomeRecord(
@@ -280,7 +308,7 @@ public class ArtifactUsageTracker {
         }
         UtilityHistoryRollup rollup = UtilityHistoryRollup.parse(artifact.getLastUtilityHistory());
         profileFor(artifact).restoreUtilitySignals(rollup.signalByMechanicTrigger());
-        nichePopulationTracker.recordTelemetry(artifact.getArtifactSeed(), rollup.signalByMechanicTrigger());
+        nichePopulationTracker.restore(artifact.getArtifactSeed(), artifact.getLatentLineage(), rollup.signalByMechanicTrigger());
     }
 
     public NichePopulationTracker nichePopulationTracker() {

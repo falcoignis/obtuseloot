@@ -17,7 +17,7 @@ public class DebugTabCompleter {
     private static final List<String> SIM_PATHS = List.of("precision", "brutality", "mobility", "survival", "chaos", "boss", "hybrid", "awaken", "drift");
     private static final List<String> SEED_ACTIONS = List.of("show", "reroll", "set", "export", "import");
     private static final List<String> ABILITY_ACTIONS = List.of("show", "refresh", "explain", "tree");
-    private static final List<String> PERSISTENCE_ACTIONS = List.of("backend", "test", "migrate");
+    private static final List<String> PERSISTENCE_ACTIONS = List.of("backend", "test", "status");
     private static final List<String> ECOSYSTEM_ACTIONS = List.of("health", "bias", "balance");
     private static final List<String> GENOME_ACTIONS = List.of("interactions");
     private static final List<String> PROJECTION_ACTIONS = List.of("cache", "stats");
@@ -25,6 +25,9 @@ public class DebugTabCompleter {
     private static final List<String> ARTIFACT_ACTIONS = List.of("storage", "resolve", "cache", "stats");
 
     public List<String> complete(CommandSender sender, String[] args) {
+        if (!DebugCommand.canUseDebug(sender)) {
+            return List.of();
+        }
         if (args.length == 2) {
             return filter(TOP, args[1]);
         }
@@ -80,10 +83,6 @@ public class DebugTabCompleter {
         }
         if (args.length == 3 && "artifact".equalsIgnoreCase(args[1])) {
             return filter(ARTIFACT_ACTIONS, args[2]);
-        }
-
-        if (args.length == 4 && "persistence".equalsIgnoreCase(args[1]) && "migrate".equalsIgnoreCase(args[2])) {
-            return filter(List.of("yaml-to-sqlite", "yaml-to-mysql"), args[3]);
         }
 
         if (expectsPlayer(args)) {

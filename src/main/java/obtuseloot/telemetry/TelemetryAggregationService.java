@@ -6,12 +6,15 @@ import java.util.Map;
 import java.util.Objects;
 
 public class TelemetryAggregationService {
+    private static final long FLUSH_TIMEOUT_MS = 5_000L;
+
     private final TelemetryAggregationBuffer buffer;
     private final EcosystemHistoryArchive archive;
     private final ScheduledEcosystemRollups rollups;
     private final int archiveBatchSize;
     private final TelemetryRollupSnapshotStore snapshotStore;
     private final RollupStateHydrator hydrator;
+    private final TelemetryWriteQueue writes;
     private volatile RollupStateHydrator.RehydrationResult initialization =
             new RollupStateHydrator.RehydrationResult("cold_start", 0, 0L, 0L, 0L);
 
@@ -21,6 +24,16 @@ public class TelemetryAggregationService {
                                        int archiveBatchSize,
                                        TelemetryRollupSnapshotStore snapshotStore,
                                        RollupStateHydrator hydrator) {
+        this(buffer, archive, rollups, archiveBatchSize, snapshotStore, hydrator, TelemetryWriteQueue.direct());
+    }
+
+    public TelemetryAggregationService(TelemetryAggregationBuffer buffer,
+                                       EcosystemHistoryArchive archive,
+                                       ScheduledEcosystemRollups rollups,
+                                       int archiveBatchSize,
+                                       TelemetryRollupSnapshotStore snapshotStore,
+                                       RollupStateHydrator hydrator,
+                                       TelemetryWriteQueue writes) {
         this.buffer = Objects.requireNonNull(buffer, "buffer");
         this.archive = Objects.requireNonNull(archive, "archive");
         this.rollups = Objects.requireNonNull(rollups, "rollups");
@@ -30,6 +43,7 @@ public class TelemetryAggregationService {
         this.archiveBatchSize = archiveBatchSize;
         this.snapshotStore = Objects.requireNonNull(snapshotStore, "snapshotStore");
         this.hydrator = Objects.requireNonNull(hydrator, "hydrator");
+        this.writes = Objects.requireNonNull(writes, "writes");
     }
 
     public void initializeFromHistory() {
@@ -44,30 +58,53 @@ public class TelemetryAggregationService {
         }
     }
 
-    public void flush() {
+    /** Stops counting an artifact in the populations; its recorded events and totals stay. */
+    public void forgetArtifact(long artifactSeed) {
+        buffer.forget(artifactSeed);
+    }
+
+    /** Hands the next batch to the write queue. Synchronized so batches reach the archive in recording order. */
+    public synchronized void flush() {
         List<EcosystemTelemetryEvent> batch = buffer.drain(archiveBatchSize);
         if (!batch.isEmpty()) {
-            archive.append(batch);
+            writes.submit("event archive", () -> archive.append(batch));
         }
     }
 
+    /** Flushes every pending event and waits, within a limit, for the writes to finish. */
     public void flushAll() {
         while (buffer.pendingCount() > 0) {
             flush();
         }
+        writes.await(FLUSH_TIMEOUT_MS);
     }
 
     public void scheduledRollupTick(long nowMs) {
         flush();
         ScheduledEcosystemRollups.RollupGeneration generation = rollups.maybeRun(nowMs);
         if (generation.generated()) {
-            recordRollupGenerated(generation);
-            snapshotStore.write(new TelemetryRollupSnapshot(
-                    TelemetryRollupSnapshot.CURRENT_VERSION,
-                    nowMs,
-                    initialization.mode(),
-                    rollups.ecosystemSnapshot()));
+            persistRollup(generation);
         }
+    }
+
+    /** Writes everything recorded since the last scheduled tick, with a final rollup, then stops the write queue. */
+    public void shutdown(long nowMs) {
+        while (buffer.pendingCount() > 0) {
+            flush();
+        }
+        persistRollup(rollups.run(nowMs));
+        writes.close(FLUSH_TIMEOUT_MS);
+    }
+
+    private void persistRollup(ScheduledEcosystemRollups.RollupGeneration generation) {
+        recordRollupGenerated(generation);
+        TelemetryRollupSnapshot snapshot = new TelemetryRollupSnapshot(
+                TelemetryRollupSnapshot.CURRENT_VERSION,
+                generation.atMs(),
+                initialization.mode(),
+                rollups.ecosystemSnapshot(),
+                buffer.placementsSnapshot());
+        writes.submit("rollup snapshot", () -> snapshotStore.write(snapshot));
     }
 
     private void recordRollupGenerated(ScheduledEcosystemRollups.RollupGeneration generation) {
@@ -84,7 +121,7 @@ public class TelemetryAggregationService {
                 "",
                 "",
                 attrs);
-        archive.append(List.of(event));
+        writes.submit("event archive", () -> archive.append(List.of(event)));
     }
 
     public ScheduledEcosystemRollups rollups() {

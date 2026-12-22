@@ -2,6 +2,7 @@ package obtuseloot.abilities;
 
 import obtuseloot.analytics.RelativeDiversityHealth;
 import obtuseloot.evolution.ExperienceEvolutionEngine;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -11,6 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** One-layer ablation. Other selection aids remain; this is not proof of emergence. */
+@Tag("slow")
 class TopThreeCompressionAblationTest {
     @Test
     void samplerHonorsInputWeightIntervalsWithoutFlatteningOrMutation() {

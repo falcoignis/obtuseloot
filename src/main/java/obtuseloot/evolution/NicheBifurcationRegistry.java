@@ -2,6 +2,7 @@ package obtuseloot.evolution;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -71,12 +72,15 @@ public class NicheBifurcationRegistry {
     private final int  sustainedWindowsRequired;
     private final int  childZeroWindowsToCollapse;
     private final int  gracePeriodWindows;
-    /** Shared with the tracker so cooldowns, births and collapses are stamped on one timeline. */
+    /** Shared with the tracker. The server and the simulation supply game time; the default is the wall clock. */
     private final LongSupplier clock;
 
     // ---------- state ----------
 
-    /** Ordered list of all bifurcations that have occurred. */
+    /** How many past splits stay listed in memory. {@link #bifurcationCount()} counts all of them. */
+    private static final int RECENT_BIFURCATIONS_KEPT = 1024;
+
+    /** The latest bifurcations since the server started, oldest first. */
     private final List<NicheBifurcation> bifurcations = Collections.synchronizedList(new ArrayList<>());
 
     /** parent-niche-name → ordered list of child niche names. */
@@ -91,7 +95,7 @@ public class NicheBifurcationRegistry {
     /** Tracks how many consecutive high-pressure windows each niche has had. */
     private final Map<String, AtomicInteger> highPressureWindowsByNiche = new ConcurrentHashMap<>();
 
-    /** Last bifurcation timestamp per parent niche (for cooldown enforcement). */
+    /** Consecutive windows in which a child niche had no members. */
     private final Map<String, AtomicInteger> zeroPopulationWindowsByChild = new ConcurrentHashMap<>();
 
     /** Tracks the evaluation window in which each child niche was born. */
@@ -174,7 +178,7 @@ public class NicheBifurcationRegistry {
      * @param specializationPressure current specializationPressure value
      * @param activeArtifacts       current artifact count in this niche
      * @param observedSubniches     distinct subniches observed in this parent at split time
-     * @param nowMs                 current wall-clock time in milliseconds
+     * @param nowMs                 current time in milliseconds on this registry's clock
      * @return an {@link Optional} containing the bifurcation record if one was
      *         triggered, or {@link Optional#empty()} if conditions were not met
      */
@@ -247,7 +251,7 @@ public class NicheBifurcationRegistry {
                 specializationPressure,
                 nowMs);
 
-        Map<String, String> partition = new java.util.LinkedHashMap<>();
+        Map<String, String> partition = new LinkedHashMap<>();
         // Alternate sorted distinct observations across the two sides. This partitions identities,
         // not items: there is no population target or forced membership.
         boolean toA = true;
@@ -258,6 +262,9 @@ public class NicheBifurcationRegistry {
         latestPartitionByParent.put(parentNiche, Collections.unmodifiableMap(partition));
 
         bifurcations.add(event);
+        if (bifurcations.size() > RECENT_BIFURCATIONS_KEPT) {
+            bifurcations.remove(0);
+        }
         childrenByParent.computeIfAbsent(parentNiche, k -> Collections.synchronizedList(new ArrayList<>())).add(childA);
         childrenByParent.computeIfAbsent(parentNiche, k -> Collections.synchronizedList(new ArrayList<>())).add(childB);
         dynamicNiches.add(childA);
@@ -270,8 +277,6 @@ public class NicheBifurcationRegistry {
         consecutiveLowPopulationWindowsByChild.put(childB, new AtomicInteger(0));
         reentryStabilizationWindowsByChild.put(childA, new AtomicInteger(0));
         reentryStabilizationWindowsByChild.put(childB, new AtomicInteger(0));
-        occupancyStateByChild.put(childA, new ChildOccupancyState());
-        occupancyStateByChild.put(childB, new ChildOccupancyState());
         occupancyStateByChild.put(childA, new ChildOccupancyState());
         occupancyStateByChild.put(childB, new ChildOccupancyState());
         storeVariants(parentNiche, childA, childB, seq);
@@ -295,9 +300,14 @@ public class NicheBifurcationRegistry {
 
     // ---------- queries ----------
 
-    /** All bifurcations that have occurred (in chronological order). */
+    /** The latest bifurcations since the server started, in chronological order. */
     public List<NicheBifurcation> bifurcations() {
         return Collections.unmodifiableList(bifurcations);
+    }
+
+    /** Every bifurcation there has ever been, including those before the last restart. */
+    public int bifurcationCount() {
+        return sequence.get();
     }
 
     /** The full set of currently-active dynamic niche names. */
@@ -404,7 +414,7 @@ public class NicheBifurcationRegistry {
             int lowStreak = lowWindows.incrementAndGet();
             int zeroStreak = zeroWindows.incrementAndGet();
             if (lowStreak >= hysteresisTarget && zeroStreak >= zeroTarget) {
-                retireChild(child, currentWindow);
+                retireChild(child);
             }
         }
     }
@@ -562,8 +572,7 @@ public class NicheBifurcationRegistry {
         return state.eligiblePreviousWindow;
     }
 
-    private void retireChild(String childNiche, int currentWindow) {
-        String parent = parentByChild(childNiche);
+    private void retireChild(String childNiche) {
         dynamicNiches.remove(childNiche);
         zeroPopulationWindowsByChild.remove(childNiche);
         activeWindowsByChild.remove(childNiche);
@@ -575,15 +584,101 @@ public class NicheBifurcationRegistry {
         childrenByParent.values().forEach(children -> children.remove(childNiche));
     }
 
-    private String parentByChild(String childNiche) {
-        for (Map.Entry<String, List<String>> entry : childrenByParent.entrySet()) {
-            if (entry.getValue().contains(childNiche)) {
-                return entry.getKey();
+    // ---------- persistence ----------
+
+    /** Everything the next evaluation depends on. Gate diagnostics and the list of past splits are not part of it. */
+    Map<String, Object> state() {
+        Map<String, Object> state = new LinkedHashMap<>();
+        state.put("sequence", sequence.get());
+        Set<String> parentNames = new TreeSet<>(childrenByParent.keySet());
+        parentNames.addAll(latestPartitionByParent.keySet());
+        parentNames.addAll(highPressureWindowsByNiche.keySet());
+        List<Map<String, Object>> parents = new ArrayList<>();
+        for (String parent : parentNames) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("name", parent);
+            row.put("high-pressure-windows", count(highPressureWindowsByNiche, parent));
+            List<Map<String, Object>> partition = new ArrayList<>();
+            latestPartitionByParent.getOrDefault(parent, Map.of()).forEach((subniche, child) -> {
+                Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("subniche", subniche);
+                entry.put("child", child);
+                partition.add(entry);
+            });
+            row.put("partition", partition);
+            List<Map<String, Object>> children = new ArrayList<>();
+            for (String child : List.copyOf(childrenByParent.getOrDefault(parent, List.of()))) {
+                Map<String, Object> childRow = new LinkedHashMap<>();
+                childRow.put("name", child);
+                childRow.put("birth-window", birthWindowByChild.getOrDefault(child, 0));
+                childRow.put("active-windows", count(activeWindowsByChild, child));
+                childRow.put("zero-windows", count(zeroPopulationWindowsByChild, child));
+                childRow.put("low-windows", count(consecutiveLowPopulationWindowsByChild, child));
+                childRow.put("reentry-windows", count(reentryStabilizationWindowsByChild, child));
+                childRow.put("occupancy", occupancyStateByChild.getOrDefault(child, ChildOccupancyState.EMPTY).state());
+                children.add(childRow);
             }
+            row.put("children", children);
+            parents.add(row);
         }
-        return null;
+        state.put("parents", parents);
+        return state;
     }
 
+    /** Continues from {@link #state()}. Only valid on a registry that has not split anything yet. */
+    void restore(Map<?, ?> state) {
+        if (sequence.get() != 0 || !dynamicNiches.isEmpty()) {
+            throw new IllegalStateException("Niche state can only be restored into a new registry");
+        }
+        sequence.set(SavedState.count(state, "sequence"));
+        for (Map<?, ?> row : SavedState.rows(state, "parents")) {
+            String parent = SavedState.text(row, "name");
+            int highPressure = SavedState.count(row, "high-pressure-windows");
+            if (highPressure > 0) {
+                highPressureWindowsByNiche.put(parent, new AtomicInteger(highPressure));
+            }
+            Map<String, String> partition = new LinkedHashMap<>();
+            for (Map<?, ?> entry : SavedState.rows(row, "partition")) {
+                partition.put(SavedState.text(entry, "subniche"), SavedState.text(entry, "child"));
+            }
+            if (!partition.isEmpty()) {
+                latestPartitionByParent.put(parent, Collections.unmodifiableMap(partition));
+            }
+            List<String> children = Collections.synchronizedList(new ArrayList<>());
+            childrenByParent.put(parent, children);
+            for (Map<?, ?> childRow : SavedState.rows(row, "children")) {
+                String child = SavedState.text(childRow, "name");
+                variantByChildNiche.put(child, variantOf(parent, child));
+                children.add(child);
+                dynamicNiches.add(child);
+                birthWindowByChild.put(child, SavedState.count(childRow, "birth-window"));
+                activeWindowsByChild.put(child, new AtomicInteger(SavedState.count(childRow, "active-windows")));
+                zeroPopulationWindowsByChild.put(child, new AtomicInteger(SavedState.count(childRow, "zero-windows")));
+                consecutiveLowPopulationWindowsByChild.put(child, new AtomicInteger(SavedState.count(childRow, "low-windows")));
+                reentryStabilizationWindowsByChild.put(child, new AtomicInteger(SavedState.count(childRow, "reentry-windows")));
+                occupancyStateByChild.put(child, ChildOccupancyState.from(SavedState.map(childRow, "occupancy")));
+            }
+        }
+    }
+
+    /** A variant follows from its parent and split number alone, both of which are in the child's name. */
+    private NicheVariantProfile variantOf(String parent, String child) {
+        String suffix = child.startsWith(parent + "_") ? child.substring(parent.length() + 1) : "";
+        if (!suffix.matches("[AB][1-9][0-9]{0,8}")) {
+            throw new IllegalArgumentException("Not a child niche of " + parent + ": " + child);
+        }
+        int split = Integer.parseInt(suffix.substring(1));
+        if (split > sequence.get()) {
+            throw new IllegalArgumentException("Child niche " + child + " is newer than the last split " + sequence.get());
+        }
+        NicheVariantProfile[] variants = NicheVariantProfile.generate(parent, parent + "_A" + split, parent + "_B" + split, split);
+        return suffix.charAt(0) == 'A' ? variants[0] : variants[1];
+    }
+
+    private static int count(Map<String, AtomicInteger> counters, String key) {
+        AtomicInteger counter = counters.get(key);
+        return counter == null ? 0 : counter.get();
+    }
 
     private static final class ChildOccupancyState {
         private static final ChildOccupancyState EMPTY = new ChildOccupancyState();
@@ -603,6 +698,44 @@ public class NicheBifurcationRegistry {
         private boolean eligiblePreviousWindow = false;
         // Tracks which evaluation window the rolling buffer was last advanced in
         private int lastEligibilityUpdateWindow = -1;
+
+        Map<String, Object> state() {
+            Map<String, Object> state = new LinkedHashMap<>();
+            state.put("last-occupied-window", lastOccupiedWindow);
+            state.put("occupied-windows", consecutiveOccupiedWindows);
+            state.put("established", established);
+            state.put("has-lineage-support", hasLineageSupport);
+            state.put("lineage-support", lineageSupport);
+            // Oldest first, so the write position does not have to be stored.
+            List<Double> recent = new ArrayList<>();
+            for (int i = recentSupportFilled; i > 0; i--) {
+                recent.add(recentLineageSupportWindow[Math.floorMod(recentSupportWritePos - i, LINEAGE_SUPPORT_SMOOTHING_WINDOWS)]);
+            }
+            state.put("recent-lineage-support", recent);
+            state.put("eligible-previous-window", eligiblePreviousWindow);
+            state.put("eligibility-window", lastEligibilityUpdateWindow);
+            return state;
+        }
+
+        static ChildOccupancyState from(Map<?, ?> state) {
+            ChildOccupancyState occupancy = new ChildOccupancyState();
+            occupancy.lastOccupiedWindow = SavedState.windowOrNone(state, "last-occupied-window");
+            occupancy.consecutiveOccupiedWindows = SavedState.count(state, "occupied-windows");
+            occupancy.established = SavedState.flag(state, "established");
+            occupancy.hasLineageSupport = SavedState.flag(state, "has-lineage-support");
+            occupancy.lineageSupport = SavedState.number(state, "lineage-support");
+            List<Double> recent = SavedState.numbers(state, "recent-lineage-support");
+            if (recent.size() > LINEAGE_SUPPORT_SMOOTHING_WINDOWS) {
+                throw new IllegalArgumentException("Too many recent lineage-support values");
+            }
+            for (double value : recent) {
+                occupancy.recentLineageSupportWindow[occupancy.recentSupportFilled++] = value;
+            }
+            occupancy.recentSupportWritePos = occupancy.recentSupportFilled;
+            occupancy.eligiblePreviousWindow = SavedState.flag(state, "eligible-previous-window");
+            occupancy.lastEligibilityUpdateWindow = SavedState.windowOrNone(state, "eligibility-window");
+            return occupancy;
+        }
 
         /** Returns the mean of the rolling lineage-support window, or the raw value if no history yet. */
         double smoothedLineageSupport() {

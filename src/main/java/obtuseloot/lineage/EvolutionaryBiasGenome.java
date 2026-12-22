@@ -1,6 +1,9 @@
 package obtuseloot.lineage;
 
+import obtuseloot.evolution.SavedState;
+
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
 
@@ -11,6 +14,27 @@ public class EvolutionaryBiasGenome {
         for (LineageBiasDimension dimension : LineageBiasDimension.values()) {
             tendencies.put(dimension, 0.0D);
         }
+    }
+
+    /** A saved genome. A dimension added since then starts at zero, as it does for a new lineage. */
+    static EvolutionaryBiasGenome fromSaved(Map<?, ?> saved) {
+        EvolutionaryBiasGenome genome = new EvolutionaryBiasGenome();
+        for (LineageBiasDimension dimension : LineageBiasDimension.values()) {
+            if (saved.containsKey(dimension.name())) {
+                genome.tendencies.put(dimension, clamp(SavedState.number(saved, dimension.name())));
+            }
+        }
+        return genome;
+    }
+
+    void replaceWith(EvolutionaryBiasGenome other) {
+        tendencies.putAll(other.tendencies);
+    }
+
+    Map<String, Object> toSaved() {
+        Map<String, Object> saved = new LinkedHashMap<>();
+        tendencies.forEach((dimension, value) -> saved.put(dimension.name(), value));
+        return saved;
     }
 
     public static EvolutionaryBiasGenome seeded(long seed) {
@@ -49,7 +73,7 @@ public class EvolutionaryBiasGenome {
     }
 
     public Map<LineageBiasDimension, Double> tendencies() {
-        return Map.copyOf(tendencies);
+        return java.util.Collections.unmodifiableMap(new EnumMap<>(tendencies));
     }
 
     public EvolutionaryBiasGenome copy() {

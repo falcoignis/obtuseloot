@@ -160,13 +160,17 @@ and dated validation status; this is not proof of natural niche formation.
 - **Item PDC v3** holds the storage key, owner UUID, seed, mechanic fingerprint and memory pressure. The durable profile lives in the store, not on the item.
 - **Load failure is treated as a missing record.** `JdbcPlayerStateStore.loadArtifact` catches non-`IllegalStateException` exceptions, logs them, and returns `null`. `ArtifactManager.getOrCreate` treats `null` as absent and generates a new identity, which later saves over the real row. The decided behavior is fatal at startup, and at runtime a per-player refusal with retry.
 - **Saves.** SQL saves log failures without reporting success or failure to the caller. The cache marks the entry saved regardless. Some save paths save the same profile twice.
-- **SQL I/O.** It is synchronous `DriverManager` I/O from join, commands and autosave. The MySQL pool settings are parsed but never used.
+- **SQL I/O.** It is synchronous, on the thread that saves (joins, commands, item switches, autosave). `DatabaseManager` keeps one connection open for reuse; an item whose saved form has not changed is not written again (`WrittenPayloads`).
 - **YAML** uses a single-executor, revision-aware write queue.
 - **Item migration.** `ArtifactItemStorage` migration also matches modern items (the current storage key) and restamps them to whoever interacts with them.
 - **Convert/reroll** replace the main-hand item with `new ItemStack(material)`, so enchantments and durability are lost.
-- **Ecology state is not persisted.** No persistence was found for `NicheBifurcationRegistry` or `NichePopulationTracker`. **inference:** child niches and the forced-bifurcation flag reset on restart. What confirms it: read `RollupStateHydrator` and the registry/tracker constructors.
+- **Ecology state is persisted (2026-12-21).** `NichePopulationTracker.encodeState` holds child niches, partitions, every window counter and lineage affinities; `ecology_state` row `niches` in SQL, `niche-state.yml` in YAML. Damaged state aborts startup. Item membership and the unfinished interval are not stored: items rejoin with their own history when equipped, and the first use after a start opens a new interval.
+- **Lineage state is persisted (2026-12-21).** One record per lineage (`lineage_state` table, or `lineages/` in YAML). `LineageRegistry` loads a lineage when it is first needed, writes only changed ones at autosave and drops those without an item in play from memory. An unreadable record is logged and never overwritten; that lineage starts over in memory.
+- **Seasons follow the saved game tick.** `EnvironmentPressureEngine.advanceTo` replays the fixed event sequence, so a restart lands in the same season.
 
 ## 3. Ability generation pipeline
+
+**An item chooses its abilities once per genome revision (2026-12-21).** `SeededAbilityResolver.resolve` returns the set stored with the item (`StoredAbilities`, saved in its profile) and only generates when the item has none: a new item, one whose genes, seed or evolution state changed, or `/ol debug ability refresh`. Catalog and config changes, inspection, equipping and restarts leave the set alone; an ability missing from the catalog is left out until it returns. Measured outcomes steer the next revision's choice. The offline harness still generates per encounter.
 
 `ProceduralAbilityGenerator.generate(artifact, stage, memoryProfile)` runs these steps:
 
@@ -187,7 +191,7 @@ and dated validation status; this is not proof of natural niche formation.
   - `NOVELTY_FLOOR = 0.15` never fires;
   - the novelty gates on the tail, low-volume and unseen-override layers always pass;
   - the tests' `novelty >= 0.17` and `similarity < 0.83` are true by construction.
-- **No runtime authenticity gate exists.** The "authenticity validation" is `scripts/deep_authenticity_validation.py`, which matches keywords and never runs the generator.
+- **No runtime authenticity gate exists.** The former "authenticity validation" script only matched keywords; it was removed 2026-12-21.
 - `ColdCompletionDeepValidationTest` asserts only that its report file exists. Its strict criteria hard-code defense == 8 and ritual == 13, which the registry can never meet.
 
 **Forced-probe results.** **inference:** these are explained by correlated `java.util.Random` first rolls across 500 sequential seeds, not by the scoring. Agent C reproduced the bands with `ingest-2026-10-19-fab9f2b/scripts/jrand*.py`. What confirms it: a JVM rerun with decorrelated seeds. This is separate from the `IntraCategoryNormalizationProbeTest` sensing flake (16 vs 27 hits on identical code, cause not isolated).
@@ -199,7 +203,7 @@ and dated validation status; this is not proof of natural niche formation.
   - a pressure gate, with sustained pressure. The niche caps (8 global, 4 per parent) and the 60 s split cooldowns were **removed on 2026-10-26** (owner: splitting must be organic). A parent's split share and saturation exclude occupancy already absorbed into its children (relief). See `docs/organic-niche-splitting.md`.
   - **inference:** the effective gate is parent share >= 0.13 with 1 sustained window, and the specialization gate (>= 0.00) is vacuous.
   - **Share (2026-10-26):** every share reader divides rollup `occupancy` by total occupancy. Occupancy splits each artifact across its niches by utility mass (sums to one), and each signal's outcomes count only toward its own niches. Before this, an artifact counted fully in every niche it touched, which diluted share until no niche could split a second time (`docs/niche-split-gate-diagnosis.md`, `docs/niche-share-at-source.md`).
-- **Evaluation timing.** Evaluation is throttled to 5,000 ms of wall-clock time. Each evaluation is one "window" for grace, establishment, collapse and age.
+- **Evaluation timing.** Evaluation is throttled to 5,000 ms (100 ticks) of game time: `LocalInheritancePool.gameTimeMs` live, `SimulationClock.gameTimeMs` in the harness. Each evaluation is one "window" for grace, establishment, collapse and age.
 - **Forced bifurcation (removed 2026-10-25).** `FORCED_BIFURCATION_WINDOW = 3` guaranteed one bifurcation per tracker instance whatever the pressure. It was removed with one-occupant reconciliation; see `docs/niche-scaffolding-ablation.md`. Evaluation, cooldown and age now read the registry's supplied clock (wall time by default).
 - **Child-niche aids:**
   - forced displacement and migration (seeded `0xC0FFEE1234ABCDEFL`);
@@ -236,9 +240,9 @@ Agent C counted about 20 corrective layers in ability selection, added 2026-03-1
 |---|---|
 | Ability selection | Top-3 compression (`applyConditionalTopThreeCompression`, 0.55 -> 0.50); nonlinear normalization (gamma 2.50, mean anchor 0.35); soft top cap 1.28x; category-local cold balancing; small-category flattening (<= 6 templates); 12% unseen-template override; under-sampled applicability boost (<= 1.16); tail preservation (<= +10%); cold template boost (<= +22%); context-align dampening; novelty floor (dead); similarity penalty bands; recency bias; trigger and niche saturation penalties from static template counts; ecological-yield clamp; low-volume category boost; category exposure bias; niche weight applied twice |
 | Ecology | Forced bifurcation (`FORCED_BIFURCATION_WINDOW=3`); one-occupant continuity reconciliation. **Both removed 2026-10-25** (`docs/niche-scaffolding-ablation.md`) |
-| Process | Analytics PROPOSED -> ACCEPTED human tuning loop |
+| Process | ~~Analytics PROPOSED -> ACCEPTED human tuning loop~~ removed 2026-12-21 |
 | Pressure | Fixed 4-template environment pressure (`Random(7331)`). This one is **replaced** by co-evolving pressure, not simply removed. |
-| Config | `analytics.ecology.*` block (never read live). Delete it. |
+| Config | ~~`analytics.ecology.*` block (never read live)~~ removed 2026-12-21 |
 
 ### 6b. Classified top-down by the ingest agents, NOT ruled by the owner: ask before removing
 
@@ -262,21 +266,19 @@ These are the hooks to build on. Note that the acceptance probes never wire the 
 |---|---|
 | `WorldSimulationRunner` / `WorldSimulationHarness` (world-lab) | Yes |
 | `OpenEndednessTestRunner` | Yes, but the verdict text is hard-coded |
-| `AnalyticsCliMain` (analyze / run-spec / decide / export-accepted) | Reads Java telemetry datasets |
-| `scripts/run-chaos-tests.sh`, `run-population-simulation.sh`, `run-meta-analysis.sh` -> `codex/run_internal_pipeline.py` | **No.** Python with hard-coded lists and modulo arithmetic; the only writer of `analytics/ecosystem-balance-data.json`, which the dashboard reads |
-| `scripts/deep_authenticity_validation.py` | **No.** Keyword matching over registry text |
-| `benchmark.yml` workflow | **No.** Pure Python |
-| world-lab workflow inputs (players/seasons/mode) and the open-endedness matrix modes | Exported as env vars that no code reads |
+| `AnalyticsCliMain` (analyze / run-spec) | Reads Java telemetry datasets; reports only, never proposes tuning |
+| `TraitScoringBenchmarkMain` (`benchmark.yml`) | Yes |
 
-The decision is to rewire the Python tooling to Java harness output (decisions.md).
+The Python generator of synthetic rows, its three scripts and the keyword "authenticity" script were removed 2026-12-21. The
+dashboard's `ecosystem-balance-data.json` now comes from `EcosystemBalanceData`: equipped items on a server, or a simulation's items.
 
 ## 8. Unverified inferences to settle
 
 | Claim | Source | What settles it |
 |---|---|---|
-| **SETTLED 2026-10-19:** JDBC drivers (sqlite-jdbc, mysql-connector-j) are NOT in the jar. A `-DskipTests package` jar had zero `org/sqlite` or `com/mysql` entries. Whether the server supplies them is still unverified (inference: Paper bundles both). Fix options: plugin.yml `libraries:` or shading | A, verified | Check the target server's bundled libraries |
+| **SETTLED 2026-12-22:** JDBC drivers (sqlite-jdbc, mysql-connector-j) are NOT in the plugin jar; the server supplies them. The official Purpur 26.2 build 2633 jar lists sqlite-jdbc 3.49.1.0 and mysql-connector-j 9.2.0 in `META-INF/libraries.list`. The providers load them by name and stop startup with that name if one is missing. | A, verified | Check the target server's bundled libraries |
 | Root `obtuseloot.command` (op) blocks non-ops from help/info | A, B | Bukkit behavior on a test server, or read Paper's command permission handling |
-| Child niches and forced-bifurcation state reset on restart | D | Read `RollupStateHydrator` and the registry/tracker init |
+| ~~Child niches and forced-bifurcation state reset on restart~~ (resolved 2026-12-21: persisted) | D | Read `RollupStateHydrator` and the registry/tracker init |
 | Effective bifurcation gate is share >= 0.13 with one window; specialization gate vacuous | D | Unit test against `NicheBifurcationRegistry`; check whether `specializationScore` can go negative |
 | Forced-probe shares come from correlated sequential-seed first rolls | C | JVM rerun with decorrelated seeds |
 | Genome influences template choice only through the regulatory filter | C | Trace `genome` usage in `ProceduralAbilityGenerator` |

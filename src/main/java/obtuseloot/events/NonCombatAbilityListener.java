@@ -4,6 +4,7 @@ import obtuseloot.ObtuseLoot;
 import obtuseloot.abilities.AbilityRuntimeContext;
 import obtuseloot.abilities.AbilitySource;
 import obtuseloot.abilities.AbilityTrigger;
+import obtuseloot.abilities.effects.WitnessImprintEffect;
 import obtuseloot.obtuseengine.ArtifactProcessor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -20,8 +21,11 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 
 import java.util.EnumSet;
 import java.util.Map;
@@ -35,6 +39,7 @@ public class NonCombatAbilityListener implements Listener {
     private final Map<UUID, Long> lastStructureSense = new ConcurrentHashMap<>();
     private record WorldChunk(UUID world, int x, int z) { }
     private final Map<UUID, WorldChunk> lastChunkKey = new ConcurrentHashMap<>();
+    private final Map<UUID, WorldChunk> lastPresenceChunk = new ConcurrentHashMap<>();
 
     private final TriggerWorkCoalescer coalescer;
     private final StructureSenseService structureSenseService;
@@ -51,6 +56,7 @@ public class NonCombatAbilityListener implements Listener {
         if (!crossesChunk(event.getFrom(), event.getTo())) return;
         Player player = event.getPlayer();
         var chunkKey = new WorldChunk(event.getTo().getWorld().getUID(), event.getTo().getBlockX() >> 4, event.getTo().getBlockZ() >> 4);
+        enterChunk(player, event.getTo());
         if (!chunkKey.equals(lastChunkKey.get(player.getUniqueId()))
                 && allowProbe(player, AbilityTrigger.ON_WORLD_SCAN, AbilitySource.MOVE_WORLD_SCAN.id(), 0.8D, false)) {
             lastChunkKey.put(player.getUniqueId(), chunkKey);
@@ -96,6 +102,56 @@ public class NonCombatAbilityListener implements Listener {
                 );
             }
         });
+    }
+
+    /** A teleport has its own handler list, so it never reaches {@link #onMove}. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onTeleport(PlayerTeleportEvent event) { enterChunk(event.getPlayer(), event.getTo()); }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) { enterChunk(event.getPlayer(), event.getPlayer().getLocation()); }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(PlayerRespawnEvent event) {
+        lastPresenceChunk.remove(event.getPlayer().getUniqueId());
+        enterChunk(event.getPlayer(), event.getRespawnLocation());
+    }
+
+    private void enterChunk(Player player, Location to) {
+        if (to == null || to.getWorld() == null) return;
+        var chunk = chunkOf(to);
+        if (!chunk.equals(lastPresenceChunk.put(player.getUniqueId(), chunk))) schedulePresence(player, chunk);
+    }
+
+    /**
+     * Social presence (owner, 2026-12-21): players who come to share a chunk "see" each other. The arriving player
+     * and each player already there get one ON_PLAYER_WITNESS dispatch; the ability itself reports who is present.
+     * Position is re-read when the deferred work runs, so a cancelled or continued move is never reported.
+     */
+    private void schedulePresence(Player mover, WorldChunk chunk) {
+        coalescer.coalesce("presence:" + mover.getUniqueId() + ":" + chunk, 4L, () -> {
+            if (!mover.isOnline() || !chunk.equals(chunkOf(mover.getLocation()))) {
+                lastPresenceChunk.remove(mover.getUniqueId(), chunk);
+                return;
+            }
+            var present = WitnessImprintEffect.playersInSameChunk(mover);
+            if (present.size() < 2) return;
+            for (Player witness : present) dispatchPresence(witness, present.size() - 1);
+        });
+    }
+
+    private void dispatchPresence(Player witness, int others) {
+        if (!allowProbe(witness, AbilityTrigger.ON_PLAYER_WITNESS, AbilitySource.PLAYER_PRESENCE.id(), 1.0D, false)) return;
+        var service = ObtuseLoot.get().getEquipmentAbilities();
+        // No live event: the movement belongs to one player, while everyone present is a witness.
+        service.dispatch(witness, service.capture(witness, obtuseloot.abilities.AbilityInput.event()),
+                AbilityTrigger.ON_PLAYER_WITNESS, others, AbilitySource.PLAYER_PRESENCE.id(),
+                AbilityRuntimeContext.passive(AbilitySource.PLAYER_PRESENCE, witness.getWorld().getName(),
+                        witness.getWorld().getEnvironment().name()), null);
+    }
+
+    private static WorldChunk chunkOf(Location at) {
+        return new WorldChunk(at.getWorld().getUID(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -158,8 +214,10 @@ public class NonCombatAbilityListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
         lastChunkKey.remove(playerId);
+        lastPresenceChunk.remove(playerId);
         lastStructureSense.remove(playerId);
         coalescer.cancelByPrefix("sense:" + playerId + ":");
+        coalescer.cancelByPrefix("presence:" + playerId + ":");
     }
 
     private boolean allowProbe(Player player, AbilityTrigger trigger, String source, double cost, boolean intentional) {

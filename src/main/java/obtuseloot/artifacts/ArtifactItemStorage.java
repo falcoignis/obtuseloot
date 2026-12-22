@@ -45,6 +45,81 @@ public final class ArtifactItemStorage {
         item.setItemMeta(meta);
     }
 
+    /**
+     * Stamps the identity tags and what a player needs to see: the artifact's name, its lore and its abilities with
+     * a short usage hint each. A presentation failure is logged and never blocks the identity stamp.
+     */
+    public void stampIdentity(ItemStack item, Artifact artifact) {
+        if (item == null || artifact == null) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) {
+            return;
+        }
+        try {
+            applyPresentation(meta, artifact);
+        } catch (RuntimeException exception) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING,
+                    "Could not render artifact name/lore for " + artifact.getArtifactStorageKey(), exception);
+        }
+        codec.write(meta, artifact);
+        item.setItemMeta(meta);
+    }
+
+    /**
+     * Re-renders every carried copy of {@code artifact} (hands and armor) for an online holder, e.g. after its
+     * abilities changed. Items whose rendering is already current are left untouched.
+     */
+    public void refreshCarried(UUID holderId, Artifact artifact) {
+        if (holderId == null || artifact == null || !ArtifactStorageKeys.isItem(artifact.getArtifactStorageKey())) {
+            return;
+        }
+        Player player = plugin.getServer().getPlayer(holderId);
+        if (player == null) {
+            return;
+        }
+        var inventory = player.getInventory();
+        for (org.bukkit.inventory.EquipmentSlot slot : CARRIED_SLOTS) {
+            ItemStack item = inventory.getItem(slot);
+            if (item == null || !artifact.getArtifactStorageKey().equals(readStorageKey(item))) {
+                continue;
+            }
+            ItemMeta meta = item.getItemMeta();
+            String nameBefore = meta.hasDisplayName() ? meta.getDisplayName() : null;
+            java.util.List<String> loreBefore = meta.getLore();
+            applyPresentation(meta, artifact);
+            String nameAfter = meta.hasDisplayName() ? meta.getDisplayName() : null;
+            if (Objects.equals(nameBefore, nameAfter) && Objects.equals(loreBefore, meta.getLore())) {
+                continue;
+            }
+            item.setItemMeta(meta);
+            inventory.setItem(slot, item);
+        }
+    }
+
+    private static final java.util.List<org.bukkit.inventory.EquipmentSlot> CARRIED_SLOTS = java.util.List.of(
+            org.bukkit.inventory.EquipmentSlot.HAND, org.bukkit.inventory.EquipmentSlot.OFF_HAND,
+            org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST,
+            org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET);
+
+    private void applyPresentation(ItemMeta meta, Artifact artifact) {
+        // Keep a name the player gave the item in an anvil; replace only our own rendering.
+        if (!meta.hasDisplayName() || meta.getDisplayName().startsWith(ArtifactPresentation.NAME_STYLE)) {
+            meta.setDisplayName(ArtifactPresentation.NAME_STYLE + artifact.getDisplayName());
+        }
+        var reputation = artifact.getItemReputation();
+        java.util.List<String> narrative = plugin.getLoreEngine() == null
+                ? java.util.List.of() : plugin.getLoreEngine().buildLoreLines(artifact, reputation);
+        java.util.List<obtuseloot.abilities.AbilityDefinition> abilities = plugin.getItemAbilityManager() == null
+                ? java.util.List.of() : plugin.getItemAbilityManager().profileFor(artifact, reputation).abilities();
+        java.util.List<String> rendered = ArtifactPresentation.loreLines(narrative, abilities);
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        Integer previous = pdc.get(keys.renderedLoreLinesKey(), PersistentDataType.INTEGER);
+        meta.setLore(ArtifactPresentation.mergeLore(meta.getLore(), previous == null ? 0 : previous, rendered));
+        pdc.set(keys.renderedLoreLinesKey(), PersistentDataType.INTEGER, rendered.size());
+    }
+
     public Artifact resolve(ItemStack item, UUID fallbackOwner) {
         String storageKey = readStorageKey(item);
         if (storageKey != null) {
@@ -106,9 +181,6 @@ public final class ArtifactItemStorage {
         }
     }
 
-    /** No player data exists to migrate; old player-scoped tags are never restamped onto physical items. */
-    public boolean migrateLegacyIfPresent(Player player, ItemStack item) { return false; }
-    public int migrateInventory(Player player) { return 0; }
 
     public String describeItemStorage(ItemStack item) {
         if (item == null) {

@@ -55,7 +55,7 @@ public class LineageCompetitionModel {
                     mutationSupport, retentionSupport, branchSupport, templateWeight));
         }
 
-        return new LineageMomentumPool(Map.copyOf(normalized), total, dominanceShare, displacementPressure);
+        return new LineageMomentumPool(java.util.Collections.unmodifiableMap(normalized), total, dominanceShare, displacementPressure);
     }
 
     private double smoothDiminishing(double value, double slope) {

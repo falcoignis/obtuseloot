@@ -26,8 +26,42 @@ jobs:
           java-version: '25'
           cache: maven
 
+      - name: Verify release versions
+        id: versions
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          pom_version="$(mvn -B -ntp -q help:evaluate -Dexpression=project.version -DforceStdout)"
+          plugin_version="$(sed -n 's/^version:[[:space:]]*//p' src/main/resources/plugin.yml | tr -d "\"'[:space:]")"
+          echo "pom.xml=${pom_version} plugin.yml=${plugin_version}"
+          if [[ "${pom_version}" != "${plugin_version}" ]]; then
+            echo "pom.xml (${pom_version}) and plugin.yml (${plugin_version}) versions differ." >&2
+            exit 1
+          fi
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag_version="${GITHUB_REF_NAME#v}"
+            if [[ "${tag_version}" != "${pom_version}" ]]; then
+              echo "Tag ${GITHUB_REF_NAME} does not match project version ${pom_version}." >&2
+              exit 1
+            fi
+            notes="releases/${GITHUB_REF_NAME}/RELEASE_NOTES.md"
+            if [[ ! -s "${notes}" ]]; then
+              echo "Missing curated release notes at ${notes}." >&2
+              exit 1
+            fi
+            echo "notes=${notes}" >> "$GITHUB_OUTPUT"
+          fi
+
+          if [[ "${pom_version}" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build release artifact
-        run: mvn -B -ntp clean package
+        run: mvn -B -ntp clean package -Pfull -DforkCount=3 -DargLine=-Xmx2g
 
       - name: Resolve finalized JAR path
         id: finalized_jar
@@ -47,13 +81,18 @@ jobs:
             exit 1
           fi
 
+          sha256sum "${jar_path}" | sed 's#  .*/#  #' > "${jar_path}.sha256"
+          cat "${jar_path}.sha256"
+
           echo "finalized_jar=${jar_path}" >> "$GITHUB_OUTPUT"
 
       - name: Upload release JAR artifact
         uses: actions/upload-artifact@v4
         with:
           name: obtuseloot-release-jar
-          path: ${{ steps.finalized_jar.outputs.finalized_jar }}
+          path: |
+            ${{ steps.finalized_jar.outputs.finalized_jar }}
+            ${{ steps.finalized_jar.outputs.finalized_jar }}.sha256
           if-no-files-found: error
 
       - name: Create GitHub release and upload assets
@@ -62,9 +101,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          generate_release_notes: true
+          body_path: ${{ steps.versions.outputs.notes }}
+          prerelease: ${{ steps.versions.outputs.prerelease == 'true' }}
+          # Only the plugin jar and its checksum; historical analytics reports stay in the repository.
           files: |
             ${{ steps.finalized_jar.outputs.finalized_jar }}
-            analytics/world-lab/**/*.md
-            analytics/dashboard/**/*.md
-          fail_on_unmatched_files: false
+            ${{ steps.finalized_jar.outputs.finalized_jar }}.sha256
+          fail_on_unmatched_files: true

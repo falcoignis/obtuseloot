@@ -5,6 +5,7 @@ import obtuseloot.analytics.RelativeDiversityHealth;
 import obtuseloot.artifacts.Artifact;
 import obtuseloot.evolution.*;
 import obtuseloot.memory.ArtifactMemoryProfile;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -14,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Occupancy counts one dominant generated niche per currently present artifact per window.
  * Outcomes are simulated; this does not exercise world effects or wall-clock bifurcation.
  */
+@Tag("slow")
 class SeededEcosystemHealthTest {
     private static final long SEED = 0x4845414C54484CL;
     private static final int ARTIFACTS = 32;

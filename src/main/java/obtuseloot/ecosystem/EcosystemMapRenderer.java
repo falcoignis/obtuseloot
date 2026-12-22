@@ -6,8 +6,6 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -96,7 +94,6 @@ public final class EcosystemMapRenderer {
         if (session.task != null) {
             session.task.cancel();
         }
-        cleanupMarkers(session);
     }
 
     public void shutdown() {
@@ -141,7 +138,6 @@ public final class EcosystemMapRenderer {
         }
 
         List<EcosystemHotspot> hotspots = hotspots(session.mode, session.trait);
-        cleanupMarkers(session);
 
         int limit = Math.min(4, hotspots.size());
         for (int i = 0; i < limit; i++) {
@@ -153,31 +149,18 @@ public final class EcosystemMapRenderer {
         player.sendActionBar("§b[Ecosystem Map] §f" + overlay + " §8(" + modeLabel(session.mode, session.trait) + ")");
     }
 
+    /**
+     * Particles are sent to the viewing player only; nothing is spawned into the world, so there is nothing to clean
+     * up and nothing that can be saved into a chunk.
+     */
     private void renderHotspot(Player player, EcosystemHotspot hotspot, boolean primary, Session session) {
         Location location = hotspot.location().clone().add(0.0D, 1.0D, 0.0D);
+        if (location.getWorld() == null || !location.getWorld().equals(player.getWorld())) {
+            return;
+        }
         Particle.DustOptions dust = new Particle.DustOptions(primary ? Color.AQUA : Color.PURPLE, primary ? 1.3F : 1.0F);
         player.spawnParticle(Particle.DUST, location, 20, 0.6, 0.4, 0.6, dust);
         player.spawnParticle(Particle.END_ROD, location, 8, 0.4, 0.6, 0.4, 0.01);
-
-        ArmorStand marker = (ArmorStand) location.getWorld().spawnEntity(location, EntityType.ARMOR_STAND);
-        marker.setInvisible(true);
-        marker.setMarker(true);
-        marker.setSmall(true);
-        marker.setGravity(false);
-        marker.setInvulnerable(true);
-        marker.setCustomNameVisible(true);
-        marker.setGlowing(true);
-        marker.setCustomName("§d" + hotspot.label() + " §7(" + String.format(Locale.ROOT, "%.2f", hotspot.score()) + ")");
-        session.markers.add(marker);
-    }
-
-    private void cleanupMarkers(Session session) {
-        for (ArmorStand marker : session.markers) {
-            if (marker != null && marker.isValid()) {
-                marker.remove();
-            }
-        }
-        session.markers.clear();
     }
 
     private void printConsoleHotspots(CommandSender sender, MapMode mode, GenomeTrait trait) {
@@ -261,7 +244,6 @@ public final class EcosystemMapRenderer {
         private final MapMode mode;
         private final GenomeTrait trait;
         private BukkitTask task;
-        private final List<ArmorStand> markers = new ArrayList<>();
 
         private Session(MapMode mode, GenomeTrait trait) {
             this.mode = mode;

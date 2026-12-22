@@ -181,7 +181,8 @@ public record UtilityHistoryRollup(
         if (encoded == null || encoded.isBlank()) {
             return Map.of();
         }
-        Map<String, MechanicUtilitySignal> signals = new HashMap<>();
+        // Sorted, because classification and mutation walk this map and Map.copyOf changes order with every JVM.
+        Map<String, MechanicUtilitySignal> signals = new java.util.TreeMap<>();
         for (String part : encoded.split(";")) {
             String[] values = part.split(",");
             if (values.length != 10) {
@@ -201,7 +202,7 @@ public record UtilityHistoryRollup(
                     parseDouble(values[7])
             ));
         }
-        return Map.copyOf(signals);
+        return java.util.Collections.unmodifiableMap(signals);
     }
 
     private static String format(double value) {

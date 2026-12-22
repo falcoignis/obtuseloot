@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 
 public class YamlPlayerStateStore implements PlayerStateStore {
+    static final int CACHED_PLAYERS = 256;
     private final File playerDataDir;
     private final Logger logger;
 
@@ -33,6 +34,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
     private final ConcurrentHashMap<UUID, CachedPlayerState> cache = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Long> latestRequestedRevision = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Long> latestWrittenRevision = new ConcurrentHashMap<>();
+    private final WrittenPayloads writtenProfiles = new WrittenPayloads();
     private final AtomicLong revisionCounter = new AtomicLong();
     private final java.util.Set<UUID> failedWrites = ConcurrentHashMap.newKeySet();
 
@@ -47,7 +49,10 @@ public class YamlPlayerStateStore implements PlayerStateStore {
     @Override
     public void saveArtifactProfile(Artifact artifact) {
         var id = obtuseloot.artifacts.ArtifactStorageKeys.itemId(artifact.getArtifactStorageKey());
-        writeAtomically(new File(playerDataDir.getParentFile(), "artifacts/" + id + ".yml").toPath(), ArtifactProfileCodec.encode(artifact));
+        var path = new File(playerDataDir.getParentFile(), "artifacts/" + id + ".yml").toPath();
+        String payload = ArtifactProfileCodec.encode(artifact);
+        if (!Files.exists(path)) writtenProfiles.forget(artifact.getArtifactStorageKey());
+        writtenProfiles.write(artifact.getArtifactStorageKey(), payload, () -> writeAtomically(path, payload));
     }
 
     @Override
@@ -62,6 +67,21 @@ public class YamlPlayerStateStore implements PlayerStateStore {
     }
     @Override public String loadEcologyState() {
         return readStrictly(new File(playerDataDir.getParentFile(), "ecology-state.yml").toPath());
+    }
+
+    @Override public void saveNicheState(String state) {
+        writeAtomically(new File(playerDataDir.getParentFile(), "niche-state.yml").toPath(), state);
+    }
+    @Override public String loadNicheState() {
+        return readStrictly(new File(playerDataDir.getParentFile(), "niche-state.yml").toPath());
+    }
+    @Override public void saveLineageState(String lineageId, String state) { writeAtomically(lineageFile(lineageId), state); }
+    @Override public String loadLineageState(String lineageId) { return readStrictly(lineageFile(lineageId)); }
+
+    /** Lineage ids are free text, so the file is named after a digest; the id itself is inside. */
+    private java.nio.file.Path lineageFile(String lineageId) {
+        UUID name = UUID.nameUUIDFromBytes(lineageId.getBytes(StandardCharsets.UTF_8));
+        return new File(playerDataDir.getParentFile(), "lineages/" + name + ".yml").toPath();
     }
 
     private String readStrictly(java.nio.file.Path path) {
@@ -94,7 +114,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
 
         synchronized (state) {
             writeArtifactSection(state.yaml, artifact);
-            state.yaml.set("dataVersion", PlayerDataMigrator.CURRENT_DATA_VERSION);
+            state.yaml.set("dataVersion", PlayerDataFormat.CURRENT_DATA_VERSION);
             revision = revisionCounter.incrementAndGet();
             state.lastRevision = revision;
             yamlText = state.yaml.saveToString();
@@ -125,7 +145,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
 
         synchronized (state) {
             writeReputationSection(state.yaml, reputation);
-            state.yaml.set("dataVersion", PlayerDataMigrator.CURRENT_DATA_VERSION);
+            state.yaml.set("dataVersion", PlayerDataFormat.CURRENT_DATA_VERSION);
             revision = revisionCounter.incrementAndGet();
             state.lastRevision = revision;
             yamlText = state.yaml.saveToString();
@@ -182,13 +202,15 @@ public class YamlPlayerStateStore implements PlayerStateStore {
             }
 
             try {
-                Files.writeString(fileFor(playerId).toPath(), yamlText, StandardCharsets.UTF_8);
+                // Temp file + atomic rename, so a crash mid-write leaves the previous complete file in place.
+                writeAtomically(fileFor(playerId).toPath(), yamlText);
                 latestWrittenRevision.put(playerId, revision);
                 logger.fine("[Persistence] Wrote " + reason + " snapshot for " + playerId + " rev=" + revision);
-            } catch (IOException ex) {
+            } catch (IllegalStateException ex) {
                 failedWrites.add(playerId);
+                Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
                 logger.severe("[Persistence] Failed writing player data for " + playerId + " rev=" + revision
-                        + "; will retry on next save: " + ex.getMessage());
+                        + "; will retry on next save: " + cause.getMessage());
                 return;
             }
             failedWrites.remove(playerId);
@@ -213,16 +235,30 @@ public class YamlPlayerStateStore implements PlayerStateStore {
         }
     }
 
+    /** A memory bound only: a player whose newest state is not on disk yet is always kept. */
+    private void trimCache(UUID requested) {
+        if (cache.size() <= CACHED_PLAYERS) return;
+        cache.keySet().removeIf(id -> !id.equals(requested) && !failedWrites.contains(id)
+                && java.util.Objects.equals(latestRequestedRevision.get(id), latestWrittenRevision.get(id)));
+    }
+
+    int cachedPlayers() { return cache.size(); }
+
     private CachedPlayerState stateFor(UUID playerId) {
+        trimCache(playerId);
         return cache.computeIfAbsent(playerId, id -> {
-            YamlConfiguration yaml = loadYaml(id);
-            PlayerDataMigrator.MigrationResult migration = PlayerDataMigrator.migrateToCurrent(yaml, logger, fileFor(id).getName());
-            if (migration.failed()) {
-                throw new PlayerStateLoadException(id, "[Persistence] Refusing to load " + id + " due to migration failure.", null);
+            if (!fileFor(id).exists()) {
+                // No record: start at the current format in memory. Reading must never write a file; one is
+                // written only when state for this player is actually saved.
+                YamlConfiguration fresh = new YamlConfiguration();
+                fresh.set("dataVersion", PlayerDataFormat.CURRENT_DATA_VERSION);
+                return new CachedPlayerState(fresh);
             }
-            if (migration.migrated()) {
-                long revision = revisionCounter.incrementAndGet();
-                enqueueWrite(id, revision, yaml.saveToString(), "migration");
+            YamlConfiguration yaml = loadYaml(id);
+            String refusal = PlayerDataFormat.refusalReason(yaml);
+            if (refusal != null) {
+                throw new PlayerStateLoadException(id, "[Persistence] Refusing to load " + fileFor(id).getName()
+                        + " because " + refusal + ".", null);
             }
             return new CachedPlayerState(yaml);
         });
@@ -246,11 +282,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
             yaml.set(base + "tendency-profile", species.tendencyProfile());
         });
         yaml.set("lineage-roots", snapshot.lineageRoots());
-        try {
-            yaml.save(file);
-        } catch (IOException ex) {
-            logger.warning("[Persistence] Failed to save species snapshot: " + ex.getMessage());
-        }
+        writeAtomically(file.toPath(), yaml.saveToString()); // throws on failure; the in-memory registry is retained
     }
 
     @Override
@@ -259,7 +291,14 @@ public class YamlPlayerStateStore implements PlayerStateStore {
         if (!file.exists()) {
             return null;
         }
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        // Strict parse: loadConfiguration() would turn an unreadable file into an empty registry that the next save
+        // writes over the real one.
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.loadFromString(readStrictly(file.toPath()));
+        } catch (org.bukkit.configuration.InvalidConfigurationException ex) {
+            throw new IllegalStateException("Unreadable species registry " + file.getName(), ex);
+        }
         java.util.Map<String, ArtifactSpecies> species = new java.util.LinkedHashMap<>();
         if (yaml.getConfigurationSection("species") != null) {
             for (String id : yaml.getConfigurationSection("species").getKeys(false)) {

@@ -32,7 +32,7 @@ class PerItemArtifactPersistenceTest {
         var artifact = item(1, -12);
         String encoded = ArtifactProfileCodec.encode(artifact);
         assertThrows(PlayerStateLoadException.class, () -> ArtifactProfileCodec.decode(artifact.getArtifactStorageKey(),
-                encoded.replace("profile-version: 5", "profile-version: 90")));
+                encoded.replace("profile-version: 6", "profile-version: 90")));
         assertThrows(PlayerStateLoadException.class, () -> ArtifactProfileCodec.decode(artifact.getArtifactStorageKey(),
                 encoded.replace("SURVIVAL_INSTINCT: 0.23", "SURVIVAL_INSTINCT: .NaN")));
         assertThrows(IllegalArgumentException.class, () -> ArtifactStorageKeys.itemId("artifact:../../unsafe"));
@@ -84,6 +84,76 @@ class PerItemArtifactPersistenceTest {
         }
     }
 
+    @Test void puttingAnUnchangedItemAwayIsNotAnotherWriteButEveryChangeIs() throws Exception {
+        var database = new DatabaseManager("jdbc:sqlite:" + temp.resolve("writes.db"), null, null);
+        try (var connection = database.openConnection(); var statement = connection.createStatement()) {
+            new SqlSchemaManager().ensureSchema(connection);
+            statement.executeUpdate("CREATE TABLE writes(storage_key TEXT)");
+            for (String event : new String[]{"INSERT", "UPDATE"}) statement.executeUpdate("CREATE TRIGGER count_" + event + " AFTER "
+                    + event + " ON artifact_profiles BEGIN INSERT INTO writes VALUES (NEW.storage_key); END");
+        }
+        var store = new JdbcPlayerStateStore(database, null, JdbcPlayerStateStore.Dialect.SQLITE);
+        var manager = new ArtifactManager(store);
+        var sword = item(1, 1);
+        manager.registerItem(sword);
+        manager.activateItem(owner, sword);
+        assertEquals(1, writes(database));
+        sword.getItemReputation().recordKill();
+        // What one hotbar switch does: the equipment check saves the item, then unbinding the hand saves it again.
+        manager.saveItem(sword); manager.unload(owner); manager.saveAll();
+        assertEquals(2, writes(database));
+        assertEquals(1, store.loadArtifactProfile(sword.getArtifactStorageKey()).getItemReputation().getKills());
+        sword.addLoreHistory("one more change"); manager.saveItem(sword);
+        assertEquals(3, writes(database));
+        try (var connection = database.openConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TRIGGER refuse BEFORE UPDATE ON artifact_profiles BEGIN SELECT RAISE(ABORT,'refused'); END");
+        }
+        sword.addLoreHistory("refused once");
+        assertThrows(IllegalStateException.class, () -> manager.saveItem(sword));
+        try (var connection = database.openConnection(); var statement = connection.createStatement()) { statement.executeUpdate("DROP TRIGGER refuse"); }
+        manager.saveItem(sword);
+        assertTrue(store.loadArtifactProfile(sword.getArtifactStorageKey()).getLoreHistory().contains("refused once"), "a failed write is retried");
+    }
+
+    private int writes(DatabaseManager database) throws Exception {
+        try (var connection = database.openConnection(); var statement = connection.createStatement();
+             var result = statement.executeQuery("SELECT COUNT(*) FROM writes")) { return result.getInt(1); }
+    }
+
+    @Test void aYamlItemFileThatDisappearedIsWrittenAgain() throws Exception {
+        var store = new YamlPlayerStateStore(plugin());
+        var sword = item(1, 1);
+        store.saveArtifactProfile(sword);
+        java.nio.file.Files.delete(temp.resolve("artifacts/" + new UUID(0, 1) + ".yml"));
+        store.saveArtifactProfile(sword);
+        assertEquals(1, store.loadArtifactProfile(sword.getArtifactStorageKey()).getArtifactSeed());
+        store.flushPendingWrites();
+    }
+
+    @Test void yamlForgetsOldPlayersInMemoryButNeverUnsavedOnes() throws Exception {
+        var store = new YamlPlayerStateStore(plugin());
+        UUID stuck = new UUID(1, 0);
+        assertNull(store.loadReputation(stuck));
+        java.nio.file.Files.createDirectories(temp.resolve("playerdata/" + stuck + ".yml/in-the-way"));
+        store.saveReputation(stuck, kills(7)); // its file cannot be written: a folder has that name
+        for (int i = 1; i <= 600; i++) store.saveReputation(new UUID(1, i), kills(i));
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20);
+        while (!java.nio.file.Files.exists(temp.resolve("playerdata/" + new UUID(1, 600) + ".yml")) && System.nanoTime() < deadline) Thread.sleep(5);
+        Thread.sleep(50);
+        for (int i = 1; i <= 600; i++) assertEquals(i, store.loadReputation(new UUID(1, i)).getKills());
+        assertTrue(store.cachedPlayers() <= YamlPlayerStateStore.CACHED_PLAYERS + 1, "cached: " + store.cachedPlayers());
+        java.nio.file.Files.delete(temp.resolve("playerdata/" + stuck + ".yml/in-the-way"));
+        java.nio.file.Files.delete(temp.resolve("playerdata/" + stuck + ".yml"));
+        store.flushPendingWrites();
+        assertEquals(7, new YamlPlayerStateStore(plugin()).loadReputation(stuck).getKills());
+    }
+
+    private obtuseloot.reputation.ArtifactReputation kills(int count) {
+        var reputation = new obtuseloot.reputation.ArtifactReputation();
+        reputation.setKills(count);
+        return reputation;
+    }
+
     private int countProfiles(DatabaseManager database) throws Exception {
         try (var connection = database.openConnection(); var statement = connection.createStatement();
              var result = statement.executeQuery("SELECT COUNT(*) FROM artifact_profiles")) {
@@ -92,6 +162,15 @@ class PerItemArtifactPersistenceTest {
     }
 
     private void roundTrip(PlayerStateStore store) {
+        assertNull(store.loadNicheState(), "nothing saved yet");
+        assertNull(store.loadLineageState("line/../a"));
+        store.saveNicheState("niches: \u00e9"); store.saveNicheState("niches: 2 \u00e9");
+        store.saveLineageState("line/../a", "first"); store.saveLineageState("line/../b", "second");
+        store.saveLineageState("line/../a", "first again");
+        assertEquals("niches: 2 \u00e9", store.loadNicheState());
+        assertEquals("first again", store.loadLineageState("line/../a"));
+        assertEquals("second", store.loadLineageState("line/../b"));
+        assertNull(store.loadEcologyState(), "niches and the inheritance pool are separate records");
         var first = item(1, -12);
         var second = item(2, Long.MIN_VALUE);
         first.getItemReputation().recordUtilityExperience(AbilityFamily.SURVIVAL, 1.75);

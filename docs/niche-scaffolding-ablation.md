@@ -52,7 +52,7 @@ Summarizer: `scripts/summarize-niche-scaffolding.py CONTROL FORCED_OFF BOTH_OFF`
 
 ## Result
 
-Run on GitHub Actions, run 40251774417, arm commits c04d42c (control), d082463 (forced_off) and edac947 (both_off). The workflow that ran them is `.github/workflows/niche-scaffolding-ablation.yml` at 64e2c37; it was removed afterward because it pins this branch's commits. The full suite at 64e2c37 passed in the same run: 606 tests, 0 failures, 0 errors, 9 opt-in experiments skipped. The control's seed 0 on a separate runner matched the main control run byte for byte. It also matched a pre-run local control on falco-servo (children and births), so the harness replays across machines.
+Run on GitHub Actions, run 40251774417, arm commits c04d42c (control), d082463 (forced_off) and edac947 (both_off). The workflow that ran them is `.github/workflows/niche-scaffolding-ablation.yml` at 64e2c37; it was removed afterward because it pins this branch's commits. The full suite at 64e2c37 passed in the same run: 606 tests, 0 failures, 0 errors, 9 opt-in experiments skipped. The control's seed 0 on a separate runner matched the main control run byte for byte. It also matched a pre-run local control on another machine (children and births), so the harness replays across machines.
 
 | | control | forced_off | both_off |
 |---|---|---|---|

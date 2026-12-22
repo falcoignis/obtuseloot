@@ -80,7 +80,13 @@ public class ItemAbilityManager {
 
     public AbilityProfile profileFor(Artifact artifact, ArtifactReputation rep) {
         ArtifactArchetypeValidator.requireValid(artifact, "ability profiling");
-        return resolver.resolve(artifact, rep);
+        var before = artifact.getAbilities();
+        AbilityProfile profile = resolver.resolve(artifact, rep);
+        ObtuseLoot plugin = ObtuseLoot.get();
+        if (artifact.getAbilities() != before && plugin != null && plugin.getArtifactManager() != null) {
+            plugin.getArtifactManager().markDirty(artifact); // a new choice is part of the item
+        }
+        return profile;
     }
 
     public AbilityDispatchResult resolveDispatch(AbilityEventContext context) {
@@ -160,6 +166,13 @@ public class ItemAbilityManager {
         ObtuseLoot plugin = ObtuseLoot.get();
         if (plugin != null) {
             plugin.getArtifactManager().pinSubscriptions(playerId, true);
+            if (plugin.getArtifactItemStorage() != null) {
+                try {
+                    plugin.getArtifactItemStorage().refreshCarried(playerId, artifact); // keep the item's ability list current
+                } catch (RuntimeException exception) {
+                    plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not refresh carried artifact lore", exception);
+                }
+            }
         }
     }
 

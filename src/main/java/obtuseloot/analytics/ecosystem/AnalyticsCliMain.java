@@ -21,8 +21,6 @@ public final class AnalyticsCliMain {
         switch (command) {
             case "analyze" -> runAnalyze(parseArgs(args, 1));
             case "run-spec" -> runSpec(parseArgs(args, 1));
-            case "decide" -> runDecision(parseArgs(args, 1));
-            case "export-accepted" -> runExportAccepted(parseArgs(args, 1));
             default -> throw new IllegalArgumentException("Unknown command: " + command);
         }
     }
@@ -48,10 +46,6 @@ public final class AnalyticsCliMain {
                 policy);
 
         AnalyticsOutputBundle bundle = new EcosystemAnalyticsRunner().run(job);
-
-        if (Boolean.parseBoolean(args.getOrDefault("export-accepted", "false"))) {
-            exportAcceptedRecommendations(bundle.recommendationHistoryPath(), outputPath.resolve("accepted-profiles"));
-        }
 
         System.out.println("analysis complete: job=" + bundle.jobId());
         System.out.println("report=" + bundle.reportPath());
@@ -80,44 +74,7 @@ public final class AnalyticsCliMain {
         analyzeArgs.add(String.valueOf(spec.bucketPolicy().bucketSpan()));
         analyzeArgs.add("--rolling-window-snapshots");
         analyzeArgs.add(String.valueOf(spec.bucketPolicy().rollingWindowSnapshots()));
-        if (spec.exportAcceptedRecommendations()) {
-            analyzeArgs.add("--export-accepted");
-            analyzeArgs.add("true");
-        }
         main(analyzeArgs.toArray(String[]::new));
-    }
-
-    private static void runDecision(CliArgs args) {
-        Path historyPath = Path.of(args.required("history"));
-        String recommendationId = args.required("recommendation-id");
-        RecommendationDecision decision = RecommendationDecision.valueOf(args.required("decision").toUpperCase(Locale.ROOT));
-        String note = args.getOrDefault("note", "decision recorded via CLI");
-
-        RecommendationHistoryStore store = new RecommendationHistoryStore(historyPath);
-        TuningRecommendationRecord updated = store.setDecision(recommendationId, decision, note)
-                .orElseThrow(() -> new IllegalArgumentException("Recommendation ID not found: " + recommendationId));
-
-        if (decision == RecommendationDecision.ACCEPTED && args.has("export-dir")) {
-            Path exportedPath = Path.of(args.required("export-dir")).resolve(updated.recommendationId() + "-tuning-profile.properties");
-            new TuningProfileExport().exportAccepted(updated, exportedPath);
-            System.out.println("exported=" + exportedPath);
-        }
-    }
-
-    private static void runExportAccepted(CliArgs args) {
-        Path historyPath = Path.of(args.required("history"));
-        Path outputDir = Path.of(args.required("output-dir"));
-        exportAcceptedRecommendations(historyPath, outputDir);
-    }
-
-    private static void exportAcceptedRecommendations(Path historyPath, Path outputDir) {
-        RecommendationHistoryStore store = new RecommendationHistoryStore(historyPath);
-        store.readAll().stream()
-                .filter(record -> record.decision() == RecommendationDecision.ACCEPTED)
-                .forEach(record -> {
-                    Path path = outputDir.resolve(record.recommendationId() + "-tuning-profile.properties");
-                    new TuningProfileExport().exportAccepted(record, path);
-                });
     }
 
     private static HistoricalBucketPolicy buildPolicy(CliArgs args) {
@@ -145,10 +102,8 @@ public final class AnalyticsCliMain {
 
     private static void printUsage() {
         System.out.println("Usage:");
-        System.out.println("  analyze --dataset <path> --output <path> [--job-id <id>] [--bucket-type <type>] [--retention <n>] [--bucket-span <n>] [--rolling-window-snapshots <n>] [--export-accepted]");
+        System.out.println("  analyze --dataset <path> --output <path> [--job-id <id>] [--bucket-type <type>] [--retention <n>] [--bucket-span <n>] [--rolling-window-snapshots <n>]");
         System.out.println("  run-spec --spec <properties-file>");
-        System.out.println("  decide --history <path> --recommendation-id <id> --decision <PROPOSED|ACCEPTED|REJECTED|SUPERSEDED> [--note <text>] [--export-dir <path>]");
-        System.out.println("  export-accepted --history <path> --output-dir <path>");
     }
 
     private static final class CliArgs {
@@ -168,10 +123,6 @@ public final class AnalyticsCliMain {
 
         String getOrDefault(String key, String fallback) {
             return values.getOrDefault(key, fallback);
-        }
-
-        boolean has(String key) {
-            return values.containsKey(key);
         }
     }
 }

@@ -56,10 +56,9 @@ class FocusedNonCombatAbilityExpansionTest {
         assertOutcome(executor, definition("ritual.pattern_resonance", AbilityTrigger.ON_REPEATED_BLOCK_PATTERN, AbilityMechanic.PATTERN_RESONANCE, Set.of("ritual"), Set.of("ritual")),
                 new AbilityEventContext(AbilityTrigger.ON_REPEATED_BLOCK_PATTERN, artifact, new ArtifactReputation(), 0.2D, "pattern"), AbilityExecutionStatus.NO_OP);
 
+        // Witness Imprint has a real effect now: a modeled variant can never report success for it.
         assertOutcome(executor, definition("social.witness_imprint", AbilityTrigger.ON_PLAYER_WITNESS, AbilityMechanic.WITNESS_IMPRINT, Set.of("social"), Set.of("social")),
-                new AbilityEventContext(AbilityTrigger.ON_PLAYER_WITNESS, artifact, new ArtifactReputation(), 0.8D, "witness"), AbilityExecutionStatus.SUCCESS);
-        assertOutcome(executor, definition("social.witness_imprint", AbilityTrigger.ON_PLAYER_WITNESS, AbilityMechanic.WITNESS_IMPRINT, Set.of("social"), Set.of("social")),
-                new AbilityEventContext(AbilityTrigger.ON_PLAYER_WITNESS, artifact, new ArtifactReputation(), 0.1D, "witness"), AbilityExecutionStatus.NO_OP);
+                new AbilityEventContext(AbilityTrigger.ON_PLAYER_WITNESS, artifact, new ArtifactReputation(), 0.8D, "witness"), AbilityExecutionStatus.NO_OP);
 
         assertOutcome(executor, definition("exploration.cartographers_echo", AbilityTrigger.ON_STRUCTURE_DISCOVERY, AbilityMechanic.CARTOGRAPHERS_ECHO, Set.of("exploration"), Set.of("exploration")),
                 new AbilityEventContext(AbilityTrigger.ON_STRUCTURE_DISCOVERY, artifact, new ArtifactReputation(), 0.8D, "structure"), AbilityExecutionStatus.SUCCESS);

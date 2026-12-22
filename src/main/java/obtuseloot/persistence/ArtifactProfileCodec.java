@@ -18,7 +18,12 @@ public final class ArtifactProfileCodec {
         var yaml = new YamlConfiguration();
         writeArtifact(yaml, artifact);
         writeReputation(yaml, artifact.getItemReputation());
-        yaml.set("profile-version", 5);
+        yaml.set("profile-version", 6);
+        yaml.set("abilities.chosen", artifact.getAbilities() != null);
+        if (artifact.getAbilities() != null) {
+            yaml.set("abilities.profile", artifact.getAbilities().profileId());
+            yaml.set("abilities.entries", artifact.getAbilities().toRows());
+        }
         yaml.set("ability-waypoints.count", artifact.abilityWaypointsSnapshot().size());
         int waypointIndex = 0;
         for (var entry : artifact.abilityWaypointsSnapshot().entrySet()) {
@@ -55,7 +60,7 @@ public final class ArtifactProfileCodec {
         try {
             var yaml = new YamlConfiguration();
             yaml.loadFromString(encoded);
-            if (yaml.getInt("profile-version", 0) != 5 || !key.equals(yaml.getString("artifact.storage-key"))) {
+            if (yaml.getInt("profile-version", 0) != 6 || !key.equals(yaml.getString("artifact.storage-key"))) {
                 throw new IllegalArgumentException("Invalid per-item profile identity/version");
             }
             if (!yaml.isString("artifact.owner-id") || !yaml.isString("artifact.latent-lineage")
@@ -128,6 +133,12 @@ public final class ArtifactProfileCodec {
                         throw new IllegalArgumentException("Invalid waypoint coordinate");
                 artifact.setAbilityWaypoint(ability, new ArtifactWaypoint(UUID.fromString(yaml.getString(path + "world")),
                         yaml.getDouble(path + "x"), yaml.getDouble(path + "y"), yaml.getDouble(path + "z")));
+            }
+            if (!yaml.isBoolean("abilities.chosen")) throw new IllegalArgumentException("Missing ability set");
+            // Last: setting the genome or its revision discards the abilities chosen for the previous one.
+            if (yaml.getBoolean("abilities.chosen")) {
+                artifact.setAbilities(obtuseloot.abilities.StoredAbilities.fromRows(yaml.getString("abilities.profile"),
+                        yaml.getConfigurationSection("abilities").getValues(false), "entries"));
             }
             return artifact;
         } catch (Exception exception) {

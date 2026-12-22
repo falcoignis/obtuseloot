@@ -44,6 +44,11 @@ public class ExperienceEvolutionEngine {
         this.pressureEngine = pressureEngine;
         this.supportAllocator = supportAllocator;
         this.parameterRegistry = parameterRegistry;
+        applyParameters();
+    }
+
+    /** Re-reads construction-time tuning from the registry; other profile values are read per call. */
+    public void applyParameters() {
         this.supportAllocator.setCompetitionReinforcementCurve(parameterRegistry.profile().competitionReinforcementCurve());
     }
 
@@ -105,9 +110,13 @@ public class ExperienceEvolutionEngine {
                                      AbilityTrigger trigger,
                                      String lineageId,
                                      LineageRegistry lineageRegistry) {
+        return ecologyModifierFor(artifactSeed, mechanic, trigger, adaptiveSupportFor(artifactSeed, lineageId, lineageRegistry));
+    }
+
+    /** For scoring many templates of one item: its support is the same for all of them, and each allocation is recorded. */
+    public double ecologyModifierFor(long artifactSeed, AbilityMechanic mechanic, AbilityTrigger trigger, AdaptiveSupportAllocation support) {
         EcosystemTuningProfile profile = parameterRegistry.profile();
         RolePressureMetrics artifactPressure = usageTracker.nichePopulationTracker().pressureFor(artifactSeed);
-        AdaptiveSupportAllocation support = adaptiveSupportFor(artifactSeed, lineageId, lineageRegistry);
         EcosystemRoleClassifier classifier = new EcosystemRoleClassifier();
         ArtifactNicheProfile candidate = classifier.classify(Map.of(
                 mechanic.name() + "@" + trigger.name(),

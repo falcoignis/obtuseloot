@@ -13,33 +13,104 @@ import obtuseloot.telemetry.EcosystemTelemetryEventType;
 import obtuseloot.text.ArtifactTextChannel;
 import obtuseloot.text.ArtifactTextResolver;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedList;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
-import obtuseloot.evolution.AdaptiveSupportBudget;
-import obtuseloot.evolution.LineageCompetitionModel;
-import obtuseloot.evolution.LineageMomentumPool;
 import obtuseloot.evolution.UtilityHistoryRollup;
 
 public class LineageRegistry {
     private final Map<String, ArtifactLineage> lineages = new LinkedHashMap<>();
-    private final Map<String, LinkedList<ArtifactPopulationSignature>> speciesSignatures = new LinkedHashMap<>();
+    /** The latest signature seen per species, the baseline its next member is compared with. */
+    private final Map<String, ArtifactPopulationSignature> speciesSignatures = new LinkedHashMap<>();
     private final ArtifactTextResolver textResolver = new ArtifactTextResolver();
     private final SpeciesRegistry speciesRegistry = new SpeciesRegistry();
     private final LineageSpeciationEngine speciationEngine = new LineageSpeciationEngine();
     private final SpeciesSignatureResolver signatureResolver = new SpeciesSignatureResolver();
     private final InheritanceBranchingHeuristics branchingHeuristics = new InheritanceBranchingHeuristics();
     private final Map<Long, String> telemetryNicheContextByArtifact = new ConcurrentHashMap<>();
+    private LineageStateStore stateStore;
+    private Logger logger;
+    /** The record last read or written per lineage in memory; a lineage that still encodes to it has not changed. */
+    private final Map<String, String> savedStates = new HashMap<>();
+    private final Set<String> unreadable = new HashSet<>();
     private volatile int driftWindowDurationTicks = 5;
     private volatile EcosystemTelemetryEmitter telemetryEmitter;
 
     public void setTelemetryEmitter(EcosystemTelemetryEmitter telemetryEmitter) {
         this.telemetryEmitter = telemetryEmitter;
+    }
+
+    /** Lineages are loaded from {@code store} when first needed and written back by {@link #saveChanged}. */
+    public void setStateStore(LineageStateStore store, Logger logger) {
+        this.stateStore = store;
+        this.logger = logger;
+    }
+
+    private ArtifactLineage lineage(String lineageId) {
+        ArtifactLineage known = lineages.get(lineageId);
+        if (known != null) {
+            return known;
+        }
+        ArtifactLineage lineage = load(lineageId);
+        lineages.put(lineageId, lineage);
+        return lineage;
+    }
+
+    private ArtifactLineage load(String lineageId) {
+        if (stateStore == null) {
+            return new ArtifactLineage(lineageId);
+        }
+        try {
+            String saved = stateStore.loadLineageState(lineageId);
+            if (saved == null) {
+                return new ArtifactLineage(lineageId);
+            }
+            ArtifactLineage lineage = ArtifactLineage.decode(lineageId, saved);
+            savedStates.put(lineageId, saved);
+            return lineage;
+        } catch (RuntimeException exception) {
+            // Its items keep working, but nothing is written over the record that could not be read.
+            unreadable.add(lineageId);
+            logger.log(Level.SEVERE, "Cannot read what lineage " + lineageId
+                    + " has learned; it starts over in memory and its stored record is left untouched", exception);
+            return new ArtifactLineage(lineageId);
+        }
+    }
+
+    /** Saves lineages that changed, then drops the ones without an item in play. They are loaded again when needed. */
+    public void saveChanged(Set<String> inPlay) {
+        if (stateStore == null) {
+            return;
+        }
+        for (var entries = lineages.entrySet().iterator(); entries.hasNext(); ) {
+            var entry = entries.next();
+            String lineageId = entry.getKey();
+            if (!unreadable.contains(lineageId)) {
+                String state = entry.getValue().encode();
+                if (!state.equals(savedStates.get(lineageId))) {
+                    try {
+                        stateStore.saveLineageState(lineageId, state);
+                    } catch (RuntimeException exception) {
+                        logger.log(Level.SEVERE, "Failed saving lineage " + lineageId + "; retaining it for the next save", exception);
+                        continue;
+                    }
+                    savedStates.put(lineageId, state);
+                }
+            }
+            if (!inPlay.contains(lineageId)) {
+                entries.remove();
+                savedStates.remove(lineageId);
+                unreadable.remove(lineageId);
+            }
+        }
     }
 
     public void setDriftWindowDurationTicks(int driftWindowDurationTicks) {
@@ -63,12 +134,12 @@ public class LineageRegistry {
         if (lineageId == null || lineageId.isBlank() || "unassigned".equalsIgnoreCase(lineageId)) {
             lineageId = random.nextDouble() < 0.65D
                     ? "lineage-" + UUID.nameUUIDFromBytes((artifact.getOwnerId().toString() + artifact.getArtifactSeed()).getBytes())
-                    : "wild-" + Long.toUnsignedString(artifact.getArtifactSeed() & 65535L);
+                    : "wild-" + Long.toUnsignedString(artifact.getArtifactSeed());
             artifact.setLatentLineage(lineageId);
             artifact.addLoreHistory(textResolver.compose(artifact, ArtifactTextChannel.LINEAGE, lineageId));
         }
-        ArtifactLineage lineage = lineages.computeIfAbsent(lineageId, ArtifactLineage::new);
-        if (!lineage.ancestorSeeds().contains(artifact.getArtifactSeed())) {
+        ArtifactLineage lineage = lineage(lineageId);
+        if (!lineage.hasAncestor(artifact.getArtifactSeed())) {
             lineage.addAncestor(new ArtifactAncestor(artifact.getArtifactSeed(), lineage.generationIndex() + 1));
             lineage.observeGenome(artifact.getGenome());
             emit(EcosystemTelemetryEventType.LINEAGE_UPDATE, artifact, lineageId, Map.of("event", "ancestor-added", "context_tags", "lineage-update"));
@@ -139,10 +210,10 @@ public class LineageRegistry {
         }
         replacement.setLatentLineage(lineageId);
         ArtifactLineage lineage = assignLineage(replacement);
-        if (!lineage.ancestorSeeds().contains(previous.getArtifactSeed())) {
+        if (!lineage.hasAncestor(previous.getArtifactSeed())) {
             lineage.addAncestor(new ArtifactAncestor(previous.getArtifactSeed(), Math.max(1, lineage.generationIndex())));
         }
-        if (!lineage.ancestorSeeds().contains(replacement.getArtifactSeed())) {
+        if (!lineage.hasAncestor(replacement.getArtifactSeed())) {
             lineage.addAncestor(new ArtifactAncestor(replacement.getArtifactSeed(), lineage.generationIndex() + 1));
         }
         emit(EcosystemTelemetryEventType.LINEAGE_UPDATE, replacement, lineage.lineageId(), Map.of(
@@ -165,33 +236,13 @@ public class LineageRegistry {
         ArtifactLineage lineage = assignLineage(artifact);
         ArtifactSpecies currentSpecies = speciesRegistry.resolveSpecies(artifact, lineage);
         ArtifactPopulationSignature currentSignature = signatureResolver.fromArtifact(artifact);
-        ArtifactPopulationSignature baseline = baselineFor(currentSpecies.speciesId(), currentSignature);
+        ArtifactPopulationSignature baseline = speciesSignatures.getOrDefault(currentSpecies.speciesId(), currentSignature);
         ArtifactSpecies resolved = speciationEngine.evaluate(artifact, lineage, speciesRegistry, currentSignature, baseline);
-        pushSignature(resolved.speciesId(), currentSignature);
+        speciesSignatures.put(resolved.speciesId(), currentSignature);
         return resolved;
     }
 
-    private ArtifactPopulationSignature baselineFor(String speciesId, ArtifactPopulationSignature fallback) {
-        List<ArtifactPopulationSignature> history = speciesSignatures.get(speciesId);
-        if (history == null || history.isEmpty()) {
-            return fallback;
-        }
-        return history.get(history.size() - 1);
-    }
-
-    private void pushSignature(String speciesId, ArtifactPopulationSignature signature) {
-        LinkedList<ArtifactPopulationSignature> history = speciesSignatures.computeIfAbsent(speciesId, ignored -> new LinkedList<>());
-        history.add(signature);
-        while (history.size() > 20) {
-            history.removeFirst();
-        }
-    }
-
-
-    public LineageMomentumPool momentumSnapshot(AdaptiveSupportBudget budget) {
-        return new LineageCompetitionModel().evaluate(lineages, budget);
-    }
-
+    /** The lineages in memory. With a state store those are the ones used lately, not every one there ever was. */
     public Map<String, ArtifactLineage> lineages() {
         return lineages;
     }

@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 
+import static obtuseloot.convergence.ConvergenceEngineIdentityTransitionTest.theme;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ConvergenceProceduralValidationTest {
@@ -45,13 +46,14 @@ class ConvergenceProceduralValidationTest {
             Artifact replacement = transition.replacement();
 
             assertEquals("horizon-syndicate", replacement.getConvergencePath());
-            assertTrue(Set.of("elytra", "trident").contains(replacement.getItemCategory()));
-            assertTrue(EquipmentArchetype.fromId(replacement.getItemCategory()).hasRole(obtuseloot.artifacts.EquipmentRole.WEAPON)
-                            || EquipmentArchetype.fromId(replacement.getItemCategory()).hasRole(obtuseloot.artifacts.EquipmentRole.MOBILITY),
+            assertTrue(Set.of("elytra", "trident").contains(theme(replacement)));
+            assertEquals("bow", replacement.getItemCategory());
+            assertTrue(EquipmentArchetype.fromId(theme(replacement)).hasRole(obtuseloot.artifacts.EquipmentRole.WEAPON)
+                            || EquipmentArchetype.fromId(theme(replacement)).hasRole(obtuseloot.artifacts.EquipmentRole.MOBILITY),
                     "Replacement must stay semantically anchored to the recipe family");
             assertTrue(replacement.getConvergenceVariantId().contains("-") && !"none".equals(replacement.getConvergenceVariantId()));
             assertTrue(replacement.getConvergenceIdentityShape().startsWith("horizon-"));
-            assertTrue(replacement.getConvergenceExpressionTrace().startsWith(replacement.getItemCategory() + ":"));
+            assertTrue(replacement.getConvergenceVariantId().startsWith(theme(replacement) + "-"));
             variantIds.add(replacement.getConvergenceVariantId());
             identityShapes.add(replacement.getConvergenceIdentityShape());
             expressionTraces.add(replacement.getConvergenceExpressionTrace());

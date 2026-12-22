@@ -1,0 +1,93 @@
+package obtuseloot.config;
+
+import obtuseloot.evolution.params.EvolutionParameterRegistry;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ConfigReloadTest {
+    private static YamlConfiguration base() {
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("storage.backend", "yaml");
+        config.set("sqlite.file", "data/obtuseloot.db");
+        config.set("mysql.host", "localhost");
+        config.set("mysql.port", 3306);
+        config.set("runtime.triggerSubscriptionIndexing", true);
+        config.set("runtime.activeArtifactCacheMaxEntries", 2048);
+        config.set("reputation.combat-window-ms", 10000);
+        config.set("ecosystem.parameters.telemetryFlushIntervalTicks", 100);
+        config.set("ecosystem.parameters.telemetryArchiveBatchSize", 256);
+        return config;
+    }
+
+    @Test
+    void identicalConfigsNeedNoRestart() {
+        assertEquals(List.of(), ConfigReload.changedRestartOnly(base(), base()));
+    }
+
+    @Test
+    void liveSettingChangesNeedNoRestart() {
+        YamlConfiguration candidate = base();
+        candidate.set("reputation.combat-window-ms", 5000);
+        candidate.set("runtime.triggerSubscriptionIndexing", false);
+        candidate.set("ecosystem.parameters.telemetryFlushIntervalTicks", 40);
+        assertEquals(List.of(), ConfigReload.changedRestartOnly(base(), candidate));
+    }
+
+    @Test
+    void bootBoundSettingChangesAreReported() {
+        YamlConfiguration candidate = base();
+        candidate.set("storage.backend", "sqlite");
+        candidate.set("mysql.port", 3307); // nested leaf inside a restart-only section
+        candidate.set("runtime.activeArtifactCacheMaxEntries", 64);
+        candidate.set("ecosystem.parameters.telemetryArchiveBatchSize", 32);
+        assertEquals(List.of("storage", "mysql", "runtime.activeArtifactCacheMaxEntries",
+                "ecosystem.parameters.telemetryArchiveBatchSize"), ConfigReload.changedRestartOnly(base(), candidate));
+    }
+
+    @Test
+    void addedOrRemovedRestartOnlyKeysAreReported() {
+        YamlConfiguration candidate = base();
+        candidate.set("sqlite", null);
+        candidate.set("paths.analyticsRoot", "elsewhere");
+        assertEquals(List.of("sqlite", "paths"), ConfigReload.changedRestartOnly(base(), candidate));
+    }
+
+    @Test
+    void zeroSchedulerIntervalsAreRejectedAndKeepTheRunningSettings() {
+        RuntimeSettings.Snapshot running = RuntimeSettings.get();
+        for (String path : List.of("persistence.autosave-interval-seconds",
+                "reputation.volatile-decay-interval-seconds", "reputation.context-cleanup-seconds")) {
+            YamlConfiguration config = new YamlConfiguration();
+            config.set(path, 0);
+            IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> RuntimeSettings.load(config));
+            assertTrue(error.getMessage().contains(path), error.getMessage());
+            assertEquals(running, RuntimeSettings.get());
+        }
+    }
+
+    @Test
+    void parsingSettingsDoesNotInstallThem() {
+        RuntimeSettings.Snapshot running = RuntimeSettings.get();
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("reputation.combat-window-ms", running.combatWindowMs() + 1);
+        RuntimeSettings.Snapshot parsed = RuntimeSettings.parse(config);
+        assertEquals(running.combatWindowMs() + 1, parsed.combatWindowMs());
+        assertEquals(running, RuntimeSettings.get());
+    }
+
+    @Test
+    void zeroTelemetryFlushIntervalIsRejectedAndKeepsTheRunningProfile() {
+        EvolutionParameterRegistry registry = new EvolutionParameterRegistry();
+        var running = registry.profile();
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("ecosystem.parameters.telemetryFlushIntervalTicks", 0);
+        assertThrows(IllegalArgumentException.class, () -> registry.reload(config));
+        assertEquals(running, registry.profile());
+    }
+}

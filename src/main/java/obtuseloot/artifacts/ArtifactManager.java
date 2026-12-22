@@ -143,6 +143,7 @@ public class ArtifactManager {
     }
 
     private boolean saveOrKeepDirty(UUID playerId, Artifact artifact) {
+        if (artifact.isReplaced()) return true;
         try {
             if (ArtifactStorageKeys.isItem(artifact.getArtifactStorageKey())) {
                 stateStore.saveArtifactProfile(artifact);
@@ -282,6 +283,7 @@ public class ArtifactManager {
 
     public void activateItem(UUID holder, Artifact artifact) {
         ArtifactStorageKeys.itemId(artifact.getArtifactStorageKey());
+        if (artifact.isReplaced()) throw new IllegalStateException("Cannot use a replaced identity of " + artifact.getArtifactStorageKey());
         Artifact previous = loadedArtifacts.get(holder);
         if (previous != null && previous != artifact && !saveOrKeepDirty(holder, previous)) {
             throw new IllegalStateException("Cannot switch away from an unsaved artifact");
@@ -317,7 +319,8 @@ public class ArtifactManager {
                 .sorted(java.util.Comparator.comparingLong(key -> itemProfileAccess.getOrDefault(key, 0L))).toList();
         for (String key : evictable) {
             if (itemProfiles.size() <= limit) break;
-            itemProfiles.remove(key);
+            Artifact evicted = itemProfiles.remove(key);
+            if (evicted != null && ObtuseLoot.get() != null) ObtuseLoot.get().getArtifactUsageTracker().forgetProfile(evicted);
             itemProfileAccess.remove(key);
             activatedItemProfiles.remove(key);
         }
@@ -348,6 +351,7 @@ public class ArtifactManager {
     }
 
     public void markDirty(Artifact artifact) {
+        if (artifact != null && artifact.isReplaced()) return; // its replacement owns the storage key now
         if (artifact != null && ArtifactStorageKeys.isItem(artifact.getArtifactStorageKey())) {
             synchronized (itemProfiles) {
                 dirtyItemProfiles.add(artifact.getArtifactStorageKey());
@@ -373,15 +377,6 @@ public class ArtifactManager {
         return copy;
     }
 
-    public void invalidateAll(String reason) {
-        cache.invalidateAll();
-        loadedArtifacts.clear();
-        storageToOwner.clear();
-        if (ObtuseLoot.get() != null) {
-            ObtuseLoot.get().getLogger().info("[ArtifactCache] Invalidated all entries: " + reason);
-        }
-    }
-
     /**
      * The artifact being replaced. Reads storage when the player isn't loaded, so a replacement keeps the stored
      * identity's storage key and is recorded as discarding it. Throws while storage is unreadable, which aborts
@@ -397,7 +392,11 @@ public class ArtifactManager {
     }
 
     public long rollSeed() {
-        return ThreadLocalRandom.current().nextLong();
+        long seed;
+        do {
+            seed = ThreadLocalRandom.current().nextLong();
+        } while (seed == 0L); // 0 is the non-artifact sentinel; any other signed long is valid
+        return seed;
     }
 
 
@@ -452,6 +451,11 @@ public class ArtifactManager {
             throw new IllegalStateException("Artifact transition discarded instance does not match loaded artifact for " + playerId);
         }
         loadedArtifacts.put(playerId, artifact);
+        Artifact discarded = transition.discarded() == null ? previous : transition.discarded();
+        if (discarded != null && discarded != artifact && ArtifactStorageKeys.isItem(discarded.getArtifactStorageKey())
+                && discarded.getArtifactStorageKey().equals(artifact.getArtifactStorageKey())) {
+            discarded.markReplaced();
+        }
         if (previous != null) {
             storageToOwner.remove(previous.getArtifactStorageKey(), playerId);
         }

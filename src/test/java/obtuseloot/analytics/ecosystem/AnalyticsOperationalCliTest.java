@@ -17,7 +17,7 @@ class AnalyticsOperationalCliTest {
     Path tempDir;
 
     @Test
-    void cliAnalyzeAndGovernanceWorkflowEndToEnd() throws Exception {
+    void cliAnalyzesADatasetEndToEnd() throws Exception {
         Path dataset = tempDir.resolve("harness-out");
         Path telemetry = dataset.resolve("telemetry");
         Files.createDirectories(telemetry);
@@ -33,17 +33,10 @@ class AnalyticsOperationalCliTest {
         Path out = tempDir.resolve("analysis-out");
         AnalyticsCliMain.main(new String[]{"analyze", "--dataset", dataset.toString(), "--output", out.toString(), "--job-id", "ops-e2e"});
 
-        Path historyPath = out.resolve("recommendation-history.log");
-        assertTrue(Files.exists(historyPath));
-
-        RecommendationHistoryStore store = new RecommendationHistoryStore(historyPath);
-        TuningRecommendationRecord latest = store.latest().orElseThrow();
-
-        Path exportDir = out.resolve("accepted");
-        AnalyticsCliMain.main(new String[]{"decide", "--history", historyPath.toString(), "--recommendation-id", latest.recommendationId(), "--decision", "ACCEPTED", "--export-dir", exportDir.toString()});
-
         assertTrue(Files.exists(out.resolve("ops-e2e-output-manifest.properties")));
-        assertTrue(Files.exists(exportDir.resolve(latest.recommendationId() + "-tuning-profile.properties")));
+        assertTrue(Files.exists(out.resolve("ops-e2e-analysis-report.txt")));
+        assertThrows(IllegalArgumentException.class, () -> AnalyticsCliMain.main(new String[]{"decide"}),
+                "analysis reports what happened; it never proposes or approves tuning");
     }
 
     @Test

@@ -1,0 +1,361 @@
+package obtuseloot.servertest;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import obtuseloot.ObtuseLoot;
+import obtuseloot.abilities.*;
+import obtuseloot.abilities.genome.*;
+import obtuseloot.artifacts.*;
+import obtuseloot.ecology.WorldPosition;
+import obtuseloot.evolution.MechanicUtilitySignal;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Chest;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.enchantment.EnchantItemEvent;
+import org.bukkit.event.world.LootGenerateEvent;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.loot.LootTables;
+import org.bukkit.permissions.PermissionAttachment;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import java.nio.file.*;
+import java.util.*;
+import java.util.logging.*;
+import java.util.stream.Collectors;
+
+/** Synthetic gear, terrain and OP grants for an empty disposable server. Never deploy this probe. */
+public final class ReleaseProbe extends JavaPlugin implements Listener {
+    private static final List<String> OPTIONAL = List.of("ViaVersion", "ViaBackwards", "LuckPerms", "PlaceholderAPI", "AuraSkills");
+    private static final List<EquipmentArchetype> HELD = List.of(EquipmentArchetype.DIAMOND_AXE, EquipmentArchetype.DIAMOND_SWORD,
+            EquipmentArchetype.IRON_AXE, EquipmentArchetype.IRON_SWORD, EquipmentArchetype.NETHERITE_AXE, EquipmentArchetype.NETHERITE_SWORD);
+    private static final List<EquipmentArchetype> BOOTS = List.of(EquipmentArchetype.DIAMOND_BOOTS, EquipmentArchetype.IRON_BOOTS,
+            EquipmentArchetype.NETHERITE_BOOTS);
+    private final Map<String, Artifact> items = new LinkedHashMap<>();
+    private final Map<String, Object> notes = new LinkedHashMap<>();
+    private final List<Map<String, Object>> loot = new ArrayList<>(), warnings = new ArrayList<>();
+    private final Map<UUID, PermissionAttachment> permissions = new HashMap<>();
+    private Path root; private String last = "", role = "start"; private long seed = -51000; private boolean record;
+
+    private ObtuseLoot core() { return ObtuseLoot.get(); }
+    private static void require(boolean value, String message) { if (!value) throw new AssertionError(message); }
+    private void write(String name, Object value) throws Exception {
+        var file = root.resolve(name + ".tmp");
+        Files.writeString(file, new GsonBuilder().serializeNulls().setPrettyPrinting().create().toJson(value));
+        Files.move(file, root.resolve(name), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+    private boolean marker(String name) { return Files.exists(root.resolve(name)); }
+
+    @Override public void onEnable() {
+        root = getDataFolder().toPath(); getServer().getPluginManager().registerEvents(this, this);
+        core().getLogger().addHandler(new Handler() {
+            @Override public void publish(LogRecord entry) {
+                if (entry.getLevel().intValue() < Level.WARNING.intValue()) return;
+                var row = new LinkedHashMap<String, Object>(); row.put("role", role); row.put("level", entry.getLevel().getName());
+                row.put("text", String.valueOf(entry.getMessage())); row.put("thrown", String.valueOf(entry.getThrown()));
+                synchronized (warnings) { warnings.add(row); }
+            }
+            @Override public void flush() { }
+            @Override public void close() { }
+        });
+        getServer().getScheduler().runTaskLater(this, () -> {
+            try {
+                Files.createDirectories(root); require(Bukkit.getMinecraftVersion().equals("26.2"), "Wrong target");
+                if (marker("storage-seed")) { optionalAbsent(); seedStorage(); record = true; getServer().shutdown(); }
+                else if (marker("storage-check")) {
+                    optionalAbsent(); compare("storage-restart.json"); getServer().shutdown();
+                } else if (marker("play-check")) compare("play-restart.json");
+            } catch (Throwable failure) { fail(failure); }
+        }, 1);
+        getServer().getScheduler().runTaskTimer(this, this::control, 1, 1);
+        getServer().getScheduler().runTaskLater(this, () -> fail(new AssertionError("Probe deadline")), 9000);
+    }
+    /** Runs before the core is disabled, so this is the state the core is about to save. */
+    @Override public void onDisable() {
+        try { if (record) write("expected.json", state()); synchronized (warnings) { write("warnings.json", warnings); } }
+        catch (Throwable failure) { fail(failure); }
+    }
+    private void optionalAbsent() {
+        for (String name : OPTIONAL) require(!Bukkit.getPluginManager().isPluginEnabled(name), "Unexpected optional plugin " + name);
+    }
+
+    // ---- everything that must survive a restart ----
+    private Map<String, Object> state() throws Exception {
+        var rows = new TreeMap<String, Object>();
+        for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue())));
+        var pool = new org.bukkit.configuration.file.YamlConfiguration(); pool.loadFromString(core().getLocalEcosystem().pool().encode());
+        var parents = pool.getConfigurationSection("parents");
+        var lineages = new TreeMap<String, Object>();
+        // Lineages are read from storage when one of their items first needs them.
+        for (var item : items.values()) { var lineage = core().getLineageRegistry().assignLineage(current(item)); lineages.put(lineage.lineageId(), encoded(lineage)); }
+        var species = core().getLineageRegistry().speciesSnapshot();
+        var result = new LinkedHashMap<String, Object>(); result.put("items", rows);
+        result.put("evidence", parents == null ? "" : new TreeMap<>(parents.getValues(true)).entrySet().stream()
+                .filter(e -> !(e.getValue() instanceof org.bukkit.configuration.ConfigurationSection)).map(Object::toString).collect(Collectors.joining("\n")));
+        result.put("niches", core().getArtifactUsageTracker().nichePopulationTracker().encodeState());
+        result.put("lineages", lineages.toString()); result.put("lineageCount", lineages.size()); result.put("species", new TreeMap<>(species.speciesById()).keySet().toString());
+        result.put("speciesRoots", new TreeMap<>(species.lineageRoots()).toString());
+        result.put("dynamicNiches", new TreeSet<>(core().getArtifactUsageTracker().nichePopulationTracker().bifurcationRegistry().dynamicNiches()).toString());
+        return result;
+    }
+    /** The exact record the core stores for a lineage; the encoder is package-private. */
+    private String encoded(obtuseloot.lineage.ArtifactLineage lineage) throws Exception {
+        var encoder = lineage.getClass().getDeclaredMethod("encode"); encoder.setAccessible(true); return (String) encoder.invoke(lineage);
+    }
+    /** An awakening or convergence replaces the object behind an item, so look it up again. */
+    private Artifact current(Artifact item) { return core().getArtifactManager().resolveByStorageKey(item.getArtifactStorageKey()); }
+    private Map<String, Object> describe(Artifact item) {
+        var row = new LinkedHashMap<String, Object>(); row.put("key", item.getArtifactStorageKey()); row.put("seed", item.getArtifactSeed());
+        row.put("awakening", item.getAwakeningPath()); row.put("convergence", item.getConvergencePath()); row.put("revision", item.getGenomeRevision()); row.put("genes", new TreeMap<>(item.getGenome().traits()).toString());
+        row.put("name", item.getDisplayName()); row.put("lineage", item.getLatentLineage()); row.put("holder", String.valueOf(item.getOwnerId()));
+        row.put("parent", item.getParentStorageKey()); row.put("readyAt", item.abilitiesReadyAt());
+        row.put("abilities", core().getItemAbilityManager().profileFor(item, item.getItemReputation()).abilities().stream()
+                .map(a -> a.id() + "@" + a.trigger()).toList().toString());
+        return row;
+    }
+    private void compare(String output) throws Exception {
+        JsonObject expected = JsonParser.parseString(Files.readString(root.resolve("expected.json"))).getAsJsonObject();
+        for (var entry : expected.getAsJsonObject("items").entrySet()) {
+            var item = core().getArtifactManager().resolveByStorageKey(entry.getValue().getAsJsonObject().get("key").getAsString());
+            require(item != null, "Lost item " + entry.getKey()); items.put(entry.getKey(), item);
+        }
+        var gson = new GsonBuilder().serializeNulls().create(); JsonObject actual = gson.toJsonTree(state()).getAsJsonObject();
+        var differences = new ArrayList<String>();
+        for (var entry : expected.entrySet()) {
+            if (entry.getKey().equals("items")) for (var item : entry.getValue().getAsJsonObject().entrySet())
+                for (var field : item.getValue().getAsJsonObject().entrySet()) {
+                    var now = actual.getAsJsonObject("items").getAsJsonObject(item.getKey()).get(field.getKey());
+                    if (!field.getValue().equals(now)) differences.add(item.getKey() + "." + field.getKey() + ": " + field.getValue() + " -> " + now);
+                }
+            else if (!entry.getValue().equals(actual.get(entry.getKey())))
+                differences.add(entry.getKey() + ": " + entry.getValue() + " -> " + actual.get(entry.getKey()));
+        }
+        write(output, Map.of("passed", differences.isEmpty(), "differences", differences, "items", items.size(),
+                "dynamicNiches", actual.get("dynamicNiches").getAsString(), "evidenceLines", actual.get("evidence").getAsString().lines().count(),
+                "lineages", actual.get("lineageCount").getAsInt(), "species", actual.get("species").getAsString().split(",").length));
+        require(differences.isEmpty(), "Changed on restart: " + differences.stream().map(d -> d.length() > 400 ? d.substring(0, 400) : d).toList());
+    }
+    private void seedStorage() {
+        var world = Bukkit.getWorlds().getFirst(); var origin = WorldPosition.from(new Location(world, .5, 64, .5));
+        var registry = core().getItemAbilityManager().registry(); long tick = core().getLocalEcosystem().pool().gameTick();
+        var holder = UUID.fromString("00000000-0000-4000-8000-000000000001"); int measured = 0;
+        for (int i = 0; i < 40; i++) {
+            var item = core().getLocalEcosystem().createEquipment(holder, HELD.get(i % HELD.size()), origin); items.put("item-" + i, item);
+            for (var definition : core().getItemAbilityManager().profileFor(item, item.getItemReputation()).abilities()) {
+                var registration = registry.registrationById(definition.id());
+                if (registration == null || registration.liveEffect() == null) continue;
+                var context = new AbilityEventContext(definition.trigger(), item, item.getItemReputation(), 1, "release-probe",
+                        AbilityRuntimeContext.intentional(AbilitySource.OTHER), null, true, origin);
+                var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, 2, null, "probe")
+                        .withObservationKey("probe:" + i).withPerformance(new AbilityPerformanceMeasurement(2, 40));
+                var observation = new AbilityOutcomeObservation(context, result, definition, 1);
+                require(observation.liveMeasured(), "Fixture outcome is not measured"); core().getLocalEcosystem().observe(observation);
+                item.setAbilityReadyAt(definition.id(), tick + 100_000 + i); measured++;
+            }
+            core().getArtifactManager().saveItem(item); core().getLineageRegistry().evaluateSpeciation(item);
+        }
+        require(measured > 0, "No measured fixture"); notes.put("measured", measured);
+        var niches = core().getArtifactUsageTracker().nichePopulationTracker(); var a = items.get("item-0"); var b = items.get("item-1");
+        for (int i = 1; i <= 40 && niches.bifurcationRegistry().dynamicNicheCount() == 0; i++) {
+            niches.recordTelemetry(a.getArtifactSeed(), a.getLatentLineage(), signals(4.0 * i, i, 10.0 * i));
+            niches.recordTelemetry(b.getArtifactSeed(), b.getLatentLineage(), signals(i, 4.0 * i, 10.0 * i));
+            niches.evaluateBifurcations(1_000_000L + i * 600_000L);
+        }
+        require(niches.bifurcationRegistry().dynamicNicheCount() > 0, "Fixture grew no niche");
+    }
+    private static Map<String, MechanicUtilitySignal> signals(double route, double frontier, double budget) {
+        String first = "NAVIGATION_ANCHOR@ON_WORLD_SCAN", second = "TRAIL_SENSE@ON_WORLD_SCAN";
+        return Map.of(first, new MechanicUtilitySignal(first, route, 1, 1, 0, 0, 0, (long) budget, 1, budget),
+                second, new MechanicUtilitySignal(second, frontier, 1, 1, 0, 0, 0, (long) budget, 1, budget));
+    }
+
+    // ---- observation of native generation ----
+    private String enchants(ItemStack item) { return item == null ? "" : new TreeMap<>(item.getEnchantments().entrySet().stream()
+            .collect(Collectors.toMap(e -> e.getKey().getKey().getKey(), Map.Entry::getValue))).toString(); }
+    @EventHandler(priority = EventPriority.LOWEST) public void lootBefore(LootGenerateEvent event) {
+        for (var item : event.getLoot()) { var row = new LinkedHashMap<String, Object>(); row.put("type", item.getType().name());
+            row.put("amount", item.getAmount()); row.put("before", enchants(item)); loot.add(row); }
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void lootAfter(LootGenerateEvent event) {
+        int from = loot.size() - event.getLoot().size(), i = 0;
+        for (var item : event.getLoot()) { var row = loot.get(from + i++); row.put("after", enchants(item)); track("loot-" + (from + i), row, item);
+            row.put("equipment", EquipmentArchetype.isEquipment(item.getType().name().toLowerCase(Locale.ROOT))); }
+    }
+    private void track(String name, Map<String, Object> row, ItemStack item) {
+        String key = core().getArtifactItemStorage().readStorageKey(item); row.put("key", key);
+        if (key == null) return; row.put("item", name); items.put(name, core().getArtifactManager().resolveByStorageKey(key));
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void enchanted(EnchantItemEvent event) {
+        notes.put("enchantAdded", event.getEnchantsToAdd().entrySet().stream().map(e -> e.getKey().getKey().getKey() + "=" + e.getValue()).sorted().toList());
+    }
+
+    // ---- requests from the client ----
+    private void platform(World world, int fromX, int toX) {
+        for (int x = fromX; x <= toX; x++) for (int z = -3; z <= 3; z++) {
+            world.getBlockAt(x, 63, z).setType(Material.STONE);
+            for (int y = 64; y <= 70; y++) world.getBlockAt(x, y, z).setType(Material.AIR);
+        }
+    }
+    private void control() {
+        try {
+            var file = root.resolve("request.properties"); if (!Files.exists(file)) return;
+            var request = new Properties(); try (var input = Files.newInputStream(file)) { request.load(input); }
+            String id = request.getProperty("id"); if (id == null || id.equals(last)) return; last = id;
+            var player = Bukkit.getPlayerExact(request.getProperty("player", "OLAlpha"));
+            act(request.getProperty("action"), player, request); snapshot(id);
+        } catch (Throwable failure) { fail(failure); }
+    }
+    private EquipmentSlot slot(Properties request) { return EquipmentSlot.valueOf(request.getProperty("slot", "HAND")); }
+    private void put(Player player, EquipmentSlot slot, ItemStack stack) {
+        player.getInventory().setItem(slot, stack); core().getEquipmentAbilities().reconcile(player);
+    }
+    private ItemStack stack(Artifact item) {
+        var stack = new ItemStack(Material.valueOf(item.getItemCategory().toUpperCase(Locale.ROOT)));
+        core().getArtifactItemStorage().stampIdentity(stack, item); return stack;
+    }
+    private void act(String action, Player player, Properties request) throws Exception {
+        var world = Bukkit.getWorlds().getFirst();
+        switch (action) {
+            case "case" -> { // clean slate: both players empty-handed in chunk 0, survival, visible, not OP
+                role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000);
+                platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
+                for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
+                    online.closeInventory(); online.getInventory().clear(); online.setGameMode(GameMode.SURVIVAL); online.setOp(false);
+                    online.getActivePotionEffects().forEach(e -> online.removePotionEffect(e.getType()));
+                    for (var other : Bukkit.getOnlinePlayers()) online.showPlayer(this, other);
+                    core().getEquipmentAbilities().reconcile(online);
+                }
+            }
+            case "goto" -> player.teleport(new Location(world, Double.parseDouble(request.getProperty("x")), 64, Double.parseDouble(request.getProperty("z", "0.5")),
+                    Float.parseFloat(request.getProperty("yaw", "-90")), 0));
+            case "fixture" -> put(player, slot(request), stack(fixture(player, request)));
+            case "give" -> put(player, slot(request), stack(items.get(request.getProperty("item"))));
+            case "clear" -> put(player, slot(request), null);
+            case "chest" -> {
+                var block = world.getBlockAt(2, 64, 0); block.setType(Material.AIR); block.setType(Material.CHEST); var chest = (Chest) block.getState();
+                chest.setLootTable(LootTables.END_CITY_TREASURE.getLootTable()); chest.setSeed(Long.parseLong(request.getProperty("seed"))); chest.update(true, false);
+            }
+            case "table" -> { world.getBlockAt(2, 64, 0).setType(Material.ENCHANTING_TABLE); player.setLevel(30); }
+            case "table-fill" -> {
+                require(player.getOpenInventory().getTopInventory() instanceof EnchantingInventory, "Enchanting table is not open");
+                var table = (EnchantingInventory) player.getOpenInventory().getTopInventory();
+                table.setSecondary(new ItemStack(Material.LAPIS_LAZULI, 3)); table.setItem(new ItemStack(Material.DIAMOND_SWORD));
+            }
+            case "table-read" -> { var table = (EnchantingInventory) player.getOpenInventory().getTopInventory();
+                var row = new LinkedHashMap<String, Object>(); row.put("after", enchants(table.getItem())); track("enchanted", row, table.getItem()); notes.put("enchanted", row); }
+            case "rename" -> { // an anvil name plus a line another plugin added
+                var held = player.getInventory().getItemInMainHand(); var meta = held.getItemMeta(); meta.setDisplayName(request.getProperty("name"));
+                var lore = new ArrayList<>(meta.getLore()); lore.add("§aKept by another plugin"); meta.setLore(lore); held.setItemMeta(meta); player.getInventory().setItemInMainHand(held);
+                var artifact = core().getEquipmentAbilities().mainHand(player); core().getArtifactItemStorage().refreshCarried(player.getUniqueId(), artifact);
+            }
+            case "wear" -> { // damage and enchant the held item, then remember what must not change
+                var held = player.getInventory().getItemInMainHand(); var meta = held.getItemMeta(); ((Damageable) meta).setDamage(37);
+                meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 2, false); held.setItemMeta(meta); player.getInventory().setItemInMainHand(held);
+            }
+            case "history" -> { // the combat past that awakening and convergence require
+                var artifact = core().getEquipmentAbilities().mainHand(player); var rep = artifact.getItemReputation(); artifact.setArchetypePath("ravager");
+                rep.setBrutality(40); rep.setPrecision(30); rep.setConsistency(30); rep.setKills(30); rep.setBossKills(2);
+                for (int i = 0; i < 6; i++) { artifact.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.MULTIKILL_CHAIN);
+                    artifact.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.PRECISION_STREAK); artifact.addNotableEvent("probe-event-" + i); }
+                core().getArtifactManager().saveItem(artifact);
+            }
+            case "kill" -> { // an ordinary melee kill, credited to the player by the server
+                var victim = world.spawn(player.getLocation().add(0, 0, 1.5), org.bukkit.entity.Cow.class, cow -> { cow.setAI(false); cow.setHealth(1); });
+                player.attack(victim);
+            }
+            case "block" -> world.getBlockAt(2, Integer.parseInt(request.getProperty("y", "64")), 0).setBlockData(Bukkit.createBlockData(request.getProperty("data")), false);
+            case "op" -> player.setOp(true);
+            case "mode" -> player.setGameMode(GameMode.valueOf(request.getProperty("mode")));
+            case "invisible" -> player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 2000, 0, false, false));
+            case "hide" -> player.hidePlayer(this, Bukkit.getPlayerExact(request.getProperty("other")));
+            case "console" -> notes.put("console", Bukkit.dispatchCommand(Bukkit.getConsoleSender(), request.getProperty("command")));
+            case "hits" -> hits(player, request.getProperty("label"));
+            case "switches" -> switches(player);
+            case "snapshot" -> { }
+            case "finish" -> { record = true; getServer().shutdown(); }
+            default -> throw new AssertionError("Unknown request " + action);
+        }
+    }
+    private Artifact fixture(Player player, Properties request) {
+        // Extra abilities are fine unless they fire during the scenario: every ability of an item shares one recovery.
+        var abilities = Set.of(request.getProperty("abilities").split(",")); var interfering = new HashSet<>(Set.of("engineering.redstone_sympathy",
+                "survival.weather_omen", "social.witness_imprint", "precision.material_insight", "mobility.fleetfoot")); interfering.removeAll(abilities); String gene = request.getProperty("trait");
+        var registry = core().getItemAbilityManager().registry(); int tries = 0;
+        // Grants from here outrank LuckPerms, so with it installed the ordinary defaults and its own entries decide.
+        if (!getServer().getPluginManager().isPluginEnabled("LuckPerms")) {
+            var attachment = permissions.get(player.getUniqueId());
+            if (attachment == null || attachment.getPermissible() != player) permissions.put(player.getUniqueId(), attachment = player.addAttachment(this));
+            for (var id : abilities) attachment.setPermission("obtuseloot.ability." + id, true);
+        }
+        for (var archetype : request.getProperty("slot", "HAND").equals("FEET") ? BOOTS : HELD) for (int i = 0; i < 1500; i++) {
+            tries++; var item = new Artifact(player.getUniqueId(), archetype); item.setArtifactStorageKey(ArtifactStorageKeys.create());
+            new ArtifactSeedFactory().applySeedProfile(item, seed--); item.setLatentLineage("lineage-" + ArtifactStorageKeys.itemId(item.getArtifactStorageKey()));
+            var traits = new EnumMap<>(item.getGenome().traits());
+            if (gene != null) traits.put(GenomeTrait.valueOf(gene), Double.parseDouble(request.getProperty("gene", "0")));
+            item.setGenome(new ArtifactGenome(item.getArtifactSeed(), traits)); core().getArtifactManager().registerItem(item);
+            var live = core().getItemAbilityManager().equippedDefinitions(player.getUniqueId(), item).stream()
+                    .filter(d -> registry.registrationById(d.id()) != null && (registry.registrationById(d.id()).liveEffect() != null || d.id().equals("mobility.fleetfoot")))
+                    .map(AbilityDefinition::id).collect(Collectors.toSet());
+            if (!live.containsAll(abilities) || !Collections.disjoint(live, interfering)) continue;
+            item.setNaming(obtuseloot.names.ArtifactNameResolver.initialize(item));
+            items.put(request.getProperty("item", role), item); notes.put("fixture:" + request.getProperty("item", role), archetype.id() + " after " + tries); return item;
+        }
+        throw new AssertionError("No fixture with " + abilities + " after " + tries);
+    }
+    // One melee hit per tick for seven seconds; only the attack call is timed.
+    private void hits(Player player, String label) {
+        var target = player.getWorld().spawn(player.getLocation().add(2, 0, 0), Cow.class, cow -> { cow.setAI(false); cow.setSilent(true);
+            cow.getAttribute(Attribute.MAX_HEALTH).setBaseValue(1024); cow.setHealth(1024); cow.getAttribute(Attribute.KNOCKBACK_RESISTANCE).setBaseValue(1); });
+        var nanos = new ArrayList<Long>(); var task = new org.bukkit.scheduler.BukkitTask[1];
+        task[0] = getServer().getScheduler().runTaskTimer(this, () -> {
+            target.setNoDamageTicks(0); target.setHealth(1024); long start = System.nanoTime(); player.attack(target); nanos.add(System.nanoTime() - start);
+            if (nanos.size() == 140) { task[0].cancel(); target.remove(); notes.put("hits:" + label, spread(nanos.subList(40, 140))); }
+        }, 1, 1);
+    }
+    private void switches(Player player) {
+        var nanos = new ArrayList<Long>(); var task = new org.bukkit.scheduler.BukkitTask[1]; var holder = player.getInventory();
+        holder.setItem(0, stack(items.get("cost"))); holder.setItem(1, stack(items.get("cost-b")));
+        task[0] = getServer().getScheduler().runTaskTimer(this, () -> {
+            holder.setHeldItemSlot(nanos.size() % 2); long start = System.nanoTime(); core().getEquipmentAbilities().reconcile(player); nanos.add(System.nanoTime() - start);
+            if (nanos.size() == 140) { task[0].cancel(); holder.setHeldItemSlot(0); notes.put("switches", spread(nanos.subList(40, 140))); }
+        }, 1, 1);
+    }
+    private Map<String, Object> spread(List<Long> nanos) {
+        var sorted = nanos.stream().sorted().toList(); int n = sorted.size();
+        return Map.of("samples", n, "medianMicros", sorted.get(n / 2) / 1000.0, "p95Micros", sorted.get((int) (n * .95)) / 1000.0, "maxMicros", sorted.getLast() / 1000.0);
+    }
+
+    private void snapshot(String id) throws Exception {
+        var world = Bukkit.getWorlds().getFirst(); var players = new LinkedHashMap<String, Object>();
+        for (var player : Bukkit.getOnlinePlayers()) {
+            var row = new LinkedHashMap<String, Object>(); var held = player.getInventory().getItemInMainHand(); var storage = core().getArtifactItemStorage();
+            row.put("x", player.getLocation().getX()); row.put("chunk", player.getLocation().getBlockX() >> 4); row.put("op", player.isOp());
+            row.put("held", held.getType().name()); row.put("key", storage.readStorageKey(held)); row.put("enchants", enchants(held));
+            row.put("damage", held.getItemMeta() instanceof Damageable meta ? meta.getDamage() : 0);
+            var artifact = storage.readStorageKey(held) == null ? null : core().getArtifactManager().resolveByStorageKey(storage.readStorageKey(held));
+            row.put("awakening", artifact == null ? null : artifact.getAwakeningPath()); row.put("convergence", artifact == null ? null : artifact.getConvergencePath());
+            row.put("name", held.hasItemMeta() && held.getItemMeta().hasDisplayName() ? held.getItemMeta().getDisplayName() : null);
+            row.put("lore", held.hasItemMeta() ? held.getItemMeta().getLore() : null);
+            row.put("equipped", core().getEquipmentAbilities().equipped(player.getUniqueId()).keySet().toString());
+            row.put("fleetfootAllowed", player.hasPermission("obtuseloot.ability.mobility.fleetfoot")); row.put("speed", player.getAttribute(Attribute.MOVEMENT_SPEED).getValue()); row.put("chunkPlayers",
+                    obtuseloot.abilities.effects.WitnessImprintEffect.playersInSameChunk(player).size()); players.put(player.getName(), row);
+        }
+        var result = new LinkedHashMap<String, Object>(); result.put("id", id); result.put("role", role); result.put("tick", core().getLocalEcosystem().pool().gameTick());
+        result.put("players", players); result.put("loot", loot); result.put("notes", notes);
+        var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
+        result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());
+        result.put("drops", world.getEntitiesByClass(Item.class).stream().map(i -> List.of(i.getItemStack().getType().name(), i.getItemStack().getAmount(), i.getLocation().getX())).toList());
+        result.put("entities", world.getEntities().stream().filter(e -> !(e instanceof Player)).map(e -> e.getType().name()).sorted().toList());
+        synchronized (warnings) { result.put("warnings", List.copyOf(warnings)); }
+        write("snapshot.json", result);
+    }
+    private void fail(Throwable failure) {
+        getLogger().severe(failure.toString()); failure.printStackTrace();
+        try { Files.createDirectories(root); if (!marker("failure.txt")) Files.writeString(root.resolve("failure.txt"), failure.toString()); } catch (Exception ignored) { }
+        getServer().shutdown();
+    }
+}

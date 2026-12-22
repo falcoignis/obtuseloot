@@ -117,6 +117,38 @@ class LoreFragmentGeneratorTest {
     }
 
 
+    /** Seen on a real server: "Its edge bends toward lineage 16c8 9d56." and "Species Root line". */
+    @Test
+    void generatedLineageAndSpeciesIdsNeverReachTheItemText() {
+        for (long seed = 1; seed <= 200; seed++) {
+            Artifact artifact = seeded(seed, EquipmentArchetype.DIAMOND_AXE);
+            // Four-letter groups such as "face" and "dead" pass every word filter.
+            String lineage = seed % 2 == 0 ? "lineage-aabbccdd-face-3dad-beef-abcdefabcdef" : "wild-1844674407370" + seed;
+            artifact.setLatentLineage(lineage);
+            List<String> before = loreEngine.buildLoreLines(artifact, new ArtifactReputation());
+            artifact.setSpeciesId("species-root-" + lineage);
+            artifact.setParentSpeciesId("none");
+            assertEquals(before, loreEngine.buildLoreLines(artifact, new ArtifactReputation()), "joining a species renames nothing");
+            artifact.setSpeciesId("species-aabbccdd-face-3dad-beef-abcdefabcdef");
+            artifact.setParentSpeciesId("species-root-" + lineage);
+            assertEquals(before, loreEngine.buildLoreLines(artifact, new ArtifactReputation()));
+            String combined = String.join(" ", before).toLowerCase() + generator.lineageFragment(artifact).toLowerCase();
+            for (String leaked : List.of("face", "3dad", "beef", "wild", "species", "root", "18446")) {
+                assertFalse(combined.contains(leaked), leaked + " in " + combined);
+            }
+        }
+    }
+
+    /** The text on an item is written once, so it must not say things that stop being true while the item lies in a chest. */
+    @Test
+    void theFirstLineDoesNotAge() {
+        Artifact artifact = seeded(77L, EquipmentArchetype.DIAMOND_AXE);
+        String fresh = loreEngine.buildLoreLines(artifact, new ArtifactReputation()).getFirst();
+        artifact.setPersistenceOriginTimestamp(System.currentTimeMillis() - 9L * 24L * 60L * 60L * 1000L);
+        artifact.setIdentityBirthTimestamp(artifact.getPersistenceOriginTimestamp());
+        assertEquals(fresh, loreEngine.buildLoreLines(artifact, new ArtifactReputation()).getFirst());
+    }
+
     @Test
     void lowSignalFragmentsStaySpecificWithoutOldSafeFallbacks() {
         Artifact artifact = seeded(404L, EquipmentArchetype.DIAMOND_BOOTS);
@@ -251,5 +283,50 @@ class LoreFragmentGeneratorTest {
 
     private static MechanicUtilitySignal signal(String key, double validatedUtility, double utilityDensity, long attempts, long meaningful) {
         return new MechanicUtilitySignal(key, validatedUtility, utilityDensity, 0.5D, 0.08D, 0.04D, 0.02D, attempts, meaningful, 0.45D);
+    }
+
+    /** Seen on a real server: a converged diamond axe called itself a "Netherite Sword" and its story broke off mid-sentence. */
+    @Test
+    void awakenedAndConvergedItemsNeverClaimToBeAnotherItemOrShowRecords() {
+        var awakening = new obtuseloot.awakening.AwakeningEngine();
+        var convergence = new obtuseloot.convergence.ConvergenceEngine();
+        int converged = 0;
+        for (var archetype : obtuseloot.artifacts.EquipmentArchetype.values()) {
+            for (String path : java.util.List.of("ravager", "deadeye", "vanguard", "strider")) {
+                Artifact item = new Artifact(UUID.randomUUID(), archetype);
+                item.setArtifactStorageKey(obtuseloot.artifacts.ArtifactStorageKeys.create());
+                new obtuseloot.artifacts.ArtifactSeedFactory().applySeedProfile(item, 7L * archetype.ordinal() + path.hashCode());
+                item.setLatentLineage("lineage-" + UUID.randomUUID());
+                item.setArchetypePath(path);
+                var reputation = item.getItemReputation();
+                reputation.setBrutality(40); reputation.setPrecision(30); reputation.setMobility(30); reputation.setKills(30); reputation.setBossKills(2);
+                for (int i = 0; i < 6; i++) {
+                    item.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.MULTIKILL_CHAIN);
+                    item.getMemory().record(obtuseloot.memory.ArtifactMemoryEvent.PRECISION_STREAK);
+                }
+                var awakened = awakening.forceAwakening(null, item, reputation);
+                if (awakened == null) continue;
+                assertReadable(awakened.replacement(), archetype);
+                var turned = convergence.evaluateSimulation(awakened.replacement(), reputation);
+                if (turned == null) continue;
+                assertReadable(turned.replacement(), archetype);
+                converged++;
+            }
+        }
+        assertTrue(converged >= 20, "Only " + converged + " items converged");
+    }
+
+    private void assertReadable(Artifact item, obtuseloot.artifacts.EquipmentArchetype archetype) {
+        String text = String.join("\n", new LoreEngine().buildLoreLines(item, item.getItemReputation())).toLowerCase(java.util.Locale.ROOT);
+        for (var other : obtuseloot.artifacts.EquipmentArchetype.values()) {
+            String name = other.id().replace('_', ' ');
+            if (other != archetype && (name.contains(" ") || name.equals("elytra") || name.equals("trident"))) {
+                assertFalse(text.contains(name), archetype + " claims to be " + name + ": " + text);
+            }
+        }
+        assertFalse(text.matches("(?s).*\\b(?=[0-9a-f]*[0-9])[0-9a-f]{4,}\\b.*"), "Shows part of an id: " + text);
+        assertFalse(text.matches("(?s).*[a-z] its retelling.*"), "Broken sentence: " + text);
+        assertFalse(java.util.Arrays.stream(text.split("[\\n.,—]")).anyMatch(part -> part.matches(".*\\b(\\w{5,}) (\\w+ )?\\1\\b.*")), "Repeats itself: " + text);
+        assertFalse(text.contains("variant") || text.contains("mem ") || text.contains("null"), "Shows a record: " + text);
     }
 }

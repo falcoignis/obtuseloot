@@ -11,6 +11,7 @@ import obtuseloot.analytics.EcologyDiagnosticState;
 import obtuseloot.analytics.EcosystemHealthGaugeAnalyzer;
 import obtuseloot.analytics.EcologyAlertEngine;
 import obtuseloot.analytics.PersistentNovelNicheAnalyzer;
+import obtuseloot.analytics.EcosystemBalanceData;
 import obtuseloot.analytics.EcosystemHealthReport;
 import obtuseloot.analytics.InteractionHeatmapExporter;
 import obtuseloot.analytics.NovelStrategyEmergenceAnalyzer;
@@ -28,9 +29,13 @@ import obtuseloot.ecosystem.WorldEcosystemProfile;
 import obtuseloot.evolution.ArchetypeResolver;
 import obtuseloot.evolution.ArtifactFitnessEvaluator;
 import obtuseloot.evolution.ArtifactUsageTracker;
+import obtuseloot.evolution.EcosystemRoleClassifier;
+import obtuseloot.evolution.EcosystemSaturationModel;
 import obtuseloot.evolution.EvolutionEngine;
 import obtuseloot.evolution.ExperienceEvolutionEngine;
 import obtuseloot.evolution.HybridEvolutionResolver;
+import obtuseloot.evolution.NicheBifurcationRegistry;
+import obtuseloot.evolution.NichePopulationTracker;
 import obtuseloot.convergence.ConvergenceEngine;
 import obtuseloot.memory.ArtifactMemoryEngine;
 import obtuseloot.memory.ArtifactMemoryEvent;
@@ -79,7 +84,9 @@ public class WorldSimulationHarness {
     private final ConvergenceEngine convergenceEngine;
     private final ArtifactMemoryEngine memoryEngine = new ArtifactMemoryEngine();
     private final ArtifactEcosystemSelfBalancingEngine ecosystemEngine = new ArtifactEcosystemSelfBalancingEngine();
-    private final ArtifactUsageTracker usageTracker = new ArtifactUsageTracker();
+    private final ArtifactUsageTracker usageTracker = new ArtifactUsageTracker(new ArtifactRuntimeCache<>(2048, 300_000L),
+            new NichePopulationTracker(new EcosystemRoleClassifier(), new EcosystemSaturationModel(),
+                    new NicheBifurcationRegistry(clock::gameTimeMs)));
     private final ExperienceEvolutionEngine experienceEvolutionEngine;
     private final LineageRegistry lineageRegistry = new LineageRegistry();
     private final LineageInfluenceResolver lineageInfluenceResolver = new LineageInfluenceResolver();
@@ -259,7 +266,7 @@ public class WorldSimulationHarness {
             for (int j = 0; j < config.artifactsPerPlayer(); j++) {
                 long artifactSeed = deterministicSeed(i, j);
                 initialSeedPool.add(artifactSeed);
-                Artifact artifact = new Artifact(UUID.randomUUID(), "wooden_sword");
+                Artifact artifact = new Artifact(repeatableId("item-" + artifactSeed), "wooden_sword");
                 artifact.setArtifactSeed(artifactSeed);
                 artifact.resetMutableState();
                 seedFactory.applySeedProfile(artifact, artifactSeed);
@@ -267,9 +274,14 @@ public class WorldSimulationHarness {
                 artifacts.add(new SimulatedArtifactAgent(artifact));
             }
             metrics.recordPlayerProfile(profile);
-            players.add(new SimulatedPlayer(UUID.randomUUID(), model, profile, artifacts));
+            players.add(new SimulatedPlayer(repeatableId("player-" + config.seed() + "-" + i), model, profile, artifacts));
         }
         return players;
+    }
+
+    /** Ids feed lineages, so random ones would make the same seed give a different run. */
+    private static UUID repeatableId(String name) {
+        return UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private void simulateRound(List<SimulatedPlayer> players) {
@@ -347,7 +359,7 @@ public class WorldSimulationHarness {
         String currentNicheId = speciesNicheEngine.nicheForArtifact(agent.artifact().getArtifactSeed());
         OpportunityWeightedMutationEngine.OpportunitySignal opportunitySignal = opportunityMutationEngine.signalForRole(currentNicheId);
         double mutationPressure = 0.08D * config.mutationPressureMultiplier() * opportunitySignal.mutationBias();
-        if (random.nextDouble() < mutationPressure || driftEngine.shouldDrift(rep)) {
+        if (random.nextDouble() < mutationPressure || driftEngine.shouldDrift(rep, random.nextDouble())) {
             driftEngine.applyDriftSimulation(agent.artifact(), rep);
         }
         ArtifactIdentityTransition awakeningTransition = awakeningEngine.evaluateSimulation(agent.artifact(), rep);
@@ -586,15 +598,21 @@ public class WorldSimulationHarness {
         }
         TraitInteractionAnalyzer analyzer = new TraitInteractionAnalyzer();
         var matrix = analyzer.analyze(artifacts, lineageRegistry.lineages().values());
-        Path seasonDir = Path.of("analytics/visualizations/seasons", "season-" + season);
+        Path seasonDir = AnalyticsOutput.path("visualizations/seasons", "season-" + season);
         new InteractionHeatmapExporter().export(
                 matrix,
                 seasonDir.resolve("trait-interaction-heatmap.png"),
                 seasonDir.resolve("trait-interaction-matrix.csv"),
                 seasonDir.resolve("trait-interaction-matrix.json")
         );
-        DashboardService dashboardService = new DashboardService(Path.of("analytics"));
-        dashboardService.generateSeasonDashboard(season);
+        writeBalanceData();
+        new DashboardService(AnalyticsOutput.root()).generateSeasonDashboard(season);
+    }
+
+    /** What the dashboard shows: everything this run has counted so far. */
+    private void writeBalanceData() throws IOException {
+        EcosystemBalanceData.ofCounts(metrics.families(), metrics.branches(), metrics.triggers(), metrics.mechanics())
+                .write(AnalyticsOutput.path("ecosystem-balance-data.json"));
     }
 
     private List<Map<String, Object>> buildNichePopulationTimelines() {
@@ -804,21 +822,23 @@ public class WorldSimulationHarness {
             return;
         }
 
+        AnalyticsOutput.createDirectories();
+        writeBalanceData();
         TraitInteractionAnalyzer interactionAnalyzer = new TraitInteractionAnalyzer();
         var matrix = interactionAnalyzer.analyze(allArtifacts, lineageRegistry.lineages().values(), seasonalSnapshots);
         new InteractionHeatmapExporter().export(
                 matrix,
-                Path.of("analytics/visualizations/trait-interaction-heatmap.png"),
-                Path.of("analytics/visualizations/trait-interaction-matrix.csv"),
-                Path.of("analytics/visualizations/trait-interaction-matrix.json")
+                AnalyticsOutput.path("visualizations/trait-interaction-heatmap.png"),
+                AnalyticsOutput.path("visualizations/trait-interaction-matrix.csv"),
+                AnalyticsOutput.path("visualizations/trait-interaction-matrix.json")
         );
-        new TraitInteractionReportWriter().write(Path.of("analytics/trait-interaction-report.md"), matrix);
-        Files.writeString(Path.of("analytics/lineage-report.md"), builder.lineageEvolutionMarkdown(data));
-        Files.writeString(Path.of("analytics/lineage-distribution.json"), toJson(data.get("lineage"), 0));
-        Files.writeString(Path.of("analytics/world-lab/lineage-evolution.md"), builder.lineageEvolutionMarkdown(data));
+        new TraitInteractionReportWriter().write(AnalyticsOutput.path("trait-interaction-report.md"), matrix);
+        Files.writeString(AnalyticsOutput.path("lineage-report.md"), builder.lineageEvolutionMarkdown(data));
+        Files.writeString(AnalyticsOutput.path("lineage-distribution.json"), toJson(data.get("lineage"), 0));
+        Files.writeString(AnalyticsOutput.path("world-lab/lineage-evolution.md"), builder.lineageEvolutionMarkdown(data));
         NovelStrategyEmergenceAnalyzer.NserResult nserResult = writeNovelStrategyEmergenceReports(seasonalSnapshots);
         writeOpportunityWeightedMutationReports(roleAxisDistribution, crowdingDistribution, coEvolutionRelationships, nserResult);
-        Files.writeString(Path.of("analytics/role-axis-distribution.json"), toJson(roleAxisDistribution, 0));
+        Files.writeString(AnalyticsOutput.path("role-axis-distribution.json"), toJson(roleAxisDistribution, 0));
         writeRoleAxisValidityReport(roleAxisDistribution);
         writeSpeciesAndNicheReports(speciationSummary, speciesNicheMap, crowdingDistribution, coEvolutionRelationships, nicheQualityDiagnostics, nicheStabilityMetrics, nichePrototypeDistribution, roleRepulsionSummary, minimumRoleSeparationSummary, cleanupResult, nserResult);
         PersistentNovelNicheAnalyzer.PnncResult pnncResult = writePersistentNovelNicheReports(seasonalSnapshots);
@@ -830,11 +850,8 @@ public class WorldSimulationHarness {
 
         writeNserConsistencyAudit(nserResult);
 
-        DashboardService dashboardService = new DashboardService(Path.of("analytics"));
+        DashboardService dashboardService = new DashboardService(AnalyticsOutput.root());
         dashboardService.regenerateDashboard();
-        dashboardService.generateSeasonDashboard(1);
-        dashboardService.generateSeasonDashboard(2);
-        dashboardService.generateSeasonDashboard(3);
 
         writeWorldLabNserReconciliationReview(nserResult);
     }
@@ -871,7 +888,7 @@ public class WorldSimulationHarness {
     }
 
     private void writeAnalyticsConsistencyReports(AnalyticsTruthSnapshot truth) throws IOException {
-        Path analytics = Path.of("analytics");
+        Path analytics = AnalyticsOutput.root();
         Path worldLab = analytics.resolve("world-lab");
         Path openEnded = worldLab.resolve("open-endedness");
         Files.createDirectories(openEnded);
@@ -966,18 +983,10 @@ public class WorldSimulationHarness {
                 + "5. what is the current true ecosystem state? " + truth.diagnostic().state() + " with END/TNT/NSER/PNNC="
                 + truth.endArtifacts() + "/" + truth.latestTnt() + "/" + truth.latestNser() + "/" + truth.latestPnnc() + ".\n";
         Files.writeString(worldLab.resolve("analytics-reconciliation-review.md"), reconciliationReview);
-
-        String guide = "# Analytics Truth Source Guide\n\n"
-                + "- Canonical file: `analytics/ecology-truth-snapshot.json`.\n"
-                + "- END/TNT/NSER/PNNC propagate from one run-level snapshot into gauge, diagnostic, novelty, dashboard, and impact review reports.\n"
-                + "- Impact reviews are evidence-bound: they read truth metrics and return `yes`, `no`, or `inconclusive`.\n"
-                + "- Consistency checks enforce trend-tail alignment and diagnostic parity before final reconciliation reports are written.\n"
-                + "- Interpret outputs by trusting diagnostic state + core metrics together; do not treat isolated prose as authoritative.\n";
-        Files.writeString(Path.of("docs/analytics-truth-source-guide.md"), guide);
     }
 
     private void writeTraitFieldLatentReports(NovelStrategyEmergenceAnalyzer.NserResult nserResult) throws IOException {
-        Files.createDirectories(Path.of("analytics/world-lab"));
+        Files.createDirectories(AnalyticsOutput.path("world-lab"));
         String interferenceReport = "# Trait Interference Fields Report\n\n"
                 + "## Trait-pair categories\n"
                 + "- trigger × mechanic\n"
@@ -999,7 +1008,7 @@ public class WorldSimulationHarness {
                 + "## Strategy diversity impact\n"
                 + "- observed active interference effects: " + metrics.interferenceEffects() + "\n"
                 + "- branch diversity timeline: " + metrics.diversityTimeline() + "\n";
-        Files.writeString(Path.of("analytics/trait-interference-fields-report.md"), interferenceReport);
+        Files.writeString(AnalyticsOutput.path("trait-interference-fields-report.md"), interferenceReport);
 
         String latentReport = "# Latent Trait Activation Report\n\n"
                 + "## Activation pathways\n"
@@ -1014,7 +1023,7 @@ public class WorldSimulationHarness {
                 + metrics.latentActivationExamples() + "\n\n"
                 + "## Novelty impact\n"
                 + "- NSER trend reference: " + nserResult.trend() + "\n";
-        Files.writeString(Path.of("analytics/latent-trait-activation-report.md"), latentReport);
+        Files.writeString(AnalyticsOutput.path("latent-trait-activation-report.md"), latentReport);
 
         boolean diversityIncreased = metrics.interferenceEffects().size() >= 2;
         boolean latentUnlocked = metrics.latentActivationRate() > 0.0D;
@@ -1028,7 +1037,7 @@ public class WorldSimulationHarness {
                 + "- interference effects: " + metrics.interferenceEffects() + "\n"
                 + "- latent activation rate: " + metrics.latentActivationRate() + "\n"
                 + "- NSER trend: " + nserResult.trend() + "\n";
-        Files.writeString(Path.of("analytics/world-lab/trait-field-latent-impact-review.md"), worldLabReview);
+        Files.writeString(AnalyticsOutput.path("world-lab/trait-field-latent-impact-review.md"), worldLabReview);
     }
 
     @SuppressWarnings("unchecked")
@@ -1072,7 +1081,7 @@ public class WorldSimulationHarness {
                 + "- ecosystem status: " + result.status() + "\n\n"
                 + "## Interpretation\n"
                 + result.interpretation() + "\n";
-        Files.writeString(Path.of("analytics/ecosystem-health-gauge.md"), markdown);
+        Files.writeString(AnalyticsOutput.path("ecosystem-health-gauge.md"), markdown);
 
         String json = "{\n"
                 + "  \"END_artifacts\": " + result.endArtifacts() + ",\n"
@@ -1087,7 +1096,7 @@ public class WorldSimulationHarness {
                 + "  \"ecosystem_status\": \"" + result.status().name() + "\",\n"
                 + "  \"interpretation\": \"" + result.interpretation().replace("\"", "\\\"") + "\"\n"
                 + "}\n";
-        Files.writeString(Path.of("analytics/ecosystem-health-gauge.json"), json);
+        Files.writeString(AnalyticsOutput.path("ecosystem-health-gauge.json"), json);
 
         String worldLabReview = "# Ecosystem Health Gauge Review\n\n"
                 + "## Run 1\n"
@@ -1098,7 +1107,7 @@ public class WorldSimulationHarness {
                 + "- PNNC trend: " + pnncResult.trend() + "\n"
                 + "- Ecosystem status: " + result.status() + "\n"
                 + "- Trajectory: " + result.interpretation() + "\n";
-        Files.writeString(Path.of("analytics/world-lab/ecosystem-health-gauge-review.md"), worldLabReview);
+        Files.writeString(AnalyticsOutput.path("world-lab/ecosystem-health-gauge-review.md"), worldLabReview);
 
         double dominantNicheShare = extractLastSeasonDouble(seasonalSnapshots, "dominantNicheShare");
         double dominantSpeciesShare = extractLastSeasonDouble(seasonalSnapshots, "dominantSpeciesConcentration");
@@ -1142,7 +1151,7 @@ public class WorldSimulationHarness {
                 + diagnostic.explanation() + "\n\n"
                 + "## Recommended next action\n"
                 + diagnostic.recommendedNextAction() + "\n";
-        Files.writeString(Path.of("analytics/ecology-diagnostic-report.md"), diagnosticMd);
+        Files.writeString(AnalyticsOutput.path("ecology-diagnostic-report.md"), diagnosticMd);
 
         String diagnosticJson = "{\n"
                 + "  \"END\": " + diagnostic.endArtifacts() + ",\n"
@@ -1156,7 +1165,7 @@ public class WorldSimulationHarness {
                 + "  \"explanation_summary\": " + toJson(diagnostic.explanation(), 0) + ",\n"
                 + "  \"recommended_next_action\": " + toJson(diagnostic.recommendedNextAction(), 0) + "\n"
                 + "}\n";
-        Files.writeString(Path.of("analytics/ecology-diagnostic-state.json"), diagnosticJson);
+        Files.writeString(AnalyticsOutput.path("ecology-diagnostic-state.json"), diagnosticJson);
 
         String falseDivergenceReview = "# False Divergence Review\n\n"
                 + "False divergence means the ecology appears active (species/niches/turnover) but fails to produce stable novelty.\n\n"
@@ -1172,7 +1181,7 @@ public class WorldSimulationHarness {
                 + "- Current diagnostic state: " + diagnostic.state() + "\n"
                 + "- False divergence flagged automatically: " + diagnostic.warningFlags().contains("false_divergence") + "\n"
                 + "- Summary: " + diagnostic.explanation() + "\n";
-        Files.writeString(Path.of("analytics/false-divergence-review.md"), falseDivergenceReview);
+        Files.writeString(AnalyticsOutput.path("false-divergence-review.md"), falseDivergenceReview);
 
         String worldLabDiagnosticReview = "# World-Lab Ecology Diagnostic Review\n\n"
                 + "## Run 1\n"
@@ -1186,7 +1195,7 @@ public class WorldSimulationHarness {
                 + (diagnostic.dominantAttractorShare() < 0.55D ? "attractor weakening is visible" : "dominant attractor is mostly being relabeled")
                 + "\n"
                 + "- fitness sharing active: " + speciesNicheEngine.isFitnessSharingEnabled() + ", mode=" + speciesNicheEngine.fitnessSharingMode() + ", avgLoad=" + speciesNicheEngine.averageFitnessSharingLoad() + "\n";
-        Files.writeString(Path.of("analytics/world-lab/ecology-diagnostic-review.md"), worldLabDiagnosticReview);
+        Files.writeString(AnalyticsOutput.path("world-lab/ecology-diagnostic-review.md"), worldLabDiagnosticReview);
 
         String openEndednessReview = "# Ecology Diagnostic Open-Endedness Review\n\n"
                 + "1. is the ecosystem genuinely diverging? " + (diagnostic.state() == EcologyDiagnosticState.EMERGENT_ECOLOGY || diagnostic.state() == EcologyDiagnosticState.HEALTHY_MULTI_ATTRACTOR) + "\n"
@@ -1202,14 +1211,14 @@ public class WorldSimulationHarness {
                 }
                 + "\n\n"
                 + "State=" + diagnostic.state() + ", confidence=" + diagnostic.confidence() + ", warnings=" + diagnostic.warningFlags() + ".\n";
-        Files.writeString(Path.of("analytics/world-lab/open-endedness/ecology-diagnostic-open-endedness-review.md"), openEndednessReview);
+        Files.writeString(AnalyticsOutput.path("world-lab/open-endedness/ecology-diagnostic-open-endedness-review.md"), openEndednessReview);
 
         EcologyAlertEngine.AlertThresholds alertThresholds = ecologyAlertThresholdsFromProperties();
-        Integer baselinePnnc = loadBaselinePnnc(Path.of("analytics/ecology-alerts.json"));
+        Integer baselinePnnc = loadBaselinePnnc(AnalyticsOutput.path("ecology-alerts.json"));
         EcologyAlertEngine alertEngine = new EcologyAlertEngine();
         EcologyAlertEngine.AlertResult alertResult = alertEngine.evaluate(diagnostic, pnncResult, alertThresholds, baselinePnnc);
         Map<String, Object> alertsJson = alertEngine.asJson(diagnostic, pnncResult, alertResult);
-        Files.writeString(Path.of("analytics/ecology-alerts.json"), toJson(alertsJson, 0));
+        Files.writeString(AnalyticsOutput.path("ecology-alerts.json"), toJson(alertsJson, 0));
 
         String alertsReport = "# Ecology Alerts Report\n\n"
                 + "- Ecology State: " + diagnostic.state() + "\n"
@@ -1220,14 +1229,14 @@ public class WorldSimulationHarness {
                 + "- Regression Gate: " + alertResult.regressionGate() + "\n"
                 + "- Alerts: " + alertResult.alerts() + "\n"
                 + "- Thresholds: " + alertThresholds + "\n";
-        Files.writeString(Path.of("analytics/ecology-alerts-report.md"), alertsReport);
+        Files.writeString(AnalyticsOutput.path("ecology-alerts-report.md"), alertsReport);
 
         String gateReview = "# Ecology Regression Gate Review\n\n"
                 + "- Gate status: " + alertResult.regressionGate() + "\n"
                 + "- END/TNT/NSER/PNNC: " + diagnostic.endArtifacts() + "/" + diagnostic.latestTnt() + "/" + diagnostic.latestNser() + "/" + diagnostic.latestPnnc() + "\n"
                 + "- Triggered alerts: " + alertResult.alerts() + "\n"
                 + "- Workflow should fail: " + alertResult.shouldFail() + "\n";
-        Files.writeString(Path.of("analytics/world-lab/ecology-regression-gate-review.md"), gateReview);
+        Files.writeString(AnalyticsOutput.path("world-lab/ecology-regression-gate-review.md"), gateReview);
 
         System.out.println("Ecology State: " + diagnostic.state());
         System.out.println("END: " + diagnostic.endArtifacts());
@@ -1317,7 +1326,7 @@ public class WorldSimulationHarness {
                                                        Map<String, Object> crowdingDistribution,
                                                        Map<String, Object> coEvolutionRelationships,
                                                        NovelStrategyEmergenceAnalyzer.NserResult nserResult) throws IOException {
-        Path analytics = Path.of("analytics");
+        Path analytics = AnalyticsOutput.root();
         Path worldLab = analytics.resolve("world-lab");
         Path openEnded = worldLab.resolve("open-endedness");
         Files.createDirectories(openEnded);
@@ -1506,7 +1515,7 @@ public class WorldSimulationHarness {
     }
 
     private void writeNserConsistencyAudit(NovelStrategyEmergenceAnalyzer.NserResult nserResult) throws IOException {
-        Path analytics = Path.of("analytics");
+        Path analytics = AnalyticsOutput.root();
         Files.createDirectories(analytics);
         double authoritativeLatest = latestNser(nserResult);
 
@@ -1538,14 +1547,14 @@ public class WorldSimulationHarness {
     }
 
     private void writeWorldLabNserReconciliationReview(NovelStrategyEmergenceAnalyzer.NserResult nserResult) throws IOException {
-        Path review = Path.of("analytics/world-lab/nser-reconciliation-review.md");
+        Path review = AnalyticsOutput.path("world-lab/nser-reconciliation-review.md");
         Files.createDirectories(review.getParent());
 
         double authoritativeLatest = latestNser(nserResult);
-        double gaugeLatest = extractDoubleFromFile(Path.of("analytics/ecosystem-health-gauge.json"), "NSER_latest");
-        double diagnosticLatest = extractDoubleFromFile(Path.of("analytics/ecology-diagnostic-state.json"), "NSER");
+        double gaugeLatest = extractDoubleFromFile(AnalyticsOutput.path("ecosystem-health-gauge.json"), "NSER_latest");
+        double diagnosticLatest = extractDoubleFromFile(AnalyticsOutput.path("ecology-diagnostic-state.json"), "NSER");
         double trendTail = nserResult.trend().isEmpty() ? 0.0D : nserResult.trend().get(nserResult.trend().size() - 1);
-        double dashboardNser = extractDashboardNser(Path.of("analytics/dashboard/ecosystem-dashboard.html"));
+        double dashboardNser = extractDashboardNser(AnalyticsOutput.path("dashboard/ecosystem-dashboard.html"));
 
         String content = "# NSER Reconciliation Review (World-Lab)\n\n"
                 + "## Validation\n"
@@ -1686,7 +1695,7 @@ public class WorldSimulationHarness {
                 + result.trend() + "\n\n"
                 + "## Interpretation summary\n"
                 + result.interpretation() + "\n";
-        Files.writeString(Path.of("analytics/novel-strategy-emergence-report.md"), markdown);
+        Files.writeString(AnalyticsOutput.path("novel-strategy-emergence-report.md"), markdown);
 
         StringBuilder bySeasonJson = new StringBuilder("[");
         for (int i = 0; i < result.bySeason().size(); i++) {
@@ -1720,7 +1729,7 @@ public class WorldSimulationHarness {
                 + "  \"interpretation\": " + toJson(result.interpretation(), 0) + ",\n"
                 + "  \"thresholdGuidance\": " + toJson(result.strategyThresholdGuidance(), 0) + "\n"
                 + "}\n";
-        Files.writeString(Path.of("analytics/novel-strategy-emergence.json"), json);
+        Files.writeString(AnalyticsOutput.path("novel-strategy-emergence.json"), json);
 
         String worldLabReview = "# Novel Strategy Emergence Review\n\n"
                 + "## NSER by season\n"
@@ -1731,7 +1740,7 @@ public class WorldSimulationHarness {
                 + result.bySeason().stream().map(s -> "- season " + s.season() + ": persistent novel signatures=" + s.persistentNovelStrategies()).toList() + "\n\n"
                 + "## Divergence impact\n"
                 + result.interpretation() + "\n";
-        Files.writeString(Path.of("analytics/world-lab/novel-strategy-emergence-review.md"), worldLabReview);
+        Files.writeString(AnalyticsOutput.path("world-lab/novel-strategy-emergence-review.md"), worldLabReview);
 
         String openEndednessReview = "# Novelty + Open-Endedness Review\n\n"
                 + "- END/TNT are read from ecosystem-health-gauge outputs.\n"
@@ -1739,7 +1748,7 @@ public class WorldSimulationHarness {
                 + "- NSER interpretation: " + result.interpretation() + "\n\n"
                 + "## Open-endedness judgment using END + TNT + NSER + PNNC\n"
                 + classifyOpenEndednessWithNovelty(result.trend(), List.of()) + "\n";
-        Files.writeString(Path.of("analytics/world-lab/open-endedness/novelty-open-endedness-review.md"), openEndednessReview);
+        Files.writeString(AnalyticsOutput.path("world-lab/open-endedness/novelty-open-endedness-review.md"), openEndednessReview);
         return result;
     }
 
@@ -1759,7 +1768,7 @@ public class WorldSimulationHarness {
                 + "- Retired novel niches: " + result.retiredPersistentNiches() + "\n"
                 + "- Persistent lifespan distribution: " + result.persistentLifespanDistribution() + "\n\n"
                 + "## Interpretation summary\n" + result.interpretation() + "\n";
-        Files.writeString(Path.of("analytics/persistent-novel-niche-report.md"), report);
+        Files.writeString(AnalyticsOutput.path("persistent-novel-niche-report.md"), report);
 
         List<Map<String, Object>> bySeasonRows = new ArrayList<>();
         for (PersistentNovelNicheAnalyzer.SeasonPnnc season : result.bySeason()) {
@@ -1781,9 +1790,9 @@ public class WorldSimulationHarness {
         json.put("failedCandidates", result.failedCandidates());
         json.put("persistentExamples", result.persistentNovelExamples());
         json.put("interpretation", result.interpretation());
-        Files.writeString(Path.of("analytics/persistent-novel-niche.json"), toJson(json, 0));
+        Files.writeString(AnalyticsOutput.path("persistent-novel-niche.json"), toJson(json, 0));
 
-        Files.writeString(Path.of("analytics/world-lab/persistent-novel-niche-review.md"),
+        Files.writeString(AnalyticsOutput.path("world-lab/persistent-novel-niche-review.md"),
                 "# Persistent Novel Niche Review\n\n"
                         + "- PNNC by run: run-1=" + result.currentPnnc() + "\n"
                         + "- PNNC by season: " + result.trend() + "\n"
@@ -1791,7 +1800,7 @@ public class WorldSimulationHarness {
                         + "- collapsed/failed candidates: " + result.failedCandidates() + "\n"
                         + "- ecosystem interpretation: " + result.interpretation() + "\n");
 
-        Files.writeString(Path.of("analytics/world-lab/open-endedness/pnnc-open-endedness-review.md"),
+        Files.writeString(AnalyticsOutput.path("world-lab/open-endedness/pnnc-open-endedness-review.md"),
                 "# PNNC Open-Endedness Review\n\n"
                         + "1. are new niches appearing? " + (!result.bySeason().isEmpty()) + "\n"
                         + "2. are they surviving long enough to matter? " + (result.currentPnnc() > 0) + "\n"
@@ -1924,7 +1933,7 @@ public class WorldSimulationHarness {
 
     private void writeTraitProjectionPerformanceReport() throws IOException {
         TraitProjectionStats stats = abilityGenerator.traitProjectionStats();
-        Path output = Path.of("analytics/performance/trait-projection-report.md");
+        Path output = AnalyticsOutput.path("performance/trait-projection-report.md");
         Files.createDirectories(output.getParent());
         String report = "# Trait Projection Performance Report\n\n"
                 + "1. **Scoring method used:** Vectorized genome/ability dot-product projection with bounded LRU cache.\n"
@@ -1945,7 +1954,7 @@ public class WorldSimulationHarness {
 
 
     private void writeRegulatoryReports() throws IOException {
-        Path analyticsRoot = Path.of("analytics");
+        Path analyticsRoot = AnalyticsOutput.root();
         Files.createDirectories(analyticsRoot);
 
         Map<String, Integer> gateOpen = metrics.openGateCounts();
@@ -2124,7 +2133,7 @@ public class WorldSimulationHarness {
                 + "- Dead/non-informative axes: " + deadAxes + "\n"
                 + "- Axis computation: support/damage, burst/persistence, mobility/stationary, environment dependent/agnostic, memory/direct-trigger, interaction/solo; each bounded to [0,1].\n"
                 + "- Interpretation: axes with variance >= 0.0025 or range >= 0.10 are treated as meaningful differentiators.\n";
-        Files.writeString(Path.of("analytics/role-axis-validity-report.md"), report);
+        Files.writeString(AnalyticsOutput.path("role-axis-validity-report.md"), report);
     }
 
     private void writeSpeciesAndNicheReports(Map<String, Object> speciationSummary,
@@ -2138,7 +2147,7 @@ public class WorldSimulationHarness {
                                              Map<String, Object> minimumRoleSeparationSummary,
                                              SpeciesNicheAnalyticsEngine.SpeciesCleanupResult cleanupResult,
                                              NovelStrategyEmergenceAnalyzer.NserResult nserResult) throws IOException {
-        Path analytics = Path.of("analytics");
+        Path analytics = AnalyticsOutput.root();
         Path worldLab = analytics.resolve("world-lab");
         Path openEnded = worldLab.resolve("open-endedness");
         Files.createDirectories(worldLab);
@@ -2563,7 +2572,7 @@ public class WorldSimulationHarness {
                 + "3. Did underrepresented strategies survive longer? " + (lateNicheStability > 0.20D) + " (niche stability=" + nicheStability + ").\n"
                 + "4. Did NSER increase? " + (lateNser >= earlyNser) + " (early=" + earlyNser + ", late=" + lateNser + ").\n"
                 + "5. Did TNT remain stable instead of chaotic? " + (tnt <= 0.35D) + " (latest TNT=" + tnt + ").\n";
-        Files.writeString(Path.of("analytics/world-lab/ecological-memory-impact-review.md"), review);
+        Files.writeString(AnalyticsOutput.path("world-lab/ecological-memory-impact-review.md"), review);
     }
 
 

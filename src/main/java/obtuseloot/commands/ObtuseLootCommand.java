@@ -8,7 +8,6 @@ import obtuseloot.artifacts.ArtifactArchetypeValidator;
 import obtuseloot.artifacts.ArtifactIdentityTransition;
 import obtuseloot.artifacts.EquipmentArchetype;
 import obtuseloot.memory.MemoryInfluenceResolver;
-import obtuseloot.config.RuntimeSettings;
 import obtuseloot.reputation.ArtifactReputation;
 import obtuseloot.significance.ArtifactSignificanceResolver;
 import obtuseloot.names.NamePoolManager;
@@ -17,9 +16,8 @@ import obtuseloot.names.ArtifactNameResolver;
 import org.bukkit.Material;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabCompleter;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -31,7 +29,7 @@ import java.util.List;
 /**
  * Runtime command handling for both player and console senders.
  */
-public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
+public final class ObtuseLootCommand implements TabExecutor {
     private static final String PERMISSION_HELP = "obtuseloot.help";
     private static final String PERMISSION_INFO = "obtuseloot.info";
     private static final String PERMISSION_ADMIN = "obtuseloot.admin";
@@ -64,40 +62,7 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
-            sender.sendMessage("§dObtuseLoot command reference:");
-            sender.sendMessage("§7/" + label + " help §8- §fShow this command list §8[" + PERMISSION_HELP + "]");
-            sender.sendMessage("§7/" + label + " info §8- §fShow plugin runtime status §8[" + PERMISSION_INFO + "]");
-            sender.sendMessage("§7/" + label + " inspect §8- §fInspect held artifact identity details §8[" + PERMISSION_COMMAND_INSPECT + "]");
-            sender.sendMessage("§7/" + label + " refresh [player] §8- §fRegenerate a player's artifact profile §8["
-                    + PERMISSION_ADMIN + "]");
-            sender.sendMessage("§7/" + label + " reset [player] §8- §fClear a player's tracked artifact and reputation state §8["
-                    + PERMISSION_ADMIN + "]");
-            sender.sendMessage("§7/" + label + " reload §8- §fReload config-driven runtime settings and name pools §8["
-                    + PERMISSION_ADMIN + "]");
-            sender.sendMessage("§7/" + label + " dashboard §8- §fShow ecosystem health and dashboard link §8[" + PERMISSION_INFO + "]");
-            sender.sendMessage("§7/" + label + " ecosystem [health] §8- §fShow ecosystem health and live safety metrics §8[" + PERMISSION_INFO + "]");
-            sender.sendMessage("§7/" + label + " ecosystem dump §8- §fOutput a JSON safety snapshot to " + plugin.getPaths().safetyDumpPath().getParent() + "/ §8[" + PERMISSION_INFO + "]");
-            sender.sendMessage("§7/" + label + " ecosystem reset-metrics §8- §fClear rolling safety metrics §8[" + PERMISSION_ADMIN + "]");
-            sender.sendMessage("§7/" + label + " ecosystem map [lineage|species|collapse] §8- §fStart live ecosystem hotspot rendering §8[" + PERMISSION_INFO + "]");
-            sender.sendMessage("§7/" + label + " ecosystem map genome <trait> §8- §fRender genome trait intensity hotspots §8[" + PERMISSION_INFO + "]");
-            sender.sendMessage("§7/" + label + " ecosystem map off §8- §fDisable live ecosystem map rendering §8[" + PERMISSION_INFO + "]");
-            sender.sendMessage("§7/" + label + " ecosystem environment §8- §fShow active environmental selection pressure modifiers §8[" + PERMISSION_INFO + "]");
-            sender.sendMessage("§7/" + label + " debug help §8- §fArtifact ecosystem debug suite (seed + simulate tooling) §8[obtuseloot.debug]");
-            sender.sendMessage("§7/" + label + " debug seed show|reroll|set|export|import §8- §fDeterministic seed controls §8[obtuseloot.debug]");
-            sender.sendMessage("§7/" + label + " debug simulate help §8- §fSimulation scenarios and path profiles §8[obtuseloot.debug]");
-            sender.sendMessage("§7/" + label + " addname <pool> <value> §8- §fAdd a name entry to a pool (prefixes/suffixes) §8["
-                    + PERMISSION_EDIT + "]");
-            sender.sendMessage("§7/" + label + " removename <pool> <value> §8- §fRemove a name entry from a pool §8["
-                    + PERMISSION_EDIT + "]");
-            sender.sendMessage("§7/" + label + " give <player> §8- §fGenerate and deliver a fresh artifact item §8[" + PERMISSION_COMMAND_GIVE + "]");
-            sender.sendMessage("§7/" + label + " convert §8- §fConvert held equipment into a fresh artifact identity §8[" + PERMISSION_COMMAND_CONVERT + "]");
-            sender.sendMessage("§7/" + label + " reroll §8- §fReroll held artifact identity §8[" + PERMISSION_COMMAND_REROLL + "]");
-            sender.sendMessage("§7/" + label + " force-awaken §8- §fForce awakening on held artifact identity §8[" + PERMISSION_COMMAND_FORCE_AWAKEN + "]");
-            sender.sendMessage("§7/" + label + " force-converge §8- §fForce convergence via the real convergence pipeline §8[" + PERMISSION_COMMAND_FORCE_CONVERGE + "]");
-            sender.sendMessage("§7/" + label + " repair-state §8- §fRebuild held artifact derived state without identity mutation §8[" + PERMISSION_COMMAND_REPAIR_STATE + "]");
-            sender.sendMessage("§7/" + label + " debug-profile §8- §fShow structured held artifact deep diagnostics §8[" + PERMISSION_COMMAND_DEBUG_PROFILE + "]");
-            sender.sendMessage("§7/" + label + " give-specific <player> <archetype|family> §8- §fGenerate constrained artifact identity §8[" + PERMISSION_COMMAND_GIVE_SPECIFIC + "]");
-            sender.sendMessage("§7/" + label + " dump-held §8- §fLog structured snapshot for held artifact §8[" + PERMISSION_COMMAND_DUMP_HELD + "]");
+            CommandHelp.linesFor(sender, label).forEach(sender::sendMessage);
             return true;
         }
 
@@ -106,8 +71,7 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
-            sender.sendMessage("§dObtuseLoot is active. Held artifacts evolve from measured ability outcomes.");
-            return true;
+            return showHeldArtifactInfo(sender);
         }
 
         if ("inspect".equalsIgnoreCase(args[0])) return inspectHeldArtifact(sender);
@@ -171,11 +135,7 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
-            plugin.reloadConfig();
-            RuntimeSettings.load(plugin.getConfig());
-            NamePoolManager.initialize(plugin);
-            sender.sendMessage("§aObtuseLoot config/runtime snapshots reloaded.");
-            return true;
+            return ReloadAction.run(plugin, sender);
         }
 
         if ("ecosystem".equalsIgnoreCase(args[0])) {
@@ -196,6 +156,10 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
                 if (args.length >= 3 && "off".equalsIgnoreCase(args[2]) && sender instanceof Player player) {
                     plugin.getEcosystemMapRenderer().stop(player);
                     sender.sendMessage("§aEcosystem map visualization disabled.");
+                    return true;
+                }
+                // Hotspots are placed at other players' positions, so the map is an admin tool.
+                if (!hasPermission(sender, PERMISSION_ADMIN)) {
                     return true;
                 }
                 return plugin.getEcosystemMapRenderer().handleCommand(sender, args);
@@ -303,7 +267,7 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
             addIfPermitted(sender, candidates, "reset", PERMISSION_ADMIN);
             addIfPermitted(sender, candidates, "reload", PERMISSION_ADMIN);
             addIfPermitted(sender, candidates, "ecosystem", PERMISSION_INFO);
-            if (sender.hasPermission("obtuseloot.debug") || !(sender instanceof Player) || ((Player) sender).isOp()) {
+            if (DebugCommand.canUseDebug(sender)) {
                 candidates.add("debug");
             }
             if (hasAnyEditPermission(sender)) {
@@ -339,14 +303,18 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 2 && "ecosystem".equalsIgnoreCase(args[0])) {
-            List<String> ecosystemSubs = new ArrayList<>(List.of("health", "dashboard", "map", "environment", "dump"));
+            List<String> ecosystemSubs = new ArrayList<>(List.of("health", "dashboard", "environment", "dump"));
             if (sender.hasPermission(PERMISSION_ADMIN)) {
+                ecosystemSubs.add("map");
                 ecosystemSubs.add("reset-metrics");
             }
             return filterByPrefix(ecosystemSubs, args[1]);
         }
 
         if (args.length == 3 && "ecosystem".equalsIgnoreCase(args[0]) && "map".equalsIgnoreCase(args[1])) {
+            if (!sender.hasPermission(PERMISSION_ADMIN)) {
+                return filterByPrefix(List.of("off"), args[2]);
+            }
             return filterByPrefix(List.of("lineage", "genome", "collapse", "species", "off"), args[2]);
         }
 
@@ -472,6 +440,38 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
                 player.getUniqueId(), archetype, "command-reroll:" + archetype.id());
         finalizeIdentityReplacement(player, current, replacement, "command-reroll");
         sender.sendMessage("§aRerolled artifact identity: §f" + replacement.getDisplayName());
+        return true;
+    }
+
+    /** What any player may see about the artifact in their hand: its name, story and abilities. */
+    private boolean showHeldArtifactInfo(CommandSender sender) {
+        sender.sendMessage("§dObtuseLoot: equipment becomes an artifact that evolves from how you use it.");
+        if (!(sender instanceof Player player)) {
+            return true;
+        }
+        ItemStack held = player.getInventory().getItemInMainHand();
+        if (!plugin.getArtifactItemStorage().isArtifactItem(held)) {
+            sender.sendMessage("§7Hold an artifact to see its abilities.");
+            return true;
+        }
+        Artifact artifact = plugin.getArtifactItemStorage().activateHeld(player);
+        if (artifact == null) {
+            sender.sendMessage(plugin.getEquipmentAbilities().holdsDormantCopy(player)
+                    ? obtuseloot.equipment.EquipmentAbilityService.dormantMessage("§7This copy")
+                    : "§cThis artifact can't be read right now. Try again shortly.");
+            return true;
+        }
+        ArtifactReputation reputation = artifact.getItemReputation();
+        // The item's own text dates from its last change; bring it up to date with what is printed here.
+        plugin.getArtifactItemStorage().refreshCarried(player.getUniqueId(), artifact);
+        sender.sendMessage(obtuseloot.artifacts.ArtifactPresentation.NAME_STYLE + artifact.getDisplayName());
+        List<String> narrative = plugin.getLoreEngine().buildLoreLines(artifact, reputation);
+        var abilities = plugin.getItemAbilityManager().profileFor(artifact, reputation).abilities();
+        for (String line : obtuseloot.artifacts.ArtifactPresentation.loreLines(narrative, abilities)) {
+            if (!line.isEmpty()) {
+                sender.sendMessage(line);
+            }
+        }
         return true;
     }
 
@@ -679,7 +679,8 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         }
         plugin.getItemAbilityManager().rebuildSubscriptions(player.getUniqueId(), replacement, reputation, reason);
         plugin.getLoreEngine().refreshLore(player, replacement, reputation);
-        player.getInventory().setItemInMainHand(renderArtifactItem(replacement, reputation, player.getInventory().getItemInMainHand()));
+        player.getInventory().setItemInMainHand(renderArtifactItem(replacement, reputation,
+                player.getInventory().getItemInMainHand()));
         plugin.getArtifactManager().markDirty(player.getUniqueId());
         plugin.getArtifactManager().save(player.getUniqueId());
         plugin.getReputationManager().save(player.getUniqueId());
@@ -696,6 +697,10 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         }
         Artifact artifact = plugin.getArtifactItemStorage().activateHeld(player);
         if (artifact == null) {
+            if (plugin.getEquipmentAbilities().holdsDormantCopy(player)) {
+                if (notify) player.sendMessage(obtuseloot.equipment.EquipmentAbilityService.dormantMessage("§7This copy"));
+                return null;
+            }
             throw new IllegalStateException("Artifact storage key could not be resolved for held item.");
         }
         return artifact;
@@ -712,21 +717,22 @@ public final class ObtuseLootCommand implements CommandExecutor, TabCompleter {
         return renderArtifactItem(artifact, reputation, null);
     }
 
+    /** Re-rendering a held item keeps its material (e.g. after a smithing upgrade); new items take the category's. */
     private ItemStack renderArtifactItem(Artifact artifact, ArtifactReputation reputation, ItemStack original) {
+        if (original != null && original.getType() != Material.AIR) {
+            ItemStack item = original.clone();
+            plugin.getArtifactItemStorage().stampIdentity(item, artifact);
+            return item;
+        }
         Material material = Material.matchMaterial(artifact.getItemCategory().toUpperCase(java.util.Locale.ROOT));
         if (material == null || material == Material.AIR) {
             throw new IllegalStateException("Unable to render artifact item for category " + artifact.getItemCategory());
         }
-        ItemStack item = original == null ? new ItemStack(material) : original.clone();
-        item.setType(material);
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) {
+        ItemStack item = new ItemStack(material);
+        if (item.getItemMeta() == null) {
             throw new IllegalStateException("Unable to render item meta for " + material);
         }
-        meta.setDisplayName("§d" + artifact.getDisplayName());
-        meta.setLore(plugin.getLoreEngine().buildLoreLines(artifact, reputation));
-        item.setItemMeta(meta);
-        plugin.getArtifactItemStorage().stampMinimalIdentity(item, artifact);
+        plugin.getArtifactItemStorage().stampIdentity(item, artifact);
         return item;
     }
 

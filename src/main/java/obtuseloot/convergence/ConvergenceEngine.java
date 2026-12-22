@@ -251,7 +251,7 @@ public class ConvergenceEngine {
         seed ^= (long) rep.getTotalScore() * 0x6C62272E07BB0142L;
         seed ^= (long) memoryProfile.pressure() * 0xBF58476D1CE4E5B9L;  // multiplicative spread (was << 7, low-entropy)
         seed = Long.rotateLeft(seed, 31) * 0x94D049BB133111EBL;
-        seed ^= artifact.getMemory().snapshot().hashCode() * 0x6C62272E07BB0142L;
+        seed ^= artifact.getMemory().stableHash() * 0x6C62272E07BB0142L;
         seed ^= (long) artifact.getNotableEvents().hashCode() << 13;
         seed ^= (long) artifact.getLoreHistory().hashCode() << 37;      // upper region, separates from notableEvents << 13
         String latentLineage = artifact.getLatentLineage();
@@ -260,7 +260,9 @@ public class ConvergenceEngine {
             seed = Long.rotateLeft(seed, 19);
         }
 
-        Artifact replacement = new Artifact(artifact.getOwnerId(), target);
+        // The recipe target shapes identity, affinities and genes only. The physical item never changes type, so the
+        // artifact keeps the category of the item it is (owner, 2026-12-21).
+        Artifact replacement = new Artifact(artifact.getOwnerId(), current);
         replacement.setPersistenceOriginTimestamp(artifact.getPersistenceOriginTimestamp());
         replacement.setIdentityBirthTimestamp(System.currentTimeMillis());
         replacement.setArtifactStorageKey(artifact.getArtifactStorageKey());
@@ -301,7 +303,7 @@ public class ConvergenceEngine {
         replacement.setConvergenceExpressionTrace(expansion.expressionTrace());
         replacement.setConvergenceMemorySignature(expansion.memorySignature());
         replacement.setNaming(ArtifactNameResolver.initialize(replacement));
-        replacement.addLoreHistory("Convergence replaced " + current.id() + " with " + target.id() + " via " + recipe.id() + " [" + expansion.variantId() + "]");
+        replacement.addLoreHistory("Convergence reshaped this " + current.id() + " toward " + target.id() + " via " + recipe.id() + " [" + expansion.variantId() + "]");
         replacement.addLoreHistory(textResolver.compose(replacement, ArtifactTextChannel.CONVERGENCE, recipe.id()));
         replacement.addLoreHistory("Convergence identity shaped as " + expansion.identityShape() + "; lore trace=" + expansion.loreTrace());
         replacement.addNotableEvent("identity.replaced." + artifact.getArtifactSeed());
@@ -322,7 +324,7 @@ public class ConvergenceEngine {
         double roleBias = target.roles().stream().mapToDouble(role -> switch (role) {
             case WEAPON, MELEE_WEAPON -> "brutality".equals(stat) || "precision".equals(stat) ? 0.18D : 0.0D;
             case TOOL, TOOL_WEAPON_HYBRID -> "mobility".equals(stat) || "consistency".equals(stat) ? 0.12D : 0.0D;
-            case DEFENSIVE_ARMOR, ARMOR, HELMET, CHESTPLATE, LEGGINGS, BOOTS -> "survival".equals(stat) || "consistency".equals(stat) ? 0.18D : 0.0D;
+            case DEFENSIVE_ARMOR, ARMOR, HELMET, CHESTPLATE, LEGGINGS, BOOTS, SHIELD -> "survival".equals(stat) || "consistency".equals(stat) ? 0.18D : 0.0D;
             case MOBILITY, TRAVERSAL -> "mobility".equals(stat) ? 0.22D : 0.0D;
             case RANGED_WEAPON, SPEAR -> "precision".equals(stat) || "mobility".equals(stat) ? 0.15D : 0.0D;
         }).sum();
@@ -554,7 +556,7 @@ public class ConvergenceEngine {
             h ^= ((long) artifact.getHistoryScore() << 32) | (artifact.getLoreHistory().hashCode() & 0xFFFFFFFFL);
             h = Long.rotateLeft(h, 27) * 0x94D049BB133111EBL;
             h ^= (long) artifact.getNotableEvents().hashCode() << 17;
-            h ^= artifact.getMemory().snapshot().hashCode() * 0x6C62272E07BB0142L;
+            h ^= artifact.getMemory().stableHash() * 0x6C62272E07BB0142L;
             h = Long.rotateLeft(h, 31);
             h ^= ((long) context.rep().getTotalScore() << 13)
                     ^ ((long) context.memoryProfile().pressure() * 0xBF58476D1CE4E5B9L);  // was << 7, low-entropy

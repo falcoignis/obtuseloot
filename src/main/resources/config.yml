@@ -25,8 +25,9 @@ storage:
   backend: yaml
 
 # SQLite configuration (used when storage.backend = sqlite)
+# Relative paths resolve under plugins/ObtuseLoot/.
 sqlite:
-  file: plugins/ObtuseLoot/data/obtuseloot.db
+  file: data/obtuseloot.db
 
 # MySQL configuration (used when storage.backend = mysql)
 # IMPORTANT: Change credentials before deploying to a live server.
@@ -37,9 +38,6 @@ mysql:
   username: root
   password: change-me
   useSsl: false
-  connectionPool:
-    enabled: false
-    maxPoolSize: 10
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -88,7 +86,7 @@ reputation:
 # when an artifact hovers near a boundary.
 # ─────────────────────────────────────────────────────────────────────────────
 evolution:
-  # Game ticks between measured-outcome updates. Idle windows never reroll abilities.
+  # Game ticks between measured-outcome updates. An item keeps its abilities until its genes change.
   noncombat-update-interval-ticks: 100
   archetype-threshold: 10
   tempered-threshold: 25
@@ -157,18 +155,6 @@ naming:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# DASHBOARD
-# ADVANCED: The embedded web server exposes ecosystem metrics over HTTP.
-# webServerEnabled: Keep false unless you specifically want the HTTP dashboard.
-#   Enabling this on a public server without firewalling the port is a security risk.
-# port: Listening port for the embedded HTTP server (if enabled).
-# ─────────────────────────────────────────────────────────────────────────────
-dashboard:
-  webServerEnabled: false
-  port: 8085
-
-
-# ─────────────────────────────────────────────────────────────────────────────
 # PATHS
 # analyticsRoot: Root directory for runtime analytics, telemetry, and reports.
 # Relative paths resolve under plugins/ObtuseLoot/.
@@ -220,54 +206,6 @@ text:
       max-words: 10
     convergence:
       max-words: 14
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# ANALYTICS — ECOLOGY
-# ADVANCED: Parameters for the offline and runtime ecological analytics engine.
-# These drive niche modeling, fitness sharing, and mutation bias calculations.
-# Do not tune these on a live server without reviewing analytics output first.
-# ─────────────────────────────────────────────────────────────────────────────
-analytics:
-  ecology:
-    behavioralProjection:
-      enabled: true
-      traitEcologyWeight: 0.35
-      behaviorWeight: 0.65
-    roleBasedRepulsion:
-      enabled: true
-      beta: 0.15
-      supportDamageWeight: 1.0
-      burstPersistenceWeight: 0.9
-      mobilityStationaryWeight: 0.85
-      environmentWeight: 0.8
-      memoryWeight: 0.95
-      interactionWeight: 0.85
-    fitnessSharing:
-      enabled: true
-      mode: niche
-      alpha: 0.10
-      maxPenalty: 0.15
-      targetOccupancy: 0.18
-      similarityRadius: 0.20
-    adaptiveNicheCapacity:
-      enabled: true
-      minCapacity: 0.80
-      maxCapacity: 1.25
-      noveltyWeight: 0.03
-      diversityWeight: 0.02
-      persistenceWeight: 0.02
-      overcrowdingWeight: 0.03
-      stagnationWeight: 0.03
-      maxSeasonDelta: 0.05
-    opportunityWeightedMutation:
-      enabled: true
-      maxBias: 0.10
-      occupancyWeight: 0.03
-      persistenceWeight: 0.02
-      noveltyWeight: 0.02
-      capacityWeight: 0.02
-      interactionWeight: 0.01
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -378,3 +316,7 @@ abilities:
     redstone-sympathy:
       base-output: 4
       recovery-ticks: 80
+    # Output is the most companions named at once (players sharing the holder's chunk).
+    witness-imprint:
+      base-output: 3
+      recovery-ticks: 100

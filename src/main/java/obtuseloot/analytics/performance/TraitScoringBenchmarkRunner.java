@@ -3,6 +3,7 @@ package obtuseloot.analytics.performance;
 import obtuseloot.abilities.*;
 import obtuseloot.abilities.genome.ArtifactGenome;
 import obtuseloot.abilities.genome.GenomeResolver;
+import obtuseloot.simulation.worldlab.AnalyticsOutput;
 import obtuseloot.simulation.worldlab.WorldSimulationConfig;
 import obtuseloot.simulation.worldlab.WorldSimulationHarness;
 
@@ -165,7 +166,7 @@ public class TraitScoringBenchmarkRunner {
                     d.lowHealthEventRate(),
                     d.mutationPressureMultiplier(),
                     d.memoryEventMultiplier(),
-                    "analytics/world-lab",
+                    AnalyticsOutput.path("world-lab").toString(),
                     d.enableExperienceDrivenEvolution(),
                     d.enableEcosystemBias(),
                     d.enableDiversityPreservation(),

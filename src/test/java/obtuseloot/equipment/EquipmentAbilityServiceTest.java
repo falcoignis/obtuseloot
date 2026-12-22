@@ -27,6 +27,7 @@ class EquipmentAbilityServiceTest {
     private final AtomicInteger builds = new AtomicInteger();
     private final NonCombatEvolutionQueue queue = new NonCombatEvolutionQueue();
     private EquipmentAbilityService service;
+    private final Store store = new Store();
     private ArtifactManager artifacts;
     private ItemAbilityManager abilities;
     private Player player;
@@ -45,6 +46,9 @@ class EquipmentAbilityServiceTest {
     private final List<AbilityOutcomeObservation> movementOutcomes = new ArrayList<>();
     private obtuseloot.movement.AirJumpService jumps;
     private java.util.function.Consumer<org.bukkit.event.Event> veto = e -> { };
+    private final List<Player> onlinePlayers = new ArrayList<>();
+    private final List<String> messages = new ArrayList<>(), warnings = new ArrayList<>();
+    private final ArtifactUsageTracker usage = new ArtifactUsageTracker();
 
 
     @BeforeEach void setup() {
@@ -61,8 +65,8 @@ class EquipmentAbilityServiceTest {
                 new PassiveAbilityEffect.Contribution("test-speed-" + a.getArtifactStorageKey(), .05, "v1", () -> {
                     assertTrue(applied.add(a.getArtifactStorageKey())); return () -> applied.remove(a.getArtifactStorageKey());
                 }))));
-        var store = new Store(); artifacts = new ArtifactManager(store);
-        abilities = new ItemAbilityManager((a, r) -> { builds.incrementAndGet(); return new AbilityProfile("test", profiles.getOrDefault(a.getArtifactStorageKey(), List.of())); }, registry, new ArtifactUsageTracker());
+        artifacts = new ArtifactManager(store);
+        abilities = new ItemAbilityManager((a, r) -> { builds.incrementAndGet(); return new AbilityProfile("test", profiles.getOrDefault(a.getArtifactStorageKey(), List.of())); }, registry, usage);
         abilities.setOutcomeObserver(o -> { movementOutcomes.add(o); queue.observe(o); });
         world = api(World.class, (name, args) -> switch (name) { case "isChunkLoaded" -> false;
             case "getUID" -> new UUID(0, 5); default -> unexpected(name); });
@@ -76,11 +80,19 @@ class EquipmentAbilityServiceTest {
             case "hasGravity" -> !movementFlags.contains("noGravity");
             case "getVelocity" -> velocity.clone(); case "setVelocity" -> { velocity = ((org.bukkit.util.Vector) args[0]).clone(); yield null; }
             case "hasPermission" -> !denied.contains(args[0]); case "isOp" -> true;
+            case "getName" -> "First"; case "sendMessage" -> { messages.add("First: " + args[0]); yield null; }
             default -> unexpected(name);
         });
+        onlinePlayers.add(player);
+        var log = Logger.getAnonymousLogger(); log.setUseParentHandlers(false);
+        log.addHandler(new java.util.logging.Handler() {
+            @Override public void publish(java.util.logging.LogRecord entry) { warnings.add(entry.getLevel() + " " + entry.getMessage()); }
+            @Override public void flush() { }
+            @Override public void close() { }
+        });
         service = new EquipmentAbilityService(artifacts, abilities, new ReputationManager(store), new CombatContextManager(),
-                new ArtifactUsageTracker(), item -> item == null ? null : ((Stack) item).key,
-                a -> queue.flush(a, update -> { }, (id, e) -> fail(e)), Logger.getLogger("EquipmentAbilityServiceTest"), () -> List.of(player));
+                usage, item -> item == null ? null : ((Stack) item).key,
+                a -> queue.flush(a, update -> { }, (id, e) -> fail(e)), log, () -> onlinePlayers);
     }
     @AfterEach void close() throws Exception {
         service.shutdown();
@@ -169,6 +181,27 @@ class EquipmentAbilityServiceTest {
         dispatch(service.capture(player, input));
         assertEquals(2, executions.size()); assertSame(main, executions.getLast().artifact());
         assertEquals(2, queue.pendingCount(), "Same holder retains two distinct item windows");
+    }
+    @Test void puttingAnItemAwayEndsItsNicheOccupancyAndEquippingItAgainRestoresIt() {
+        var niches = usage.nichePopulationTracker();
+        java.util.function.IntSupplier members = () -> niches.rollups().values().stream()
+                .mapToInt(obtuseloot.evolution.NicheUtilityRollup::activeArtifacts).max().orElse(0);
+        equip(EquipmentSlot.HAND, "diamond_sword", inspect);
+        dispatch(service.capture(player, AbilityInput.secondary(EquipmentSlot.HAND, Action.RIGHT_CLICK_BLOCK)));
+        assertEquals(1, executions.size());
+        niches.evaluateBifurcations(1);
+        var stack = inventory.remove(EquipmentSlot.HAND); service.reconcile(player);
+        inventory.put(EquipmentSlot.HAND, stack); service.reconcile(player);
+        niches.evaluateBifurcations(2);
+        assertEquals(1, members.getAsInt(), "An idle item stays while it is equipped, and a brief swap changes nothing");
+        inventory.remove(EquipmentSlot.HAND); service.reconcile(player);
+        niches.evaluateBifurcations(3);
+        assertEquals(0, members.getAsInt());
+        inventory.put(EquipmentSlot.HAND, stack); service.reconcile(player);
+        assertEquals(1, members.getAsInt());
+        online = false; service.forget(player);
+        niches.evaluateBifurcations(4);
+        assertEquals(0, members.getAsInt(), "Leaving the server also takes the item out of play");
     }
     @Test void cancelledMainHandDoesNotConsumeTheOffhandActionOrChangeTheOriginalEvent() {
         equip(EquipmentSlot.HAND, "diamond_sword", inspect);
@@ -311,6 +344,81 @@ class EquipmentAbilityServiceTest {
     }
     private void dispatch(EquipmentAbilityService.Token token) {
         service.dispatch(player, token, inspect.trigger(), 1, "test", AbilityRuntimeContext.intentional(AbilitySource.OTHER), null);
+    }
+    private Player second(Map<EquipmentSlot, ItemStack> gear) {
+        var id = UUID.randomUUID();
+        PlayerInventory inv = api(PlayerInventory.class, (name, args) -> name.equals("getItem") ? gear.get(args[0]) : unexpected(name));
+        Player other = api(Player.class, (name, args) -> switch (name) {
+            case "getUniqueId" -> id; case "getName" -> "Second"; case "getInventory" -> inv; case "getWorld" -> world;
+            case "isOnline" -> true; case "isDead" -> false; case "hasPermission" -> true;
+            case "sendMessage" -> { messages.add("Second: " + args[0]); yield null; }
+            default -> unexpected(name);
+        });
+        onlinePlayers.add(other);
+        return other;
+    }
+    private void ticks(int count) { for (int i = 0; i < count; i++) service.tick(); }
+    @Test void aSecondPlayersCopyIsDormantAndReportedWithBothNames() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); service.reconcile(player);
+        var gear = new EnumMap<EquipmentSlot, ItemStack>(EquipmentSlot.class);
+        var other = second(gear); var copy = new Stack(item.getArtifactStorageKey()); gear.put(EquipmentSlot.HAND, copy);
+        ticks(20); assertTrue(messages.isEmpty() && warnings.isEmpty(), "Not reported before it has lasted a second");
+        ticks(10);
+        assertEquals(1, messages.size()); assertTrue(messages.getFirst().startsWith("Second: ") && messages.getFirst().contains("dormant"));
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.getFirst().startsWith("WARNING ") && warnings.getFirst().contains("First is using one copy and Second has another")
+                && warnings.getFirst().contains(item.getArtifactStorageKey()), warnings.getFirst());
+        assertNull(service.mainHand(other)); assertTrue(service.holdsDormantCopy(other)); assertFalse(service.holdsDormantCopy(player));
+        assertSame(item, service.mainHand(player)); assertSame(copy, gear.get(EquipmentSlot.HAND), "The copy is left alone");
+        gear.remove(EquipmentSlot.HAND); ticks(20); gear.put(EquipmentSlot.HAND, copy); ticks(100);
+        assertEquals(1, warnings.size(), "Swapping the copy in and out cannot flood the log");
+        ticks(6_000); assertEquals(2, warnings.size()); assertEquals(2, messages.size());
+        inventory.remove(EquipmentSlot.HAND); ticks(5);
+        assertSame(item, service.mainHand(other), "The copy wakes once the first one is put away"); assertFalse(service.holdsDormantCopy(other));
+    }
+    @Test void handingAnItemOverIsNeverReportedAsADuplicate() {
+        equip(EquipmentSlot.HAND, "diamond_sword", inspect); service.reconcile(player);
+        var gear = new EnumMap<EquipmentSlot, ItemStack>(EquipmentSlot.class); var other = second(gear);
+        for (int trade = 0; trade < 40; trade++) {
+            var from = trade % 2 == 0 ? inventory : gear; var to = trade % 2 == 0 ? gear : inventory;
+            to.put(EquipmentSlot.HAND, from.remove(EquipmentSlot.HAND));
+            service.reconcile(trade % 2 == 0 ? other : player); // the receiver is checked before the giver lets go
+            ticks(5);
+        }
+        assertTrue(messages.isEmpty() && warnings.isEmpty());
+    }
+    @Test void aPlayerWearingTwoCopiesIsReportedByName() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect);
+        inventory.put(EquipmentSlot.OFF_HAND, new Stack(item.getArtifactStorageKey()));
+        ticks(60);
+        assertEquals(1, messages.size()); assertEquals(1, warnings.size());
+        assertTrue(warnings.getFirst().contains("First has two copies equipped") && warnings.getFirst().contains("OFF_HAND"), warnings.getFirst());
+        assertSame(item, service.mainHand(player)); assertFalse(service.holdsDormantCopy(player));
+    }
+    /** What an awakening or convergence does: the same item gets a new identity while it is held. */
+    private Artifact awaken(Artifact item) {
+        var replacement = new Artifact(owner, item.getItemCategory());
+        replacement.setArtifactStorageKey(item.getArtifactStorageKey()); replacement.setArtifactSeed(item.getArtifactSeed() - 1);
+        replacement.setAwakeningPath("Executioner's Oath");
+        artifacts.replaceIdentity(owner, new ArtifactIdentityTransition(item, replacement, "artifact-awakening:test"));
+        return replacement;
+    }
+    /** Seen on a real server: the equipment check saved the replaced identity over the awakened one. */
+    @Test void anAwakenedItemStaysAwakened() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); assertSame(item, service.mainHand(player));
+        var awakened = awaken(item);
+        for (int i = 0; i < 4; i++) { assertSame(awakened, service.mainHand(player)); ticks(5); }
+        artifacts.markDirty(item); artifacts.saveAll(); // a late caller still holding the old identity
+        assertSame(awakened, artifacts.resolveByStorageKey(item.getArtifactStorageKey()));
+        assertSame(awakened, store.items.get(item.getArtifactStorageKey()));
+        inventory.remove(EquipmentSlot.HAND); service.reconcile(player);
+        assertSame(awakened, store.items.get(item.getArtifactStorageKey()));
+    }
+    @Test void leavingRightAfterAnAwakeningKeepsIt() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); service.mainHand(player);
+        var awakened = awaken(item);
+        online = false; service.forget(player); artifacts.unload(owner);
+        assertSame(awakened, store.items.get(item.getArtifactStorageKey()));
     }
     private Artifact equip(EquipmentSlot slot, String type, AbilityTemplate template) {
         var a = EquipmentBindingsTest.artifact(owner, type); artifacts.registerItem(a);

@@ -8,8 +8,8 @@ The owner selected Minecraft **26.2** on 2026-10-21. This replaces the old
 
 - `pom.xml`: Java release 25 and the fixed stable API
   `org.purpurmc.purpur:purpur-api:26.2.build.2633-stable`, provided by the server.
-- All seven workflows that set up Java use Temurin 25, including build, release,
-  dashboard and simulation workflows. The disabled nightly workflow stays disabled.
+- Every workflow that sets up Java uses Temurin 25, including build, release and
+  simulation workflows. Nothing runs on a schedule.
 - Local builds use the official `maven:3.9-eclipse-temurin-25` image.
 - Runtime plugin metadata and README requirements declare 26.2.
 - The canonical skill and decision ledger carry the same target.

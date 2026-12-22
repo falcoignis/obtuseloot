@@ -3,6 +3,10 @@ package obtuseloot.evolution;
 import obtuseloot.telemetry.EcosystemTelemetryEmitter;
 import obtuseloot.telemetry.EcosystemTelemetryEventType;
 
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,6 +36,13 @@ public class NichePopulationTracker {
     }
     private final Map<Long, Double> specializationScoreByArtifact = new ConcurrentHashMap<>();
     private final Set<Long> activeArtifacts = ConcurrentHashMap.newKeySet();
+    /** Active items nobody has equipped any more. Each leaves when an interval closes in which it did nothing. */
+    private final Set<Long> outOfPlay = ConcurrentHashMap.newKeySet();
+    /** Counts changes to what {@link #rollups()} reads. Raised after each change, inside the lock that made it. */
+    private volatile long populationVersion;
+    private volatile CountedPopulation countedPopulation;
+    private record CountedPopulation(long version, Map<MechanicNicheTag, NicheUtilityRollup> rollups) {
+    }
     private volatile EcosystemTelemetryEmitter telemetryEmitter;
 
     // ---------- bifurcation support ----------
@@ -46,7 +57,6 @@ public class NichePopulationTracker {
     private final Map<Long, String> dynamicNicheByArtifact = new ConcurrentHashMap<>();
     private final Map<Long, String> lineageByArtifact = new ConcurrentHashMap<>();
     private final Map<String, String> parentByChildNiche = new ConcurrentHashMap<>();
-    private final Map<String, Long> birthMsByChildNiche = new ConcurrentHashMap<>();
     private final Map<String, Map<String, Double>> lineageAffinityByParent = new ConcurrentHashMap<>();
 
     /**
@@ -72,6 +82,9 @@ public class NichePopulationTracker {
     /** Monotonically-increasing count of evaluation windows (each call to evaluateBifurcations). */
     private volatile int evaluationWindowCount = 0;
 
+    private static final int STATE_VERSION = 1;
+    private static final long INTERVAL_NOT_STARTED = -1L;
+
     public NichePopulationTracker() {
         this(new EcosystemRoleClassifier(), new EcosystemSaturationModel(), new NicheBifurcationRegistry());
     }
@@ -92,16 +105,84 @@ public class NichePopulationTracker {
         this.telemetryEmitter = telemetryEmitter;
     }
 
-    public void markCreated(long artifactSeed) {
+    public synchronized void markCreated(long artifactSeed) {
         activeArtifacts.add(artifactSeed);
+        outOfPlay.remove(artifactSeed);
+        populationVersion++;
+    }
+
+    /**
+     * Keeps an unequipped item in the population until an interval closes without any observation of it, so putting an
+     * item away ends its niche occupancy but a brief swap, or use earlier in the same interval, does not.
+     */
+    public synchronized void markOutOfPlay(long artifactSeed) {
+        if (activeArtifacts.contains(artifactSeed)) {
+            outOfPlay.add(artifactSeed);
+        }
+    }
+
+    /** Returns false when the item is not tracked and has to be brought back with {@link #restore}. */
+    public synchronized boolean markInPlay(long artifactSeed) {
+        outOfPlay.remove(artifactSeed);
+        return activeArtifacts.contains(artifactSeed);
+    }
+
+    /**
+     * Brings an item in with the lifetime totals it already has. They are the baseline for its next observation, not
+     * work done in the current interval, so they count toward no child niche or lineage affinity.
+     */
+    public synchronized void restore(long artifactSeed, String lineageId, Map<String, MechanicUtilitySignal> signals) {
+        markCreated(artifactSeed);
+        if (lineageId != null && !lineageId.isBlank()) {
+            lineageByArtifact.put(artifactSeed, lineageId);
+        }
+        if (signals == null || signals.isEmpty()) {
+            return;
+        }
+        ArtifactNicheProfile profile = classifier.classify(signals);
+        signalsByArtifact.put(artifactSeed, java.util.Collections.unmodifiableMap(new TreeMap<>(signals)));
+        nicheProfilesByArtifact.put(artifactSeed, profile);
+        populationVersion++;
+        specializationScoreByArtifact.put(artifactSeed, profile.specialization().specializationScore());
+    }
+
+    /** The same item under a new seed: what it did in the current interval stays with it. */
+    public synchronized void transferIdentity(long previousSeed, long replacementSeed, String lineageId,
+                                              Map<String, MechanicUtilitySignal> signals) {
+        Map<String, IntervalEvidence> evidence = intervalEvidenceByArtifact.get(previousSeed);
+        markDiscarded(previousSeed);
+        restore(replacementSeed, lineageId, signals);
+        if (evidence != null) {
+            intervalEvidenceByArtifact.put(replacementSeed, evidence);
+        }
+    }
+
+    /** Lineages with at least one item in the current population. */
+    public synchronized Set<String> lineagesInPlay() {
+        Set<String> inPlay = new TreeSet<>();
+        for (Long seed : activeArtifacts) {
+            String lineageId = lineageByArtifact.get(seed);
+            if (lineageId != null) {
+                inPlay.add(lineageId);
+            }
+        }
+        return inPlay;
     }
 
     public synchronized void markDiscarded(long artifactSeed) {
         activeArtifacts.remove(artifactSeed);
+        outOfPlay.remove(artifactSeed);
+        signalsByArtifact.remove(artifactSeed);
+        nicheProfilesByArtifact.remove(artifactSeed);
+        populationVersion++;
         specializationScoreByArtifact.remove(artifactSeed);
         dynamicNicheByArtifact.remove(artifactSeed);
         lineageByArtifact.remove(artifactSeed);
         intervalEvidenceByArtifact.remove(artifactSeed);
+        EcosystemTelemetryEmitter emitter = telemetryEmitter;
+        if (emitter != null) {
+            emitter.forgetArtifact(artifactSeed);
+        }
     }
 
     public void recordTelemetry(long artifactSeed, Map<String, MechanicUtilitySignal> signals) {
@@ -114,7 +195,9 @@ public class NichePopulationTracker {
         }
         // Close the completed interval before ingesting its triggering observation.
         long nowMs = bifurcationRegistry.nowMs();
-        if (nowMs - lastBifurcationEvalMs >= BIFURCATION_EVAL_INTERVAL_MS) {
+        if (lastBifurcationEvalMs == INTERVAL_NOT_STARTED) {
+            lastBifurcationEvalMs = nowMs;
+        } else if (nowMs - lastBifurcationEvalMs >= BIFURCATION_EVAL_INTERVAL_MS) {
             evaluateBifurcations(nowMs);
         }
         if (lineageId != null && !lineageId.isBlank()) {
@@ -126,6 +209,7 @@ public class NichePopulationTracker {
         signalsByArtifact.put(artifactSeed, java.util.Collections.unmodifiableMap(new TreeMap<>(signals)));
         ArtifactNicheProfile next = classifier.classify(signals);
         nicheProfilesByArtifact.put(artifactSeed, next);
+        populationVersion++;
         double previousSpecialization = specializationScoreByArtifact.getOrDefault(artifactSeed, next.specialization().specializationScore());
         double specializationTrajectory = next.specialization().specializationScore() - previousSpecialization;
         specializationScoreByArtifact.put(artifactSeed, next.specialization().specializationScore());
@@ -188,13 +272,14 @@ public class NichePopulationTracker {
         // Explicit evaluations and throttled evaluations close the same existing interval.
         lastBifurcationEvalMs = nowMs;
         evaluationWindowCount++;
-
-        Map<MechanicNicheTag, NicheUtilityRollup> allRollups = rollups();
-        if (allRollups.isEmpty()) {
-            intervalEvidenceByArtifact.clear();
-            return;
+        for (Long seed : List.copyOf(outOfPlay)) {
+            if (!intervalEvidenceByArtifact.containsKey(seed)) {
+                markDiscarded(seed);
+            }
         }
 
+        // An empty population splits nothing, but its child niches still have to go through collapse below.
+        Map<MechanicNicheTag, NicheUtilityRollup> allRollups = rollups();
         double totalPopulation = allRollups.values().stream().mapToDouble(NicheUtilityRollup::occupancy).sum();
         boolean bifurcatedThisCycle = false;
         for (Map.Entry<MechanicNicheTag, NicheUtilityRollup> entry : allRollups.entrySet()) {
@@ -229,7 +314,7 @@ public class NichePopulationTracker {
 
             maybeBifurcation.ifPresent(bifurcation -> {
                 emitBifurcationEvent(bifurcation);
-                registerChildNicheMetadata(bifurcation, nowMs);
+                registerChildNicheMetadata(bifurcation);
                 seedLineageAffinityForBifurcation(nicheTag, bifurcation);
                 // Record birth window for grace-period tracking
                 bifurcationRegistry.setChildBirthWindow(bifurcation.childNicheA(), evaluationWindowCount);
@@ -258,6 +343,7 @@ public class NichePopulationTracker {
         // Pass current window so grace-period children are not prematurely collapsed
         bifurcationRegistry.collapseUnderpopulatedChildren(dynamicPopulation, lineageSupportByChild(), evaluationWindowCount);
         dynamicNicheByArtifact.entrySet().removeIf(entry -> !bifurcationRegistry.isDynamicNiche(entry.getValue()));
+        parentByChildNiche.keySet().removeIf(child -> !bifurcationRegistry.isDynamicNiche(child));
 
         // Decay all lineage affinity scores once per evaluation window
         decayLineageAffinity();
@@ -379,11 +465,9 @@ public class NichePopulationTracker {
         return best;
     }
 
-    private void registerChildNicheMetadata(NicheBifurcation bifurcation, long nowMs) {
+    private void registerChildNicheMetadata(NicheBifurcation bifurcation) {
         parentByChildNiche.put(bifurcation.childNicheA(), bifurcation.parentNiche());
         parentByChildNiche.put(bifurcation.childNicheB(), bifurcation.parentNiche());
-        birthMsByChildNiche.putIfAbsent(bifurcation.childNicheA(), nowMs);
-        birthMsByChildNiche.putIfAbsent(bifurcation.childNicheB(), nowMs);
     }
 
     private void seedLineageAffinityForBifurcation(MechanicNicheTag parent, NicheBifurcation bifurcation) {
@@ -634,7 +718,18 @@ public class NichePopulationTracker {
         return absorbed;
     }
 
+    /** Read-only. Choosing one item's abilities asks several times per template, so the count is kept until it changes. */
     public Map<MechanicNicheTag, NicheUtilityRollup> rollups() {
+        long version = populationVersion;
+        CountedPopulation counted = countedPopulation;
+        if (counted == null || counted.version() != version) {
+            counted = new CountedPopulation(version, java.util.Collections.unmodifiableMap(countPopulation()));
+            countedPopulation = counted;
+        }
+        return counted.rollups();
+    }
+
+    private Map<MechanicNicheTag, NicheUtilityRollup> countPopulation() {
         Map<MechanicNicheTag, MutableRollup> mutable = new EnumMap<>(MechanicNicheTag.class);
         for (Long seed : activeArtifacts) {
             ArtifactNicheProfile profile = nicheProfilesByArtifact.get(seed);
@@ -701,7 +796,7 @@ public class NichePopulationTracker {
         out.put("turnoverPressure", budget.turnoverPressure());
         // Dynamic-niche summary
         out.put("dynamicNiches", List.copyOf(bifurcationRegistry.dynamicNiches()));
-        out.put("bifurcationCount", bifurcationRegistry.bifurcations().size());
+        out.put("bifurcationCount", bifurcationRegistry.bifurcationCount());
         Map<String, Long> dynamicPop = new LinkedHashMap<>();
         dynamicNicheByArtifact.forEach((seed, childNiche) -> dynamicPop.merge(childNiche, 1L, Long::sum));
         out.put("dynamicNichePopulation", dynamicPop);
@@ -711,6 +806,57 @@ public class NichePopulationTracker {
 
     private static double clamp(double v, double min, double max) {
         return Math.max(min, Math.min(max, v));
+    }
+
+    /**
+     * The niches, their windows and lineage affinities, for the next server start. The population itself is not stored:
+     * each item rejoins with its own saved history when someone equips it, and niche membership is measured anew in every
+     * interval anyway. The interval the server stopped in is not stored either; the first use after the start opens a new one.
+     */
+    public synchronized String encodeState() {
+        var yaml = new YamlConfiguration();
+        yaml.set("version", STATE_VERSION);
+        yaml.set("evaluation-windows", evaluationWindowCount);
+        bifurcationRegistry.state().forEach(yaml::set);
+        List<Map<String, Object>> affinities = new ArrayList<>();
+        new TreeMap<>(lineageAffinityByParent).forEach((parent, scores) -> new TreeMap<>(scores).forEach((pair, score) -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("parent", parent);
+            row.put("lineage-and-child", pair);
+            row.put("score", score);
+            affinities.add(row);
+        }));
+        yaml.set("lineage-affinities", affinities);
+        return yaml.saveToString();
+    }
+
+    /** Continues from {@link #encodeState()}; null means nothing was ever saved. Damaged state throws instead of resetting. */
+    public synchronized void restoreState(String encoded) {
+        if (encoded == null) {
+            return;
+        }
+        try {
+            var yaml = new YamlConfiguration();
+            yaml.loadFromString(encoded);
+            Map<String, Object> state = yaml.getValues(false);
+            if (SavedState.count(state, "version") != STATE_VERSION) {
+                throw new IllegalArgumentException("Unknown niche state version");
+            }
+            bifurcationRegistry.restore(state);
+            evaluationWindowCount = SavedState.count(state, "evaluation-windows");
+            lastBifurcationEvalMs = INTERVAL_NOT_STARTED;
+            for (Map<?, ?> parent : SavedState.rows(state, "parents")) {
+                for (Map<?, ?> child : SavedState.rows(parent, "children")) {
+                    parentByChildNiche.put(SavedState.text(child, "name"), SavedState.text(parent, "name"));
+                }
+            }
+            for (Map<?, ?> row : SavedState.rows(state, "lineage-affinities")) {
+                lineageAffinityByParent.computeIfAbsent(SavedState.text(row, "parent"), ignored -> new ConcurrentHashMap<>())
+                        .put(SavedState.text(row, "lineage-and-child"), SavedState.number(row, "score"));
+            }
+        } catch (InvalidConfigurationException | RuntimeException exception) {
+            throw new IllegalStateException("Unreadable niche ecology state; refusing a silent reset", exception);
+        }
     }
 
     /** Exposes the bifurcation registry for inspection (e.g., in tests). */

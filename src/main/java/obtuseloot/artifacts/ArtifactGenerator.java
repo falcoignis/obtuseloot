@@ -19,7 +19,10 @@ public final class ArtifactGenerator {
     }
 
     public static Artifact generateFor(UUID ownerId) {
-        long artifactSeed = ThreadLocalRandom.current().nextLong();
+        long artifactSeed;
+        do {
+            artifactSeed = ThreadLocalRandom.current().nextLong();
+        } while (artifactSeed == 0L); // 0 is the non-artifact sentinel
         Artifact artifact = new Artifact(ownerId, resolveCategory(artifactSeed));
         artifact.setArtifactSeed(artifactSeed);
         artifact.resetMutableState();

@@ -33,8 +33,9 @@ effects, budget suppression and failures without observations do not earn this c
 schedule refreshes. Crediting occurs once at observation time; retrying a window cannot
 credit it again. No kill count, boss count or survival streak is fabricated.
 
-At a window boundary, the normal evolution evaluator runs and subscriptions are rebuilt
-from the latest utility history. Stale queued identities are discarded. Quit/shutdown flush
+At a window boundary, the normal evolution evaluator runs and subscriptions are rebuilt.
+If the item's genes advanced, it chooses its abilities from the latest utility history;
+otherwise it keeps the ones it has (see `durable-genome-evolution.md`). Stale queued identities are discarded. Quit/shutdown flush
 ordinary stage evaluation before existing saves, without another ability selection. Join
 reevaluates saved reputation before binding abilities. Save failures retain retryable state,
 including when the optional artifact cache is disabled. As with existing autosaves, an

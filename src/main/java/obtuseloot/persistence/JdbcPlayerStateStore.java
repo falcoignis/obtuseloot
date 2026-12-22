@@ -30,6 +30,7 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
     private final ArtifactSeedFactory seedFactory = new ArtifactSeedFactory();
     private final Plugin plugin;
     private final Dialect dialect;
+    private final WrittenPayloads writtenProfiles = new WrittenPayloads();
 
     public JdbcPlayerStateStore(DatabaseManager database, Plugin plugin, Dialect dialect) {
         this.database = database;
@@ -40,7 +41,9 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
     @Override
     public void saveArtifactProfile(Artifact artifact) {
         obtuseloot.artifacts.ArtifactStorageKeys.itemId(artifact.getArtifactStorageKey());
-        savePayload("artifact_profiles", "storage_key", artifact.getArtifactStorageKey(), ArtifactProfileCodec.encode(artifact));
+        String key = artifact.getArtifactStorageKey();
+        String payload = ArtifactProfileCodec.encode(artifact);
+        writtenProfiles.write(key, payload, () -> savePayload("artifact_profiles", "storage_key", key, payload));
     }
 
     @Override
@@ -52,6 +55,11 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
 
     @Override public void saveEcologyState(String state) { savePayload("ecology_state", "state_key", "local-inheritance", state); }
     @Override public String loadEcologyState() { return loadPayload("ecology_state", "state_key", "local-inheritance"); }
+
+    @Override public void saveNicheState(String state) { savePayload("ecology_state", "state_key", "niches", state); }
+    @Override public String loadNicheState() { return loadPayload("ecology_state", "state_key", "niches"); }
+    @Override public void saveLineageState(String lineageId, String state) { savePayload("lineage_state", "lineage_id", lineageId, state); }
+    @Override public String loadLineageState(String lineageId) { return loadPayload("lineage_state", "lineage_id", lineageId); }
 
     private void savePayload(String table, String keyColumn, String key, String payload) {
         String sql = "INSERT INTO " + table + "(" + keyColumn + ",payload) VALUES (?,?)" + (dialect == Dialect.MYSQL
@@ -216,7 +224,7 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
                 ArtifactReputation rep = new ArtifactReputation();
-                rep.setPrecision(rs.getInt("precision")); rep.setBrutality(rs.getInt("brutality")); rep.setSurvival(rs.getInt("survival"));
+                rep.setPrecision(rs.getInt("precision_score")); rep.setBrutality(rs.getInt("brutality")); rep.setSurvival(rs.getInt("survival"));
                 rep.setMobility(rs.getInt("mobility")); rep.setChaos(rs.getInt("chaos")); rep.setConsistency(rs.getInt("consistency"));
                 rep.setKills(rs.getInt("kills")); rep.setBossKills(rs.getInt("boss_kills")); rep.setRecentKillChain(rs.getInt("recent_kill_chain"));
                 rep.setLastKillTimestamp(rs.getLong("last_kill_timestamp")); rep.setLastCombatTimestamp(rs.getLong("last_combat_timestamp")); rep.setSurvivalStreak(rs.getInt("survival_streak"));
@@ -283,7 +291,8 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
             }
             connection.commit();
         } catch (SQLException ex) {
-            plugin.getLogger().warning("[Persistence] SQL saveSpeciesSnapshot failed: " + ex.getMessage());
+            // The transaction never committed, so the stored registry is unchanged; the in-memory one is retained.
+            throw new IllegalStateException("SQL saveSpeciesSnapshot failed: " + ex.getMessage(), ex);
         }
     }
 
@@ -316,8 +325,8 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
                 }
             }
         } catch (SQLException ex) {
-            plugin.getLogger().warning("[Persistence] SQL loadSpeciesSnapshot failed: " + ex.getMessage());
-            return null;
+            // Never report a failed read as "no registry": the next save would delete the real rows.
+            throw new IllegalStateException("SQL loadSpeciesSnapshot failed: " + ex.getMessage(), ex);
         }
         return new SpeciesRegistrySnapshot(species, roots);
     }
@@ -326,8 +335,8 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
             ? "INSERT INTO artifact_mutations(player_uuid,mutation_history) VALUES (?,?) ON DUPLICATE KEY UPDATE mutation_history=VALUES(mutation_history)"
             : "INSERT INTO artifact_mutations(player_uuid,mutation_history) VALUES (?,?) ON CONFLICT(player_uuid) DO UPDATE SET mutation_history=excluded.mutation_history"; }
     private String reputationUpsertSql() { return dialect == Dialect.MYSQL
-            ? "INSERT INTO reputation(player_uuid,precision,brutality,survival,mobility,chaos,consistency,kills,boss_kills,recent_kill_chain,last_kill_timestamp,last_combat_timestamp,survival_streak,utility_experience) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE precision=VALUES(precision), brutality=VALUES(brutality), survival=VALUES(survival), mobility=VALUES(mobility), chaos=VALUES(chaos), consistency=VALUES(consistency), kills=VALUES(kills), boss_kills=VALUES(boss_kills), recent_kill_chain=VALUES(recent_kill_chain), last_kill_timestamp=VALUES(last_kill_timestamp), last_combat_timestamp=VALUES(last_combat_timestamp), survival_streak=VALUES(survival_streak), utility_experience=VALUES(utility_experience)"
-            : "INSERT INTO reputation(player_uuid,precision,brutality,survival,mobility,chaos,consistency,kills,boss_kills,recent_kill_chain,last_kill_timestamp,last_combat_timestamp,survival_streak,utility_experience) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(player_uuid) DO UPDATE SET precision=excluded.precision, brutality=excluded.brutality, survival=excluded.survival, mobility=excluded.mobility, chaos=excluded.chaos, consistency=excluded.consistency, kills=excluded.kills, boss_kills=excluded.boss_kills, recent_kill_chain=excluded.recent_kill_chain, last_kill_timestamp=excluded.last_kill_timestamp, last_combat_timestamp=excluded.last_combat_timestamp, survival_streak=excluded.survival_streak, utility_experience=excluded.utility_experience"; }
+            ? "INSERT INTO reputation(player_uuid,precision_score,brutality,survival,mobility,chaos,consistency,kills,boss_kills,recent_kill_chain,last_kill_timestamp,last_combat_timestamp,survival_streak,utility_experience) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE precision_score=VALUES(precision_score), brutality=VALUES(brutality), survival=VALUES(survival), mobility=VALUES(mobility), chaos=VALUES(chaos), consistency=VALUES(consistency), kills=VALUES(kills), boss_kills=VALUES(boss_kills), recent_kill_chain=VALUES(recent_kill_chain), last_kill_timestamp=VALUES(last_kill_timestamp), last_combat_timestamp=VALUES(last_combat_timestamp), survival_streak=VALUES(survival_streak), utility_experience=VALUES(utility_experience)"
+            : "INSERT INTO reputation(player_uuid,precision_score,brutality,survival,mobility,chaos,consistency,kills,boss_kills,recent_kill_chain,last_kill_timestamp,last_combat_timestamp,survival_streak,utility_experience) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(player_uuid) DO UPDATE SET precision_score=excluded.precision_score, brutality=excluded.brutality, survival=excluded.survival, mobility=excluded.mobility, chaos=excluded.chaos, consistency=excluded.consistency, kills=excluded.kills, boss_kills=excluded.boss_kills, recent_kill_chain=excluded.recent_kill_chain, last_kill_timestamp=excluded.last_kill_timestamp, last_combat_timestamp=excluded.last_combat_timestamp, survival_streak=excluded.survival_streak, utility_experience=excluded.utility_experience"; }
     private String artifactUpsertSql() {
         String columns = "player_uuid,artifact_seed,owner_uuid,persistence_origin_timestamp,identity_birth_timestamp,generated_name,naming_seed,true_name,root_form,naming_archetype,tone_profile,discovery_state,identity_tags_json,affinity_lexemes_json,epithet_seed,title_seed,item_category,archetype,evolution_path,drift_alignment,awakening_path,convergence_path,ability_branch_path,mutation_history,memory_influence,regulatory_profile,open_regulatory_gates,gate_candidate_pool,trigger_profile,mechanic_profile,utility_history,convergence_variant_id,convergence_identity_shape,convergence_lineage_trace,convergence_lore_trace,convergence_continuity_trace,convergence_expression_trace,convergence_memory_signature,awakening_variant_id,awakening_identity_shape,awakening_lineage_trace,awakening_lore_trace,awakening_continuity_trace,awakening_expression_trace,awakening_memory_signature,drift_level,total_drifts,last_drift_timestamp,latent_lineage,species_id,parent_species_id,species_compatibility_distance,instability_state,instability_expiry,seed_affinities_json,drift_bias_json,awakening_bias_json,awakening_gain_json,drift_history_json,lore_history_json,notable_events_json,awakening_traits_json";
         String placeholders = java.util.stream.IntStream.range(0, columns.split(",").length)

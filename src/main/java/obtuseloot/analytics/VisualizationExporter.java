@@ -1,6 +1,7 @@
 package obtuseloot.analytics;
 
 import obtuseloot.analytics.RankAbundanceAnalyzer.RankAbundanceResult;
+import obtuseloot.simulation.worldlab.AnalyticsOutput;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,7 +24,7 @@ public class VisualizationExporter {
     }
 
     public void generateArtifacts() throws IOException {
-        Path source = Path.of("analytics/ecosystem-balance-data.json");
+        Path source = AnalyticsOutput.path("ecosystem-balance-data.json");
         String content = Files.readString(source);
 
         Map<String, Integer> ecosystemMap = parseIntegerMap(content, "familyDistribution");
@@ -40,14 +41,14 @@ public class VisualizationExporter {
         RankAbundanceResult branch = analyzer.analyze(branchMap);
 
         visualizer.createRankAbundanceChart("Ecosystem Rank-Abundance", ecosystem.rankedAbundance(),
-                Path.of("analytics/visualizations/ecosystem-rank-abundance.png"));
+                AnalyticsOutput.path("visualizations/ecosystem-rank-abundance.png"));
         visualizer.createRankAbundanceChart("Lineage Rank-Abundance", lineage.rankedAbundance(),
-                Path.of("analytics/visualizations/lineage-rank-abundance.png"));
+                AnalyticsOutput.path("visualizations/lineage-rank-abundance.png"));
         visualizer.createRankAbundanceChart("Trait Rank-Abundance", trait.rankedAbundance(),
-                Path.of("analytics/visualizations/trait-rank-abundance.png"));
+                AnalyticsOutput.path("visualizations/trait-rank-abundance.png"));
 
         String report = buildReport(ecosystem, branch, trait, lineage);
-        Files.writeString(Path.of("analytics/ecosystem-health-report.md"), report);
+        Files.writeString(AnalyticsOutput.path("ecosystem-health-report.md"), report);
     }
 
     private String buildReport(RankAbundanceResult ecosystem,

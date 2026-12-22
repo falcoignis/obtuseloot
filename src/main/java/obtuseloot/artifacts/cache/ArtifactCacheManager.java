@@ -149,12 +149,6 @@ public final class ArtifactCacheManager {
         }
     }
 
-    public void invalidateAll() {
-        saveAllDirty();
-        byKey.clear();
-        ownerToKey.clear();
-    }
-
     public ArtifactCacheEntry ownerEntry(UUID ownerId) {
         ArtifactCacheKey key = ownerToKey.get(ownerId);
         return key == null ? null : byKey.get(key);

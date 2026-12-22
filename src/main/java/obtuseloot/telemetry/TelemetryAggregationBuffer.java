@@ -47,12 +47,11 @@ public class TelemetryAggregationBuffer {
     private final Map<String, LongAdder> dynamicNichePopulation = new ConcurrentHashMap<>();
     private final java.util.Set<String> dynamicNiches = ConcurrentHashMap.newKeySet();
     private final LongAdder bifurcationCount = new LongAdder();
-    private final Map<String, Long> baselineNichePopulation = new ConcurrentHashMap<>();
-    private final Map<String, Long> baselineLineagePopulation = new ConcurrentHashMap<>();
+    /** Cumulative event totals from before a restart. Populations are not baselines: they are rebuilt per artifact. */
     private final Map<EcosystemTelemetryEventType, Long> baselineTypeCounts = new ConcurrentHashMap<>();
-    private volatile long baselineActiveArtifactCount;
     private volatile long baselineBranchBirthCount;
     private volatile long baselineBranchCollapseCount;
+    private volatile long baselineBifurcationCount;
 
     public TelemetryAggregationBuffer() {
         this(4096);
@@ -182,8 +181,8 @@ public class TelemetryAggregationBuffer {
     public int pendingCount() { return pending.size(); }
     public int maxPendingEvents() { return maxPendingEvents; }
     public long droppedEvents() { return droppedEvents.sum(); }
-    public Map<String, Long> nichePopulationSnapshot() { return mergeLongMaps(baselineNichePopulation, longSnapshot(nicheArtifactCounts)); }
-    public Map<String, Long> lineagePopulationSnapshot() { return mergeLongMaps(baselineLineagePopulation, longSnapshot(lineageArtifactCounts)); }
+    public Map<String, Long> nichePopulationSnapshot() { return longSnapshot(nicheArtifactCounts); }
+    public Map<String, Long> lineagePopulationSnapshot() { return longSnapshot(lineageArtifactCounts); }
     public Map<EcosystemTelemetryEventType, Long> typeCountsSnapshot() {
         Map<EcosystemTelemetryEventType, Long> out = new ConcurrentHashMap<>();
         out.putAll(baselineTypeCounts);
@@ -212,32 +211,58 @@ public class TelemetryAggregationBuffer {
     public Map<String, Double> graceWindowByLineageSnapshot() { return doubleSnapshot(graceWindowByLineage); }
     public Map<String, Long> unstableTransitionsByLineageSnapshot() { return longSnapshot(unstableTransitionsByLineage); }
     public Map<String, Long> collapsingTransitionsByLineageSnapshot() { return longSnapshot(collapsingTransitionsByLineage); }
-    public long activeArtifactCountSnapshot() { return baselineActiveArtifactCount + activeArtifactSeeds.size(); }
+    public long activeArtifactCountSnapshot() { return activeArtifactSeeds.size(); }
     public long branchBirthCountSnapshot() { return baselineBranchBirthCount + branchBirthCount.sum(); }
     public long branchCollapseCountSnapshot() { return baselineBranchCollapseCount + branchCollapseCount.sum(); }
     public Map<String, Long> competitionPressureDistributionSnapshot() { return longSnapshot(competitionPressureDistribution); }
     public java.util.List<String> dynamicNichesSnapshot() { return java.util.List.copyOf(dynamicNiches); }
-    public long bifurcationCountSnapshot() { return bifurcationCount.sum(); }
+    public long bifurcationCountSnapshot() { return baselineBifurcationCount + bifurcationCount.sum(); }
     public Map<String, Long> dynamicNichePopulationSnapshot() { return longSnapshot(dynamicNichePopulation); }
     public long totalRecordedEventsSnapshot() {
         return typeCountsSnapshot().values().stream().mapToLong(Long::longValue).sum();
     }
 
-    public synchronized void rehydrateFrom(EcosystemSnapshot snapshot) {
-        if (snapshot == null) {
-            return;
+    /** The latest niche and lineage of every counted artifact, for {@link TelemetryRollupSnapshot#placements()}. */
+    public Map<Long, TelemetryRollupSnapshot.ArtifactPlacement> placementsSnapshot() {
+        Map<Long, TelemetryRollupSnapshot.ArtifactPlacement> out = new java.util.HashMap<>();
+        for (Long seed : activeArtifactSeeds) {
+            out.put(seed, new TelemetryRollupSnapshot.ArtifactPlacement(nicheByArtifactSeed.get(seed), lineageByArtifactSeed.get(seed)));
         }
-        baselineNichePopulation.clear();
-        baselineLineagePopulation.clear();
-        baselineTypeCounts.clear();
-        baselineNichePopulation.putAll(snapshot.nichePopulationRollup().populationByNiche());
-        baselineLineagePopulation.putAll(snapshot.lineagePopulationRollup().populationByLineage());
-        baselineTypeCounts.putAll(snapshot.eventCounts());
-        baselineActiveArtifactCount = snapshot.activeArtifactCount();
-        baselineBranchBirthCount = snapshot.branchBirthCount();
-        baselineBranchCollapseCount = snapshot.branchCollapseCount();
+        return out;
     }
 
+    /** Restores into an empty buffer. An artifact that reports again moves its restored count; it is not added twice. */
+    public synchronized void rehydrateFrom(TelemetryRollupSnapshot restored) {
+        if (restored == null) {
+            return;
+        }
+        EcosystemSnapshot snapshot = restored.ecosystemSnapshot();
+        baselineTypeCounts.clear();
+        baselineTypeCounts.putAll(snapshot.eventCounts());
+        baselineBranchBirthCount = snapshot.branchBirthCount();
+        baselineBranchCollapseCount = snapshot.branchCollapseCount();
+        baselineBifurcationCount = snapshot.bifurcationCount();
+        dynamicNiches.addAll(snapshot.dynamicNiches());
+        restored.placements().forEach((seed, placement) -> {
+            activeArtifactSeeds.add(seed);
+            updateArtifactNamespace(seed, placement.niche(), nicheByArtifactSeed, nicheArtifactCounts);
+            updateArtifactNamespace(seed, placement.lineage(), lineageByArtifactSeed, lineageArtifactCounts);
+        });
+    }
+
+    /** Stops counting an artifact that is discarded or no longer in play. It counts again when it next reports. */
+    public void forget(long artifactSeed) {
+        activeArtifactSeeds.remove(artifactSeed);
+        removeFromNamespace(nicheByArtifactSeed.remove(artifactSeed), nicheArtifactCounts);
+        removeFromNamespace(lineageByArtifactSeed.remove(artifactSeed), lineageArtifactCounts);
+    }
+
+    private void removeFromNamespace(String namespace, Map<String, LongAdder> populationByNamespace) {
+        LongAdder count = namespace == null ? null : populationByNamespace.get(namespace);
+        if (count != null) {
+            count.add(-1L);
+        }
+    }
 
     private void incrementLong(Map<String, LongAdder> store, String key) {
         if (!present(key)) {
@@ -258,12 +283,7 @@ public class TelemetryAggregationBuffer {
         if (namespace.equals(previous)) {
             return;
         }
-        if (present(previous)) {
-            LongAdder previousCount = populationByNamespace.get(previous);
-            if (previousCount != null) {
-                previousCount.add(-1L);
-            }
-        }
+        removeFromNamespace(previous, populationByNamespace);
         incrementLong(populationByNamespace, namespace);
     }
 
@@ -299,12 +319,6 @@ public class TelemetryAggregationBuffer {
             ensureCapacity(samples, namespace);
             samples.computeIfAbsent(namespace, ignored -> new LongAdder()).increment();
         }
-    }
-
-    private <K> Map<K, Long> mergeLongMaps(Map<K, Long> baseline, Map<K, Long> live) {
-        Map<K, Long> out = new ConcurrentHashMap<>(baseline);
-        live.forEach((k, v) -> out.merge(k, v, Long::sum));
-        return Map.copyOf(out);
     }
 
     private <K> Map<K, Long> longSnapshot(Map<K, LongAdder> source) {

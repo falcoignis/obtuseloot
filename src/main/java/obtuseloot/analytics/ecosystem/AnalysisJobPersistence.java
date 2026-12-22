@@ -50,9 +50,6 @@ public class AnalysisJobPersistence {
         Path path = outputDir.resolve(manifest.jobId() + "-output-manifest.properties");
         Properties p = new Properties();
         p.setProperty("jobId", manifest.jobId());
-        p.setProperty("recommendationId", manifest.recommendationId());
-        p.setProperty("recommendationDecision", manifest.recommendationDecision());
-        p.setProperty("recommendationRationale", manifest.recommendationRationale());
         p.setProperty("analysisSummary", manifest.analysisSummary());
         manifest.artifacts().forEach((k, v) -> p.setProperty("artifact." + k, v));
         store(path, p);

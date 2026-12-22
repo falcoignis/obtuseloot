@@ -1,13 +1,14 @@
 package obtuseloot.persistence;
 
 import obtuseloot.artifacts.Artifact;
+import obtuseloot.lineage.LineageStateStore;
 import obtuseloot.reputation.ArtifactReputation;
 import obtuseloot.species.SpeciesRegistrySnapshot;
 
 import java.util.Map;
 import java.util.UUID;
 
-public interface PlayerStateStore extends ArtifactStore, ReputationStore {
+public interface PlayerStateStore extends ArtifactStore, ReputationStore, LineageStateStore {
     default void saveEcologyState(String state) {
         throw new UnsupportedOperationException("Ecology persistence is not implemented");
     }
@@ -15,6 +16,25 @@ public interface PlayerStateStore extends ArtifactStore, ReputationStore {
     default String loadEcologyState() {
         throw new UnsupportedOperationException("Ecology persistence is not implemented");
     }
+
+    default void saveNicheState(String state) {
+        throw new UnsupportedOperationException("Niche persistence is not implemented");
+    }
+
+    default String loadNicheState() {
+        throw new UnsupportedOperationException("Niche persistence is not implemented");
+    }
+
+    @Override
+    default void saveLineageState(String lineageId, String state) {
+        throw new UnsupportedOperationException("Lineage persistence is not implemented");
+    }
+
+    @Override
+    default String loadLineageState(String lineageId) {
+        throw new UnsupportedOperationException("Lineage persistence is not implemented");
+    }
+
     default void saveAll(Map<UUID, Artifact> artifacts, Map<UUID, ArtifactReputation> reputations) {
         artifacts.forEach(this::saveArtifact);
         reputations.forEach(this::saveReputation);
@@ -30,6 +50,10 @@ public interface PlayerStateStore extends ArtifactStore, ReputationStore {
     default void saveSpeciesSnapshot(SpeciesRegistrySnapshot snapshot) {
     }
 
+    /**
+     * Returns null only when no registry has ever been stored. A registry that exists but cannot be read throws,
+     * because an empty substitute would be saved over the real one.
+     */
     default SpeciesRegistrySnapshot loadSpeciesSnapshot() {
         return null;
     }

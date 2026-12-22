@@ -9,12 +9,14 @@ import obtuseloot.evolution.*;
 import obtuseloot.memory.ArtifactMemoryEngine;
 import obtuseloot.persistence.*;
 import obtuseloot.reputation.ArtifactReputation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import java.nio.file.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Modeled response experiment, with unrelated macro telemetry held fixed in both arms. */
+@Tag("slow")
 class ReinforcementEnvironmentSwapTest {
     private static final int COHORT = 32, GENERATIONS = 12, SWAP_AT = 6;
     private final AbilityRegistry catalog = new AbilityRegistry();

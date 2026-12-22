@@ -10,6 +10,7 @@ RUN_ID="archive-fix-rerun-${TIMESTAMP}"
 SCENARIOS=(explorer-heavy ritualist-heavy gatherer-heavy mixed random-baseline)
 REQUIRED_COMPLETION_SCENARIOS=(explorer-heavy ritualist-heavy gatherer-heavy mixed random-baseline)
 POINTER_PATH="analytics/validation-suite/latest-run.properties"
+mkdir -p "$(dirname "$POINTER_PATH")"
 POINTER_EXPECTED_SCENARIOS=(explorer-heavy ritualist-heavy gatherer-heavy mixed random-baseline)
 COMPLETION_MARKER_NAME=".dataset-complete.properties"
 
@@ -349,9 +350,8 @@ fi
 resolve_config_path() {
   local scenario="$1"
   local candidates=(
-    "analytics/validation-suite/configs/${scenario}-run.properties"
-    "analytics/validation-suite/configs/${scenario}.properties"
-    "analytics/validation-suite-rerun/configs/${scenario}.properties"
+    "simulation/world-simulation-lab/scenarios/${scenario}-run.properties"
+    "simulation/world-simulation-lab/scenarios/${scenario}.properties"
   )
   local p
   for p in "${candidates[@]}"; do

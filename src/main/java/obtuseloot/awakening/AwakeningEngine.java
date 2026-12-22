@@ -114,7 +114,7 @@ public class AwakeningEngine {
                 resolution.identityShape().hashCode(),
                 artifact.getConvergencePath().hashCode(),
                 artifact.getConvergenceVariantId().hashCode(),
-                (long) artifact.getMemory().snapshot().hashCode(),
+                (long) artifact.getMemory().stableHash(),
                 memoryProfile.pressure(),
                 historyScore,
                 artifact.getLatentLineage().hashCode()

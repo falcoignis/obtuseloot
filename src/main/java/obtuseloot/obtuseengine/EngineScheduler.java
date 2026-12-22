@@ -87,6 +87,7 @@ public class EngineScheduler {
                     plugin.getLogger().log(Level.SEVERE, "Failed saving local ecology; retaining state for the next autosave", exception);
                 }
             }
+            if (plugin instanceof obtuseloot.ObtuseLoot main) main.saveEvolutionState();
         }, ticks, ticks);
     }
 

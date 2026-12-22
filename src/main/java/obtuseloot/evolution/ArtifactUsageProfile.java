@@ -11,6 +11,8 @@ public final class ArtifactUsageProfile {
     private long discards;
     private long convergences;
     private long awakenings;
+    /** The item is not equipped; an effect it started earlier may still report. */
+    private volatile boolean putAway;
     private final Map<String, OutcomeUtilityProfile> utilityProfiles = new ConcurrentHashMap<>();
     private final ValidatedOutcomeClassifier classifier = new ValidatedOutcomeClassifier();
 
@@ -44,6 +46,14 @@ public final class ArtifactUsageProfile {
     public void recordAwakening(long now) {
         markCreated(now);
         awakenings++;
+    }
+
+    boolean isPutAway() {
+        return putAway;
+    }
+
+    void setPutAway(boolean putAway) {
+        this.putAway = putAway;
     }
 
     public double usageFrequency() {

@@ -1,10 +1,12 @@
 package obtuseloot.abilities;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.function.LongSupplier;
 
 public final class TriggerBudgetManager {
     private static final double HOLDER_CAPACITY = 28.0D;
@@ -13,6 +15,9 @@ public final class TriggerBudgetManager {
     private static final double ARTIFACT_REFILL = 6.0D;
     private static final double TRIGGER_CAPACITY = 14.0D;
     private static final double TRIGGER_REFILL = 5.0D;
+
+    /** Longer than any pool takes to refill and any burst or cooldown window, so a swept entry equals a new one. */
+    private static final long SWEEP_AFTER_IDLE_MS = 60_000L;
 
     private final Map<UUID, BudgetPool> holderPools = new ConcurrentHashMap<>();
     private final Map<String, BudgetPool> artifactPools = new ConcurrentHashMap<>();
@@ -23,14 +28,39 @@ public final class TriggerBudgetManager {
     private final Map<String, LongAdder> suppressionReasonCounts = new ConcurrentHashMap<>();
     private final Map<String, LongAdder> consumptionByAbility = new ConcurrentHashMap<>();
     private final Map<String, LongAdder> consumptionByTrigger = new ConcurrentHashMap<>();
+    private final LongSupplier clock;
+    private volatile long lastSweepMs;
+
+    public TriggerBudgetManager() { this(System::currentTimeMillis); }
+
+    TriggerBudgetManager(LongSupplier clock) {
+        this.clock = clock;
+        this.lastSweepMs = clock.getAsLong();
+    }
+
+    private long now() {
+        long now = clock.getAsLong();
+        if (now - lastSweepMs >= SWEEP_AFTER_IDLE_MS) {
+            lastSweepMs = now;
+            for (Map<?, BudgetPool> pools : List.of(holderPools, artifactPools, triggerPools, abilityPools)) {
+                pools.values().removeIf(pool -> pool.idleFor(now) >= SWEEP_AFTER_IDLE_MS);
+            }
+            antiSpamBySourceKey.values().removeIf(used -> now - used >= SWEEP_AFTER_IDLE_MS);
+        }
+        return now;
+    }
+
+    int trackedEntries() {
+        return holderPools.size() + artifactPools.size() + triggerPools.size() + abilityPools.size() + antiSpamBySourceKey.size();
+    }
 
 
     public boolean allowProbe(UUID holderId, String artifactKey, AbilityTrigger trigger, String source, double cost, boolean intentional) {
-        long now = System.currentTimeMillis();
+        long now = now();
         TriggerBudgetPolicy policy = intentional ? TriggerBudgetPolicy.ACTIVE_INTENTIONAL : TriggerBudgetPolicy.PASSIVE_LOW_PRIORITY;
         TriggerBudgetProfile profile = new TriggerBudgetProfile(cost, Math.max(0.1D, cost * 0.6D), 10.0D, 4.0D, 3, 1000L, intentional ? 80 : 30, policy, intentional, intentional ? 50.0D : 250.0D);
-        // direct pool checks for listener-side probes
-        TriggerSuppressionReason reason = denyReason(holderPool(holderId), profile.evaluationCost(), profile, now, profile.priority(), TriggerSuppressionReason.HOLDER_BUDGET_EXHAUSTED);
+        // A probe is the plugin's own look around, not an ability in use: it must not use up the holder's burst.
+        TriggerSuppressionReason reason = denyReason(holderPool(holderId), profile.evaluationCost(), profile, now, profile.priority(), TriggerSuppressionReason.HOLDER_BUDGET_EXHAUSTED, false);
         if (reason != null) {
             recordSuppression(reason);
             return false;
@@ -50,7 +80,7 @@ public final class TriggerBudgetManager {
     }
 
     public TriggerBudgetDecision preCheck(AbilityEventContext context, AbilityDefinition ability, TriggerBudgetProfile profile) {
-        long now = System.currentTimeMillis();
+        long now = now();
         UUID holderId = context.artifact().getOwnerId();
         String artifactKey = context.artifact().getArtifactStorageKey();
         String triggerKey = holderId + "#" + context.trigger().name();
@@ -82,20 +112,21 @@ public final class TriggerBudgetManager {
     }
 
     public TriggerBudgetDecision consumeActivation(AbilityEventContext context, AbilityDefinition ability, TriggerBudgetProfile profile) {
-        long now = System.currentTimeMillis();
+        long now = now();
         UUID holderId = context.artifact().getOwnerId();
         String artifactKey = context.artifact().getArtifactStorageKey();
         String triggerKey = holderId + "#" + context.trigger().name();
         String abilityKey = artifactKey + "#" + ability.id();
         double triggerCost = policyAdjustedTriggerCost(profile, profile.triggerCost());
 
-        TriggerSuppressionReason reason = denyReason(holderPool(holderId), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.HOLDER_BUDGET_EXHAUSTED);
+        // preCheck counted this use towards the burst; its activation is the same use.
+        TriggerSuppressionReason reason = denyReason(holderPool(holderId), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.HOLDER_BUDGET_EXHAUSTED, false);
         if (reason != null) return denied(reason);
-        reason = denyReason(artifactPool(artifactKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.ARTIFACT_BUDGET_EXHAUSTED);
+        reason = denyReason(artifactPool(artifactKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.ARTIFACT_BUDGET_EXHAUSTED, false);
         if (reason != null) return denied(reason);
-        reason = denyReason(triggerPool(triggerKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.TRIGGER_TYPE_BUDGET_EXHAUSTED);
+        reason = denyReason(triggerPool(triggerKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.TRIGGER_TYPE_BUDGET_EXHAUSTED, false);
         if (reason != null) return denied(reason);
-        reason = denyReason(abilityPool(abilityKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.ABILITY_BUDGET_EXHAUSTED);
+        reason = denyReason(abilityPool(abilityKey), triggerCost, profile, now, profile.priority(), TriggerSuppressionReason.ABILITY_BUDGET_EXHAUSTED, false);
         if (reason != null) return denied(reason);
 
         holderPool(holderId).consume(triggerCost, now);
@@ -126,7 +157,7 @@ public final class TriggerBudgetManager {
     }
 
     public String debugSummary(UUID holderId, String artifactKey, AbilityTrigger trigger) {
-        long now = System.currentTimeMillis();
+        long now = now();
         String triggerKey = holderId + "#" + trigger.name();
         return "holder=" + holderPool(holderId).debug(now)
                 + ", artifact=" + artifactPool(artifactKey).debug(now)
@@ -134,10 +165,14 @@ public final class TriggerBudgetManager {
     }
 
     private TriggerSuppressionReason denyReason(BudgetPool pool, double cost, TriggerBudgetProfile profile, long now, int priority, TriggerSuppressionReason exhaustedReason) {
+        return denyReason(pool, cost, profile, now, priority, exhaustedReason, true);
+    }
+
+    private TriggerSuppressionReason denyReason(BudgetPool pool, double cost, TriggerBudgetProfile profile, long now, int priority, TriggerSuppressionReason exhaustedReason, boolean countBurst) {
         if (!pool.canSpend(cost, now)) {
             return exhaustedReason;
         }
-        if (!pool.withinBurst(profile.burstLimit(), profile.burstWindowMs(), now)) {
+        if (countBurst && !pool.withinBurst(profile.burstLimit(), profile.burstWindowMs(), now)) {
             return TriggerSuppressionReason.BURST_CAP_EXCEEDED;
         }
         if (profile.policy() == TriggerBudgetPolicy.PASSIVE_LOW_PRIORITY && pool.pressure(now) > 0.8D && priority < 60) {
@@ -182,19 +217,19 @@ public final class TriggerBudgetManager {
     }
 
     private BudgetPool holderPool(UUID holderId) {
-        return holderPools.computeIfAbsent(holderId, ignored -> new BudgetPool(HOLDER_CAPACITY, HOLDER_REFILL));
+        return holderPools.computeIfAbsent(holderId, ignored -> new BudgetPool(HOLDER_CAPACITY, HOLDER_REFILL, clock.getAsLong()));
     }
 
     private BudgetPool artifactPool(String artifactKey) {
-        return artifactPools.computeIfAbsent(artifactKey, ignored -> new BudgetPool(ARTIFACT_CAPACITY, ARTIFACT_REFILL));
+        return artifactPools.computeIfAbsent(artifactKey, ignored -> new BudgetPool(ARTIFACT_CAPACITY, ARTIFACT_REFILL, clock.getAsLong()));
     }
 
     private BudgetPool triggerPool(String triggerKey) {
-        return triggerPools.computeIfAbsent(triggerKey, ignored -> new BudgetPool(TRIGGER_CAPACITY, TRIGGER_REFILL));
+        return triggerPools.computeIfAbsent(triggerKey, ignored -> new BudgetPool(TRIGGER_CAPACITY, TRIGGER_REFILL, clock.getAsLong()));
     }
 
     private BudgetPool abilityPool(String abilityKey) {
-        return abilityPools.computeIfAbsent(abilityKey, ignored -> new BudgetPool(8.0D, 3.8D));
+        return abilityPools.computeIfAbsent(abilityKey, ignored -> new BudgetPool(8.0D, 3.8D, clock.getAsLong()));
     }
 
     private Map<String, Long> snapshot(Map<String, LongAdder> source) {
@@ -211,13 +246,15 @@ public final class TriggerBudgetManager {
         private long burstWindowStart;
         private int burstCount;
 
-        private BudgetPool(double capacity, double refillPerSecond) {
+        private BudgetPool(double capacity, double refillPerSecond, long now) {
             this.capacity = capacity;
             this.refillPerSecond = refillPerSecond;
             this.available = capacity;
-            this.lastRefillMs = System.currentTimeMillis();
+            this.lastRefillMs = now;
             this.burstWindowStart = this.lastRefillMs;
         }
+
+        synchronized long idleFor(long now) { return now - lastRefillMs; }
 
         synchronized boolean canSpend(double cost, long now) {
             refill(now);

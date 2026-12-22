@@ -13,14 +13,13 @@ commands:
     usage:        |
       /<command> help
       /<command> info
-      /<command> inspect
       /<command> refresh [player]
       /<command> reset [player]
       /<command> reload
       /<command> debug help
       /<command> debug inspect|rep|evolve|drift|awaken|fuse|lore|reset|save|reload|instability|archetype|path|seed|simulate|ability|memory|persistence|ecosystem|lineage|genome|projection|subscriptions|artifact
       /<command> debug seed show|reroll|set|export|import
-      /<command> debug ecosystem [bias|balance]
+      /<command> debug ecosystem [health [player]|bias|balance]
       /<command> debug projection [cache|stats]
       /<command> debug genome interactions
       /<command> debug simulate hit|move|lowhp|kill|multikill|bosses|chaos|cycle|resetcontext|path
@@ -54,13 +53,10 @@ permissions:
     description: View the /obtuseloot command reference.
     default: true
   obtuseloot.info:
-    description: View plugin runtime status, ecosystem health, dashboard summaries, and map visualizations.
+    description: See the held artifact and its abilities (/ol info) and live ecosystem health.
     default: true
-  obtuseloot.inspect:
-    description: Inspect a player's tracked artifact and reputation state.
-    default: op
   obtuseloot.admin:
-    description: Administrative access — refresh, reset, reload config, and clear ecosystem rolling metrics.
+    description: Administrative access — refresh, reset, reload config, the dashboard summary, ecosystem dumps, the live ecosystem map, and clearing ecosystem rolling metrics.
     default: op
   obtuseloot.edit:
     description: Edit name pools in full (addname / removename for all pools). Grants all scoped obtuseloot.edit.* nodes implicitly.
@@ -72,11 +68,8 @@ permissions:
     description: Edit the artifact suffix name pool only (addname / removename suffixes).
     default: op
   obtuseloot.debug:
-    description: Access the full debug surface — artifact inspection, progression simulation, seed control, ecosystem debug, and runtime diagnostics.
-    default: op
-  obtuseloot.command:
-    description: Root permission for expanded artifact command suite.
-    default: op
+    description: Access the full debug surface — artifact inspection, progression simulation, seed control, ecosystem debug, and runtime diagnostics. Not granted to operators by default; grant it explicitly. The server console bypasses this check.
+    default: false
   obtuseloot.command.give:
     description: Generate and deliver a fresh artifact item to a target player.
     default: op

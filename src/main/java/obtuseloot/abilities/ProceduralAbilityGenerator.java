@@ -101,6 +101,9 @@ public class ProceduralAbilityGenerator {
     private final Map<AbilityFamily, List<AbilityTemplate>> templatesByFamily;
     // Incremental per-category template-usage total (mirrors recentTemplateUsage but keyed by category).
     private final Map<AbilityCategory, Integer> recentCategoryTemplateUsage;
+    private List<AbilityDiversityIndex.AbilitySignature> comparedPool;
+    private MechanicNicheTag comparedNiche;
+    private final Map<String, PoolSimilarity> comparedTemplates = new HashMap<>();
 
     public ProceduralAbilityGenerator(AbilityRegistry registry) {
         this(registry, null, null, null, null, true, ScoringMode.PROJECTION_WITH_CACHE, new AbilityDiversityIndex());
@@ -201,7 +204,7 @@ public class ProceduralAbilityGenerator {
                 ? AdaptiveSupportAllocation.neutral()
                 : experienceEvolutionEngine.adaptiveSupportFor(artifact.getArtifactSeed(), lineageId, lineageRegistry);
         List<AbilityFamily> ranked = new ArrayList<>(List.of(AbilityFamily.values()));
-        ranked.sort(Comparator.comparingDouble((AbilityFamily f) -> -scoreFamily(artifact, f, memoryProfile, lineage, utilityHistory)));
+        ranked.sort(Comparator.comparingDouble((AbilityFamily f) -> -scoreFamily(artifact, f, memoryProfile, lineage, utilityHistory, supportAllocation)));
 
         ArtifactGenome genome = artifact.getGenome();
         int picks = evolutionStage >= 4 ? 3 : 2;
@@ -258,7 +261,7 @@ public class ProceduralAbilityGenerator {
             EvolutionaryBiasGenome observedBias = deriveObservedBias(selected, memoryProfile, utilityHistory);
             double ecologicalPressure = experienceEvolutionEngine == null ? 1.0D
                     : selected.stream()
-                    .mapToDouble(t -> experienceEvolutionEngine.ecologyModifierFor(artifact.getArtifactSeed(), t.mechanic(), t.trigger(), lineage == null ? null : lineage.lineageId(), lineageRegistry))
+                    .mapToDouble(t -> experienceEvolutionEngine.ecologyModifierFor(artifact.getArtifactSeed(), t.mechanic(), t.trigger(), supportAllocation))
                     .average()
                     .orElse(1.0D);
             lineageRegistry.recordDescendantBias(artifact, observedBias, ecologicalPressure, lineageMutationInfluence);
@@ -323,7 +326,7 @@ public class ProceduralAbilityGenerator {
         }
         double ecology = experienceEvolutionEngine == null
                 ? 1.0D
-                : experienceEvolutionEngine.ecologyModifierFor(artifact.getArtifactSeed(), template.mechanic(), template.trigger(), lineage == null ? null : lineage.lineageId(), lineageRegistry);
+                : experienceEvolutionEngine.ecologyModifierFor(artifact.getArtifactSeed(), template.mechanic(), template.trigger(), supportAllocation);
         double triggerSaturation = triggerSaturationPenalty(template);
         double nicheSaturation = nicheTemplatePenalty(template);
         double lineageTemplateInfluence = lineageResolver == null ? 1.0D : lineageResolver.resolveTemplateInfluence(lineage, template.metadata());
@@ -433,7 +436,7 @@ public class ProceduralAbilityGenerator {
         return observed;
     }
 
-    private double scoreFamily(Artifact artifact, AbilityFamily family, ArtifactMemoryProfile memoryProfile, ArtifactLineage lineage, UtilityHistoryRollup utilityHistory) {
+    private double scoreFamily(Artifact artifact, AbilityFamily family, ArtifactMemoryProfile memoryProfile, ArtifactLineage lineage, UtilityHistoryRollup utilityHistory, AdaptiveSupportAllocation supportAllocation) {
         double base = switch (family) {
             case PRECISION -> artifact.getSeedPrecisionAffinity() + artifact.getDriftBias("precision") + memoryProfile.disciplineWeight() + (memoryProfile.bossWeight() * 0.2D);
             case BRUTALITY -> artifact.getSeedBrutalityAffinity()
@@ -454,7 +457,7 @@ public class ProceduralAbilityGenerator {
         List<AbilityTemplate> familyTemplates = templatesByFamily.getOrDefault(family, List.of());
         if (experienceEvolutionEngine != null) {
             double familyEcology = familyTemplates.stream()
-                    .mapToDouble(template -> experienceEvolutionEngine.ecologyModifierFor(artifact.getArtifactSeed(), template.mechanic(), template.trigger(), lineage == null ? null : lineage.lineageId(), lineageRegistry))
+                    .mapToDouble(template -> experienceEvolutionEngine.ecologyModifierFor(artifact.getArtifactSeed(), template.mechanic(), template.trigger(), supportAllocation))
                     .average()
                     .orElse(1.0D);
             profileScore *= familyEcology * (lineageResolver == null ? 1.0D : lineageResolver.resolveEcologicalCorrection(lineage, familyEcology));
@@ -1156,16 +1159,9 @@ public class ProceduralAbilityGenerator {
                                                             ArtifactLineage lineage,
                                                             MechanicNicheTag dominantNiche,
                                                             NicheVariantProfile variantProfile) {
-        double sameNicheActive = activePool.stream()
-                .filter(existing -> sameNiche(candidate, existing, dominantNiche))
-                .mapToDouble(existing -> AbilityDiversityIndex.similarity(candidate, existing))
-                .max()
-                .orElse(0.0D);
-        double crossNicheActive = activePool.stream()
-                .filter(existing -> !sameNiche(candidate, existing, dominantNiche))
-                .mapToDouble(existing -> AbilityDiversityIndex.similarity(candidate, existing))
-                .max()
-                .orElse(0.0D);
+        PoolSimilarity pool = poolSimilarity(candidate, activePool, dominantNiche);
+        double sameNicheActive = pool.sameNiche();
+        double crossNicheActive = pool.crossNiche();
         double selectionSimilarity = selected.stream()
                 .map(sel -> diversityIndex.fromTemplate(artifact.getArtifactSeed(), lineage == null ? null : lineage.lineageId(), dominantNiche, variantProfile, sel))
                 .mapToDouble(existing -> AbilityDiversityIndex.similarity(candidate, existing))
@@ -1174,6 +1170,33 @@ public class ProceduralAbilityGenerator {
         double sameNicheSimilarity = Math.max(sameNicheActive, selectionSimilarity);
         double globalSimilarity = Math.max(Math.max(sameNicheActive, crossNicheActive), selectionSimilarity);
         return new AbilitySimilarityProfile(clamp(sameNicheSimilarity, 0.0D, 1.0D), clamp(globalSimilarity, 0.0D, 1.0D), clamp(crossNicheActive, 0.0D, 1.0D));
+    }
+
+    private record PoolSimilarity(double sameNiche, double crossNiche) {
+    }
+
+    /** One item's choice asks this for every template at every pick, against a pool that stays the same throughout. */
+    private PoolSimilarity poolSimilarity(AbilityDiversityIndex.AbilitySignature candidate,
+                                          List<AbilityDiversityIndex.AbilitySignature> activePool,
+                                          MechanicNicheTag dominantNiche) {
+        if (comparedPool != activePool || comparedNiche != dominantNiche) {
+            comparedPool = activePool;
+            comparedNiche = dominantNiche;
+            comparedTemplates.clear();
+        }
+        return comparedTemplates.computeIfAbsent(candidate.sourceId(), ignored -> {
+            double sameNiche = 0.0D;
+            double crossNiche = 0.0D;
+            for (AbilityDiversityIndex.AbilitySignature existing : activePool) {
+                double similarity = AbilityDiversityIndex.similarity(candidate, existing);
+                if (sameNiche(candidate, existing, dominantNiche)) {
+                    sameNiche = Math.max(sameNiche, similarity);
+                } else {
+                    crossNiche = Math.max(crossNiche, similarity);
+                }
+            }
+            return new PoolSimilarity(sameNiche, crossNiche);
+        });
     }
 
     private boolean sameNiche(AbilityDiversityIndex.AbilitySignature candidate, AbilityDiversityIndex.AbilitySignature existing, MechanicNicheTag dominantNiche) {

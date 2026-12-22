@@ -14,5 +14,7 @@ public enum EquipmentRole {
     HELMET,
     CHESTPLATE,
     LEGGINGS,
-    BOOTS
+    BOOTS,
+    /** Held block-and-guard gear; deliberately not DEFENSIVE_ARMOR, so no armor convergence recipe applies. */
+    SHIELD
 }

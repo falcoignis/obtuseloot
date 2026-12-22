@@ -14,8 +14,10 @@ death, respawn and disconnect participate in the lifecycle. Only tracked item pr
 are resolved; unreadable slots remain unavailable while healthy gear keeps working.
 
 Bindings capture storage key and seed. Duplicate bindings for one identity are rejected,
-including simultaneous claims by different holders. Normal trades work after the old
-holder releases the item. A traded item retains its genome, reputation and ancestry.
+including simultaneous claims by different holders. The extra copy is dormant: its holder is
+told and the server log names both players once both copies have stayed equipped for a second,
+repeated at most every five minutes. Nothing is removed (owner, 2026-12-21). Normal trades work
+after the old holder releases the item and are never reported. A traded item retains its genome, reputation and ancestry.
 Equipped profiles are pinned in the existing cache; the memory bound does not delete gear.
 
 Subscriptions and measured-outcome windows are now keyed by holder **and item**, so

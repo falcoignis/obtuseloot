@@ -124,11 +124,12 @@ class PartitionWindowedMembershipTest {
     }
 
     @Test
-    void discardingAndReactivatingAnItemDoesNotReplayItsLifetimeEvidence() {
+    void anItemThatLeavesAndReturnsDoesNotReplayItsLifetimeEvidence() {
         record(1L, 4.0D, 1.0D, 10.0D, 10.0D);
         record(2L, 4.0D, 1.0D, 10.0D, 10.0D);
         tracker.evaluateBifurcations(1L);
         tracker.markDiscarded(1L);
+        tracker.restore(1L, null, Map.of(ROUTE, signal(ROUTE, 4.0D, 10.0D), FRONTIER, signal(FRONTIER, 1.0D, 10.0D)));
         record(1L, 4.0D, 1.0D, 10.0D, 10.0D);
         tracker.evaluateBifurcations(2L);
         assertEquals("NAVIGATION", tracker.effectiveNicheName(1L));

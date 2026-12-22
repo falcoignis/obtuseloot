@@ -91,13 +91,14 @@ offline tests and tooling, but tracked live items cannot fall back to them.
 
 ## Storage and lifecycle
 
-SQL stores per-item serialized profiles in `artifact_profiles` and the evidence/clock in
-`ecology_state`. YAML stores item profiles separately and uses atomic replacement for
-profiles and ecology snapshots. Both use the same extracted artifact/reputation codec.
+SQL stores per-item serialized profiles in `artifact_profiles`, the evidence/clock and the
+niches in `ecology_state`, and one row per lineage in `lineage_state`. YAML stores item
+profiles separately, the niches in `niche-state.yml` and one file per lineage in
+`lineages/`, and uses atomic replacement for all of them. Both use the same extracted artifact/reputation codec.
 Incomplete profiles, invalid traits and malformed evidence are refused. Ecology corruption
 at startup follows the fatal storage-initialization path; runtime item failures use the
 existing load guard and retry backoff. Failed saves remain retryable and are logged.
-Per-item and ecology formats are version 3, with genetic revisions, transition markers,
+Per-item profiles and ecology evidence are version 6, with genetic revisions, transition markers,
 expressed/latent genes, activation flags and revision-specific measured fitness; see
 `durable-genome-evolution.md` and `revision-specific-fitness.md`. No existing-player-data migration is supplied.
 

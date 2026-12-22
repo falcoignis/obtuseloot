@@ -29,11 +29,11 @@ public final class WeatherOmenEffect extends MeasuredUtilityEffect {
             int clear = world.getClearWeatherDuration();
             int weather = Math.max(0, world.getWeatherDuration()), thunderTimer = Math.max(0, world.getThunderDuration());
             if (clear > 0) {
-                facts.add("forced clear window " + clear + " ticks remaining");
+                facts.add("forced clear for " + GameDurations.describeTicks(clear));
                 facts.add("natural rain and thunder held off during this window");
             } else {
-                facts.add("current weather timer " + weather + " ticks remaining");
-                facts.add("thunder timer " + thunderTimer + " ticks remaining");
+                facts.add((storm ? "rain ends in " : "rain starts in ") + GameDurations.describeTicks(weather));
+                facts.add((thunder ? "thunder ends in " : "thunder starts in ") + GameDurations.describeTicks(thunderTimer));
             }
             // Countdown ticks do not create a new observation every time the same forecast is delivered.
             long time = world.getGameTime();
@@ -42,4 +42,6 @@ public final class WeatherOmenEffect extends MeasuredUtilityEffect {
         }
         return information("Weather Omen", facts, identities, output, "weather:" + world.getUID());
     }
+    // Movement polls this ability; an unchanged forecast is not repeated in chat.
+    @Override protected long repeatQuietTicks() { return Long.MAX_VALUE; }
 }

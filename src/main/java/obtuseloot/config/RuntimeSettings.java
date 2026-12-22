@@ -15,7 +15,12 @@ public final class RuntimeSettings {
     }
 
     public static void load(FileConfiguration config) {
-        current = new Snapshot(
+        apply(parse(config));
+    }
+
+    /** Reads and validates settings without installing them; throws {@link IllegalArgumentException} on invalid values. */
+    public static Snapshot parse(FileConfiguration config) {
+        return new Snapshot(
                 config.getLong("reputation.combat-window-ms", 10000L),
                 config.getDouble("reputation.low-health-threshold", 6.0D),
                 config.getDouble("reputation.mobility-distance-threshold", 12.0D),
@@ -68,6 +73,10 @@ public final class RuntimeSettings {
                 config.getLong("abilities.material-insight.recovery-ticks", 60L),
                 readUtilityTuning(config)
         );
+    }
+
+    public static void apply(Snapshot snapshot) {
+        current = java.util.Objects.requireNonNull(snapshot, "snapshot");
     }
 
     private static Map<String, List<String>> readLexemePools(FileConfiguration config) {
@@ -168,6 +177,10 @@ public final class RuntimeSettings {
             if (!Double.isFinite(passiveSpeedBonus) || passiveSpeedBonus < 0 || passiveSpeedStacking == null) throw new IllegalArgumentException("Invalid passive speed settings");
             if (inheritanceRadiusChunks <= 0 || inheritanceOutcomeWindowTicks <= 0) throw new IllegalArgumentException("Inheritance radius/window must be positive");
             if (noncombatUpdateIntervalTicks <= 0) throw new IllegalArgumentException("Noncombat evolution interval must be positive");
+            // A zero period makes the Bukkit scheduler run the task every tick; a negative one runs it once.
+            if (autosaveIntervalSeconds <= 0) throw new IllegalArgumentException("persistence.autosave-interval-seconds must be positive");
+            if (volatileDecayIntervalSeconds <= 0) throw new IllegalArgumentException("reputation.volatile-decay-interval-seconds must be positive");
+            if (contextCleanupSeconds <= 0) throw new IllegalArgumentException("reputation.context-cleanup-seconds must be positive");
         }
         public double utilityOutput(String key, double fallback) {
             var tuning = utilityTuning.get(key);

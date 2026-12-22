@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EcosystemAnalyticsOrchestratorTest {
 
     @Test
-    void producesTrendAnomalyTuningAndLongTermReportsFromRollupHistory() {
+    void producesTrendAnomalyAndLongTermReportsFromRollupHistory() {
         TelemetryRollupSnapshot s1 = snapshot(1_000L,
                 Map.of("SCOUT", 90L, "RITUAL", 80L),
                 Map.of("SCOUT", 0.90D, "RITUAL", 0.65D),
@@ -56,9 +56,6 @@ class EcosystemAnalyticsOrchestratorTest {
         assertTrue(report.anomalyReport().baselineMetrics().containsKey("runaway_success_rate_threshold"));
         assertTrue(report.anomalyReport().anomalySeverityScore() >= 0.0D);
 
-        assertEquals("phase6-ecosystem-stabilization", report.tuningProfileRecommendation().profileName());
-        assertTrue(report.tuningProfileRecommendation().parameterAdjustments().containsKey("niche_saturation_sensitivity"));
-        assertTrue(report.tuningProfileRecommendation().parameterAdjustments().containsKey("lineage_momentum_decay"));
 
         assertTrue(report.longTermEvolutionReport().ecosystemTurnover() > 0.0D);
         assertTrue(report.longTermEvolutionReport().lineageLifespanWindows().get("lin-a") >= 3L);

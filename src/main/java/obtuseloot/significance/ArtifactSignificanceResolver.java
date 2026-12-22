@@ -21,12 +21,29 @@ import java.util.regex.Pattern;
 
 public final class ArtifactSignificanceResolver {
     private static final Pattern HEX_LIKE_TOKEN = Pattern.compile("(?i)[0-9a-f]{6,}");
+    private static final Pattern GENERATED_ID = Pattern.compile(
+            "(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|\\bwild-\\d+");
     private static final Pattern NUMBER_SUFFIX = Pattern.compile(".*\\d.*");
     private static final Set<String> TRACE_STOP_WORDS = Set.of(
             "artifact", "lineage", "trace", "pressure", "debug", "memory", "signature",
             "owner", "storage", "bounded", "history", "chain", "boss", "variant",
-            "awakening", "convergence", "lore", "expression", "continuity", "path", "leak"
+            "awakening", "convergence", "lore", "expression", "continuity", "path", "leak", "exec"
     );
+
+    /** Convergence records start with the equipment the engine scored, sometimes followed by the item's own roles. */
+    private static final Pattern CONVERGENCE_TARGET = Pattern.compile("(?i)(?<![a-z_])(?:"
+            + java.util.Arrays.stream(EquipmentArchetype.values()).map(EquipmentArchetype::id)
+            .collect(java.util.stream.Collectors.joining("|")) + ")(?:-|:([a-z-]+)(?::[a-z_+]+)?)");
+
+    /** Convergence never turns an item into another one, so its text must not name the equipment in the record. */
+    public static String withoutConvergenceTarget(String value) {
+        return value == null ? null : CONVERGENCE_TARGET.matcher(value).replaceAll("$1");
+    }
+
+    /** Lineage and species ids made from a UUID or a seed hold no words; a player must never be shown pieces of one. */
+    public static boolean isGeneratedId(String value) {
+        return value != null && GENERATED_ID.matcher(value).find();
+    }
 
     public ArtifactSignificanceProfile resolve(Artifact artifact) {
         Objects.requireNonNull(artifact, "artifact");
@@ -52,13 +69,13 @@ public final class ArtifactSignificanceResolver {
             if (present(trace)) parts.add(trace);
         }
         if (present(artifact.getSpeciesId()) && !"unspeciated".equalsIgnoreCase(artifact.getSpeciesId())) {
-            parts.add(prettySpecies(artifact.getSpeciesId()));
+            addPresent(parts, prettySpecies(artifact.getSpeciesId()));
         } else if (present(artifact.getParentSpeciesId()) && !"none".equalsIgnoreCase(artifact.getParentSpeciesId())) {
-            parts.add(prettySpecies(artifact.getParentSpeciesId()));
+            addPresent(parts, prettySpecies(artifact.getParentSpeciesId()));
         }
         if (parts.isEmpty() && present(artifact.getLatentLineage())) {
             String latent = prettyTrace(artifact.getLatentLineage());
-            if (present(latent)) parts.add(latent);
+            addPresent(parts, latent);
         }
         if (parts.isEmpty()) {
             EquipmentArchetype archetype = ArtifactArchetypeValidator.requireValid(artifact, "artifact significance lineage");
@@ -74,7 +91,9 @@ public final class ArtifactSignificanceResolver {
         String role = functionalRole(archetype);
         String expression = strongestExpression(artifact);
         if (expression != null) {
-            return expression + " " + role;
+            // "Bulwark" and "bulwark plate" read as one word.
+            String own = expression.replaceFirst("(?i)(^|\\s+)" + role.split(" ", 2)[0] + "$", "");
+            return own.isBlank() ? role : own + " " + role;
         }
         String affinity = dominantAffinityLabel(artifact, archetype);
         return affinity + " " + role;
@@ -205,18 +224,21 @@ public final class ArtifactSignificanceResolver {
         if (archetype.hasRole(EquipmentRole.CHESTPLATE)) return "bulwark plate";
         if (archetype.hasRole(EquipmentRole.LEGGINGS)) return "stride greaves";
         if (archetype.hasRole(EquipmentRole.BOOTS)) return "path boots";
+        if (archetype.hasRole(EquipmentRole.SHIELD)) return "guarding shield";
+        if (archetype.hasRole(EquipmentRole.TOOL)) return "working " + archetype.rootForm().toLowerCase(Locale.ROOT);
         return compactWords(archetype.rootForm().toLowerCase(Locale.ROOT));
     }
 
     private String dominantAffinityLabel(Artifact artifact, EquipmentArchetype archetype) {
-        return Map.of(
-                        "precision", artifact.getSeedPrecisionAffinity() + artifact.getAwakeningBias("precision"),
-                        "brutality", artifact.getSeedBrutalityAffinity() + artifact.getAwakeningBias("brutality"),
-                        "survival", artifact.getSeedSurvivalAffinity() + artifact.getAwakeningBias("survival"),
-                        "mobility", artifact.getSeedMobilityAffinity() + artifact.getAwakeningBias("mobility"),
-                        "chaos", artifact.getSeedChaosAffinity() + artifact.getAwakeningBias("chaos"),
-                        "consistency", artifact.getSeedConsistencyAffinity() + artifact.getAwakeningBias("consistency"))
-                .entrySet().stream()
+        // A fixed order, so equal affinities give the same word on every server start.
+        return List.of(
+                        Map.entry("precision", artifact.getSeedPrecisionAffinity() + artifact.getAwakeningBias("precision")),
+                        Map.entry("brutality", artifact.getSeedBrutalityAffinity() + artifact.getAwakeningBias("brutality")),
+                        Map.entry("survival", artifact.getSeedSurvivalAffinity() + artifact.getAwakeningBias("survival")),
+                        Map.entry("mobility", artifact.getSeedMobilityAffinity() + artifact.getAwakeningBias("mobility")),
+                        Map.entry("chaos", artifact.getSeedChaosAffinity() + artifact.getAwakeningBias("chaos")),
+                        Map.entry("consistency", artifact.getSeedConsistencyAffinity() + artifact.getAwakeningBias("consistency")))
+                .stream()
                 .max(Comparator.comparingDouble(Map.Entry::getValue))
                 .map(Map.Entry::getKey)
                 .map(key -> affinityWord(key, archetype))
@@ -245,6 +267,8 @@ public final class ArtifactSignificanceResolver {
         if (archetype.hasRole(EquipmentRole.RANGED_WEAPON)) return "true";
         if (archetype.hasRole(EquipmentRole.TOOL_WEAPON_HYBRID)) return "sure";
         if (archetype.hasRole(EquipmentRole.MELEE_WEAPON)) return "measured";
+        if (archetype.hasRole(EquipmentRole.TOOL)) return "patient";
+        if (archetype.hasRole(EquipmentRole.SHIELD)) return "steadfast";
         return "steady";
     }
 
@@ -262,6 +286,12 @@ public final class ArtifactSignificanceResolver {
         return plugin == null || plugin.getArtifactUsageTracker() == null ? null : plugin.getArtifactUsageTracker().nichePopulationTracker();
     }
 
+    private void addPresent(List<String> parts, String value) {
+        if (present(value) && !"common".equalsIgnoreCase(value)) {
+            parts.add(value);
+        }
+    }
+
     private String prettyTrace(String raw) {
         return compactWords(raw)
                 .replace(" lineage", "")
@@ -269,13 +299,14 @@ public final class ArtifactSignificanceResolver {
     }
 
     private String prettySpecies(String raw) {
-        return compactWords(raw)
+        // A lineage's first species is named after the lineage itself.
+        return compactWords(raw.replaceFirst("^species-(root-)?", ""))
                 .replace(" species", "")
                 .replace(" lineage", "");
     }
 
     private String compactWords(String raw) {
-        String cleaned = raw == null ? "" : raw.replaceAll("(?i)trace\\s*=", " ")
+        String cleaned = raw == null ? "" : GENERATED_ID.matcher(withoutConvergenceTarget(raw)).replaceAll(" ").replaceAll("(?i)trace\\s*=", " ")
                 .replaceAll("(?i)debug", " ")
                 .replaceAll("->", " ")
                 .replaceAll("[=]", " ")
@@ -290,7 +321,7 @@ public final class ArtifactSignificanceResolver {
         }
         StringBuilder out = new StringBuilder();
         int words = 0;
-        for (String part : cleaned.split(" ")) {
+        for (String part : new java.util.LinkedHashSet<>(List.of(cleaned.split(" ")))) {
             if (part.isBlank() || "none".equals(part) || "unassigned".equals(part) || "wild".equals(part)
                     || part.chars().allMatch(Character::isDigit)
                     || HEX_LIKE_TOKEN.matcher(part).matches()
@@ -331,6 +362,8 @@ public final class ArtifactSignificanceResolver {
         if (archetype.hasRole(EquipmentRole.CHESTPLATE)) return "guard";
         if (archetype.hasRole(EquipmentRole.LEGGINGS)) return "stride";
         if (archetype.hasRole(EquipmentRole.BOOTS)) return "footing";
+        if (archetype.hasRole(EquipmentRole.TOOL)) return "craft";
+        if (archetype.hasRole(EquipmentRole.SHIELD)) return "guard";
         return compactWords(archetype.rootForm().toLowerCase(Locale.ROOT)).toLowerCase(Locale.ROOT);
     }
 

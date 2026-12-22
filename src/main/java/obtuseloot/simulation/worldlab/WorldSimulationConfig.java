@@ -32,20 +32,21 @@ public record WorldSimulationConfig(
         ScoringMode scoringMode,
         String scenarioConfigPath
 ) {
+    /** Sized to finish in a few minutes; the cost grows with players, items, sessions and seasons multiplied together. */
     public static WorldSimulationConfig defaults() {
         return new WorldSimulationConfig(
                 90210L,
-                120,
+                24,
                 4,
-                18,
                 6,
+                4,
                 0.18D,
                 7,
                 0.20D,
                 0.15D,
                 1.0D,
                 1.0D,
-                "analytics/world-lab",
+                AnalyticsOutput.path("world-lab").toString(),
                 true,
                 true,
                 true,

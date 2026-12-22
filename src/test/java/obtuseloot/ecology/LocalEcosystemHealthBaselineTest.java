@@ -9,12 +9,14 @@ import obtuseloot.evolution.*;
 import obtuseloot.memory.ArtifactMemoryEngine;
 import obtuseloot.persistence.*;
 import obtuseloot.reputation.ArtifactReputation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import java.nio.file.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Modeled multi-seed diagnostic: ancestry drift and retained local performance are separate. */
+@Tag("slow")
 class LocalEcosystemHealthBaselineTest {
     private static final int COHORT = 32, GENERATIONS = 12, SWAP_AT = 6;
     private final AbilityRegistry catalog = new AbilityRegistry();

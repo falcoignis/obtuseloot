@@ -2,18 +2,25 @@ package obtuseloot.lineage;
 
 import obtuseloot.abilities.genome.ArtifactGenome;
 import obtuseloot.abilities.genome.GenomeTrait;
+import obtuseloot.evolution.SavedState;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 public class ArtifactLineage {
-    private static final int OBSERVATION_WINDOW = 16;
+    private static final int STATE_VERSION = 1;
     private static final int SPECIALIZATION_WINDOW = 24;
     private static final int SURVIVAL_WINDOW = 8;
     private static final double UNSTABLE_THRESHOLD = 0.22D;
@@ -24,13 +31,12 @@ public class ArtifactLineage {
 
     private final String lineageId;
     private int generationIndex;
-    private final List<Long> ancestorSeeds = new ArrayList<>();
+    private final Set<Long> ancestorSeeds = new LinkedHashSet<>();
     private final List<ArtifactAncestor> ancestors = new ArrayList<>();
     private final Map<String, Double> lineageTraits = new LinkedHashMap<>();
     private final EnumMap<GenomeTrait, Double> genomeTraits = new EnumMap<>(GenomeTrait.class);
     private final EvolutionaryBiasGenome evolutionaryBiasGenome;
     private final Map<String, LineageBranchProfile> branches = new LinkedHashMap<>();
-    private final Deque<EvolutionaryBiasGenome> observedDescendantBiases = new ArrayDeque<>();
     private final Deque<Double> utilityDensityHistory = new ArrayDeque<>();
     private final Deque<Double> ecologicalPressureHistory = new ArrayDeque<>();
     private final Deque<Double> specializationTrajectory = new ArrayDeque<>();
@@ -58,11 +64,12 @@ public class ArtifactLineage {
     public int depth() { return generationIndex; }
     public int generationIndex() { return generationIndex; }
     public List<Long> ancestorSeeds() { return List.copyOf(ancestorSeeds); }
+    public boolean hasAncestor(long artifactSeed) { return ancestorSeeds.contains(artifactSeed); }
     public List<ArtifactAncestor> ancestors() { return ancestors; }
     public Map<String, Double> lineageTraits() { return lineageTraits; }
-    public Map<GenomeTrait, Double> genomeTraits() { return Map.copyOf(genomeTraits); }
+    public Map<GenomeTrait, Double> genomeTraits() { return Collections.unmodifiableMap(new EnumMap<>(genomeTraits)); }
     public EvolutionaryBiasGenome evolutionaryBiasGenome() { return evolutionaryBiasGenome; }
-    public Map<String, LineageBranchProfile> branches() { return Map.copyOf(branches); }
+    public Map<String, LineageBranchProfile> branches() { return Collections.unmodifiableMap(new LinkedHashMap<>(branches)); }
     public int repeatedDivergences() { return repeatedDivergences; }
     public double currentBranchDivergence() { return currentBranchDivergence; }
     public int descendantsObserved() { return descendantsObserved; }
@@ -111,10 +118,6 @@ public class ArtifactLineage {
                                        double utilityDensity,
                                        InheritanceBranchingHeuristics branchingHeuristics) {
         descendantsObserved++;
-        observedDescendantBiases.addLast(observedBias.copy());
-        while (observedDescendantBiases.size() > OBSERVATION_WINDOW) {
-            observedDescendantBiases.removeFirst();
-        }
         utilityDensityHistory.addLast(utilityDensity);
         ecologicalPressureHistory.addLast(ecologicalPressure);
         specializationTrajectory.addLast(observedBias.tendency(LineageBiasDimension.SPECIALIZATION));
@@ -154,13 +157,13 @@ public class ArtifactLineage {
 
         String formedSignature = null;
         boolean shouldBranch = branchingHeuristics.shouldBranch(evolutionaryBiasGenome, observedBias, repeatedDivergences, ecologicalPressure)
-                || (observedDescendantBiases.size() >= 8 && divergence > 0.08D);
+                || (descendantsObserved >= 8 && divergence > 0.08D);
         if (shouldBranch) {
             formedSignature = branchSignature(observedBias);
             final String branchSignature = formedSignature;
             LineageBranchProfile branch = branches.computeIfAbsent(branchSignature,
                     ignored -> new LineageBranchProfile(lineageId + ":" + branchSignature, lineageId, observedBias.copy()));
-            branch.registerMember(artifactSeed);
+            branch.registerMember();
             branchBirths++;
             repeatedDivergences = 0;
         }
@@ -311,6 +314,94 @@ public class ArtifactLineage {
         while (recentBranchTransitions.size() > 32) {
             recentBranchTransitions.removeFirst();
         }
+    }
+
+    /** Everything the lineage has learned. Branch transitions are left out: they are reported as soon as they happen. */
+    String encode() {
+        var yaml = new YamlConfiguration();
+        yaml.set("version", STATE_VERSION);
+        yaml.set("id", lineageId);
+        yaml.set("generation", generationIndex);
+        yaml.set("ancestors", ancestors.stream().map(ancestor -> ancestor.artifactSeed() + "@" + ancestor.generationIndex()).toList());
+        yaml.set("traits", lineageTraits.entrySet().stream().map(entry -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("name", entry.getKey());
+            row.put("value", entry.getValue());
+            return row;
+        }).toList());
+        genomeTraits.forEach((trait, value) -> yaml.set("genes." + trait.name(), value));
+        evolutionaryBiasGenome.toSaved().forEach((dimension, value) -> yaml.set("bias." + dimension, value));
+        List<Map<String, Object>> branchRows = new ArrayList<>();
+        branches.forEach((signature, branch) -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("signature", signature);
+            row.putAll(branch.toSaved());
+            branchRows.add(row);
+        });
+        yaml.set("branches", branchRows);
+        yaml.set("utility-density", List.copyOf(utilityDensityHistory));
+        yaml.set("ecological-pressure", List.copyOf(ecologicalPressureHistory));
+        yaml.set("specialization", List.copyOf(specializationTrajectory));
+        yaml.set("repeated-divergences", repeatedDivergences);
+        yaml.set("branch-divergence", currentBranchDivergence);
+        yaml.set("drift-window", driftWindowTicks);
+        yaml.set("descendants-observed", descendantsObserved);
+        yaml.set("branch-births", branchBirths);
+        yaml.set("branch-collapses", branchCollapses);
+        yaml.set("branch-survivors", branchSurvivors);
+        return yaml.saveToString();
+    }
+
+    /** Throws on anything unreadable, so the caller never takes a damaged record for a lineage that knows nothing. */
+    static ArtifactLineage decode(String lineageId, String encoded) {
+        try {
+            var yaml = new YamlConfiguration();
+            yaml.loadFromString(encoded);
+            Map<String, Object> state = yaml.getValues(false);
+            if (SavedState.count(state, "version") != STATE_VERSION || !lineageId.equals(SavedState.text(state, "id"))) {
+                throw new IllegalArgumentException("Wrong lineage state version or id");
+            }
+            ArtifactLineage lineage = new ArtifactLineage(lineageId);
+            for (Object entry : SavedState.list(state, "ancestors")) {
+                String[] parts = String.valueOf(entry).split("@", 2);
+                lineage.addAncestor(new ArtifactAncestor(Long.parseLong(parts[0]), Integer.parseInt(parts[1])));
+            }
+            lineage.generationIndex = SavedState.count(state, "generation");
+            for (Map<?, ?> row : SavedState.rows(state, "traits")) {
+                lineage.lineageTraits.put(SavedState.text(row, "name"), SavedState.number(row, "value"));
+            }
+            Map<String, Object> genes = section(yaml, "genes");
+            for (GenomeTrait trait : GenomeTrait.values()) {
+                if (genes.containsKey(trait.name())) {
+                    lineage.genomeTraits.put(trait, SavedState.number(genes, trait.name()));
+                }
+            }
+            lineage.evolutionaryBiasGenome.replaceWith(EvolutionaryBiasGenome.fromSaved(section(yaml, "bias")));
+            for (Map<?, ?> row : SavedState.rows(state, "branches")) {
+                lineage.branches.put(SavedState.text(row, "signature"), LineageBranchProfile.fromSaved(lineageId, row));
+            }
+            lineage.utilityDensityHistory.addAll(SavedState.numbers(state, "utility-density"));
+            lineage.ecologicalPressureHistory.addAll(SavedState.numbers(state, "ecological-pressure"));
+            lineage.specializationTrajectory.addAll(SavedState.numbers(state, "specialization"));
+            lineage.repeatedDivergences = SavedState.count(state, "repeated-divergences");
+            lineage.currentBranchDivergence = SavedState.number(state, "branch-divergence");
+            lineage.driftWindowTicks = SavedState.count(state, "drift-window");
+            lineage.descendantsObserved = SavedState.count(state, "descendants-observed");
+            lineage.branchBirths = SavedState.count(state, "branch-births");
+            lineage.branchCollapses = SavedState.count(state, "branch-collapses");
+            lineage.branchSurvivors = SavedState.count(state, "branch-survivors");
+            return lineage;
+        } catch (InvalidConfigurationException | RuntimeException exception) {
+            throw new IllegalStateException("Unreadable state of lineage " + lineageId, exception);
+        }
+    }
+
+    private static Map<String, Object> section(YamlConfiguration yaml, String name) {
+        ConfigurationSection section = yaml.getConfigurationSection(name);
+        if (section == null) {
+            throw new IllegalArgumentException("Missing lineage state: " + name);
+        }
+        return section.getValues(false);
     }
 
     private double averageSimilarityPenalty(LineageBranchProfile branch) {

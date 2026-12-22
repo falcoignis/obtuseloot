@@ -3,6 +3,10 @@ package obtuseloot.bootstrap;
 import obtuseloot.ObtuseLoot;
 import obtuseloot.artifacts.ArtifactItemStorage;
 import obtuseloot.artifacts.ArtifactManager;
+import obtuseloot.evolution.EcosystemRoleClassifier;
+import obtuseloot.evolution.EcosystemSaturationModel;
+import obtuseloot.evolution.NicheBifurcationRegistry;
+import obtuseloot.evolution.NichePopulationTracker;
 import obtuseloot.persistence.PersistenceConfig;
 import obtuseloot.persistence.PersistenceManager;
 import obtuseloot.persistence.PlayerStateStore;
@@ -18,9 +22,16 @@ public final class PersistenceBootstrap {
         FileConfiguration config = context.require(FileConfiguration.class);
         PersistenceManager persistenceManager = new PersistenceManager(plugin, PersistenceConfig.from(config, plugin.getDataFolder()));
         obtuseloot.ecology.LocalInheritancePool inheritancePool;
+        obtuseloot.species.SpeciesRegistrySnapshot speciesRegistry;
+        NichePopulationTracker niches;
         try {
             persistenceManager.initialize();
             inheritancePool = obtuseloot.ecology.LocalInheritancePool.decode(persistenceManager.stateStore().loadEcologyState());
+            // The ecology runs on the pool's saved game time, so the time a server spends switched off does not count.
+            niches = new NichePopulationTracker(new EcosystemRoleClassifier(), new EcosystemSaturationModel(),
+                    new NicheBifurcationRegistry(inheritancePool::gameTimeMs));
+            niches.restoreState(persistenceManager.stateStore().loadNicheState());
+            speciesRegistry = persistenceManager.stateStore().loadSpeciesSnapshot();
         } catch (RuntimeException ex) {
             plugin.getLogger().severe("[Persistence] Startup aborted: " + ex.getMessage());
             persistenceManager.close();
@@ -33,6 +44,9 @@ public final class PersistenceBootstrap {
         ReputationManager reputationManager = new ReputationManager(playerStateStore);
 
         context.register(obtuseloot.ecology.LocalInheritancePool.class, inheritancePool);
+        context.register(NichePopulationTracker.class, niches);
+        context.register(obtuseloot.species.SpeciesRegistrySnapshot.class, speciesRegistry != null ? speciesRegistry
+                : new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of(), java.util.Map.of()));
         context.register(PersistenceManager.class, persistenceManager);
         context.register(PlayerStateStore.class, playerStateStore);
         context.register(ArtifactManager.class, artifactManager);

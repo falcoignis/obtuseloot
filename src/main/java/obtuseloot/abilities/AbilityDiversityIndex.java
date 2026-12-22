@@ -169,9 +169,13 @@ public final class AbilityDiversityIndex {
         if (a.isEmpty() && b.isEmpty()) {
             return 1.0D;
         }
-        long intersection = a.stream().filter(b::contains).count();
-        long union = new LinkedHashSet<String>() {{ addAll(a); addAll(b); }}.size();
-        return union == 0 ? 0.0D : intersection / (double) union;
+        int shared = 0;
+        for (String token : a) {
+            if (b.contains(token)) {
+                shared++;
+            }
+        }
+        return shared / (double) (a.size() + b.size() - shared);
     }
 
     private static double[] statVector(AbilityMetadata metadata) {

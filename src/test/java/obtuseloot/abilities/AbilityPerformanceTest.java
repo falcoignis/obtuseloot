@@ -34,7 +34,8 @@ class AbilityPerformanceTest {
                 "mobility.footprint_memory", GenomeTrait.MOBILITY_AFFINITY,
                 "survival.weather_omen", GenomeTrait.SURVIVAL_INSTINCT,
                 "survival.herd_instinct", GenomeTrait.RESONANCE,
-                "engineering.redstone_sympathy", GenomeTrait.PRECISION_AFFINITY);
+                "engineering.redstone_sympathy", GenomeTrait.PRECISION_AFFINITY,
+                "social.witness_imprint", GenomeTrait.RESONANCE);
         for (var entry : catalog.registrations()) {
             var trait = inherited.get(entry.template().id());
             if (trait == null) {

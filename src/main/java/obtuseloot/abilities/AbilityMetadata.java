@@ -1,6 +1,8 @@
 package obtuseloot.abilities;
 
+import java.util.Collections;
 import java.util.Set;
+import java.util.TreeSet;
 
 public record AbilityMetadata(
         Set<String> utilityDomains,
@@ -14,6 +16,17 @@ public record AbilityMetadata(
         double worldUtilityValue,
         TriggerBudgetProfile triggerBudgetProfile
 ) {
+    /** Tags are read out in order (telemetry, scores that add up), and Set.of orders them differently in every JVM. */
+    public AbilityMetadata {
+        utilityDomains = inOrder(utilityDomains);
+        triggerClasses = inOrder(triggerClasses);
+        affinities = inOrder(affinities);
+    }
+
+    private static Set<String> inOrder(Set<String> tags) {
+        return Collections.unmodifiableSet(new TreeSet<>(tags));
+    }
+
     public AbilityMetadata(Set<String> utilityDomains,
                            Set<String> triggerClasses,
                            Set<String> affinities,
@@ -35,7 +48,7 @@ public record AbilityMetadata(
                                      double ritualValue,
                                      double socialValue,
                                      double worldUtilityValue) {
-        return new AbilityMetadata(Set.copyOf(utilityDomains), Set.copyOf(triggerClasses), Set.copyOf(affinities),
+        return new AbilityMetadata(utilityDomains, triggerClasses, affinities,
                 discoveryValue, explorationValue, informationValue, ritualValue, socialValue, worldUtilityValue, null);
     }
 
@@ -49,7 +62,7 @@ public record AbilityMetadata(
                                      double socialValue,
                                      double worldUtilityValue,
                                      TriggerBudgetProfile triggerBudgetProfile) {
-        return new AbilityMetadata(Set.copyOf(utilityDomains), Set.copyOf(triggerClasses), Set.copyOf(affinities),
+        return new AbilityMetadata(utilityDomains, triggerClasses, affinities,
                 discoveryValue, explorationValue, informationValue, ritualValue, socialValue, worldUtilityValue, triggerBudgetProfile);
     }
 

@@ -207,3 +207,24 @@ Superseded runs 40924823737 and 40925770963 were deliberately cancelled for the
 loaded-chunk guard and reproduced input-combination correction, respectively. They
 do not certify the final source. Owner review/merge and live deployment remain
 separate; neither has been authorized by this implementation request.
+
+## Follow-up: first social ability (owner, 2026-12-21)
+
+The owner chose "seeing" someone within the same chunk as the first social interaction.
+`social.witness_imprint` (Witness Imprint) now has a real effect, so the default
+implemented/selectable catalog grows from seven to **eight**.
+
+- **When it fires:** a player enters a chunk that holds another player, by walking, teleporting,
+  joining or respawning. Everyone present gets one `ON_PLAYER_WITNESS` dispatch, so both sides
+  see each other. It works from any of the six equipment slots.
+- **What it does:** names the other players sharing the holder's chunk. No line of sight is
+  needed. Vanished (`canSee` is false), invisible and spectating players are never named.
+- **Tradeoff:** resonance increases how many players are named and the committed recovery.
+  Defaults are 3 names and 100 ticks (`abilities.utility.witness-imprint`). The trait and both
+  defaults are implementation choices, not owner-confirmed balance values.
+- **Repeats:** the observation identity is the set of players named, without the chunk. Walking
+  with the same company stays a repeated observation and stays out of chat. Meeting the same
+  company again after five minutes apart is announced; that interval is an implementation choice.
+
+Riding in a vehicle does not fire it, because only player movement is observed. The delivered names are recorded as information, which is not proof of
+player usefulness. No selection weights, quotas or fitness coefficients changed.

@@ -10,7 +10,6 @@ public record AnalysisJobSpec(
         Path datasetPath,
         Path outputDirectory,
         HistoricalBucketPolicy bucketPolicy,
-        boolean exportAcceptedRecommendations,
         Map<String, String> tags
 ) {
     public static AnalysisJobSpec fromProperties(Properties p) {
@@ -25,14 +24,13 @@ public record AnalysisJobSpec(
         int rollingWindowSnapshots = Integer.parseInt(p.getProperty("bucket.rollingWindowSnapshots", "0"));
 
         HistoricalBucketPolicy policy = new HistoricalBucketPolicy(bucketType, bucketSpan, retention, rollingWindowSnapshots);
-        boolean exportAccepted = Boolean.parseBoolean(p.getProperty("recommendation.exportAccepted", "false"));
 
         Map<String, String> tags = new LinkedHashMap<>();
         p.stringPropertyNames().stream()
                 .filter(k -> k.startsWith("tag."))
                 .forEach(k -> tags.put(k.substring("tag.".length()), p.getProperty(k)));
 
-        return new AnalysisJobSpec(jobId, datasetPath, outputDirectory, policy, exportAccepted, Map.copyOf(tags));
+        return new AnalysisJobSpec(jobId, datasetPath, outputDirectory, policy, Map.copyOf(tags));
     }
 
     private static String required(Properties p, String key) {

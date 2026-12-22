@@ -30,10 +30,18 @@ public final class FootprintMemoryEffect extends MeasuredUtilityEffect {
                     () -> item.setAbilityWaypoint(definition.id(), point),
                     () -> { if (Objects.equals(item.abilityWaypoint(definition.id()), point)) item.setAbilityWaypoint(definition.id(), previous); });
         }
-        if (previous == null || !previous.world().equals(player.getWorld().getUID())) return null;
+        // Feedback for a deliberate click that finds nothing; no outcome is recorded for it.
+        if (previous == null || !previous.world().equals(player.getWorld().getUID())) {
+            player.sendMessage("§7Footprint Memory: no return point in this world. Sneak-right-click the top of a block to mark one.");
+            return null;
+        }
         double dx = previous.x() - location.getX(), dz = previous.z() - location.getZ();
         double distance = Math.hypot(dx, dz);
-        if (distance > output) return null;
+        if (distance > output) {
+            player.sendMessage(String.format(Locale.ROOT,
+                    "§7Footprint Memory: the return point is too far to sense (%.0f blocks; reach %.0f).", distance, output));
+            return null;
+        }
         String[] directions = {"east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"};
         int index = Math.floorMod((int) Math.round(Math.atan2(dz, dx) / (Math.PI / 4)), 8);
         long elevation = Math.round(previous.y() - location.getY());

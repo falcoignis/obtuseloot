@@ -1,5 +1,8 @@
 # ConvergenceEngine validation — v0.9.15
 
+> Superseded in part (owner, 2026-12-21): a recipe target is now only the theme of the new identity. Convergence no
+> longer changes the item's category or material; a bow stays a bow.
+
 ## Validation results
 - Identity replacement integrity is preserved: convergence returns `ArtifactIdentityTransition` and now explicitly rejects no-op targets where the resolved archetype would equal the source archetype.
 - Transformation quality improved in the highest-risk recipes:

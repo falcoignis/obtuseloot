@@ -42,6 +42,25 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
         String identity = String.join(";", identities.stream().limit(budget).toList());
         return new Report(text, key + ":" + identity, delivered.size(), AbilityOutcomeType.INFORMATION);
     }
+    /**
+     * How long an unchanged report stays out of chat after it was last observed: 0 always announces (deliberate
+     * input), Long.MAX_VALUE never repeats. Scoring is unaffected; it applies its own repeat penalty.
+     */
+    protected long repeatQuietTicks() { return 0L; }
+    private record Announced(String reportKey, long gameTick) { }
+    private static final int ANNOUNCED_LIMIT = 4096;
+    private final java.util.Map<String, Announced> lastAnnounced = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Announced> eldest) {
+                    return size() > ANNOUNCED_LIMIT;
+                }
+            });
+    private boolean shouldAnnounce(String artifactKey, String reportKey, long gameTick) {
+        long quiet = repeatQuietTicks();
+        if (quiet <= 0L || artifactKey == null) return true;
+        var previous = lastAnnounced.get(artifactKey);
+        return previous == null || !previous.reportKey().equals(reportKey) || gameTick - previous.gameTick() > quiet;
+    }
     protected abstract Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output);
 
     @Override public final AbilityExecutionResult execute(AbilityDefinition definition, AbilityEventContext context, int stage) {
@@ -90,7 +109,10 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             artifact.setAbilityReadyAt(definition.id(), readyAt);
             try {
                 report.commit().run();
-                player.sendMessage(report.text());
+                String artifactKey = artifact.getArtifactStorageKey();
+                if (shouldAnnounce(artifactKey, report.key(), context.gameTick())) player.sendMessage(report.text());
+                if (repeatQuietTicks() > 0L && artifactKey != null)
+                    lastAnnounced.put(artifactKey, new Announced(report.key(), context.gameTick()));
             } catch (RuntimeException | Error failure) {
                 try { report.rollback().run(); } catch (RuntimeException | Error rollback) { failure.addSuppressed(rollback); }
                 if (artifact.abilityReadyAt(definition.id()) == readyAt) artifact.setAbilityReadyAt(definition.id(), previous);

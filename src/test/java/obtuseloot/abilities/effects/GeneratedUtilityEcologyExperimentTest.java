@@ -79,6 +79,8 @@ class GeneratedUtilityEcologyExperimentTest {
             var registry = new AbilityRegistry(full.registrations().stream()
                     .filter(r -> r.implemented() && (r.liveEffect() == null || r.liveEffect().enabledForSelection()))
                     .filter(r -> expanded || !ADDED.contains(r.template().id()))
+                    // This experiment is pinned to the 2026-10-29 catalog and has no second player to witness.
+                    .filter(r -> !r.template().id().equals(UtilityAbilityEffectsTest.WITNESS))
                     .map(r -> r.template().id().equals(UtilityAbilityEffectsTest.WEATHER)
                             ? r.withLiveEffect(new WeatherOmenEffect(world -> fixture.cycle)) : r).toList());
             assertEquals(expanded ? 7 : 3, registry.templates().size());
