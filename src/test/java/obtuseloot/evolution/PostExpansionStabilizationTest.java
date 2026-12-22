@@ -37,7 +37,7 @@ class PostExpansionStabilizationTest {
 
     @Test
     void newBatchAbilitiesAreReachableWithoutFloodingGeneration() {
-        ProceduralAbilityGenerator generator = new ProceduralAbilityGenerator(new AbilityRegistry());
+        ProceduralAbilityGenerator generator = generator(new AbilityRegistry(), null, null);
         Map<String, Integer> byPrefix = new HashMap<>();
 
         for (int i = 0; i < 320; i++) {
@@ -123,7 +123,7 @@ class PostExpansionStabilizationTest {
     @Test
     void simulationOrientedStabilizationRunShowsNicheSpreadWithoutFlood() {
         AbilityRegistry registry = new AbilityRegistry();
-        ProceduralAbilityGenerator generator = new ProceduralAbilityGenerator(registry);
+        ProceduralAbilityGenerator generator = generator(registry, null, null);
         ArtifactUsageTracker tracker = new ArtifactUsageTracker();
 
         for (int i = 0; i < 140; i++) {
@@ -176,7 +176,7 @@ class PostExpansionStabilizationTest {
     @Test
     void crowdedLowYieldNicheTemplatesArePenalizedAgainstHigherYieldPeers() {
         AbilityRegistry registry = new AbilityRegistry();
-        ProceduralAbilityGenerator generator = new ProceduralAbilityGenerator(registry);
+        ProceduralAbilityGenerator generator = generator(registry, null, null);
 
         int environmentHits = 0;
         int gatheringHits = 0;
@@ -232,8 +232,8 @@ class PostExpansionStabilizationTest {
         AbilityRegistry registry = new AbilityRegistry();
         LineageRegistry lineageRegistry = new LineageRegistry();
         LineageInfluenceResolver resolver = new LineageInfluenceResolver();
-        ProceduralAbilityGenerator withLineage = new ProceduralAbilityGenerator(registry, null, lineageRegistry, resolver);
-        ProceduralAbilityGenerator baseline = new ProceduralAbilityGenerator(registry);
+        ProceduralAbilityGenerator withLineage = generator(registry, lineageRegistry, resolver);
+        ProceduralAbilityGenerator baseline = generator(registry, null, null);
 
         Map<String, Integer> withLineageCounts = new HashMap<>();
         Map<String, Integer> baselineCounts = new HashMap<>();
@@ -274,7 +274,7 @@ class PostExpansionStabilizationTest {
         AbilityRegistry registry = new AbilityRegistry();
         LineageRegistry lineageRegistry = new LineageRegistry();
         LineageInfluenceResolver resolver = new LineageInfluenceResolver();
-        ProceduralAbilityGenerator generator = new ProceduralAbilityGenerator(registry, null, lineageRegistry, resolver);
+        ProceduralAbilityGenerator generator = generator(registry, lineageRegistry, resolver);
         NicheTaxonomy taxonomy = new NicheTaxonomy();
 
         Map<MechanicNicheTag, Integer> nicheCountsHigh = new java.util.EnumMap<>(MechanicNicheTag.class);
@@ -323,7 +323,7 @@ class PostExpansionStabilizationTest {
     @Test
     void familyWeightingFavorsMatchesWithoutLockingOutAlternatives() {
         AbilityRegistry registry = new AbilityRegistry();
-        ProceduralAbilityGenerator generator = new ProceduralAbilityGenerator(registry);
+        ProceduralAbilityGenerator generator = generator(registry, null, null);
 
         Map<String, Integer> mobilityFamilyCounts = new HashMap<>();
         Map<String, Integer> chaosLeanFamilyCounts = new HashMap<>();
@@ -365,6 +365,12 @@ class PostExpansionStabilizationTest {
             case 3 -> new ArtifactMemoryProfile(5, 0.6D, 0.9D, 1.6D, 0.7D, 0.8D, 0.6D, 0.2D); // social
             default -> new ArtifactMemoryProfile(6, 0.9D, 1.0D, 1.0D, 1.0D, 1.0D, 0.8D, 0.3D); // mixed
         };
+    }
+
+    /** Its own history: abilities that other tests generated in this process must not shift what is measured here. */
+    private static ProceduralAbilityGenerator generator(AbilityRegistry registry, LineageRegistry lineages, LineageInfluenceResolver resolver) {
+        return new ProceduralAbilityGenerator(registry, null, lineages, resolver, null, true,
+                obtuseloot.abilities.ScoringMode.PROJECTION_WITH_CACHE, new obtuseloot.abilities.AbilityDiversityIndex());
     }
 
     private Artifact artifact(long seed) {

@@ -48,6 +48,7 @@ final class LivePlay implements AutoCloseable {
     private final World world = api(World.class, (name, args) -> name.equals("getUID") ? new UUID(0, 5) : unexpected(name));
     private final RuntimeSettings.Snapshot previousSettings = RuntimeSettings.get();
     private final Object previousPlugin, previousServer;
+    private final List<Object> previousAbilities;
 
     LivePlay() throws Exception {
         var config = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new File("src/main/resources/config.yml"));
@@ -67,6 +68,7 @@ final class LivePlay implements AutoCloseable {
             case "getPlayer" -> owner.equals(args[0]) ? player : null; case "getOnlinePlayers" -> List.of(player);
             case "isPrimaryThread" -> true; case "getLogger" -> Logger.getLogger("ObtuseLoot"); default -> unexpected(name); });
         previousServer = field(Bukkit.class, "server").get(null);
+        previousAbilities = List.copyOf(recentAbilities());
         previousPlugin = field(ObtuseLoot.class, "instance").get(null);
         field(Bukkit.class, "server").set(null, server);
 
@@ -172,8 +174,14 @@ final class LivePlay implements AutoCloseable {
         field(ObtuseLoot.class, "instance").set(null, previousPlugin);
         field(Bukkit.class, "server").set(null, previousServer);
         field(RuntimeSettings.class, "current").set(null, previousSettings);
+        recentAbilities().clear(); recentAbilities().addAll(previousAbilities);
     }
     private void set(String name, Object value) throws Exception { field(ObtuseLoot.class, name).set(plugin, value); }
+    /** The process-wide list of recently generated abilities, which new items try to differ from. */
+    @SuppressWarnings("unchecked") private static java.util.Deque<Object> recentAbilities() throws Exception {
+        var type = obtuseloot.abilities.AbilityDiversityIndex.class;
+        return (java.util.Deque<Object>) field(type, "recent").get(obtuseloot.abilities.AbilityDiversityIndex.instance());
+    }
     private static Field field(Class<?> type, String name) throws Exception {
         var field = type.getDeclaredField(name); field.setAccessible(true); return field;
     }
