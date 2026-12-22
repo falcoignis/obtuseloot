@@ -40,7 +40,7 @@ The owner has ruled that those layers are scaffolding to remove, and that the di
 - **Don't tune the engine to make a distribution test pass.** If a reachability or top-share assertion fails, first decide whether it reveals a bug (crash, wrong wiring, lost data) or just a different outcome distribution. A different distribution is not a defect. Bring it to the owner rather than adding a weight, floor or boost. Each such patch is one more layer that has to be removed later.
 - **Don't add top-down control.** That means caps, quotas, floors, forced placement, normalization toward the mean, or hand-written niche adjacency. If one truly seems necessary, say plainly that it trades away emergence and ask first.
 - **Prefer wiring real outcomes into selection.** The existing outcome-driven hooks are the utility-history blend, `ExperienceEvolutionEngine` feedback, lineage affinity from child-niche outcomes, and reputation. Build on those.
-- **Treat every historical claim as history.** Docs, `analytics/` output and SUCCESS verdicts are not evidence about current code. Some cited datasets don't exist in git. Metrics changed meaning partway through. The open-endedness verdict is a string literal. Only a run on current code, with the run recorded, counts.
+- **Treat every historical claim as history.** Docs, `analytics/` output and SUCCESS verdicts are not evidence about current code. Some cited datasets don't exist in git. Metrics changed meaning partway through. The open-endedness verdict text is still partly fixed wording. Only a run on current code, with the run recorded, counts.
 
 ## Roadmap (owner-decided order)
 
@@ -77,7 +77,7 @@ The owner has ruled that those layers are scaffolding to remove, and that the di
    Later on 2026-10-25, forced bifurcation and one-occupant reconciliation were removed behind a
    three-arm ablation, after the niche ecology was made replayable on one supplied clock; read
    `docs/niche-scaffolding-ablation.md`. No niche split a second time in any arm; that gate is not identified.
-5. **Tooling:** split into two Maven modules (plugin, offline tooling), rewire the Python pipeline to Java, redefine the metrics, untrack `analytics/`, fast/full test tiers.
+5. **Tooling:** split into two Maven modules (plugin, offline tooling), redefine the metrics and compute the open-endedness verdict. Done 2026-12-21: the Python synthetic pipeline and the propose-and-accept tuning loop are gone, `analytics/` is untracked, and tests have a quick and a full tier.
 
 Unless the owner says otherwise, work from the top. When a request touches a later item, say where it sits in this order.
 
@@ -102,7 +102,7 @@ Work from a **fresh clone of GitHub per task** in a temp or scratchpad directory
 git clone https://github.com/falcoignis/obtuseloot.git "$WORK/obtuseloot"
 ```
 
-The full clone includes about 299 MiB of tracked `analytics/` output until that is untracked.
+The Git history still holds about 299 MiB of old `analytics/` output; the folder itself is untracked. `git clone --filter=blob:none` skips it.
 
 For interrupted work, recover the recorded branch or backup before discarding a checkout; see `references/status.md`.
 
@@ -110,16 +110,9 @@ For interrupted work, recover the recorded branch or backup before discarding a 
 
 The root `AGENTS.md` and `CLAUDE.md` are entrypoints to this canonical skill. The historical pre-migration `CLAUDE.md` at `fab9f2b` described an unrelated Maven proxy and stale permissions/listeners. Do not revive that environment-specific setup without evidence that the current environment needs it.
 
-Other stale or misleading files (decision: refresh or archive them via PR):
-
-| File | Problem |
-|---|---|
-| `docs/NEWCOMER_GUIDE.md` | Describes the removed SoulEngine architecture |
-| `docs/EVOLUTION_FUSION_TABLE.md` | Fusion recipes and keys don't exist. Stage names are wrong (real: `-formed/-tempered/-advanced`, 4 generic hybrids). `paragon` is never produced |
-| `releases/v0.9.50-beta/RELEASE_NOTES.md` | Claims features absent at the tag; says seven reputation axes (code has six) |
-| `docs/pr-split-plan.md` | Describes a deleted script |
-| `docs/AUDIT.md` | Enforcer and CI claims since reverted |
-| `simulation/*/README.md` | Describe the Python pipeline as if it ran the plugin |
+Reports and guides written before October 2026 are in `docs/archive/`; treat them as history (for example, its evolution
+table lists fusion recipes that don't exist). `releases/v0.9.50-beta/RELEASE_NOTES.md` claims features absent at that tag;
+the owner decided to leave that release alone.
 
 `commands and permissions.md` is at the **repo root**, not in `docs/`. It is mostly accurate.
 
@@ -139,10 +132,10 @@ docker run --rm --user 1000:1000 -v "$PWD":/src -w /src \
 ```
 
 - **The Java tag follows the build target.** Target Minecraft 26.2 and Java 25 per the owner decision. Keep the Maven API dependency, compiler release, plugin API version and all Java CI jobs aligned. See `docs/minecraft-26.2-target.md` for migration evidence and limits.
-- **Iterate on single tests** with `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`. The pom also has a `fast` profile (`-Pfast`, sets `maven.test.skip=true`) that skips test compilation and execution.
-- **The full suite is long-running.** The PR #403 local run took about 21 minutes; its changes remove the target-only long-horizon test. Check the current branch before assuming that deletion is present. Run executable-code/test changes through the full suite before a PR; validate skill/documentation-only changes with the skill validator and reference checks.
+- **Quick and full tiers.** `mvn clean package` skips the long simulations, which carry `@Tag("slow")`; `-Pfull` runs everything, as `build.yml` and `release.yml` do. Run the full tier before each PR. Tag a new test class `slow` when it takes longer than about 20 seconds. Iterate on single tests with `-Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false`, adding `-Pfull` for a slow one. `-DforkCount=3 -DargLine=-Xmx1536m` runs classes in three JVMs under one Maven.
+- Run executable-code/test changes through the full suite before a PR; validate skill/documentation-only changes with the skill validator and reference checks.
 - **Judge a run by Maven's exit code and the surefire reports.** Grepped log lines are not enough. A shell pipeline that prints the log after Maven fails can still exit 0.
-- **Revert tracked files the tests rewrite, after every test run:** `git checkout -- docs/deep-cold-completion-validation-final.md analytics/`. The full suite rewrites that doc. Even a targeted run including `WorldSimulationHarnessValidationProfileTest` rewrote 5 tracked `analytics/` files on 2026-10-19 (regulatory-gate reports, world-lab gate review, a dashboard meta json). Check `git status` before every commit. The decision is that tests write their reports to `target/` or a temp dir instead; until that lands, never commit the regenerated version.
+- **Tests write reports to `target/` only.** The simulation tools write to `analytics/` (ignored), or to `-Dobtuseloot.analytics.dir`. Never make a tool or test write into `docs/`.
 - **Probe reproducibility (issue #401).** PR #402 derives owner UUIDs from seeds. PR #403 adds enum-ordered genomes and isolates probe population history; its focused/full outputs matched across separate JVMs. Check which changes are merged on the working branch. Never attribute a count difference to a change without controlling inputs and repeating the run.
 - **Item ability replay:** storage UUIDs determine founder lineage IDs, and lineage
   drift uses those IDs in its seed. Reproduction/ability measurements must control
@@ -174,10 +167,9 @@ These are the facts most likely to matter. The full verified map, with the scaff
 - **Permissions.**
   - PR #400 removed the OP-only root gate so everyone can reach `help` and `info`; privileged subcommands keep their checks.
   - Console may bypass debug permission; OPs may not. PR #400 implements this requirement.
-  - `obtuseloot.inspect` is a dead node.
-- **Config the live plugin never reads.** `analytics.ecology.*` is never read live; the decision is to delete it. `/ol reload` refreshes only RuntimeSettings and the name pools; the decision is a full safe reload.
-- **Dashboard.** The HTTP server binds every interface with no auth; the decision is to remove it and keep static reports fed by Java output.
-- **Python tooling.** The chaos, population and meta "simulation" scripts and `benchmark.yml` run a Python generator of synthetic rows, not the plugin; the decision is to rewire them to Java.
+- **Reload.** `/ol reload` re-reads every section that can change safely and reports what needs a restart.
+- **Dashboard.** A static HTML file; nothing is served over HTTP. `/ol debug dashboard` counts the abilities of equipped items (`EcosystemBalanceData`), and the simulation writes the same file from its own items.
+- **Offline tools run the Java engine.** `simulation/world-simulation-lab/README.md` lists them. Python only summarizes their output.
 
 ## Evidence discipline for this project
 

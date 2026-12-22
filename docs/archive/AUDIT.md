@@ -179,8 +179,8 @@ Additional loose/unwired code remediation completed:
 ## 2026-03-09 compile failure root-cause audit
 
 ### Checks run
-1. `JAVA_HOME=/root/.local/share/mise/installs/java/17.0.2 mvn -B -ntp clean package`
-2. `JAVA_HOME=/root/.local/share/mise/installs/java/21.0.2 mvn -B -ntp clean package`
+1. `JAVA_HOME=<JDK 17.0.2> mvn -B -ntp clean package`
+2. `JAVA_HOME=<JDK 21.0.2> mvn -B -ntp clean package`
 
 ### Root cause
 - The project is intentionally configured for Java 21 (`<release>21</release>`), so builds fail when Maven runs on JDK 17 or older with `release version 21 not supported`.

@@ -1,5 +1,28 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-21: release readiness, phases 0 to 4 (PR #442, not merged)
+
+- Work follows an audit of main `b32d05f`, in five phases: blockers, operations, player-facing gaps, engine and
+  telemetry correctness, tooling. The owner reviews and merges. No deployment is authorized.
+- **Engine and telemetry.** Restarts no longer add saved populations to live ones; archive writes happen off the game
+  thread and rotate. Put-away items leave the niche ecology. Lineage ids are unique per seed and evolution choices no
+  longer depend on JVM map order. Niches, lineage affinities, lineages and seasons run on the saved game tick and
+  survive a restart. This closes the ledger item "game time, persisted ecology".
+- **Abilities are chosen once per genome revision** and saved with the item (profile version 6). Before, every look at an
+  item could re-roll them. Measured outcomes now act on the next revision's choice, not inside the current one.
+- **Tooling.** `analytics/` is untracked; run configurations moved to `simulation/world-simulation-lab/scenarios/`.
+  Tests write only to `target/`. Quick and full test tiers (`-Pfull`). The Python synthetic pipeline and the
+  propose-and-accept tuning loop are removed. Workflows run the Java engine, nothing is scheduled.
+- **Docs.** Everything last written before October 2026 is in `docs/archive/`. Draft release notes:
+  `releases/unreleased/RELEASE_NOTES.md`.
+- Local validation of the final engine code: 699 tests (4 opt-in skips) and the nine longest classes (39 tests, 8 opt-in
+  skips). One simulation test failed in that second run because season dashboards still read the removed synthetic data
+  file; fixed and rerun. `MySqlBackendRoundTripTest` passes against MySQL 8.0.46, ecology and lineage tables included.
+  The quick tier is 683 tests in 41 seconds and leaves no tracked file changed.
+- **Not verified on a native server:** item text rendering, the particle map, Witness Imprint, duplicate-copy reports
+  and the restart behavior of the ecology.
+- Open tooling work: two Maven modules, one turnover definition, computed open-endedness verdict, branch cleanup.
+
 ## 2026-11-27: observed partitions and interval-measured membership merged
 
 - The 2026-11-26 measured child-membership arms (run 45902238858) were not adoptable

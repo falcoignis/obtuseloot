@@ -47,8 +47,8 @@ Example:
 
 ```properties
 job.id=daily-ecosystem
-dataset.path=/srv/obtuseloot/worldlab-output
-output.path=/srv/obtuseloot/analytics-runs/daily
+dataset.path=worldlab-output
+output.path=analytics-runs/daily
 bucket.type=DAILY
 bucket.retention=14
 bucket.span=1

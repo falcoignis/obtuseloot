@@ -191,7 +191,7 @@ and dated validation status; this is not proof of natural niche formation.
   - `NOVELTY_FLOOR = 0.15` never fires;
   - the novelty gates on the tail, low-volume and unseen-override layers always pass;
   - the tests' `novelty >= 0.17` and `similarity < 0.83` are true by construction.
-- **No runtime authenticity gate exists.** The "authenticity validation" is `scripts/deep_authenticity_validation.py`, which matches keywords and never runs the generator.
+- **No runtime authenticity gate exists.** The former "authenticity validation" script only matched keywords; it was removed 2026-12-21.
 - `ColdCompletionDeepValidationTest` asserts only that its report file exists. Its strict criteria hard-code defense == 8 and ritual == 13, which the registry can never meet.
 
 **Forced-probe results.** **inference:** these are explained by correlated `java.util.Random` first rolls across 500 sequential seeds, not by the scoring. Agent C reproduced the bands with `ingest-2026-10-19-fab9f2b/scripts/jrand*.py`. What confirms it: a JVM rerun with decorrelated seeds. This is separate from the `IntraCategoryNormalizationProbeTest` sensing flake (16 vs 27 hits on identical code, cause not isolated).
@@ -240,9 +240,9 @@ Agent C counted about 20 corrective layers in ability selection, added 2026-03-1
 |---|---|
 | Ability selection | Top-3 compression (`applyConditionalTopThreeCompression`, 0.55 -> 0.50); nonlinear normalization (gamma 2.50, mean anchor 0.35); soft top cap 1.28x; category-local cold balancing; small-category flattening (<= 6 templates); 12% unseen-template override; under-sampled applicability boost (<= 1.16); tail preservation (<= +10%); cold template boost (<= +22%); context-align dampening; novelty floor (dead); similarity penalty bands; recency bias; trigger and niche saturation penalties from static template counts; ecological-yield clamp; low-volume category boost; category exposure bias; niche weight applied twice |
 | Ecology | Forced bifurcation (`FORCED_BIFURCATION_WINDOW=3`); one-occupant continuity reconciliation. **Both removed 2026-10-25** (`docs/niche-scaffolding-ablation.md`) |
-| Process | Analytics PROPOSED -> ACCEPTED human tuning loop |
+| Process | ~~Analytics PROPOSED -> ACCEPTED human tuning loop~~ removed 2026-12-21 |
 | Pressure | Fixed 4-template environment pressure (`Random(7331)`). This one is **replaced** by co-evolving pressure, not simply removed. |
-| Config | `analytics.ecology.*` block (never read live). Delete it. |
+| Config | ~~`analytics.ecology.*` block (never read live)~~ removed 2026-12-21 |
 
 ### 6b. Classified top-down by the ingest agents, NOT ruled by the owner: ask before removing
 
@@ -266,13 +266,11 @@ These are the hooks to build on. Note that the acceptance probes never wire the 
 |---|---|
 | `WorldSimulationRunner` / `WorldSimulationHarness` (world-lab) | Yes |
 | `OpenEndednessTestRunner` | Yes, but the verdict text is hard-coded |
-| `AnalyticsCliMain` (analyze / run-spec / decide / export-accepted) | Reads Java telemetry datasets |
-| `scripts/run-chaos-tests.sh`, `run-population-simulation.sh`, `run-meta-analysis.sh` -> `codex/run_internal_pipeline.py` | **No.** Python with hard-coded lists and modulo arithmetic; the only writer of `analytics/ecosystem-balance-data.json`, which the dashboard reads |
-| `scripts/deep_authenticity_validation.py` | **No.** Keyword matching over registry text |
-| `benchmark.yml` workflow | **No.** Pure Python |
-| world-lab workflow inputs (players/seasons/mode) and the open-endedness matrix modes | Exported as env vars that no code reads |
+| `AnalyticsCliMain` (analyze / run-spec) | Reads Java telemetry datasets; reports only, never proposes tuning |
+| `TraitScoringBenchmarkMain` (`benchmark.yml`) | Yes |
 
-The decision is to rewire the Python tooling to Java harness output (decisions.md).
+The Python generator of synthetic rows, its three scripts and the keyword "authenticity" script were removed 2026-12-21. The
+dashboard's `ecosystem-balance-data.json` now comes from `EcosystemBalanceData`: equipped items on a server, or a simulation's items.
 
 ## 8. Unverified inferences to settle
 

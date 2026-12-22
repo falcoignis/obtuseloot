@@ -488,7 +488,7 @@ This document lists all currently implemented ObtuseLoot commands and permission
 - **Who can use it:** Both
 
 ### `/obtuseloot debug dashboard`
-- **What it does:** Regenerates dashboard and interaction heatmap/report.
+- **What it does:** Writes the static dashboard, heatmap and interaction report from the items players have equipped.
 - **Usage:** `/obtuseloot debug dashboard`
 - **Permission:** `obtuseloot.debug`
 - **Who can use it:** Both

@@ -490,12 +490,12 @@ Format: path | last commit | purpose | key durable facts | status with evidence.
 - `run-world-simulation.sh`, `run-open-endedness-test.sh`, `run-world-lab-validation.sh`, `run-validation-suite-rerun.sh`, `run-ecosystem-analysis.sh`
 - `AnalyticsCliMain`
 
-**Environment-specific (do not assume on falco-servo):**
+**Environment-specific (do not assume elsewhere):**
 - `scripts/start-maven-proxy.sh` needs `/usr/local/bin/maven-proxy-server.py` on 127.0.0.1:18080.
 - Repo CLAUDE.md's "Maven Dependencies (IMPORTANT)" section describes an egress proxy at an environment-specific authenticated proxy that needs preemptive auth, a the local Maven settings file mirror to localhost:18080, and that proxy script. Inference: this describes an earlier cloud agent sandbox.
 - `run-deep-validation.sh` uses `-s /tmp/maven-local-proxy.xml` and "port 18081". This disagrees with the 18080 used in `start-maven-proxy.sh` and CLAUDE.md.
 - `latest-run.properties` uses `dataset_root=<historical-checkout>/...`.
-- AUDIT.md cites JDK paths `/root/.local/share/mise/installs/java/{17.0.2,21.0.2}`.
+- AUDIT.md cites sandbox-specific JDK 17.0.2 and 21.0.2 paths.
 
 **Synthetic, not engine-backed:**
 - `codex/run_internal_pipeline.py`

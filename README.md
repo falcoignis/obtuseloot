@@ -48,7 +48,7 @@ ObtuseLoot runs as a behavior-driven loop: how players actually use artifacts up
 - **Ecosystem balancing + safety guards**: pressure signals and dumps help prevent unhealthy loot distribution.
 - **Telemetry-first operations**: logs, rollups, and dashboards are built into normal runtime behavior.
 
-This repository also includes offline simulation and analytics tooling under `simulation/` and `scripts/`.
+This repository also includes offline simulation tooling, which runs the same engine without a server; see `simulation/world-simulation-lab/`. Its reports go to `analytics/`, which is not tracked.
 
 ---
 
@@ -60,7 +60,7 @@ At startup (`obtuseloot.ObtuseLoot`), the plugin initializes in this order:
 2. Telemetry pipeline (archive, rollup snapshot store, rehydration)
 3. Persistence backend (`yaml`, `sqlite`, or `mysql`)
 4. Engine components (artifact, reputation, ecosystem, lineage, abilities, lore)
-5. Dashboard service/web server
+5. Static dashboard
 6. Command layer (`/obtuseloot`, `/ol`)
 7. Periodic tasks for environment pressure and telemetry flushing
 
@@ -123,22 +123,22 @@ See:
 
 See the [26.2 target migration and validation](docs/minecraft-26.2-target.md).
 
-### Standard build (tests enabled by default)
+### Build
 
 ```bash
 mvn -B -ntp clean package
+```
+
+This runs the quick tests, about a minute. The long simulations run with `-Pfull`, as in CI:
+
+```bash
+mvn -B -ntp clean package -Pfull
 ```
 
 Output jar:
 
 ```text
 target/ObtuseLoot-0.9.50-beta.jar
-```
-
-### Optional fast local build (explicit test skip)
-
-```bash
-mvn -B -ntp -Pfast clean package
 ```
 
 ### Server install
@@ -153,7 +153,7 @@ mvn -B -ntp -Pfast clean package
 ## Operational notes
 
 - This is a **beta** plugin; expect tuning and report schema drift between versions.
-- Dashboards are static HTML files under the analytics root; the plugin serves nothing over HTTP.
+- The dashboard is a static HTML file under the analytics root; the plugin serves nothing over HTTP. `/ol debug dashboard` writes it from the items players have equipped.
 - Validate config changes with ecosystem diagnostics (`/obtuseloot ecosystem ...`) before production rollout.
 
 ---
