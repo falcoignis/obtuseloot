@@ -1,12 +1,12 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # ObtuseLoot — config.yml
-# Version: 0.9.50-beta
+# Version: 0.10.0-beta
 #
 # This file is deployed to plugins/ObtuseLoot/config.yml on first run.
 # Reload at runtime with: /ol reload
 #
 # BETA NOTE: Some balance settings may still evolve across beta releases.
-# Monitor ecosystem metrics with /ol ecosystem health and /ol ecosystem dump.
+# /ol ecosystem shows which artifacts and abilities are in use.
 # ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -184,28 +184,27 @@ runtime:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # TEXT
-# Per-channel word-count caps for generated artifact text (lore, names, etc.).
-# Reducing these values produces shorter output; increasing them allows richer
-# but potentially wordier text.
+# Longest generated text per kind, in words. Text is never cut inside a sentence:
+# a second sentence that does not fit is left out, and the first is always shown.
 # ─────────────────────────────────────────────────────────────────────────────
 text:
   channels:
     name:
       max-words: 4
     lore:
-      max-words: 14
+      max-words: 18
     identify:
       max-words: 16
     awakening:
-      max-words: 14
+      max-words: 18
     lineage:
       max-words: 16
     memory:
       max-words: 16
     drift:
-      max-words: 10
+      max-words: 16
     convergence:
-      max-words: 14
+      max-words: 16
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -241,13 +240,12 @@ ecosystem:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # SAFETY GUARDS
-# Automatic guards that prevent any single ability category or trigger template
-# from dominating the artifact ecosystem. Guards are bounded, deterministic,
-# and self-reverting — suppression is lifted automatically once distributions
-# normalise within the rolling window.
+# These guards act in the offline ecosystem simulator only: they damp an ability
+# category or trigger template that dominates a simulated ecosystem, and lift
+# again once the rolling window evens out. Live play does not feed them, so on
+# a running server they never change which abilities artifacts receive.
 #
-# Recommended for beta: leave defaults. Use /ol ecosystem health to observe
-# guard activations. Adjust thresholds only after reviewing telemetry output.
+# Recommended for beta: leave defaults.
 #
 # guards.categoryDominanceThreshold: Share above which a category is suppressed.
 # guards.categorySuppressionFactor: Multiplier applied to dominant category weight.

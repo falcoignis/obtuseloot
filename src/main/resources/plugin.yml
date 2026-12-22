@@ -1,7 +1,7 @@
 name:        ObtuseLoot
-version:     0.9.50-beta
+version:     0.10.0-beta
 main:        obtuseloot.ObtuseLoot
-description: Convergence-based artifact progression with awakening, adaptive evolution, and ecosystem telemetry.
+description: Weapons, tools and armor that become artifacts and evolve from how you use them.
 authors:     [ falcoignis ]
 website:     ""
 api-version: "26.2"
@@ -9,40 +9,11 @@ softdepend: [PlaceholderAPI, LuckPerms, AuraSkills]
 
 commands:
   obtuseloot:
-    description:  ObtuseLoot core command.
+    description:  Look at your artifacts and what they can do.
     usage:        |
       /<command> help
       /<command> info
-      /<command> refresh [player]
-      /<command> reset [player]
-      /<command> reload
-      /<command> debug help
-      /<command> debug inspect|rep|evolve|drift|awaken|fuse|lore|reset|save|reload|instability|archetype|path|seed|simulate|ability|memory|persistence|ecosystem|lineage|genome|projection|subscriptions|artifact
-      /<command> debug seed show|reroll|set|export|import
-      /<command> debug ecosystem [health [player]|bias|balance]
-      /<command> debug projection [cache|stats]
-      /<command> debug genome interactions
-      /<command> debug simulate hit|move|lowhp|kill|multikill|bosses|chaos|cycle|resetcontext|path
-      /<command> dashboard
-      /<command> ecosystem [health|dashboard|environment]
-      /<command> ecosystem dump
-      /<command> ecosystem reset-metrics
-      /<command> ecosystem map [lineage|species|collapse]
-      /<command> ecosystem map genome <trait>
-      /<command> ecosystem map off
-      /<command> debug dashboard
-      /<command> addname <pool> <value>
-      /<command> removename <pool> <value>
-      /<command> give <player>
-      /<command> convert
-      /<command> reroll
-      /<command> inspect
-      /<command> force-awaken
-      /<command> force-converge
-      /<command> repair-state
-      /<command> debug-profile
-      /<command> give-specific <player> <archetype|family>
-      /<command> dump-held
+      /<command> ecosystem
     aliases:      [ ol ]
 
 permissions:
@@ -53,7 +24,7 @@ permissions:
     description: View the /obtuseloot command reference.
     default: true
   obtuseloot.info:
-    description: See the held artifact and its abilities (/ol info) and live ecosystem health.
+    description: See the held artifact and its abilities (/ol info) and which artifacts are in use (/ol ecosystem).
     default: true
   obtuseloot.admin:
     description: Administrative access — refresh, reset, reload config, the dashboard summary, ecosystem dumps, the live ecosystem map, and clearing ecosystem rolling metrics.

@@ -1,6 +1,30 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-22: first native run of the release features (PR #442, not merged)
+## 2026-12-22: what players see, version 0.10.0-beta (not merged)
+
+- After "Merge it yourself and keep working. Make sure the player facing side of everything looks good" (owner), #442 was
+  merged at its tested head and every text a player can read was rendered from the engine and reviewed.
+- **Item text.** Story lines were up to 230 characters long, wider than a screen, and quoted engine records ("aegis wing
+  harrow rite"). Now: what it is, what it awakened and converged into, one or two whole sentences, and each ability with
+  how to use it, all at most 40 characters wide. Hints live in the catalog (`withPlayerHint`); `effectPattern` still feeds
+  the similarity index and is unchanged.
+- **Chat.** Sentences lost words to a repeated-word filter or stopped halfway at the word limit. Only whole sentences are
+  sent now, and awakening, convergence and drift name the item and what it became. The word limits rose so the longer
+  second sentences still fit.
+- **Names were saved but never read back,** so every load composed them again: one `/ol addname` renamed every artifact on
+  the server. Artifacts now keep their name. `repair-state` still rebuilds it.
+- **`/ol ecosystem` always showed zeros on a server.** Only the offline simulator feeds the safety metrics, so the safety
+  guards never act live either; `config.yml` and the README said they did. Players now see how many artifacts and which
+  abilities are in use; administrators also see the metrics, marked as simulator-only.
+- `/ol info` says where artifacts come from. Help, tab completion and permission text show players only what they can use.
+  "commands and permissions.md" was rewritten from the code, and `CommandGuideTest` keeps it in step.
+- **0.10.0-beta** is set in `pom.xml`, `plugin.yml`, `config.yml` and the README, with notes in `releases/v0.10.0-beta/`.
+  They correct four claims of the 0.9.50-beta notes, among them trial vault artifacts, which never existed. No tag.
+- Not run on a server: the native scripts in `server-tests/` expect the new texts, but were only checked for syntax.
+- Local, memory-capped: quick tier 713 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no failures. The slow
+  tier ran before the last changes to `/ol info`, tab completion and the version number. The build of `cbd1080` passed.
+
+## 2026-12-22: first native run of the release features (PR #442, merged as `cbd1080`)
 
 - The owner approved one disposable Purpur 26.2 build 2633 server in the cloud workspace, EULA included. It ran without any
   network but loopback and was deleted afterwards. Probe, expectations and findings: `server-tests/release-readiness/`.
@@ -24,10 +48,10 @@
 - Local, memory-capped: quick tier 705 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no failures.
 - Not covered: a graphical client, claim and anticheat plugins, AuraSkills XP and mana abilities, long-running ecology.
 
-## 2026-12-21: release readiness, phases 0 to 4 (PR #442, not merged)
+## 2026-12-21: release readiness, phases 0 to 4 (PR #442, merged as `cbd1080`)
 
 - Work follows an audit of main `b32d05f`, in five phases: blockers, operations, player-facing gaps, engine and
-  telemetry correctness, tooling. The owner reviews and merges. No deployment is authorized.
+  telemetry correctness, tooling. The owner authorized merging #442 only. No deployment is authorized.
 - **Engine and telemetry.** Restarts no longer add saved populations to live ones; archive writes happen off the game
   thread and rotate. Put-away items leave the niche ecology. Lineage ids are unique per seed and evolution choices no
   longer depend on JVM map order. Niches, lineage affinities, lineages and seasons run on the saved game tick and
@@ -37,8 +61,8 @@
 - **Tooling.** `analytics/` is untracked; run configurations moved to `simulation/world-simulation-lab/scenarios/`.
   Tests write only to `target/`. Quick and full test tiers (`-Pfull`). The Python synthetic pipeline and the
   propose-and-accept tuning loop are removed. Workflows run the Java engine, nothing is scheduled.
-- **Docs.** Everything last written before October 2026 is in `docs/archive/`. Draft release notes:
-  `releases/unreleased/RELEASE_NOTES.md`.
+- **Docs.** Everything last written before October 2026 is in `docs/archive/`. Release notes: see the
+  2026-12-22 entry above.
 - Running the simulation tools in a fresh clone found three more engine faults, all fixed. Awakening and convergence mixed a
   per-JVM hash into an item's new seed, so the same history could give a different item after a restart. Choosing abilities
   repeated the niche counts, support allocation and similarity checks for every candidate and wrote a telemetry record each

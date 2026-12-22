@@ -1,31 +1,48 @@
-# ObtuseLoot: next release (draft)
+# ObtuseLoot 0.10.0-beta
 
-Rename this folder to the release tag when the version is set; `release.yml` publishes it as the release text.
+Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 **For:** Paper or Purpur 26.2, Java 25.
-**Data:** formats changed. Files from 0.9.50-beta are refused, not converted; start with an empty plugin folder and database.
+
+**Coming from 0.9.50-beta:** start with an empty plugin folder and database. The saved formats changed, and old files are refused, not converted.
 
 ## For players
 
-- Swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents, armor, elytra and shields can turn out to be artifacts. Their name, story and abilities are on the item, each ability with a line on how to use it.
-- Abilities do real things in the world: replanting crops, reading blocks, sensing trails, movement and more. The first social one names the people you meet in your chunk.
-- An artifact keeps its abilities until its genes change through use. It never changes because you looked at it or the server restarted.
-- Artifacts with enough history awaken and later converge. Your item stays your item. Its name, story and abilities change.
-- Names you give an item on an anvil and lore from other plugins are kept.
+- **Finding artifacts.** Equipment from generated chests is an artifact, and so is equipment you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents, armor, elytra and shields.
+- **Reading artifacts.** The item shows its name, what it has become, a line or two of story, and each ability with how to use it. `/ol info` shows the same in chat.
+- **Abilities that do something.** An artifact has some of these:
+  - *Fleetfoot*: walk faster while it is equipped.
+  - *Gentle Harvest*: a fully grown crop you harvest replants itself with one of its seeds.
+  - *Footprint Memory*: mark a return point and find the way back to it.
+  - *Weather Omen*: hear about the weather as you travel.
+  - *Material Insight*, *Herd Instinct* and *Redstone Sympathy*: read the details of a block, an animal or a redstone part.
+  - *Witness Imprint*: hear who shares your chunk.
+- **Evolving through use.** An artifact keeps its abilities until its genes change through use. Looking at it or restarting the server never changes it.
+- **Awakening and convergence.** Artifacts with enough history awaken and later converge, and a message tells you what yours became. The item stays the same item: its name, story and abilities change.
+- **Your own touches stay.** Names you give an item on an anvil and text from other plugins are kept.
 
 ## For server owners
 
-- `/ol reload` checks `config.yml` first, applies what can change while running, and names the settings that need a restart.
-- `obtuseloot.debug` is given to nobody by default, operators included. The console can always use it.
-- Storage problems at startup stop the plugin instead of starting empty. If a player's data can't be read later, that player's artifacts are left alone and retried.
-- SQLite and MySQL 8 work with the drivers Purpur 26.2 includes. One connection is kept open and unchanged items are not saved again; the `mysql.connectionPool` settings are gone. YAML files are replaced in one step, so a crash cannot leave half a file.
-- The built-in web server is gone. `/ol debug dashboard` writes a static HTML report from the items players have equipped.
-- The niche and lineage state is saved and runs on game time, so a stopped server doesn't age it.
-- Copies of the same artifact are reported in the server log, with both players' names. One copy works at a time and nothing is deleted.
-- Offers placeholders through PlaceholderAPI, takes permissions from LuckPerms and leaves AuraSkills XP alone. None of them is required.
+- **Commands.** `/ol help` lists only what the reader may use. All commands and permissions are in `commands and permissions.md`.
+- **Reloading.** `/ol reload` checks `config.yml` first, applies what can change while running, and names the settings that need a restart.
+- **Debug access.** Nobody has `obtuseloot.debug` by default, operators included. The console can always use it.
+- **Storage.** YAML, SQLite and MySQL 8 work without extra drivers. If the storage can't be opened at startup, the plugin stops instead of starting empty. If one player's data can't be read later, that player's artifacts are left alone and tried again.
+- **Settings that are gone.** `mysql.connectionPool` and the dashboard web server. `/ol debug dashboard` writes the dashboard as an HTML file instead.
+- **Artifact names.** Changing the name pools affects new artifacts only.
+- **Duplicated items.** Copies of one artifact are reported in the server log with both players' names. One copy works at a time and nothing is deleted.
+- **Other plugins.** PlaceholderAPI placeholders and LuckPerms permissions work, and AuraSkills XP is left alone. None of them is required.
+- **Double Jump** is a ninth ability and off by default. Test it with your movement and protection plugins before you turn it on in `config.yml`.
 
 ## Known limits
 
+- Equipment from trial vaults, mobs, fishing, trading and crafting is ordinary until you enchant it at a table.
 - A duplicated artifact is noticed only while both copies are equipped.
 - Arriving in a chunk on a vehicle doesn't count as meeting someone.
-- Balance comes from simulation and small test servers, not from a busy one.
+- Tested on small servers and in simulation, with test clients instead of people. Claim and anticheat plugins are untested, and balance may still change.
+
+## Corrections to the 0.9.50-beta notes
+
+- Those notes said trial vault rewards become artifacts. They never did.
+- They described abilities as complete. In that version abilities were chosen and shown but did nothing in the world.
+- They described automatic safety guards for the ability mix. The guards work in the offline simulator only and have never acted on a running server.
+- They listed seven reputation axes. There are six: precision, brutality, survival, mobility, chaos and consistency.
