@@ -1,6 +1,6 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-22: second native run, after #443 (not merged)
+## 2026-12-22: second native run and the 0.10.0-beta release
 
 - "yes, do it" (owner) approved merging #443 and one more disposable Purpur 26.2 build 2633 server, EULA included. #443 was
   merged at its tested head as `342805b`. The server had no network but loopback and was deleted afterwards.
@@ -12,6 +12,10 @@
   `server-tests/release-readiness/README.md`.
 - The first build of `342805b` on GitHub stopped before compiling, because Maven Central refused a download (429). The same
   tree had passed as `3ed685c` (770 tests, 12 opt-in skips).
+- Local, memory-capped, with the two fixes: quick tier 716 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no
+  failures.
+- **Release:** the owner approved merging these fixes and then pushing the tag `v0.10.0-beta` once the build of `main` passes.
+  GitHub's Releases page shows whether it was published; this entry was written before the tag.
 
 ## 2026-12-22: what players see, version 0.10.0-beta (PR #443, merged as `342805b`)
 

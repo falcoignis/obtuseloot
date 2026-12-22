@@ -196,3 +196,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 ## 2026-12-22: names removed from the pools
 
 - The owner dropped four built-in name parts that could upset players: "Xenophobic", "Xenocide", "of Xenophobia" and "of the Killing Fields". The suggestive ones stay. Don't add hate- or genocide-related names back.
+
+## 2026-12-22: release of 0.10.0-beta approved
+
+- The owner approved ("yes, do all that") one pull request with the fixes from the second server run, its merge, and the tag `v0.10.0-beta` after a passing build of `main`. The beta ships with the remaining selection aids on and says so in its notes. This covers that merge and that tag only, and no live deployment.
