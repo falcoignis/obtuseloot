@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,11 +46,12 @@ class NamePoolNamingTest {
     }
 
     @Test
-    void thePoolsHoldNoEntryTwice() {
+    void thePoolsHoldNoEntryTwiceAndNoneTheOwnerDropped() {
         for (java.util.List<String> pool : java.util.List.of(Prefixes.get(), Suffixes.get())) {
             var seen = new java.util.HashSet<String>();
             for (String entry : pool) {
                 assertTrue(seen.add(entry.toLowerCase(java.util.Locale.ROOT)), entry + " is listed twice");
+                assertFalse(entry.matches("(?i).*(xenophob|xenocide|genocide|killing fields).*"), entry + " was dropped by the owner");
             }
         }
     }

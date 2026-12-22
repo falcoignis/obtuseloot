@@ -91,7 +91,8 @@ class ArtifactNamingIdentityHardeningTest {
             artifact.setSeedBrutalityAffinity(0.99D);
 
             ArtifactNaming naming = ArtifactNameResolver.initialize(artifact);
-            String display = naming.getDisplayName().toLowerCase();
+            // "Unbowed" means undefeated and is no bow.
+            String display = naming.getDisplayName().toLowerCase().replace("unbowed", "");
 
             assertFalse(naming.getIdentityTags().contains("weapon"), archetype.id());
             assertFalse(naming.getIdentityTags().contains("aggression"), archetype.id());

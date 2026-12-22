@@ -17,7 +17,7 @@ final class Suffixes {
             // ── Realms / Places ───────────────────────────────────────────
             "of the Abyss", "of the Ancients", "of the Barrows", "of the Catacombs", "of the Deep",
             "of the Eastern Reaches", "of the Farthest Shore", "of the Grave", "of the Hollow",
-            "of the Iron Keep", "of the Jade Coast", "of the Killing Fields", "of the Lost Realm",
+            "of the Iron Keep", "of the Jade Coast", "of the Lost Realm",
             "of the Molten Core", "of the Northern Wastes", "of the Old Country", "of the Pale Shore",
             "of the Quarry", "of the Ruined City", "of the Sunken Road", "of the Tidal Marches",
             "of the Underworld", "of the Vale", "of the Western Deep", "of the Xenolith",
@@ -58,7 +58,7 @@ final class Suffixes {
             "of Failure", "of Grief", "of Hunger", "of Ignorance", "of Justice",
             "of Killing", "of Longing", "of Malice", "of Nihilism", "of Obsession",
             "of Purpose", "of Questioning", "of Regret", "of Sacrifice", "of Triumph",
-            "of Uncertainty", "of Violence", "of War", "of Xenophobia", "of Zeal",
+            "of Uncertainty", "of Violence", "of War", "of Zeal",
             "of Absolution", "of Bitterness", "of Contempt", "of Dread", "of Exile",
 
             // ── Time ──────────────────────────────────────────────────────
