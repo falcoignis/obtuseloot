@@ -170,7 +170,7 @@ and dated validation status; this is not proof of natural niche formation.
 
 ## 3. Ability generation pipeline
 
-**An item chooses its abilities once per genome revision (2026-12-21).** `SeededAbilityResolver.resolve` returns the set stored with the item (`StoredAbilities`, saved in its profile) and only generates when the item has none: a new item, one whose genes, seed or evolution state changed, or `/ol debug ability refresh`. Catalog and config changes, inspection, equipping and restarts leave the set alone; an ability missing from the catalog is left out until it returns. Measured outcomes steer the next revision's choice. The offline harness still generates per encounter.
+**An item chooses its abilities once per genome revision (2026-12-21).** `SeededAbilityResolver.resolve` returns the set stored with the item (`StoredAbilities`, saved in its profile) and only generates when the item has none: a new item without a parent, one given a new identity by staff, or `/ol debug ability refresh`. Since 2026-12-22 changed genes no longer replace the set, and a child receives its abilities from its parent (section 3a). Catalog and config changes, inspection, equipping and restarts leave the set alone; an ability missing from the catalog is left out until it returns. The offline harness still generates per encounter.
 
 `ProceduralAbilityGenerator.generate(artifact, stage, memoryProfile)` runs these steps:
 
@@ -195,6 +195,21 @@ and dated validation status; this is not proof of natural niche formation.
 - `ColdCompletionDeepValidationTest` asserts only that its report file exists. Its strict criteria hard-code defense == 8 and ritual == 13, which the registry can never meet.
 
 **Forced-probe results.** **inference:** these are explained by correlated `java.util.Random` first rolls across 500 sequential seeds, not by the scoring. Agent C reproduced the bands with `ingest-2026-10-19-fab9f2b/scripts/jrand*.py`. What confirms it: a JVM rerun with decorrelated seeds. This is separate from the `IntraCategoryNormalizationProbeTest` sensing flake (16 vs 27 hits on identical code, cause not isolated).
+
+## 3a. Inherited abilities, senses and credit (2026-12-22)
+
+- **`AbilityInheritance.grow`** gives a child its parent's abilities. Each may be replaced, dropped or duplicated, or a new one
+  added, with the parent's `GenomeMutationEngine.amplitude` as the chance. The generator above only serves items without a
+  parent, so its diversity aids act on founders alone.
+- **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
+  input can answer. Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
+  Founders get words from recent acts near their birthplace. `SenseEffect` and `ServerSurroundings` read the server and only
+  report what the holder can see. Ids are `perception.sense#<hash>`; recovery is 20 ticks per part.
+- **`FollowThrough`** holds each report for 600 ticks. It becomes a measured outcome when the holder clicks, breaks, hits or
+  reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). Not credited: clicking the asked thing again,
+  a punch that breaks nothing, a remembered place the holder already stands on, an item that changed hands.
+- **Still scoring weights:** `ValidatedOutcomeClassifier` counts deliberate acts 1.2 and automatic ones 0.9, outcome types
+  0.7 to 1.2, and lowers repeats. These act on measured outcomes, but the numbers are hand-written.
 
 ## 4. Ecology: niches, bifurcation, lineage, pressure
 
@@ -226,9 +241,8 @@ These come from `telemetry/ScheduledEcosystemRollups` and the aggregation buffer
 - Child share is a share of 29-32 artifacts in the current harness runs, so one artifact is about 3.4%. Before 2026-03-18 it was computed over cumulative counts, so values across the docs are not comparable.
 - `dynamicNichePopulation` holds event counts, not artifact counts.
 - END and TNT are never defined in the docs. **inference:** from method names, `effectiveNicheDiversity` and `temporalNicheTurnover` in `EcosystemHealthGaugeAnalyzer`.
-- The open-endedness verdict and its confidence lines are **string literals** in `OpenEndednessTestRunner`.
 
-All of these are to be redefined, and the verdict computed from data (decisions.md).
+All of these are to be redefined (decisions.md). The open-endedness verdict is computed since 2026-12-22 (section 3a).
 
 ## 6. Scaffolding inventory (the removal list)
 
@@ -265,7 +279,7 @@ These are the hooks to build on. Note that the acceptance probes never wire the 
 | Tool | Runs Java engine? |
 |---|---|
 | `WorldSimulationRunner` / `WorldSimulationHarness` (world-lab) | Yes |
-| `OpenEndednessTestRunner` | Yes, but the verdict text is hard-coded |
+| `OpenEndedEvolutionTest` (`scripts/run-open-endedness-test.sh`) | Yes: production senses, mutation, inheritance pool and births in a modeled world. Replaced `OpenEndednessTestRunner` 2026-12-22 |
 | `AnalyticsCliMain` (analyze / run-spec) | Reads Java telemetry datasets; reports only, never proposes tuning |
 | `TraitScoringBenchmarkMain` (`benchmark.yml`) | Yes |
 

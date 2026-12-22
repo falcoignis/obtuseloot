@@ -19,6 +19,12 @@ The project owner (falcoignis) made these decisions on 2026-10-19 after an inges
 
 ## Evolution design
 
+**True open-ended evolution (owner, 2026-12-22):** "work on making sure we have a true proper open ended evolution going
+on". The four criteria above are the acceptance standard. Implementation choices made under this request, not owner-confirmed
+values: abilities pass from parent to child and mutate at the parent's own amplitude; senses are inherited programs without a
+fixed length that cost one second of recovery per part; a report earns credit only when its holder acts on it within 600
+ticks; the evidence window is 24000 ticks. Wild mutation stays held. Read `docs/open-ended-evolution.md`.
+
 **Windowed membership pre-registration (owner, 2026-11-27).** The owner approved
 testing the one-interval membership rule against displacement on the repaired
 partition, using fresh seeds 16–31. Adopt only if all 16 revised seeds hold the
@@ -79,7 +85,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 | Habitat-aware competition | **Owner approved this next change** (2026-10-22, "do it") after the overlapping-habitat baseline. The implementation captures overhead-column context and conditions current-revision measured competition on the nearest supported depth inside the existing chunk radius. Descriptor and nearest-observation estimator are implementation choices, not owner-confirmed niche boundaries. No quotas, floors, distribution tuning, extra wild mutation or merge authorization. Read `docs/habitat-aware-competition.md` for model limits and validation. |
 | Native habitat validation | **Owner requested the next native-server step** (2026-10-23, "next"). Validation exposed actor-height aliasing in the first overhead descriptor. The implementation correction measures the column span between observed boundaries, preserving measured competition and ordinary mutation; version 5 rejects incompatible old units. This is a capture-frame correction, not a new owner-confirmed niche model, coefficient or merge authorization. Read `docs/native-habitat-validation.md`. |
 | Soft-cap ablation | **Owner approved** (2026-10-25, "do 1, 2, and 3") removing the mean-relative soft cap on within-category template scores, the scaffolding layer kept by the score-normalization ablation. A test-only control restores it; there is no live flag. See `docs/soft-cap-ablation.md`. No merge authorization. |
-| Local inheritance range | **Configure in chunks, default 20 chunks** (owner, 2026-10-20). Local means a range around the loot's actual generation position in the same world, not a whole map/server. Implementation uses a horizontal radius; only recent measured activity inside it qualifies. The 6000-game-tick evidence window is an implementation default, not a separately confirmed owner value. |
+| Local inheritance range | **Configure in chunks, default 20 chunks** (owner, 2026-10-20). Local means a range around the loot's actual generation position in the same world, not a whole map/server. Implementation uses a horizontal radius; only recent measured activity inside it qualifies. The evidence window (24000 game ticks since 2026-12-22, before that 6000) is an implementation default, not a separately confirmed owner value. |
 | Real in-world ability effects | **Top priority** within the engine work. Implement a small set of real, measurable effects and feed their outcomes back into selection. **Owner focus, 2026-10-20:** keep combat effects minimal; prioritize social, interaction and exploration effects. The owner approved **Gentle Harvest** (replant a mature crop using an existing planting item, respecting protection checks) and **Material Insight** (information about the inspected block) as the first slice. |
 | Noncombat evolution timing | **Effects and feedback first; noncombat timing next** (owner, 2026-10-20). Effects landed in #405. The owner then requested the timing follow-up. Its implementation uses a configurable 100-game-tick window, measured utility earning existing-family reputation with durable fractional credit/debt, and ordinary stage evaluation/subscription refresh. These defaults are implementation choices proposed during the follow-up, not separately confirmed owner values. Existing progression/awakening/convergence gates and designed drift remain unchanged. |
 | Ability extensibility | **Make abilities easy to add/remove** (owner, 2026-10-20). One catalog registration owns metadata and its optional live handler, shared by selection and execution. Timing consumes generic measured outcomes without ability IDs. Live selection includes implemented entries; the complete catalog remains available offline. Unsupported variants retain their executable base effect and record that fallback. Catalog code changes require restart. |
@@ -88,7 +94,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 | Environment pressure | **Co-evolve** with the artifact population, replacing the 4 fixed templates rotated by `Random(7331)`. |
 | Ecology timing | **Game time, not wall clock**, so simulation matches live. **Persist** ecology state (niches, child niches, registry) across restarts. |
 | Analytics PROPOSED -> ACCEPTED tuning loop | **Remove it.** No external tuning. The engine adapts from in-game outcomes. |
-| Open-endedness verdict (currently string literals in `OpenEndednessTestRunner`) | **Compute it from data,** using the four emergence criteria above. |
+| Open-endedness verdict | **Compute it from data,** using the four emergence criteria above. Done 2026-12-22: `OpenEndedness.judge` replaced the fixed sentences of `OpenEndednessTestRunner`. |
 | `diversityIndex`, `turnoverRate`, END, TNT | **Redefine** as bounded, per-window measures over live niches, defined in one place. Examples: Shannon/Simpson diversity over non-zero niches, per-window births and extinctions. |
 
 ## Correctness and operations

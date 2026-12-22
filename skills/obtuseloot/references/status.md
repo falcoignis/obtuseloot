@@ -143,7 +143,7 @@
   skips, under 5 minutes), no failures. `MySqlBackendRoundTripTest` passes against MySQL 8.0.46, ecology and lineage tables
   included. Neither tier changes a tracked file. The world, multi-seed, open-endedness, benchmark and analysis tools were each
   run once at a small size.
-- Open tooling work: two Maven modules, one turnover definition, computed open-endedness verdict, branch cleanup.
+- Open tooling work: two Maven modules, one turnover definition, branch cleanup. (The verdict is computed since 2026-12-22.)
 
 ## 2026-11-27: observed partitions and interval-measured membership merged
 

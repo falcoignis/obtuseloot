@@ -191,5 +191,19 @@ first line, an awakening was expected as one message although the game delivers 
 print the game's own messages, a block was out of reach, and a walk did not cross into another chunk. T4 was added after the
 first run. D1 and C3 were made stricter after their findings.
 
+## Findings of the sense runs (2026-12-22)
+
+Both were faults in the plugin and were fixed there. After the fixes E1 to E8 held on YAML.
+
+- **Flowers and vines were never seen** (E1). The sight line ended in the middle of the block, where such a plant is not.
+- **Travel right after a teleport went unnoticed** (E1). Walking back into the last chunk counted before the teleport was
+  ignored.
+
+A code review of the same change found eight more faults, among them senses that read through walls and credit without use.
+E7 and E8 were added for those. Failed preparation, corrected in the client: E1 expected another compass direction.
+
+Measured: the worst chunk crossing, with 18 senses that search ten blocks in vain, took 0.47 ms of main-thread time in the
+median, 0.94 ms at the 95th percentile and 2.7 ms at most (100 crossings).
+
 This is a controlled server and protocol test. It does not certify a graphical client, claim or anticheat plugins, natural
 balance, or long-running ecology. It grants no live deployment authority.
