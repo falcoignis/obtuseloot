@@ -4,7 +4,7 @@ const modules = process.argv[3], mc = require(path.join(modules, 'minecraft-prot
 const root = process.argv[2], phase = process.argv[4], only = new RegExp(process.env.ONLY || '.');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const plain = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(plain).join('') : v && typeof v === 'object'
-  ? plain(v.text ?? v[''] ?? '') + plain(v.extra ?? '') : '';
+  ? plain(v.text ?? v[''] ?? '') + (v.translate ? `<${v.translate}>` : '') + plain(v.extra ?? '') : ''; // <key> marks a message of the game itself
 const text = tag => plain(tag && typeof tag === 'object' && 'type' in tag && 'value' in tag ? nbt.simplify(tag) : tag);
 
 class Player {
@@ -21,6 +21,7 @@ class Player {
     c.on('window_items', p => { if (this.window && p.windowId === this.window.id) Object.assign(this.window, { items: p.items.map(slotText), stateId: p.stateId }); });
     c.on('set_slot', p => { if (this.window && p.windowId === this.window.id) { this.window.items[p.slot] = slotText(p.item); this.window.stateId = p.stateId; } });
     c.on('entity_update_attributes', p => { if (p.entityId === this.entityId) for (const a of p.properties) this.attributes[a.key] = a; });
+    c.on('tab_complete', p => { this.offers = p.matches.map(m => m.match); });
     c.on('error', e => console.error('CLIENT_ERROR', this.name, e.message.slice(0, 300)));
     c.on('kick_disconnect', p => console.error('KICK', this.name, text(p.reason)));
     for (let i = 0; i < 400 && c.state !== 'play'; i++) await sleep(50);
@@ -38,7 +39,10 @@ class Player {
   async drop() { this.client.write('block_dig', { status: 3, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 }); await sleep(300); }
   async take(slot) { this.client.write('window_click', { windowId: this.window.id, stateId: this.window.stateId, slot, mouseButton: 0, mode: 1, changedSlots: [], cursorItem: undefined }); await sleep(500); }
   async hold(slotId) { this.client.write('held_item_slot', { slotId }); await sleep(400); }
+  async sneak(on) { this.client.write('player_input', { inputs: { shift: on } }); await sleep(300); }
+  async touch(target) { this.client.write('use_entity', { target, hand: 'main_hand', location: { x: 0, y: .7, z: 0 }, sneaking: false }); await sleep(500); }
   async close() { this.client.write('close_window', { windowId: this.window.id }); this.window = null; await sleep(300); }
+  async complete(typed) { this.offers = null; this.client.write('tab_complete', { transactionId: ++this.sequence, text: typed }); for (let i = 0; i < 40 && !this.offers; i++) await sleep(50); return this.offers; }
   async command(command) { const from = this.chat.length; this.client.write('chat_command', { command }); await sleep(900); return this.chat.slice(from); }
 }
 const slotText = item => !item || !item.itemCount ? null : { count: item.itemCount,
@@ -74,23 +78,72 @@ const strip = s => (s ?? '').replace(/§./g, '');
 const pieces = (list, count) => list.reduce((n, i) => n + count(i), 0); // the game splits stacks between slots
 const readable = lines => lines.map(strip).filter(l => l !== '');
 
+// Lore the plugin wrote: short lines, no ids, tags or underscores. T1.
+const loreFaults = lore => (lore ?? []).map(strip).filter(l => l.length > 40 || /[\[\]_]|[0-9a-f]{8}|:[a-z]/.test(l));
+const artifactText = lore => (lore ?? []).map(strip).some(l => l === 'Abilities' || l === 'No abilities have formed yet.');
+
 async function play() {
   await A.join(); await B.join();
   await scenario('loot', async () => {
-    await place(.5, 30.5); let total = 0, taken = null;
+    await place(.5, 30.5); let total = 0, taken = null; const lines = [];
     for (const seed of [11, 22, 33]) {
       await request('chest', { seed }); await A.click(2, 64, 0); await sleep(500); const s = await request('snapshot');
       const rows = s.loot.slice(total); total = s.loot.length; const shown = (A.window?.items ?? []).slice(0, 27).filter(Boolean);
       const gear = shown.filter(i => i.lore.some(l => l === 'Abilities' || l === 'No abilities have formed yet.')), equipment = rows.filter(r => r.equipment && r.amount === 1);
-      expect('I1:text-' + seed, equipment.length === gear.length && gear.every(i => i.name), { equipment: equipment.length, readable: gear.length, sample: gear[0] });
+      lines.push(...gear.map(i => i.lore)); expect('I1:text-' + seed, equipment.length === gear.length && gear.every(i => i.name), { equipment: equipment.length, readable: gear.length, sample: gear[0] });
       expect('I1:other-' + seed, pieces(shown.filter(i => !gear.includes(i)), i => i.count) === pieces(rows.filter(r => !r.equipment), r => r.amount) && rows.filter(r => !r.equipment).every(r => r.key === null) && shown.every(i => gear.includes(i) || !i.name && !i.lore.length), shown.filter(i => !gear.includes(i)));
       expect('I1:enchants-' + seed, rows.every(r => r.before === r.after), rows.map(r => r.type + r.after));
       if (gear.length && !taken) {
         const slot = A.window.items.indexOf(gear[0]); await A.take(slot); await A.close(); await A.hold(8); const after = await request('snapshot');
         taken = gear[0]; const info = await A.command('ol info');
-        expect('I3:info', after.players.OLAlpha.key && JSON.stringify(readable(info.slice(1))) === JSON.stringify(readable([taken.name, ...taken.lore])), { info, item: taken }); await A.hold(0);
+        expect('I3:info', after.players.OLAlpha.key && JSON.stringify(readable(info)) === JSON.stringify(readable([taken.name, ...taken.lore])), { info, item: taken }); await A.hold(0);
       } else if (A.window) await A.close();
     }
+    expect('T1:loot', lines.length > 0 && lines.every(l => loreFaults(l).length === 0), { items: lines.length, faults: lines.flatMap(loreFaults) });
+  });
+  await scenario('vaults', async () => {
+    await place(.5, 30.5); let seen = 0, found = null; const wait = async (count, limit) => { // everything dispensed has been thrown out
+      for (let i = 0; i < limit; i++) { const s = await request('snapshot'); if (s.dispensed.length > count && s.block.includes('vault_state=') && !/unlocking|ejecting/.test(s.block)) return s; await sleep(250); } throw Error('the vault never finished: ' + JSON.stringify((await request('snapshot')).block)); };
+    const all = [], items = [];
+    for (let n = 0; n < 14 && (n < 6 || items.length < 4); n++) {
+      await request('vault', { ominous: n % 2 === 1 }); await sleep(1600); await A.click(2, 64, 0, 4); const s = await wait(seen, 80), rows = s.dispensed.slice(seen); seen = s.dispensed.length; all.push(...rows);
+      for (const row of rows.filter(r => r.equipment && r.amount === 1)) items.push({ row, item: s.visible.find(v => v.key && v.key === row.key), holder: s.items[row.item]?.holder });
+    }
+    const s = await request('snapshot');
+    expect('V1:equipment', items.length > 0 && items.every(i => i.row.key && i.item && i.item.name && artifactText(i.item.lore) && i.holder === i.row.player), items);
+    expect('V1:unchanged', all.length > 0 && all.every(r => r.sameItem && r.before === r.after) && items.every(i => i.item?.type === i.row.type && i.item?.enchants === i.row.before), all.map(r => r.amount + ' ' + r.type + r.after));
+    expect('V1:other', all.filter(r => !r.equipment).every(r => r.key === null) && s.visible.filter(v => !v.key).every(v => !artifactText(v.lore)), s.visible.filter(v => !v.key).map(v => v.type));
+    expect('T1:vaults', items.every(i => loreFaults(i.item?.lore).length === 0), items.flatMap(i => loreFaults(i.item?.lore)));
+    await request('clear'); await request('goto', { player: A.name, x: 2.5, z: 1.5 }); await sleep(1500); await request('goto', { player: A.name, x: 1.5, z: -.5 }); await sleep(1500);
+    const mine = (await request('snapshot')).visible.find(v => v.place === A.name && v.key); expect('V2:picked-up', !!mine, mine);
+    if (mine) { await request('hold', { key: mine.key }); await sleep(500); const info = await A.command('ol info'); expect('V2:info', JSON.stringify(readable(info)) === JSON.stringify(readable([mine.name, ...mine.lore])), { info, mine }); }
+  });
+  await scenario('spawner', async () => {
+    await place(.5, 30.5); const from = (await request('snapshot')).dispensed.length; await request('spawner'); let s;
+    for (let i = 0; i < 200; i++) { s = await request('snapshot'); if (s.entities.includes('ZOMBIE')) await request('spawner-kill'); if (s.dispensed.length > from) break; await sleep(250); }
+    await sleep(1500); s = await request('snapshot'); await request('peaceful'); const gear = s.dispensed.slice(from).filter(r => r.equipment && r.amount === 1);
+    expect('V3:spawner', gear.length > 0 && gear.every(r => r.key && r.block === 'TRIAL_SPAWNER' && r.player === null && r.before === r.after && artifactText(s.visible.find(v => v.key === r.key)?.lore)), { block: s.block, gear, holders: gear.map(r => s.items[r.item]?.holder) });
+  });
+  await scenario('reports', async () => {
+    const report = async (item, title, act) => { const from = A.chat.length, bar = A.bar.length; await act(); const got = [...A.chat.slice(from), ...A.bar.slice(bar)].map(strip).filter(l => l.startsWith(title + ': ')); await settle(item); return got; };
+    const good = l => !/[_{}\[\]]|null|true|false/.test(l);
+    await place(.5, 30.5); await request('block', { data: 'minecraft:stone' }); await request('fixture', { abilities: 'mobility.footprint_memory', item: 'reports-way', gene: 1, trait: 'MOBILITY_AFFINITY' }); await sleep(400);
+    const way = []; await A.sneak(true); way.push(...await report('reports-way', 'Footprint Memory', () => A.click(2, 64, 0, 4))); way.push(...await report('reports-way', 'Footprint Memory', () => A.click(2, 64, 0, 1)));
+    await request('goto', { player: A.name, x: -1.5 }); await A.sneak(true); way.push(...await report('reports-way', 'Footprint Memory', () => A.click(2, 64, 0, 4))); await A.sneak(false);
+    expect('T4:footprint', way.length === 3 && way[0].includes('no return point') && way[1].includes('remembered') && /the return point is \d+ blocks? east/.test(way[2]) && way.every(good), way);
+    await request('case', { role: 'reports' }); await place(.5, 30.5); await request('fixture', { abilities: 'survival.herd_instinct', item: 'reports-herd', gene: 1, trait: 'RESONANCE' }); const herd = [];
+    for (const age of [0, -6000]) { const s = await request('animal', { age }); await sleep(600); herd.push(...await report('reports-herd', 'Herd Instinct', () => A.touch(s.notes.animal))); await request('case', { role: 'reports' }); await request('give', { item: 'reports-herd' }); await sleep(300); }
+    expect('T4:herd', herd.length === 2 && herd[0].includes('adult') && herd[1].includes('young, grows up in ') && herd.every(good), herd);
+    await request('case', { role: 'reports' }); await place(.5, 30.5); const sky = [];
+    for (const rain of [false, true]) { await request('weather', { rain }); await request('case', { role: 'reports' }); await request('goto', { player: A.name, x: rain ? 30.5 : 14.5 }); await sleep(500); if (rain) await request('give', { item: 'reports-sky' }); else await request('fixture', { abilities: 'survival.weather_omen', item: 'reports-sky', gene: 1, trait: 'SURVIVAL_INSTINCT' }); await sleep(300); sky.push(...await report('reports-sky', 'Weather Omen', () => A.walk(4))); }
+    await request('weather', { rain: false }); expect('T4:weather', sky.length === 2 && sky[0].includes('the sky is clear') && sky[1].includes('it is raining') && sky.every(good), sky);
+  });
+  await scenario('reading', async () => {
+    await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'reading', player: B.name }); await sleep(500); const ecosystem = (await B.command('ol ecosystem')).map(strip); await request('clear', { player: B.name }); await sleep(300);
+    const about = (await B.command('ol info')).map(strip), offers = await B.complete('/ol ');
+    expect('T3:info', about.some(l => l.includes('generated chests and trial vaults')) && about.some(l => l.startsWith('Hold an artifact')), about);
+    expect('T3:ecosystem', ecosystem.length > 0 && /[1-9]/.test(ecosystem.join(' ')) && !ecosystem.some(l => /_|permission/.test(l)), ecosystem);
+    expect('T3:tab', JSON.stringify([...(offers ?? [])].sort()) === JSON.stringify(['ecosystem', 'help', 'info']), offers);
   });
   await scenario('enchant', async () => {
     await place(.5, 30.5); await request('table'); await A.click(2, 64, 0); await request('table-fill'); await sleep(600);
@@ -108,10 +161,12 @@ async function play() {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'transform' }); await request('op'); await request('history'); const before = (await request('wear')).players.OLAlpha;
     for (const command of ['force-awaken', 'force-converge']) {
       const said = await A.command('ol ' + command), s = await request('snapshot'), now = s.players.OLAlpha;
+      const verb = command === 'force-awaken' ? 'awakened' : 'converged', heard = said.map(strip), at = heard.findIndex(l => l.startsWith('Your '));
+      expect('T2:' + verb, new RegExp('^Your [a-z]+ ' + verb + ': [A-Z][A-Za-z\' ]+$').test(heard[at]) && /^[A-Z][^<_]*[.!?]$/.test(heard[at + 1]) && heard.length === 3, said);
       expect('I5:' + command, said.some(l => l.startsWith(command === 'force-awaken' ? 'Awakening forced' : 'Convergence forced')) && ['held', 'key', 'enchants', 'damage'].every(k => now[k] === before[k]), { said, before: [before.held, before.enchants, before.damage, before.key], after: [now.held, now.enchants, now.damage, now.key], name: now.name });
     }
     await sleep(1200); const later = (await request('snapshot')).players.OLAlpha;
-    expect('I5:stays', later.awakening !== 'dormant' && later.convergence !== 'none', [later.awakening, later.convergence]); expect('I5:text', !/netherite|trident|elytra|[0-9a-f]{6}|variant/i.test([later.name, ...later.lore].join(' ')), later.lore);
+    expect('I5:stays', later.awakening !== 'dormant' && later.convergence !== 'none', [later.awakening, later.convergence]); expect('T1:transform', loreFaults(later.lore).length === 0, loreFaults(later.lore)); expect('I5:text', !/netherite|trident|elytra|[0-9a-f]{6}|variant/i.test([later.name, ...later.lore].join(' ')), later.lore);
   });
   await scenario('transform-kill', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'transform-kill' }); await request('history'); const before = (await request('wear')).players.OLAlpha;
@@ -150,7 +205,7 @@ async function play() {
   await scenario('copy-own', async () => {
     await place(.5, 30.5); await request('block', { data: 'minecraft:stone' }); await request('fixture', { ...INSIGHT, item: 'copy-a' }); const a = A.chat.length; await request('give', { item: 'copy-a', slot: 'OFF_HAND' });
     await A.click(2, 64, 0); await sleep(3200); const s = await request('snapshot'), logs = s.warnings.filter(w => w.role === 'copy-own');
-    expect('D1:one-report', told(A, a, insight).length === 1, told(A, a, insight)); expect('D1:message', dormant(A, a).length === 1, dormant(A, a)); expect('D1:log', logs.length === 1 && logs[0].text.includes('OLAlpha has two copies equipped'), logs);
+    expect('D1:one-report', told(A, a, insight).length === 1 && told(A, a, insight)[0] === insight + 'stone | light level 15', told(A, a, insight)); expect('D1:message', dormant(A, a).length === 1, dormant(A, a)); expect('D1:log', logs.length === 1 && logs[0].text.includes('OLAlpha has two copies equipped'), logs);
   });
   await scenario('copy-other', async () => {
     await place(.5, 3.5); await request('block', { data: 'minecraft:stone' }); await request('fixture', { ...INSIGHT, item: 'copy-b' }); const a = A.chat.length, b = B.chat.length; await request('give', { item: 'copy-b', player: B.name }); await sleep(3200);
@@ -198,7 +253,7 @@ async function play() {
     expect('C1:help', usage('help') && usage('info') && !['give', 'reload', 'debug'].some(u => help.includes('/ol ' + u)), help.split('\n')); const refused = await B.command('ol ecosystem map'); expect('C3:refused', refused.length === 1 && /permission/i.test(refused[0]), refused);
     await request('op'); const debug = await A.command('ol debug help'); expect('C2:operator', debug.length === 1 && debug[0].includes('obtuseloot.debug'), debug); const s = await request('console', { command: 'ol debug help' }); expect('C2:console', s.notes.console === true, s.notes.console);
     const before = (await request('snapshot')).entities, a = A.particles, b = B.particles, bars = A.bar.length; const said = await A.command('ol ecosystem map'); await sleep(3500); const during = (await request('snapshot')).entities;
-    expect('C3:particles', A.particles > a && B.particles === b, { operator: A.particles - a, other: B.particles - b, said, bar: A.bar.slice(bars) }); expect('C3:entities', !during.some(e => e.includes('ARMOR_STAND') || e.includes('DISPLAY')) && during.length <= before.length, { before, during });
+    expect('C3:particles', A.particles > a && B.particles === b, { operator: A.particles - a, other: B.particles - b, said, bar: A.bar.slice(bars) }); expect('C3:words', A.bar.length > bars && A.bar.slice(bars).map(strip).every(l => /^Ecosystem map: strongest spot (right here|\d+ blocks away) \(\w+\)$/.test(l)), A.bar.slice(bars)); expect('C3:entities', !during.some(e => e.includes('ARMOR_STAND') || e.includes('DISPLAY')) && during.length <= before.length, { before, during });
     await A.command('ol ecosystem map off'); await sleep(500); const off = A.particles; await sleep(3500); expect('C3:off', A.particles === off, A.particles - off);
     const reload = await A.command('ol reload'); await request('block', { data: 'minecraft:stone' }); const from = A.chat.length; await A.click(2, 64, 0); expect('C4:reload', reload.length > 0 && !/fail|error/i.test(reload.join()) && told(A, from, insight).length === 1, { reload, report: told(A, from, insight) });
   });
@@ -224,6 +279,6 @@ async function restart() {
 (phase === 'restart' ? restart() : play()).catch(e => { console.error(e.stack); results.push({ id: 'client', passed: false, detail: e.stack.slice(0, 600) }); })
   .finally(async () => {
     const failed = results.filter(r => !r.passed); fs.writeFileSync(path.join(root, `client-${phase}.json`), JSON.stringify({ passed: failed.length === 0, checks: results.length, failed: failed.map(r => r.id), results }, null, 2));
-    console.log('SUMMARY', phase, results.length - failed.length + '/' + results.length, failed.map(r => r.id).join(' ')); process.exitCode = failed.length ? 1 : 0;
+    fs.writeFileSync(path.join(root, `said-${phase}.json`), JSON.stringify({ [A.name]: A.chat, [B.name]: B.chat, bar: [...A.bar, ...B.bar] }, null, 1)); console.log('SUMMARY', phase, results.length - failed.length + '/' + results.length, failed.map(r => r.id).join(' ')); process.exitCode = failed.length ? 1 : 0;
     for (const p of [A, B]) { clearInterval(p.loop); p.client?.end(); } setTimeout(() => process.exit(), 1500).unref();
   });
