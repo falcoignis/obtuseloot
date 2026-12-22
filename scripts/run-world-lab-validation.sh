@@ -4,9 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-players="${WORLD_PLAYERS:-600}"
+players="${WORLD_PLAYERS:-24}"
 seasons="${WORLD_SEASONS:-4}"
-sessions="${WORLD_SESSIONS:-24}"
+sessions="${WORLD_SESSIONS:-6}"
 scoring="${WORLD_SCORING_MODE:-PROJECTION_WITH_CACHE}"
 read -r -a seeds <<< "${WORLD_SEEDS:-90212 90213 90214 90215 90216}"
 out="analytics/world-lab"

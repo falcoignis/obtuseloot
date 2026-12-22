@@ -10,6 +10,9 @@ the results are measurements, not tuning input.
 | `./scripts/run-open-endedness-test.sh` | The full system next to three worlds with one part switched off |
 | `./scripts/run-ecosystem-analysis.sh <spec.properties>` | Analyses telemetry from a run or a server |
 
+A run with the default size (24 players, 4 seasons of 6 sessions) takes a few minutes. The cost grows with players, items
+per player, sessions and seasons multiplied together. The same seed gives the same run.
+
 `WorldSimulationRunner` reads every setting as a `-Dworld.*` system property, for example `-Dworld.seed=7`. `scenarios/`
 holds behaviour mixes for `-Dworld.scenarioConfigPath`.
 

@@ -5,7 +5,7 @@ on:
     inputs:
       player_count:
         description: "Players per run"
-        default: "600"
+        default: "24"
       season_count:
         description: "Seasons per run"
         default: "4"

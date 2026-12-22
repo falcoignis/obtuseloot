@@ -20,13 +20,10 @@ import java.util.Set;
 public final class OpenEndednessTestRunner {
     private record WorldSpec(String code, String slug, String title, WorldSimulationConfig config) {}
 
-    private static final int DEFAULT_PLAYERS = 300;
-    private static final int DEFAULT_SEASONS = 8;
-
     public static void main(String[] args) throws Exception {
         WorldSimulationConfig defaults = WorldSimulationConfig.defaults();
-        int players = Integer.parseInt(System.getProperty("world.players", String.valueOf(DEFAULT_PLAYERS)));
-        int seasons = Integer.parseInt(System.getProperty("world.seasonCount", String.valueOf(DEFAULT_SEASONS)));
+        int players = Integer.parseInt(System.getProperty("world.players", String.valueOf(defaults.playerCount())));
+        int seasons = Integer.parseInt(System.getProperty("world.seasonCount", String.valueOf(defaults.seasonCount())));
         int sessions = Integer.parseInt(System.getProperty(
                 "world.sessionsPerSeason",
                 String.valueOf(defaults.sessionsPerSeason())));
