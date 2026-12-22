@@ -1,6 +1,6 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # ObtuseLoot — config.yml
-# Version: 0.10.0-beta
+# Version: 0.10.0-alpha
 #
 # This file is deployed to plugins/ObtuseLoot/config.yml on first run.
 # Reload at runtime with: /ol reload

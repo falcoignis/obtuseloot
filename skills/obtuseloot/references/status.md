@@ -1,6 +1,11 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-22: second native run and the 0.10.0-beta release
+## 2026-12-22: 0.10.0-alpha instead of a beta (not merged, not tagged)
+
+- The owner chose to call the next release an alpha (see `decisions.md`). `pom.xml`, `plugin.yml`, `config.yml`, the README and
+  `releases/v0.10.0-alpha/` say so. Nothing was ever published as `0.10.0-beta`; older entries below keep that name.
+
+## 2026-12-22: second native run (PR #444, merged as `bb39495`)
 
 - "yes, do it" (owner) approved merging #443 and one more disposable Purpur 26.2 build 2633 server, EULA included. #443 was
   merged at its tested head as `342805b`. The server had no network but loopback and was deleted afterwards.
@@ -14,8 +19,6 @@
   tree had passed as `3ed685c` (770 tests, 12 opt-in skips).
 - Local, memory-capped, with the two fixes: quick tier 716 tests (4 opt-in skips), slow tier 56 tests (8 opt-in skips), no
   failures.
-- **Release:** the owner approved merging these fixes and then pushing the tag `v0.10.0-beta` once the build of `main` passes.
-  GitHub's Releases page shows whether it was published; this entry was written before the tag.
 
 ## 2026-12-22: what players see, version 0.10.0-beta (PR #443, merged as `342805b`)
 

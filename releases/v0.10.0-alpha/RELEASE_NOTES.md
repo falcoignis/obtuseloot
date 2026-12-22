@@ -1,8 +1,10 @@
-# ObtuseLoot 0.10.0-beta
+# ObtuseLoot 0.10.0-alpha
 
 Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 **For:** Paper or Purpur 26.2, Java 25.
+
+**This is an alpha.** Use it on a test server, or keep backups. It is the first version whose abilities do something in the world, it has been tested with test clients but not yet played by people, and saved formats and balance can still change. A later version may need an empty plugin folder again. That is why it is called an alpha although the version before it was called a beta.
 
 **Coming from 0.9.50-beta:** start with an empty plugin folder and database. The saved formats changed, and old files are refused, not converted.
 
