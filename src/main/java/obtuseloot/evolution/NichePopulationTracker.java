@@ -38,6 +38,11 @@ public class NichePopulationTracker {
     private final Set<Long> activeArtifacts = ConcurrentHashMap.newKeySet();
     /** Active items nobody has equipped any more. Each leaves when an interval closes in which it did nothing. */
     private final Set<Long> outOfPlay = ConcurrentHashMap.newKeySet();
+    /** Counts changes to what {@link #rollups()} reads. Raised after each change, inside the lock that made it. */
+    private volatile long populationVersion;
+    private volatile CountedPopulation countedPopulation;
+    private record CountedPopulation(long version, Map<MechanicNicheTag, NicheUtilityRollup> rollups) {
+    }
     private volatile EcosystemTelemetryEmitter telemetryEmitter;
 
     // ---------- bifurcation support ----------
@@ -103,6 +108,7 @@ public class NichePopulationTracker {
     public synchronized void markCreated(long artifactSeed) {
         activeArtifacts.add(artifactSeed);
         outOfPlay.remove(artifactSeed);
+        populationVersion++;
     }
 
     /**
@@ -136,6 +142,7 @@ public class NichePopulationTracker {
         ArtifactNicheProfile profile = classifier.classify(signals);
         signalsByArtifact.put(artifactSeed, java.util.Collections.unmodifiableMap(new TreeMap<>(signals)));
         nicheProfilesByArtifact.put(artifactSeed, profile);
+        populationVersion++;
         specializationScoreByArtifact.put(artifactSeed, profile.specialization().specializationScore());
     }
 
@@ -167,6 +174,7 @@ public class NichePopulationTracker {
         outOfPlay.remove(artifactSeed);
         signalsByArtifact.remove(artifactSeed);
         nicheProfilesByArtifact.remove(artifactSeed);
+        populationVersion++;
         specializationScoreByArtifact.remove(artifactSeed);
         dynamicNicheByArtifact.remove(artifactSeed);
         lineageByArtifact.remove(artifactSeed);
@@ -201,6 +209,7 @@ public class NichePopulationTracker {
         signalsByArtifact.put(artifactSeed, java.util.Collections.unmodifiableMap(new TreeMap<>(signals)));
         ArtifactNicheProfile next = classifier.classify(signals);
         nicheProfilesByArtifact.put(artifactSeed, next);
+        populationVersion++;
         double previousSpecialization = specializationScoreByArtifact.getOrDefault(artifactSeed, next.specialization().specializationScore());
         double specializationTrajectory = next.specialization().specializationScore() - previousSpecialization;
         specializationScoreByArtifact.put(artifactSeed, next.specialization().specializationScore());
@@ -709,7 +718,18 @@ public class NichePopulationTracker {
         return absorbed;
     }
 
+    /** Read-only. Choosing one item's abilities asks several times per template, so the count is kept until it changes. */
     public Map<MechanicNicheTag, NicheUtilityRollup> rollups() {
+        long version = populationVersion;
+        CountedPopulation counted = countedPopulation;
+        if (counted == null || counted.version() != version) {
+            counted = new CountedPopulation(version, java.util.Collections.unmodifiableMap(countPopulation()));
+            countedPopulation = counted;
+        }
+        return counted.rollups();
+    }
+
+    private Map<MechanicNicheTag, NicheUtilityRollup> countPopulation() {
         Map<MechanicNicheTag, MutableRollup> mutable = new EnumMap<>(MechanicNicheTag.class);
         for (Long seed : activeArtifacts) {
             ArtifactNicheProfile profile = nicheProfilesByArtifact.get(seed);

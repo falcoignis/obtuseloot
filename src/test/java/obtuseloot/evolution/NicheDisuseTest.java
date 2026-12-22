@@ -76,6 +76,23 @@ class NicheDisuseTest {
         assertTrue(((Map<?, ?>) tracker.analyticsSnapshot().get("specializationTrends")).isEmpty());
     }
 
+    /** The counts are kept between changes, so every kind of change has to show up at once. */
+    @Test
+    void populationCountsFollowEveryChange() {
+        assertEquals(0, members());
+        tracker.recordTelemetry(1L, signals(4.0D, 1.0D, 10.0D));
+        assertEquals(1, members());
+        tracker.restore(2L, "lineage", signals(1.0D, 4.0D, 10.0D));
+        assertEquals(2, members());
+        tracker.transferIdentity(2L, 3L, "lineage", signals(1.0D, 4.0D, 10.0D));
+        assertEquals(2, members());
+        tracker.markDiscarded(3L);
+        assertEquals(1, members());
+        double before = tracker.rollups().get(MechanicNicheTag.NAVIGATION).validatedUtility();
+        tracker.recordTelemetry(1L, signals(6.0D, 1.0D, 12.0D));
+        assertTrue(tracker.rollups().get(MechanicNicheTag.NAVIGATION).validatedUtility() > before);
+    }
+
     @Test
     void useEarlierInTheSameIntervalStillCounts() {
         tracker.recordTelemetry(1L, signals(4.0D, 1.0D, 10.0D));
