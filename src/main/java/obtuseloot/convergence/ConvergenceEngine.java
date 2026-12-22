@@ -1,5 +1,6 @@
 package obtuseloot.convergence;
 
+import obtuseloot.text.TransitionMessage;
 import obtuseloot.evolution.GenomeEvolutionEngine;
 
 import obtuseloot.artifacts.Artifact;
@@ -75,7 +76,8 @@ public class ConvergenceEngine {
             convergencePairFound.incrementAndGet();
             Artifact replacement = createReplacement(context, recipe, expansion);
             if (player != null) {
-                player.sendMessage("§6" + textResolver.compose(replacement, ArtifactTextChannel.CONVERGENCE, recipe.id()));
+                player.sendMessage(TransitionMessage.of("§6", artifact, "converged", recipe.id(),
+                        textResolver.compose(replacement, ArtifactTextChannel.CONVERGENCE, recipe.id())));
             }
             convergenceApplied.incrementAndGet();
             var transition = new ArtifactIdentityTransition(artifact, replacement,

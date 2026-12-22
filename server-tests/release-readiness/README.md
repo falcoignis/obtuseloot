@@ -38,7 +38,7 @@ Storage (`storage`, no optional plugin and no player):
 Items (`play`):
 
 - I1. Every single equipment item in a naturally generated End City chest reaches the client with an artifact name and an
-  `Abilities:` list or `No abilities have formed yet.`; other loot has no ObtuseLoot text; enchantments are unchanged.
+  `Abilities` list or `No abilities have formed yet.`; other loot has no ObtuseLoot text; enchantments are unchanged.
 - I2. An item enchanted at a table by the client keeps its new enchantments and receives the same text.
 - I3. After the client takes a found item, `/ol info` prints the same name and lines as the item shows.
 - I4. A name set in an anvil is kept when the abilities are rendered again; other lore lines are kept.

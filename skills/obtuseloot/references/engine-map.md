@@ -139,7 +139,7 @@ and dated validation status; this is not proof of natural niche formation.
   - `LineageRegistry`, which owns `LineageSpeciationEngine`. Species snapshots are restored from the store.
 - **The niche ecology runs live, not only in simulation.** Live feed: `ItemAbilityManager` -> `ArtifactUsageTracker.trackAbilityExecution` -> `NichePopulationTracker.recordTelemetry` -> throttled `evaluateBifurcations`. The simulation harness (`WorldSimulationHarness`) calls the same entry point.
 - **Kill path.** `ArtifactProcessor` handles kills: reputation, evolution, ability dispatch, drift, awakening, convergence, subscription rebuild, history, action bar. It is the highest-coupling class.
-- **Abilities have no in-world effect.** `AbilityExecutor.execute` returns a status, an outcome classification and presentation text, and performs **no Bukkit world operation**. Ability "success" telemetry therefore measures classification, not gameplay. Fixing this is roadmap item 2.
+- **Nine abilities have real effects:** eight by default, plus Double Jump when enabled. Artifacts are only offered these (`AbilityRegistry.implementedOnly`). The rest of the catalog has metadata only. An implemented ability carries `withPlayerHint`, the sentence on the item; a test fails without it.
 - **Known listener bugs:**
   - `NonCombatAbilityListener` movement sensing checks a single move-event displacement against a squared distance of 16. It does not accumulate small steps.
   - The HARVEST_RELAY replant callback reads the block after it has been broken. The expected replant failure is inferred from the code, not reproduced.

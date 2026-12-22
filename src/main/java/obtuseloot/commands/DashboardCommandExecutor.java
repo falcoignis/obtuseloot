@@ -184,17 +184,45 @@ public class DashboardCommandExecutor implements TabExecutor {
         new TraitInteractionReportWriter().write(paths.traitInteractionReport(), matrix);
     }
 
-    /** Server file paths are shown only to the console and administrators. */
+    /** Internal metrics and server file paths are shown only to the console and administrators. */
     static boolean canSeeServerPaths(CommandSender sender) {
         return !(sender instanceof Player) || sender.hasPermission(PERMISSION_ADMIN);
     }
 
+    /** What players carry right now: the part of the ecosystem that anyone can recognize. */
+    static List<String> liveSummary(java.util.Collection<Artifact> equipped,
+                                    java.util.function.Function<Artifact, List<obtuseloot.abilities.AbilityDefinition>> abilities) {
+        if (equipped.isEmpty()) {
+            return List.of("§7No artifacts are in use right now.");
+        }
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        for (Artifact artifact : equipped) {
+            abilities.apply(artifact).stream().map(obtuseloot.abilities.AbilityDefinition::name).distinct()
+                    .forEach(name -> counts.merge(name, 1, Integer::sum));
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add("§7Artifacts in use right now: §f" + equipped.size());
+        if (!counts.isEmpty()) {
+            lines.add("§7Their most common abilities: §f" + counts.entrySet().stream()
+                    .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed()).limit(5)
+                    .map(entry -> entry.getKey() + " §7×" + entry.getValue())
+                    .collect(java.util.stream.Collectors.joining("§7, §f")));
+        }
+        return lines;
+    }
+
     /**
-     * Live health always comes from the in-process monitor. The report only exists once {@code /ol debug dashboard}
+     * Everyone sees the live summary; administrators also see the safety metrics and the report. The report only exists once {@code /ol debug dashboard}
      * or an offline simulation has written it, so its metrics are shown when present and never treated as an error.
      */
-    private void handleEcosystemHealth(CommandSender sender, boolean showPaths) {
-        sender.sendMessage("§d=== ObtuseLoot Ecosystem Health ===");
+    private void handleEcosystemHealth(CommandSender sender, boolean administrator) {
+        sender.sendMessage("§dObtuseLoot ecosystem");
+        liveSummary(plugin.getArtifactManager().equippedProfiles(),
+                artifact -> plugin.getItemAbilityManager().profileFor(artifact, artifact.getItemReputation()).abilities())
+                .forEach(sender::sendMessage);
+        if (!administrator) {
+            return;
+        }
         EcosystemHealthMonitor monitor = plugin.getEcosystemHealthMonitor();
         if (monitor == null) {
             sender.sendMessage("§7Live ecosystem health is not available yet.");
@@ -204,9 +232,7 @@ public class DashboardCommandExecutor implements TabExecutor {
 
         Path balanceData = paths.ecosystemBalanceDataPath();
         if (!Files.exists(balanceData)) {
-            if (showPaths) {
-                sender.sendMessage("§8No report has been generated (" + balanceData + ").");
-            }
+            sender.sendMessage("§8No report has been generated (" + balanceData + ").");
             return;
         }
         try {
@@ -216,11 +242,9 @@ public class DashboardCommandExecutor implements TabExecutor {
                     + "§7, trait variance §f" + format(metrics.traitVariance())
                     + "§7, lineage concentration §f" + format(metrics.lineageConcentration())
                     + "§7, collapse risk §f" + metrics.collapseRisk().name());
-            if (showPaths) {
-                sender.sendMessage("§8Report source: " + balanceData);
-                sender.sendMessage("§8Dashboard file: " + dashboardService.dashboardFile());
-                sender.sendMessage("§8Latest season snapshot: " + latestSeasonSnapshot());
-            }
+            sender.sendMessage("§8Report source: " + balanceData);
+            sender.sendMessage("§8Dashboard file: " + dashboardService.dashboardFile());
+            sender.sendMessage("§8Latest season snapshot: " + latestSeasonSnapshot());
         } catch (IOException | RuntimeException exception) {
             plugin.getLogger().warning("Could not read the ecosystem report: " + exception.getMessage());
             sender.sendMessage("§cThe ecosystem report could not be read.");

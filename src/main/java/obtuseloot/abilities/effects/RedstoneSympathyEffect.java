@@ -27,17 +27,18 @@ public final class RedstoneSympathyEffect extends MeasuredUtilityEffect {
                 || data instanceof Piston || data instanceof Hopper)) return null;
         var facts = new ArrayList<String>();
         facts.add(block.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
-        if (data instanceof AnaloguePowerable power) facts.add("signal " + power.getPower() + "/" + power.getMaximumPower());
-        if (data instanceof Powerable power) facts.add("powered " + power.isPowered());
+        if (data instanceof AnaloguePowerable power) facts.add("signal " + power.getPower() + " of " + power.getMaximumPower());
+        if (data instanceof Powerable power) facts.add(power.isPowered() ? "powered" : "not powered");
         if (data instanceof Repeater repeater) {
-            facts.add("delay " + repeater.getDelay() + " redstone ticks"); facts.add("locked " + repeater.isLocked());
+            facts.add("delay " + repeater.getDelay() + " of " + repeater.getMaximumDelay()); facts.add(repeater.isLocked() ? "locked" : "not locked");
         }
-        if (data instanceof org.bukkit.block.data.type.Comparator comparator) facts.add("mode " + comparator.getMode().name().toLowerCase(Locale.ROOT));
-        if (data instanceof Piston piston) facts.add("extended " + piston.isExtended());
-        if (data instanceof Hopper hopper) facts.add("enabled " + hopper.isEnabled());
+        if (data instanceof org.bukkit.block.data.type.Comparator comparator) facts.add(comparator.getMode().name().toLowerCase(Locale.ROOT) + " mode");
+        if (data instanceof Piston piston) facts.add(piston.isExtended() ? "extended" : "retracted");
+        if (data instanceof Hopper hopper) facts.add(hopper.isEnabled() ? "running" : "stopped by redstone");
         if (data instanceof Directional facing) facts.add("facing " + facing.getFacing().name().toLowerCase(Locale.ROOT));
         if (data instanceof RedstoneWire wire) for (var face : wire.getAllowedFaces().stream().sorted().toList())
-            facts.add(face.name().toLowerCase(Locale.ROOT) + " " + wire.getFace(face).name().toLowerCase(Locale.ROOT));
+            facts.add(face.name().toLowerCase(Locale.ROOT) + switch (wire.getFace(face)) {
+                case UP -> " climbs"; case SIDE -> " connects"; case NONE -> " is not connected"; });
         return information("Redstone Sympathy", facts, output,
                 "block:" + block.getWorld().getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ());
     }

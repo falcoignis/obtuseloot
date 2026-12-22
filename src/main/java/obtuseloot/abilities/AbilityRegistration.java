@@ -5,7 +5,7 @@ import java.util.Objects;
 /** Owns metadata and its optional implementation without putting handler identity into template hashes. */
 public record AbilityRegistration(AbilityTemplate template, LiveAbilityEffect liveEffect,
                                   AbilityActivationPolicy activation, PassiveAbilityEffect passiveEffect,
-                                  AbilityPerformanceModel performanceModel) {
+                                  AbilityPerformanceModel performanceModel, String playerHint) {
     public AbilityRegistration {
         Objects.requireNonNull(template);
         Objects.requireNonNull(activation);
@@ -14,7 +14,7 @@ public record AbilityRegistration(AbilityTemplate template, LiveAbilityEffect li
 
     public AbilityRegistration(AbilityTemplate template, LiveAbilityEffect liveEffect,
                                AbilityActivationPolicy activation, PassiveAbilityEffect passiveEffect) {
-        this(template, liveEffect, activation, passiveEffect, AbilityPerformanceModel.FIXED);
+        this(template, liveEffect, activation, passiveEffect, AbilityPerformanceModel.FIXED, null);
     }
 
     public AbilityRegistration(AbilityTemplate template, LiveAbilityEffect liveEffect) {
@@ -22,15 +22,22 @@ public record AbilityRegistration(AbilityTemplate template, LiveAbilityEffect li
     }
 
     public AbilityRegistration withLiveEffect(LiveAbilityEffect effect) {
-        return new AbilityRegistration(template, Objects.requireNonNull(effect), activation, null, performanceModel);
+        return new AbilityRegistration(template, Objects.requireNonNull(effect), activation, null, performanceModel, playerHint);
     }
 
     public AbilityRegistration withPassiveEffect(java.util.Set<org.bukkit.inventory.EquipmentSlot> slots, PassiveAbilityEffect effect) {
         return new AbilityRegistration(template, null,
-                new AbilityActivationPolicy(AbilityActivationPolicy.Mode.PASSIVE, slots), Objects.requireNonNull(effect), performanceModel);
+                new AbilityActivationPolicy(AbilityActivationPolicy.Mode.PASSIVE, slots), Objects.requireNonNull(effect), performanceModel, playerHint);
     }
     public AbilityRegistration withPerformanceModel(AbilityPerformanceModel model) {
-        return new AbilityRegistration(template, liveEffect, activation, passiveEffect, model);
+        return new AbilityRegistration(template, liveEffect, activation, passiveEffect, model, playerHint);
+    }
+    /**
+     * What the item tells its holder about using this ability. The template's own effect pattern is an input to
+     * diversity scoring, so rewording it for players would change which abilities artifacts get.
+     */
+    public AbilityRegistration withPlayerHint(String hint) {
+        return new AbilityRegistration(template, liveEffect, activation, passiveEffect, performanceModel, Objects.requireNonNull(hint));
     }
     public boolean implemented() { return liveEffect != null || passiveEffect != null; }
     public String permission() { return "obtuseloot.ability." + template.id(); }

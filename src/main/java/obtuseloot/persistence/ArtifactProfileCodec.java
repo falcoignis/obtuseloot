@@ -186,6 +186,7 @@ public final class ArtifactProfileCodec {
         naming.setEpithetSeed(yaml.getInt("artifact.naming.epithet-seed", naming.getEpithetSeed()));
         naming.setTitleSeed(yaml.getInt("artifact.naming.title-seed", naming.getTitleSeed()));
         ArtifactNameResolver.refresh(artifact, naming);
+        ArtifactNameResolver.restoreName(naming, yaml.getString("artifact.naming.display-name"));
         artifact.setNaming(naming);
         artifact.setLatentLineage(yaml.getString("artifact.latent-lineage", artifact.getLatentLineage()));
         artifact.setSpeciesId(yaml.getString("artifact.species-id", artifact.getSpeciesId()));

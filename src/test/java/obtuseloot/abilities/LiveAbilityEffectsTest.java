@@ -259,8 +259,8 @@ class LiveAbilityEffectsTest {
         assertEquals(4.0, result.observedAmount());
         assertEquals(60, result.performance().recoveryTicks());
         assertEquals(1, messages.size());
-        assertTrue(messages.getFirst().contains("growth 4/7"));
-        assertTrue(messages.getFirst().contains("light 12"));
+        assertTrue(messages.getFirst().contains("growth 4 of 7"));
+        assertTrue(messages.getFirst().contains("light level 12"));
         assertEquals(4, ((Ageable) current).getAge());
     }
 

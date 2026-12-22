@@ -28,9 +28,18 @@ public final class ArtifactNameResolver {
         return naming;
     }
 
+    /** Applies the name saved with an artifact, if there is one, instead of the one today's name pools would give. */
+    public static void restoreName(ArtifactNaming naming, String savedName) {
+        if (savedName != null && !savedName.isBlank()) {
+            naming.setDisplayName(savedName);
+        }
+    }
+
     public static void refresh(Artifact artifact, ArtifactNaming naming) {
+        boolean unnamed = naming.getNamingSeed() == 0L || naming.getDisplayName().isBlank();
         long namingSeed = naming.getNamingSeed() == 0L ? artifact.getArtifactSeed() : naming.getNamingSeed();
         naming.setNamingSeed(namingSeed);
+        String previousRoot = naming.getRootForm();
         naming.setRootForm(resolveRootForm(artifact, namingSeed));
         ArtifactDiscoveryState discovery = ArtifactDiscoveryState.OBSCURED;
         List<String> tags = identityTags(artifact);
@@ -43,8 +52,10 @@ public final class ArtifactNameResolver {
         naming.setToneProfile(resolveTone(tags));
         naming.setTrueName(trueName);
         naming.setNamingArchetype(resolveNamingArchetype(namingSeed));
-        String displayName = TEXT_RESOLVER.compose(artifact, ArtifactTextChannel.NAME, naming.getRootForm());
-        naming.setDisplayName(displayName);
+        // An artifact keeps the name it was given: composing it again would rename it whenever a name pool changes.
+        if (unnamed || !naming.getRootForm().equals(previousRoot)) {
+            naming.setDisplayName(TEXT_RESOLVER.compose(artifact, ArtifactTextChannel.NAME, naming.getRootForm()));
+        }
     }
 
     private static List<String> identityTags(Artifact artifact) {

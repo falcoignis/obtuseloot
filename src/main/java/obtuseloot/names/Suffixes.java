@@ -17,7 +17,7 @@ final class Suffixes {
             // ── Realms / Places ───────────────────────────────────────────
             "of the Abyss", "of the Ancients", "of the Barrows", "of the Catacombs", "of the Deep",
             "of the Eastern Reaches", "of the Farthest Shore", "of the Grave", "of the Hollow",
-            "of the Iron Keep", "of the Jade Coast", "of the Killing Fields", "of the Lost Realm",
+            "of the Iron Keep", "of the Jade Coast", "of the Lost Realm",
             "of the Molten Core", "of the Northern Wastes", "of the Old Country", "of the Pale Shore",
             "of the Quarry", "of the Ruined City", "of the Sunken Road", "of the Tidal Marches",
             "of the Underworld", "of the Vale", "of the Western Deep", "of the Xenolith",
@@ -58,7 +58,7 @@ final class Suffixes {
             "of Failure", "of Grief", "of Hunger", "of Ignorance", "of Justice",
             "of Killing", "of Longing", "of Malice", "of Nihilism", "of Obsession",
             "of Purpose", "of Questioning", "of Regret", "of Sacrifice", "of Triumph",
-            "of Uncertainty", "of Violence", "of War", "of Xenophobia", "of Zeal",
+            "of Uncertainty", "of Violence", "of War", "of Zeal",
             "of Absolution", "of Bitterness", "of Contempt", "of Dread", "of Exile",
 
             // ── Time ──────────────────────────────────────────────────────
@@ -70,7 +70,7 @@ final class Suffixes {
             "of the Passing Age", "of the Quiet Years", "of the Ruined Age",
             "of the Second Age", "of the Third Age", "of the Undying Age",
             "of the Vanished Era", "of the Waning Days", "of the Xenolith Age",
-            "of the Yore", "of the Zero Hour", "of the Ashen Age",
+            "of Yore", "of the Zero Hour", "of the Ashen Age",
             "of the Black Years", "of the Crumbling Age", "of the Dying Era",
             "of the Elder Days", "of the Forsaken Age", "of the Golden Age",
             "of the Hallowed Era", "of the Iron Years", "of the Jade Age",
@@ -212,7 +212,7 @@ final class Suffixes {
             // ── Cryptids — well-known ─────────────────────────────────────────
             "of the Mothman", "of the Wendigo", "of the Chupacabra",
             "of the Skinwalker", "of the Jersey Devil", "of the Black Shuck",
-            "of the Yeti", "of the Kraken",
+            "of the Kraken",
 
             // ── Cryptids — obscure ────────────────────────────────────────────
             // The Flatwoods Monster (1952, WV), Dover Demon (1977, MA),
@@ -238,7 +238,7 @@ final class Suffixes {
             "of Herobrine", "of the Far Lands", "of the First Night", "of the Ancient City",
             "of the Deep Dark", "of the Stronghold", "of the Warden",
             "of the Crimson", "of the Wall of Flesh", "of the Moon Lord",
-            "of the Hallow", "of the Corruption", "of the Blood Moon", "of the Underworld",
+            "of the Hallow", "of the Corruption", "of the Blood Moon",
             "of the Stardrop", "of the Junimos",
             "of Bahamut", "of Gilgamesh",
 

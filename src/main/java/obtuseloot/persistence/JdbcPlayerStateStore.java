@@ -137,6 +137,7 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
                 naming.setEpithetSeed(rs.getInt("epithet_seed") == 0 ? naming.getEpithetSeed() : rs.getInt("epithet_seed"));
                 naming.setTitleSeed(rs.getInt("title_seed") == 0 ? naming.getTitleSeed() : rs.getInt("title_seed"));
                 ArtifactNameResolver.refresh(artifact, naming);
+                ArtifactNameResolver.restoreName(naming, rs.getString("generated_name"));
                 artifact.setNaming(naming);
                 artifact.setArchetypePath(nullToDefault(rs.getString("archetype"), "unformed"));
                 artifact.setEvolutionPath(nullToDefault(rs.getString("evolution_path"), "base"));

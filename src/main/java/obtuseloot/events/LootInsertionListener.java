@@ -5,6 +5,7 @@ import obtuseloot.artifacts.*;
 import obtuseloot.ecology.WorldPosition;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
+import org.bukkit.event.block.BlockDispenseLootEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.ItemStack;
@@ -33,6 +34,16 @@ public final class LootInsertionListener implements Listener {
         UUID holder = event.getEntity() instanceof Player player ? player.getUniqueId() : UNCLAIMED;
         var position = WorldPosition.from(event.getLootContext().getLocation());
         for (ItemStack item : event.getLoot()) stampIfEligible(item, holder, position);
+    }
+    /** Trial vaults and trial spawners hand out their loot here; the loot of generated chests never passes through. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+    public void onLootDispensed(BlockDispenseLootEvent event) {
+        if (event.isCancelled()) return;
+        UUID holder = event.getPlayer() == null ? UNCLAIMED : event.getPlayer().getUniqueId();
+        var position = WorldPosition.from(event.getBlock());
+        java.util.List<ItemStack> loot = event.getDispensedLoot();
+        for (ItemStack item : loot) stampIfEligible(item, holder, position);
+        event.setDispensedLoot(loot);
     }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     public void onEnchant(EnchantItemEvent event) {

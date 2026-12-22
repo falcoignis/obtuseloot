@@ -24,6 +24,11 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
     protected MeasuredUtilityEffect(String tuningKey, double defaultOutput, long defaultRecovery) {
         this.tuningKey = tuningKey; this.defaultOutput = defaultOutput; this.defaultRecovery = defaultRecovery;
     }
+    /** A report such as "Weather Omen: clear sky | no thunder" with its title and separators told apart by color. */
+    static String chat(String report) {
+        int title = report.indexOf(": ");
+        return "§b" + report.substring(0, title + 1) + "§7" + report.substring(title + 1).replace(" | ", " §8| §7");
+    }
     protected record Report(String text, String key, double benefit, AbilityOutcomeType type,
                             Runnable commit, Runnable rollback) {
         protected Report(String text, String key, double benefit, AbilityOutcomeType type) {
@@ -110,7 +115,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             try {
                 report.commit().run();
                 String artifactKey = artifact.getArtifactStorageKey();
-                if (shouldAnnounce(artifactKey, report.key(), context.gameTick())) player.sendMessage(report.text());
+                if (shouldAnnounce(artifactKey, report.key(), context.gameTick())) player.sendMessage(chat(report.text()));
                 if (repeatQuietTicks() > 0L && artifactKey != null)
                     lastAnnounced.put(artifactKey, new Announced(report.key(), context.gameTick()));
             } catch (RuntimeException | Error failure) {

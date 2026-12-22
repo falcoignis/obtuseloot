@@ -192,3 +192,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 ## 2026-12-21: duplicated artifact items
 
 - **One active copy, reported** (owner, "B" of four options). Copies made by an exploit or creative cloning carry the same storage key and share one identity, history, genes and recovery. The first equipped copy is active and every other copy is dormant until it is put away. The holder of a dormant copy is told, and the server log names both players. Nothing is deleted, stripped or forked. Detection needs both copies equipped at once. The one-second confirmation and five-minute repeat interval are implementation choices.
+
+## 2026-12-22: names removed from the pools
+
+- The owner dropped four built-in name parts that could upset players: "Xenophobic", "Xenocide", "of Xenophobia" and "of the Killing Fields". The suggestive ones stay. Don't add hate- or genocide-related names back.

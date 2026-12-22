@@ -1,5 +1,6 @@
 package obtuseloot.awakening;
 
+import obtuseloot.text.TransitionMessage;
 import obtuseloot.evolution.GenomeEvolutionEngine;
 
 import obtuseloot.artifacts.Artifact;
@@ -90,7 +91,8 @@ public class AwakeningEngine {
         }
         Artifact replacement = createReplacement(artifact, reputation, memoryProfile, resolution);
         if (player != null) {
-            player.sendMessage("§d" + textResolver.compose(replacement, ArtifactTextChannel.AWAKENING, resolution.path()));
+            player.sendMessage(TransitionMessage.of("§d", artifact, "awakened", resolution.path(),
+                    textResolver.compose(replacement, ArtifactTextChannel.AWAKENING, resolution.path())));
         }
         var transition = new ArtifactIdentityTransition(artifact, replacement,
                 "artifact-awakening:" + resolution.profileId() + ":" + resolution.variantId());

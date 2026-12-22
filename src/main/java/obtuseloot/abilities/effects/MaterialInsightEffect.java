@@ -50,7 +50,7 @@ public final class MaterialInsightEffect implements LiveAbilityEffect {
                     .withPerformance(new AbilityPerformanceMeasurement(facts.size(), recovery));
             // Reserve before the external delivery call, including zero-recovery reentrancy.
             artifact.setAbilityReadyAt(definition.id(), readyAt);
-            try { player.sendMessage(report); }
+            try { player.sendMessage(MeasuredUtilityEffect.chat(report)); }
             catch (RuntimeException | Error failure) {
                 if (artifact.abilityReadyAt(definition.id()) == readyAt) artifact.setAbilityReadyAt(definition.id(), previous);
                 throw failure;
@@ -62,25 +62,26 @@ public final class MaterialInsightEffect implements LiveAbilityEffect {
     private List<String> facts(Block block, long budget) {
         var facts = new ArrayList<String>();
         facts.add(label(block.getType().name()));
-        if (facts.size() < budget) facts.add("light " + block.getLightLevel());
+        if (facts.size() < budget) facts.add("light level " + block.getLightLevel());
         if (facts.size() >= budget) return facts;
         var data = block.getBlockData();
         if (data instanceof Ageable crop) {
-            facts.add("growth " + crop.getAge() + "/" + crop.getMaximumAge());
+            facts.add(crop.getAge() == crop.getMaximumAge() ? "fully grown" : "growth " + crop.getAge() + " of " + crop.getMaximumAge());
             if (facts.size() < budget && block.getY() > block.getWorld().getMinHeight()) {
                 var soil = block.getRelative(BlockFace.DOWN);
-                facts.add("soil " + label(soil.getType().name()));
+                facts.add("planted in " + label(soil.getType().name()));
                 if (facts.size() < budget && soil.getBlockData() instanceof Farmland farmland)
-                    facts.add("moisture " + farmland.getMoisture() + "/" + farmland.getMaximumMoisture());
+                    facts.add(moisture(farmland));
             }
         }
-        if (facts.size() < budget && data instanceof Farmland soil) facts.add("moisture " + soil.getMoisture() + "/" + soil.getMaximumMoisture());
-        if (facts.size() < budget && data instanceof Waterlogged wet) facts.add("waterlogged " + wet.isWaterlogged());
-        if (facts.size() < budget && data instanceof Powerable powered) facts.add("powered " + powered.isPowered());
+        if (facts.size() < budget && data instanceof Farmland soil) facts.add(moisture(soil));
+        if (facts.size() < budget && data instanceof Waterlogged wet) facts.add(wet.isWaterlogged() ? "waterlogged" : "not waterlogged");
+        if (facts.size() < budget && data instanceof Powerable powered) facts.add(powered.isPowered() ? "powered" : "not powered");
         if (facts.size() < budget && data instanceof Directional facing) facts.add("facing " + label(facing.getFacing().name()));
-        if (facts.size() < budget && data instanceof Openable open) facts.add("open " + open.isOpen());
+        if (facts.size() < budget && data instanceof Openable open) facts.add(open.isOpen() ? "open" : "closed");
         return List.copyOf(facts);
     }
+    private String moisture(Farmland soil) { return "soil moisture " + soil.getMoisture() + " of " + soil.getMaximumMoisture(); }
     private String label(String name) { return name.toLowerCase(Locale.ROOT).replace('_', ' '); }
     private AbilityExecutionResult unavailable(AbilityDefinition definition, AbilityEventContext context, String reason) {
         return AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, 0, reason, null);

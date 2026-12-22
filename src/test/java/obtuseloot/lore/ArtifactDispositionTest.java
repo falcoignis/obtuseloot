@@ -42,7 +42,7 @@ class ArtifactDispositionTest {
         artifact.setConvergencePath("reef covenant");
         artifact.setConvergenceIdentityShape("tidal jurist");
         artifact.setConvergenceExpressionTrace("split mercy");
-        artifact.addNotableEvent("memory.shipwreck vigil");
+        artifact.addNotableEvent("memory.long_battle");
 
         ArtifactReputation reputation = new ArtifactReputation();
         reputation.setPrecision(13);
@@ -55,12 +55,8 @@ class ArtifactDispositionTest {
         assertFalse(epithet.contains("temperament"));
         assertFalse(epithet.contains("drive"));
         assertFalse(lore.contains("direction"));
-        assertTrue(epithet.contains("quick hands")
-                || epithet.contains("two inheritances")
-                || epithet.contains("edge bends")
-                || epithet.contains("two hungers")
-                || epithet.contains("shipwreck vigil"));
-        assertTrue(lore.contains("split mercy") || lore.contains("reef covenant") || lore.contains("shipwreck vigil"));
+        assertTrue(epithet.matches("(twin-made, .*|it (keeps|courts) two .*|its reach .*)\\."), epithet);
+        assertTrue(lore.endsWith(" a long battle."), lore);
     }
 
     private Artifact seeded(long seed, EquipmentArchetype archetype) {

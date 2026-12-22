@@ -73,8 +73,8 @@ class MaterialInsightLivePerformanceTest {
             var low = f.inspect(f.item(1, 0), 100); var high = f.inspect(f.item(2, 1), 100);
             assertEquals(2, low.observedAmount()); assertEquals(30, low.performance().recoveryTicks());
             assertEquals(5, high.observedAmount()); assertEquals(90, high.performance().recoveryTicks());
-            assertFalse(low.outputText().contains("growth")); assertTrue(high.outputText().contains("growth 4/7"));
-            assertTrue(high.outputText().contains("soil farmland")); assertTrue(high.outputText().contains("moisture 7/7"));
+            assertFalse(low.outputText().contains("growth")); assertTrue(high.outputText().contains("growth 4 of 7"));
+            assertTrue(high.outputText().contains("planted in farmland")); assertTrue(high.outputText().contains("soil moisture 7 of 7"));
             f.rich = false;
             var sparse = f.inspect(f.item(3, 1), 100);
             assertEquals(2, sparse.observedAmount()); assertEquals(90, sparse.performance().recoveryTicks());

@@ -167,6 +167,10 @@ public final class EcosystemHealthMonitor {
         List<String> lines = new ArrayList<>();
 
         lines.add("§d=== Ecosystem Safety Metrics ===");
+        if (snap.windowFill() == 0 && guards.poolCollapseEventCount() == 0) {
+            lines.add("§7Nothing recorded: only the offline ecosystem simulator feeds these metrics, live play does not.");
+            return lines;
+        }
         lines.add(String.format(Locale.ROOT, "§7Diversity Index:  §f%.4f", snap.diversityIndex()));
         lines.add(String.format(Locale.ROOT, "§7Avg Pool Size:    §f%.2f", snap.averageCandidatePoolSize()));
         lines.add(String.format(Locale.ROOT, "§7Window Fill:      §f%d / %d",

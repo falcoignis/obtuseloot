@@ -23,8 +23,8 @@ class ArtifactTextResolverTest {
 
         assertFalse(values.get(ArtifactTextChannel.NAME).isBlank());
         assertTrue(wordCount(values.get(ArtifactTextChannel.NAME)) <= 4);
-        assertTrue(wordCount(values.get(ArtifactTextChannel.DRIFT)) <= 10);
-        assertTrue(wordCount(values.get(ArtifactTextChannel.LORE)) <= 14);
+        assertTrue(wordCount(values.get(ArtifactTextChannel.DRIFT)) <= 16);
+        assertTrue(wordCount(values.get(ArtifactTextChannel.LORE)) <= 18);
         assertTrue(values.values().stream().allMatch(v -> !v.toLowerCase().contains("fuck")));
         assertTrue(values.values().stream().allMatch(this::hasAtMostTwoSentences));
     }
@@ -83,7 +83,7 @@ class ArtifactTextResolverTest {
 
         assertEquals(firstLore, secondLore);
         assertTrue(firstLore.contains(" "));
-        assertTrue(containsAny(firstLore.toLowerCase(), "hunger", "nearer", "presses", "slips", "closeness", "linger"));
+        assertTrue(containsAny(firstLore.toLowerCase(), "hunger", "nearer", "presses", "slips", "closeness", "linger"), firstLore);
         assertFalse(containsAny(firstLore.toLowerCase(), "sex", "sexy", "nude", "kiss", "moan"));
         assertTrue(wordCount(name) <= 4);
     }

@@ -3,6 +3,7 @@ package obtuseloot.lore;
 import obtuseloot.artifacts.Artifact;
 import obtuseloot.reputation.ArtifactReputation;
 import obtuseloot.significance.ArtifactSignificanceResolver;
+import obtuseloot.text.ReadableNames;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -27,11 +28,18 @@ public class LoreEngine {
                 + " S" + reputation.getTotalScore();
     }
 
+    /** What the item is, what it has become, and a sentence or two of story. */
     public List<String> buildLoreLines(Artifact artifact, ArtifactReputation reputation) {
         List<String> lines = new ArrayList<>();
-        lines.add(significanceResolver.resolve(artifact).title());
-        lines.add(fragmentGenerator.epithetFragment(artifact, reputation));
-        lines.add(fragmentGenerator.loreFragment(artifact, reputation));
+        lines.add("§7" + significanceResolver.resolve(artifact).title());
+        if (LoreFragmentGenerator.awakened(artifact)) {
+            lines.add("§dAwakened: §f" + ReadableNames.title(artifact.getAwakeningPath()));
+        }
+        if (LoreFragmentGenerator.converged(artifact)) {
+            lines.add("§6Converged: §f" + ReadableNames.title(artifact.getConvergencePath()));
+        }
+        lines.add("§7§o" + (fragmentGenerator.epithetFragment(artifact, reputation) + " "
+                + fragmentGenerator.loreFragment(artifact, reputation)).trim());
         return lines;
     }
 

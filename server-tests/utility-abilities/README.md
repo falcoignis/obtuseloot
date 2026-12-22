@@ -34,16 +34,16 @@ tradeoff (gene 0 = 0.5x, gene 1 = 1.5x of the defaults in `docs/noncombat-abilit
 
 | Ability | Case | Required result |
 |---|---|---|
-| Footprint Memory | `fp-high` | Server sees sneaking. Sneak top-face click: "return point remembered", waypoint stored. Off-hand click during recovery: no report, recovery and waypoint unchanged. After recovery, 200 blocks east, sneak side-face off-hand click: "west, 200 blocks; 0 blocks up". Two samples, benefit 1, recovery 90. Waypoint survives restart. |
-| | `fp-low` | Unsneaked click: no report, no recovery. Mark, then recall at 200 blocks (range 128): no report, recovery unchanged. Recall at 100: "west, 100 blocks; 0 blocks up". Recovery 30. |
-| Herd Instinct | `herd-low` / `-high` / `-young` | Two clicks on one cow: exactly one report and one sample (no double fire, second click recovering). Facts 2 / 5 / 5, recovery 40 / 120 / 120. Adult reads "cow ... adult ... breeding ready"; baby reads "young; growth in". |
+| Footprint Memory | `fp-high` | Server sees sneaking. Sneak top-face click: "return point remembered", waypoint stored. Off-hand click during recovery: no report, recovery and waypoint unchanged. After recovery, 200 blocks east, sneak side-face off-hand click: "the return point is 200 blocks west". Two samples, benefit 1, recovery 90. Waypoint survives restart. |
+| | `fp-low` | Unsneaked click: no report, no recovery. Mark, then recall at 200 blocks (range 128): no report, recovery unchanged. Recall at 100: "the return point is 100 blocks west". Recovery 30. |
+| Herd Instinct | `herd-low` / `-high` / `-young` | Two clicks on one cow: exactly one report and one sample (no double fire, second click recovering). Facts 2 / 5 / 5, recovery 40 / 120 / 120. Adult reads "cow ... adult ... ready to breed" or "not ready to breed"; baby reads "young, grows up in". |
 | | `herd-deny` / `-permission` | Cancelled entity event or ability permission off (OP retained): no report, no recovery. |
-| Redstone Sympathy | `redstone-low` / `-high` | Piston: "piston \| extended false" (recovery 40) / "piston \| extended false \| facing up" (recovery 120). |
+| Redstone Sympathy | `redstone-low` / `-high` | Piston: "piston \| retracted" (recovery 40) / "piston \| retracted \| facing up" (recovery 120). |
 | | `redstone-stone`, `-deny-block`, `-deny-item`, `-permission` | No report, no recovery. |
-| | `redstone-lever` / `-repeater` / `-wire` | Exactly one report. Contents are recorded, not asserted: vanilla right-click changes these blocks, and the report runs one tick later. **Superseded after the pre-click fix (registered before its run):** the report shows the clicked state ("lever \| powered false \| facing east"; "repeater \| powered false \| delay 1 redstone ticks \| locked false \| facing east"; "redstone wire \| signal 0/15 \| north none \| east none \| south none \| west none") while the block itself still changes (lever powered, repeater delay 2, wire connected sides). |
-| Weather Omen | `weather-low` | One chunk crossing: "world weather clear \| thunder false", recovery 100. |
+| | `redstone-lever` / `-repeater` / `-wire` | Exactly one report. Contents are recorded, not asserted: vanilla right-click changes these blocks, and the report runs one tick later. **Superseded after the pre-click fix (registered before its run):** the report shows the clicked state ("lever \| not powered \| facing east"; "repeater \| not powered \| delay 1 of 4 \| not locked \| facing east"; "redstone wire \| signal 0 of 15", then "is not connected" for each of the four sides) while the block itself still changes (lever powered, repeater delay 2, wire connected sides). |
+| Weather Omen | `weather-low` | One chunk crossing: "the sky is clear \| no thunder", recovery 100. |
 | | `weather-high` / `-forced` / `-storm` | Five facts, recovery 300: running cycle with weather timers / forced clear window / storm and thunder. |
-| | `weather-paused` | Three facts ending "natural weather cycle paused or unavailable". |
+| | `weather-paused` | Three facts ending "the weather is held as it is". |
 | | `weather-permission` | No report, no recovery. **Added after run 1:** the denied crossing must appear as a server move event; then the permission is restored on the same item and one more unvisited chunk crossing must deliver exactly one five-fact report. |
 
 A failed expectation is a finding for the owner. Do not change production code or these

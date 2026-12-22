@@ -40,21 +40,29 @@ public final class ArtifactSignificanceResolver {
         return value == null ? null : CONVERGENCE_TARGET.matcher(value).replaceAll("$1");
     }
 
-    /** Lineage and species ids made from a UUID or a seed hold no words; a player must never be shown pieces of one. */
-    public static boolean isGeneratedId(String value) {
-        return value != null && GENERATED_ID.matcher(value).find();
-    }
-
     public ArtifactSignificanceProfile resolve(Artifact artifact) {
         Objects.requireNonNull(artifact, "artifact");
         EquipmentArchetype archetype = ArtifactArchetypeValidator.requireValid(artifact, "artifact significance");
         return new ArtifactSignificanceProfile(
+                deriveTitle(artifact, archetype),
                 deriveLineage(artifact),
                 deriveFunctionalIdentity(artifact, archetype),
                 deriveState(artifact),
                 deriveDistinctness(artifact),
                 deriveAge(artifact)
         );
+    }
+
+    /**
+     * The line under the item's name, such as "Keen sword, battle-marked". It has to stay true while the item lies in
+     * a chest, so it holds no age and no comparison with other items. Awakening and convergence are shown separately.
+     */
+    private String deriveTitle(Artifact artifact, EquipmentArchetype archetype) {
+        String word = dominantAffinityLabel(artifact, archetype);
+        String title = Character.toUpperCase(word.charAt(0)) + word.substring(1) + " "
+                + obtuseloot.text.ReadableNames.kind(archetype.id());
+        String state = deriveState(artifact);
+        return java.util.Set.of("unstable", "drift-worn", "battle-marked").contains(state) ? title + ", " + state : title;
     }
 
     private String deriveLineage(Artifact artifact) {
@@ -263,9 +271,9 @@ public final class ArtifactSignificanceResolver {
         if (archetype.hasRole(EquipmentRole.CHESTPLATE)) return "measured";
         if (archetype.hasRole(EquipmentRole.LEGGINGS)) return "even-paced";
         if (archetype.hasRole(EquipmentRole.TRAVERSAL) || archetype.hasRole(EquipmentRole.MOBILITY)) return "steady-winged";
-        if (archetype.hasRole(EquipmentRole.SPEAR)) return "set";
-        if (archetype.hasRole(EquipmentRole.RANGED_WEAPON)) return "true";
-        if (archetype.hasRole(EquipmentRole.TOOL_WEAPON_HYBRID)) return "sure";
+        if (archetype.hasRole(EquipmentRole.SPEAR)) return "unwavering";
+        if (archetype.hasRole(EquipmentRole.RANGED_WEAPON)) return "unerring";
+        if (archetype.hasRole(EquipmentRole.TOOL_WEAPON_HYBRID)) return "dependable";
         if (archetype.hasRole(EquipmentRole.MELEE_WEAPON)) return "measured";
         if (archetype.hasRole(EquipmentRole.TOOL)) return "patient";
         if (archetype.hasRole(EquipmentRole.SHIELD)) return "steadfast";
