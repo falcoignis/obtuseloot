@@ -16,8 +16,8 @@ For each occupancy snapshot, let `p_i = count_i / sum(count)`:
 
 Birth and extinction here mean an occupancy transition, not proof of an
 evolutionary origin or a lineage dying. A niche with zero occupants can reappear
-in a later window. A first rollup establishes a baseline and reports zero
-turnover. Restored occupancy provides the baseline after a restart. The branch
+in a later window. The first rollup after each start establishes a baseline and
+reports zero turnover, because occupancy is counted anew after a restart. The branch
 birth/collapse counters remain cumulative event counters and do not enter these
 metrics. Occupancy is the telemetry buffer's last-known population; artifact
 retirement and exact identity hydration are outside this change.

@@ -20,7 +20,7 @@ class EcosystemTelemetryPipelineTest {
     Path tempDir;
 
     @Test
-    void emitsNormalizedTelemetrySchemaForRuntimeAbilityExecution() {
+    void emitsNormalizedTelemetrySchemaForRuntimeAbilityExecution() throws Exception {
         Path archivePath = tempDir.resolve("ecosystem-events.log");
         TelemetryAggregationBuffer buffer = new TelemetryAggregationBuffer();
         EcosystemHistoryArchive archive = new EcosystemHistoryArchive(archivePath);
@@ -45,10 +45,12 @@ class EcosystemTelemetryPipelineTest {
                 AbilityMetadata.of(java.util.Set.of("info"), java.util.Set.of("scan"), java.util.Set.of("watchful"), 0.8, 0.8, 0.8, 0.2, 0.2, 0.2),
                 "s1", "s2", "s3", "s4", "s5"
         );
-        AbilityRuntimeContext runtimeContext = AbilityRuntimeContext.chunkAware(AbilitySource.OTHER, 128L, false, "world", "NORMAL");
+        AbilityRuntimeContext runtimeContext = AbilityRuntimeContext.chunkAware(AbilitySource.OTHER, 987654321012L, false, "world", "NORMAL");
         AbilityEventContext context = new AbilityEventContext(AbilityTrigger.ON_WORLD_SCAN, artifact, null, 1.0D, "test", runtimeContext);
+        String metPlayer = UUID.randomUUID().toString();
         AbilityExecutionResult result = new AbilityExecutionResult("test.echo", AbilityMechanic.SENSE_PING, AbilityTrigger.ON_WORLD_SCAN,
-                "k", artifact.getOwnerId(), AbilityExecutionStatus.SUCCESS, AbilityOutcomeType.INFORMATION, true, null, "ok");
+                "k", artifact.getOwnerId(), AbilityExecutionStatus.SUCCESS, AbilityOutcomeType.INFORMATION, true, null, "ok")
+                .withObservationKey("met:" + metPlayer + " at -1234.5");
 
         usageTracker.trackAbilityExecution(artifact, context, result, definition);
         emitter.flushAll();
@@ -59,13 +61,17 @@ class EcosystemTelemetryPipelineTest {
         assertEquals("SUCCESS", ability.attributes().get("execution_status"));
         assertEquals("42", ability.attributes().get("artifact_seed"));
         assertEquals("lineage-a", ability.attributes().get("lineage_id"));
-        assertEquals("128", ability.attributes().get("chunk"));
         assertEquals("PHASE_5_7_V1", ability.attributes().get("schema_version"));
         assertEquals("world", ability.attributes().get("world"));
         assertEquals("NORMAL", ability.attributes().get("dimension"));
         assertNotNull(ability.attributes().get("utility_density"));
-    }
 
+        // Who held the item, where, and whom they met stay out of the file.
+        String archived = Files.readString(archivePath);
+        for (String personal : List.of(artifact.getOwnerId().toString(), metPlayer, "-1234.5", "987654321012", "player_id", "chunk", "observation_key")) {
+            assertFalse(archived.contains(personal), personal);
+        }
+    }
 
 
     @Test
@@ -290,11 +296,16 @@ class EcosystemTelemetryPipelineTest {
                 TelemetryFieldContract.normalize(EcosystemTelemetryEventType.ABILITY_EXECUTION,
                         Map.of("niche", "RITUAL", "lineage_id", "lin-child", "meaningful", "true", "ability_id", "a", "trigger", "ON_WORLD_SCAN", "mechanic", "SENSE_PING", "execution_status", "SUCCESS"))));
 
+        service.record(new TelemetryEventFactory().create(EcosystemTelemetryEventType.ABILITY_EXECUTION, 99L, "lin-child", "RITUAL_A1",
+                Map.of("ability_id", "a", "trigger", "ON_WORLD_SCAN", "mechanic", "SENSE_PING", "execution_status", "SUCCESS")));
+
         service.scheduledRollupTick(System.currentTimeMillis() + 5L);
         EcosystemSnapshot snapshot = rollups.ecosystemSnapshot();
 
         assertEquals(1L, snapshot.nichePopulationRollup().meaningfulOutcomesByNiche().get("RITUAL_A1"));
-        assertEquals(1L, snapshot.dynamicNichePopulation().get("RITUAL_A1"));
+        assertEquals(Map.of("RITUAL_A1", 1L), snapshot.dynamicNichePopulation(), "one artifact, however often it reports");
+        buffer.forget(99L);
+        assertEquals(Map.of(), buffer.dynamicNichePopulationSnapshot());
     }
 
     @Test

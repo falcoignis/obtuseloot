@@ -344,6 +344,10 @@ public class NichePopulationTracker {
         bifurcationRegistry.collapseUnderpopulatedChildren(dynamicPopulation, lineageSupportByChild(), evaluationWindowCount);
         dynamicNicheByArtifact.entrySet().removeIf(entry -> !bifurcationRegistry.isDynamicNiche(entry.getValue()));
         parentByChildNiche.keySet().removeIf(child -> !bifurcationRegistry.isDynamicNiche(child));
+        EcosystemTelemetryEmitter emitter = telemetryEmitter;
+        if (emitter != null) {
+            emitter.setDynamicNiches(bifurcationRegistry.dynamicNiches());
+        }
 
         // Decay all lineage affinity scores once per evaluation window
         decayLineageAffinity();
@@ -474,6 +478,7 @@ public class NichePopulationTracker {
         String parentName = parent.name();
         Map<String, Integer> lineagePopulation = new LinkedHashMap<>();
         Map<String, Integer> lineageToChildA = new LinkedHashMap<>();
+        Map<String, Integer> lineageToChildB = new LinkedHashMap<>();
         for (Long seed : activeArtifacts) {
             ArtifactNicheProfile profile = nicheProfilesByArtifact.get(seed);
             if (profile == null || profile.dominantNiche() != parent) {
@@ -485,8 +490,11 @@ public class NichePopulationTracker {
             }
             lineagePopulation.merge(lineageId, 1, Integer::sum);
             String candidate = bifurcationRegistry.assignChildNiche(parentName, profile.specialization().dominantSubniche());
+            // An item whose main work belongs to neither child counts toward neither.
             if (bifurcation.childNicheA().equals(candidate)) {
                 lineageToChildA.merge(lineageId, 1, Integer::sum);
+            } else if (bifurcation.childNicheB().equals(candidate)) {
+                lineageToChildB.merge(lineageId, 1, Integer::sum);
             }
         }
         if (lineagePopulation.isEmpty()) {
@@ -497,7 +505,7 @@ public class NichePopulationTracker {
             String lineageId = entry.getKey();
             int total = entry.getValue();
             double aShare = lineageToChildA.getOrDefault(lineageId, 0) / (double) Math.max(1, total);
-            double bShare = 1.0D - aShare;
+            double bShare = lineageToChildB.getOrDefault(lineageId, 0) / (double) Math.max(1, total);
             affinity.put(lineageId + "|" + bifurcation.childNicheA(), aShare);
             affinity.put(lineageId + "|" + bifurcation.childNicheB(), bShare);
         }

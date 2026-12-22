@@ -16,7 +16,7 @@ public class DebugTabCompleter {
     private static final List<String> SIMULATE = List.of("hit", "move", "lowhp", "kill", "multikill", "bosses", "chaos", "cycle", "resetcontext", "help", "path");
     private static final List<String> SIM_PATHS = List.of("precision", "brutality", "mobility", "survival", "chaos", "boss", "hybrid", "awaken", "drift");
     private static final List<String> SEED_ACTIONS = List.of("show", "reroll", "set", "export", "import");
-    private static final List<String> ABILITY_ACTIONS = List.of("show", "refresh", "explain", "tree");
+    static final List<String> ABILITY_ACTIONS = List.of("show", "refresh", "explain", "tree");
     private static final List<String> PERSISTENCE_ACTIONS = List.of("backend", "test", "status");
     private static final List<String> ECOSYSTEM_ACTIONS = List.of("health", "bias", "balance");
     private static final List<String> GENOME_ACTIONS = List.of("interactions");
@@ -108,7 +108,7 @@ public class DebugTabCompleter {
                 || (args.length == 3 && "memory".equals(sub))
                 || (args.length == 3 && "lineage".equals(sub))
                 || (args.length == 3 && "subscriptions".equals(sub))
-                || (args.length == 4 && "artifact".equals(sub) && List.of("storage", "resolve", "cache", "stats").contains(args[2].toLowerCase(Locale.ROOT)));
+                || (args.length == 4 && "artifact".equals(sub) && List.of("storage", "resolve").contains(args[2].toLowerCase(Locale.ROOT)));
 
         boolean seed = "seed".equals(sub)
                 && ((args.length == 4 && List.of("show", "reroll", "export").contains(args[2].toLowerCase(Locale.ROOT)))

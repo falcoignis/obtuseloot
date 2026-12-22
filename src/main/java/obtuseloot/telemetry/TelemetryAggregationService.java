@@ -63,6 +63,11 @@ public class TelemetryAggregationService {
         buffer.forget(artifactSeed);
     }
 
+    /** The child niches that exist now; every other one is retired. */
+    public void setDynamicNiches(java.util.Set<String> live) {
+        buffer.setDynamicNiches(live);
+    }
+
     /** Hands the next batch to the write queue. Synchronized so batches reach the archive in recording order. */
     public synchronized void flush() {
         List<EcosystemTelemetryEvent> batch = buffer.drain(archiveBatchSize);
@@ -102,8 +107,7 @@ public class TelemetryAggregationService {
                 TelemetryRollupSnapshot.CURRENT_VERSION,
                 generation.atMs(),
                 initialization.mode(),
-                rollups.ecosystemSnapshot(),
-                buffer.placementsSnapshot());
+                rollups.ecosystemSnapshot());
         writes.submit("rollup snapshot", () -> snapshotStore.write(snapshot));
     }
 

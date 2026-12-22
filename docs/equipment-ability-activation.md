@@ -25,7 +25,10 @@ one item's outcome cannot overwrite another equipped item's window. Unequipping 
 that individual's earned state and preserves retryable saves. Main-hand targeting remains
 for the existing administrative commands and combat reputation paths. Armor does not
 receive copies of main-hand kill credit. Scheduled reputation decay and instability cleanup
-include equipped profiles without processing a shared instance twice.
+include equipped profiles without processing a shared instance twice. An item can evolve
+while it is put away, so its name and lore are compared with its current state on the tick
+after it is equipped again and rewritten only when they differ, never inside the click or
+attack that noticed it.
 
 ## Catalog and input
 
@@ -40,10 +43,15 @@ Modes are deliberate action, event reaction and passive state. A secondary-click
 records the actual hand. Delayed interaction/harvest/sensing work captures equipment
 identity before scheduling and validates it again before execution, including world changes.
 A swap, replacement or reseed cannot transfer old action credit to the newly held item.
+Right-clicking puts armor and elytra on, so abilities that need the item in the clicking
+hand are not candidates for them.
 
 For a secondary action, duplicate callbacks for the same ability, game tick and target
 share an execution record across hands. Only a handler that actually executes claims it;
-a denied main-hand action does not consume the off-hand opportunity. Block targets include
+a denied main-hand action does not consume the off-hand opportunity. The same holds for
+event reactions: an item that is still recovering leaves the event to the next equipped
+item with that ability. When a right-click meets only recovering abilities, the action bar
+says how long the item still needs. Block targets include
 all three coordinates. This deduplicates callbacks rather than awarding every equipped
 copy full credit for one world change. Distinct registered abilities can still react.
 

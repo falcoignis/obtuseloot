@@ -11,7 +11,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -24,14 +23,12 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import obtuseloot.abilities.genome.GenomeTrait;
-import obtuseloot.dashboard.DashboardMetrics;
 
 public final class EcosystemMapRenderer {
     public enum MapMode {
         DEFAULT,
         LINEAGE,
         SPECIES,
-        COLLAPSE,
         GENOME
     }
 
@@ -58,8 +55,6 @@ public final class EcosystemMapRenderer {
                 mode = MapMode.LINEAGE;
             } else if ("species".equals(token)) {
                 mode = MapMode.SPECIES;
-            } else if ("collapse".equals(token)) {
-                mode = MapMode.COLLAPSE;
             } else if ("genome".equals(token)) {
                 mode = MapMode.GENOME;
                 if (ecosystemArgs.length >= 4) {
@@ -116,7 +111,6 @@ public final class EcosystemMapRenderer {
         return switch (mode) {
             case LINEAGE -> lineageAnalyzer.lineageHotspots(equipped);
             case SPECIES -> speciesClusterer.clusterBySpecies(equipped);
-            case COLLAPSE -> collapseHotspots(equipped);
             case GENOME -> traitField.traitHotspots(equipped, trait);
             default -> defaultHotspots(equipped);
         };
@@ -211,27 +205,6 @@ public final class EcosystemMapRenderer {
         });
         hotspots.sort(Comparator.comparingDouble(EcosystemHotspot::score).reversed());
         return hotspots;
-    }
-
-    private List<EcosystemHotspot> collapseHotspots(List<Map.Entry<Player, Artifact>> equipped) {
-        double collapseRisk = 0.5D;
-        try {
-            DashboardMetrics.CollapseRisk risk = plugin.getDashboardService().calculateMetrics().collapseRisk();
-            collapseRisk = switch (risk) {
-                case LOW -> 0.35D;
-                case MEDIUM -> 0.65D;
-                case HIGH -> 0.90D;
-            };
-        } catch (IOException ignored) {
-        }
-
-        List<EcosystemHotspot> baseline = speciesClusterer.clusterBySpecies(equipped);
-        List<EcosystemHotspot> weighted = new ArrayList<>();
-        for (EcosystemHotspot hotspot : baseline) {
-            weighted.add(new EcosystemHotspot(hotspot.location(), hotspot.score() * collapseRisk, "collapse:" + hotspot.label()));
-        }
-        weighted.sort(Comparator.comparingDouble(EcosystemHotspot::score).reversed());
-        return weighted;
     }
 
     private List<Map.Entry<Player, Artifact>> equippedArtifacts() {

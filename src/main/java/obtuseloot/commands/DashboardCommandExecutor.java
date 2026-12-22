@@ -237,11 +237,7 @@ public class DashboardCommandExecutor implements TabExecutor {
         }
         try {
             DashboardMetrics metrics = dashboardService.calculateMetrics();
-            sender.sendMessage("§7Last report: dominance §f" + format(metrics.dominanceIndex())
-                    + "§7, branch entropy §f" + format(metrics.branchEntropy())
-                    + "§7, trait variance §f" + format(metrics.traitVariance())
-                    + "§7, lineage concentration §f" + format(metrics.lineageConcentration())
-                    + "§7, collapse risk §f" + metrics.collapseRisk().name());
+            sender.sendMessage(reportLine(metrics));
             sender.sendMessage("§8Report source: " + balanceData);
             sender.sendMessage("§8Dashboard file: " + dashboardService.dashboardFile());
             sender.sendMessage("§8Latest season snapshot: " + latestSeasonSnapshot());
@@ -249,6 +245,16 @@ public class DashboardCommandExecutor implements TabExecutor {
             plugin.getLogger().warning("Could not read the ecosystem report: " + exception.getMessage());
             sender.sendMessage("§cThe ecosystem report could not be read.");
         }
+    }
+
+    static String reportLine(DashboardMetrics metrics) {
+        if (metrics.dominanceIndex() == null) {
+            return "§7Last report: no artifacts were in use.";
+        }
+        return "§7Last report: dominance §f" + format(metrics.dominanceIndex())
+                + "§7, branch entropy §f" + format(metrics.branchEntropy())
+                + "§7, trait variance §f" + format(metrics.traitVariance())
+                + "§7, lineage concentration §f" + format(metrics.lineageConcentration());
     }
 
     private void appendSafetySummary(CommandSender sender) {
@@ -269,8 +275,8 @@ public class DashboardCommandExecutor implements TabExecutor {
         return "not available";
     }
 
-    private String format(double value) {
-        return String.format(Locale.ROOT, "%.4f", value);
+    private static String format(Double value) {
+        return value == null ? "no data" : String.format(Locale.ROOT, "%.4f", value);
     }
 
     private boolean isDashboardCommand(String[] args) {

@@ -18,6 +18,7 @@ public final class InformationFixture implements AutoCloseable {
     public static final UUID OWNER = new UUID(0, 912), WORLD = new UUID(0, 913);
     public UUID holder = OWNER;
     public boolean rich = true, failDelivery;
+    public Material plant = Material.WHEAT, below = Material.FARMLAND;
     public int x = 100;
     public Runnable onMessage = () -> { };
     public final List<String> messages = new ArrayList<>();
@@ -50,12 +51,12 @@ public final class InformationFixture implements AutoCloseable {
         });
         var plain = api(BlockData.class, (name, args) -> unexpected(name));
         var soil = api(Block.class, (name, args) -> switch (name) {
-            case "getType" -> Material.FARMLAND;
-            case "getBlockData" -> farmland;
+            case "getType" -> below;
+            case "getBlockData" -> below == Material.FARMLAND ? farmland : plain;
             default -> unexpected(name);
         });
         block = api(Block.class, (name, args) -> switch (name) {
-            case "getType" -> rich ? Material.WHEAT : Material.STONE;
+            case "getType" -> rich ? plant : Material.STONE;
             case "getLightLevel" -> (byte) 12;
             case "getBlockData" -> rich ? crop : plain;
             case "getRelative" -> { if (args[0] != BlockFace.DOWN) throw new AssertionError("Unexpected neighbor"); yield soil; }

@@ -9,8 +9,8 @@ public class EcosystemDashboard {
     private final DashboardRenderer renderer = new DashboardRenderer();
     private final DashboardSummaryBuilder summaryBuilder = new DashboardSummaryBuilder();
 
-    public Path generate(Path analyticsRoot, DashboardMetrics metrics, Path output) throws IOException {
-        Map<String, Object> data = assembler.assemble(analyticsRoot, metrics);
+    public Path generate(Path analyticsRoot, DashboardMetrics metrics, Path output, String heatmapImage) throws IOException {
+        Map<String, Object> data = assembler.assemble(analyticsRoot, metrics, heatmapImage);
         String summary = summaryBuilder.build(metrics);
         return renderer.render(output, data, summary);
     }

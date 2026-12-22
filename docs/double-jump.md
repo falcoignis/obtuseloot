@@ -15,7 +15,8 @@ abilities:
 
 Enable it and restart to include it in live selection. Disabled entries occupy no live
 selection slots. The complete offline catalog still includes the template. Reloading can
-stop execution immediately, but rebuilding the boot-time live catalog requires restart.
+stop execution immediately, but rebuilding the boot-time live catalog requires restart;
+`/ol reload` lists the setting among those that need one.
 The strength/cooldown values are configurable implementation defaults, previously proposed
 but not separately confirmed by the owner. Nonfinite/nonpositive strength and negative
 cooldown are rejected without replacing the runtime settings snapshot.

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 import obtuseloot.abilities.effects.GentleHarvestEffect;
 import obtuseloot.abilities.effects.MaterialInsightEffect;
+import obtuseloot.artifacts.Artifact;
 
 public class AbilityRegistry {
     private final List<AbilityTemplate> templates;
@@ -413,6 +414,16 @@ public class AbilityRegistry {
     }
 
     public List<AbilityTemplate> templates() { return templates; }
+
+    /** The abilities that can act on this kind of equipment. */
+    List<AbilityTemplate> templatesFor(Artifact item) {
+        return registrations.stream().filter(entry -> entry.activation().usableOn(item)).map(AbilityRegistration::template).toList();
+    }
+
+    /** True when a working ability answers this trigger, so looking for its cause is worth the server's time. */
+    public boolean hasLiveEffect(AbilityTrigger trigger) {
+        return registrations.stream().anyMatch(entry -> entry.liveEffect() != null && entry.template().trigger() == trigger);
+    }
 
     public List<AbilityTemplate> byFamily(AbilityFamily family) {
         List<AbilityTemplate> out = new ArrayList<>();

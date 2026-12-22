@@ -101,6 +101,15 @@ class TriggerBudgetManagerTest {
         assertTrue(budget.trackedEntries() <= 3);
     }
 
+    @Test
+    void settingTheServerClockBackDoesNotStopTheRefill() throws Exception {
+        var clock = TriggerBudgetManager.class.getDeclaredField("clock");
+        clock.setAccessible(true);
+        long before = System.nanoTime() / 1_000_000L;
+        long read = ((java.util.function.LongSupplier) clock.get(new TriggerBudgetManager())).getAsLong();
+        assertTrue(read >= before && read <= System.nanoTime() / 1_000_000L, "budgets run on the clock that never goes back");
+    }
+
     private static List<Boolean> burst(TriggerBudgetManager budget, UUID holder) {
         return java.util.stream.IntStream.range(0, 20).mapToObj(i ->
                 budget.allowProbe(holder, "artifact:test:1", AbilityTrigger.ON_WORLD_SCAN, "probe", 1.2D, false)).toList();

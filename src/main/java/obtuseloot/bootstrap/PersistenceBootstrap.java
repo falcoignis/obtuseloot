@@ -24,16 +24,22 @@ public final class PersistenceBootstrap {
         obtuseloot.ecology.LocalInheritancePool inheritancePool;
         obtuseloot.species.SpeciesRegistrySnapshot speciesRegistry;
         NichePopulationTracker niches;
+        String state = null;
         try {
             persistenceManager.initialize();
+            boolean files = "yaml".equals(persistenceManager.backendName());
+            state = files ? "ecology-state.yml" : "table ecology_state, record local-inheritance";
             inheritancePool = obtuseloot.ecology.LocalInheritancePool.decode(persistenceManager.stateStore().loadEcologyState());
             // The ecology runs on the pool's saved game time, so the time a server spends switched off does not count.
             niches = new NichePopulationTracker(new EcosystemRoleClassifier(), new EcosystemSaturationModel(),
                     new NicheBifurcationRegistry(inheritancePool::gameTimeMs));
+            state = files ? "niche-state.yml" : "table ecology_state, record niches";
             niches.restoreState(persistenceManager.stateStore().loadNicheState());
+            state = files ? "species-registry.yml" : "tables species_registry and lineage_species_roots";
             speciesRegistry = persistenceManager.stateStore().loadSpeciesSnapshot();
         } catch (RuntimeException ex) {
-            plugin.getLogger().severe("[Persistence] Startup aborted: " + ex.getMessage());
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "[Persistence] Startup aborted"
+                    + (state == null ? ": " : ", could not read " + state + ": ") + ex.getMessage(), ex);
             persistenceManager.close();
             return false;
         }

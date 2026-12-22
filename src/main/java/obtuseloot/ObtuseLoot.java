@@ -96,6 +96,7 @@ public class ObtuseLoot extends JavaPlugin {
             return;
         }
         RuntimeSettings.load(getConfig());
+        NamePoolManager.initialize(this);
         paths = PluginPathLayout.from(this);
 
         evolutionParameterRegistry = new EvolutionParameterRegistry();
@@ -304,11 +305,6 @@ public class ObtuseLoot extends JavaPlugin {
                     experienceEvolutionEngine.pressureEngine());
         } catch (Exception exception) {
             getLogger().warning("[Ecosystem] Failed to write environment pressure report: " + exception.getMessage());
-        }
-        try {
-            triggerSubscriptionIndexReporter.writeReport(paths.triggerSubscriptionReportPath(), itemAbilityManager);
-        } catch (Exception exception) {
-            getLogger().warning("[Runtime] Failed to write trigger subscription report: " + exception.getMessage());
         }
     }
 

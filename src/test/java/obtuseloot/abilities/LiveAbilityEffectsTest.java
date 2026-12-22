@@ -346,19 +346,35 @@ class LiveAbilityEffectsTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void indexedAndFullScanDispatchApplyEffectOnceAndBudgetBlocksRepeat(boolean indexed) {
+    void aQuicklyHarvestedFieldIsReplantedWithoutGapsAndPaysASeedForEachCrop(boolean indexed) {
         var definition = definition("survival.gentle_harvest");
         var manager = new ItemAbilityManager((artifact, reputation) -> new AbilityProfile("live", List.of(definition)));
         manager.setTriggerSubscriptionIndexingEnabled(indexed);
         var artifact = artifact();
-        var first = manager.resolveDispatch(context(artifact, definition, harvestEvent(3)));
-        assertTrue(first.hasSuccessfulMechanic(AbilityMechanic.HARVEST_RELAY));
-        current = data(Material.AIR, 0);
-        var second = manager.resolveDispatch(context(artifact, definition, harvestEvent(3)));
-        assertEquals(AbilityExecutionStatus.SUPPRESSED, second.executions().getFirst().status());
-        assertEquals(Material.AIR, current.getMaterial());
-        assertEquals(3, dropStack.getAmount());
-        assertEquals(1, placements.size());
+        for (int crop = 1; crop <= 60; crop++) { // far more than any use budget allows in this time
+            x = 100 + crop;
+            current = data(Material.AIR, 0);
+            var harvest = manager.resolveDispatch(context(artifact, definition, harvestEvent(3)));
+            assertEquals(1, harvest.executions().size());
+            assertTrue(harvest.hasSuccessfulMechanic(AbilityMechanic.HARVEST_RELAY), "crop " + crop);
+            assertEquals(Material.WHEAT, current.getMaterial());
+            assertEquals(2, dropStack.getAmount());
+            assertEquals(crop, placements.size());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void theUseBudgetStillBlocksRepeatedClicks(boolean indexed) {
+        var definition = definition("precision.material_insight");
+        var manager = new ItemAbilityManager((artifact, reputation) -> new AbilityProfile("live", List.of(definition)));
+        manager.setTriggerSubscriptionIndexingEnabled(indexed);
+        var artifact = artifact();
+        manager.resolveDispatch(context(artifact, definition, inspection(EquipmentSlot.HAND)));
+        gameTick = artifact.abilitiesReadyAt();
+        var again = manager.resolveDispatch(context(artifact, definition, inspection(EquipmentSlot.HAND)));
+        assertTrue(again.executions().getFirst().suppressionReason().startsWith("trigger-budget-"));
+        assertEquals(1, messages.size());
     }
 
     @Test
@@ -408,6 +424,7 @@ class LiveAbilityEffectsTest {
         var tracker = new ArtifactUsageTracker();
         var telemetry = new ArrayList<java.util.Map<String, String>>();
         tracker.setTelemetryEmitter(new obtuseloot.telemetry.EcosystemTelemetryEmitter(null) {
+            @Override public void setDynamicNiches(java.util.Set<String> live) { }
             @Override public void emit(obtuseloot.telemetry.EcosystemTelemetryEventType type, long seed,
                                        String lineage, String niche, java.util.Map<String, String> attributes) {
                 if (type == obtuseloot.telemetry.EcosystemTelemetryEventType.ABILITY_EXECUTION) telemetry.add(attributes);

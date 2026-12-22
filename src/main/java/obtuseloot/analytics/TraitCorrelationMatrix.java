@@ -88,7 +88,8 @@ public class TraitCorrelationMatrix {
         Map<String, Integer> pairCounts = new LinkedHashMap<>();
         for (String a : traits()) {
             for (String b : traits()) {
-                if (a.compareTo(b) <= 0) {
+                // A trait always occurs with itself, so the matrix diagonal is not a pair.
+                if (a.compareTo(b) < 0) {
                     int value = get(a, b);
                     if (value > 0) {
                         pairCounts.put(a + " × " + b, value);

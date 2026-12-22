@@ -20,6 +20,7 @@ public final class EquipmentAbilityService {
     private final obtuseloot.evolution.ArtifactUsageTracker usage;
     private final java.util.function.Function<org.bukkit.inventory.ItemStack, String> keyReader;
     private final java.util.function.Consumer<Artifact> flush;
+    private final java.util.function.BiConsumer<UUID, Artifact> refreshText;
     private final java.util.logging.Logger logger;
     private final java.util.function.Supplier<Collection<? extends Player>> online;
     private final EquipmentBindings bindings = new EquipmentBindings();
@@ -28,31 +29,50 @@ public final class EquipmentAbilityService {
     private final PassiveEffectController passives;
     private record ActionKey(UUID player, long tick, AbilityTrigger trigger, String target) { }
     private final Map<ActionKey, Set<String>> secondaryActions = new HashMap<>();
+    private record Carried(UUID player, EquippedArtifact binding) { }
+    private final List<Carried> justEquipped = new ArrayList<>();
     private long ticks;
     private final Set<UUID> initialized = new HashSet<>();
     private final Set<UUID> suspended = new HashSet<>();
     public EquipmentAbilityService(ObtuseLoot plugin) {
         this(plugin.getArtifactManager(), plugin.getItemAbilityManager(), plugin.getReputationManager(),
                 plugin.getCombatContextManager(), plugin.getArtifactUsageTracker(), plugin.getArtifactItemStorage()::readStorageKey,
-                plugin.getEngineScheduler()::flushEvolution, plugin.getLogger(), () -> plugin.getServer().getOnlinePlayers());
+                plugin.getEngineScheduler()::flushEvolution, plugin.getArtifactItemStorage()::refreshCarried,
+                plugin.getLogger(), () -> plugin.getServer().getOnlinePlayers());
     }
     public EquipmentAbilityService(ArtifactManager artifacts, ItemAbilityManager abilities,
             obtuseloot.reputation.ReputationManager reputations, obtuseloot.combat.CombatContextManager combat,
             obtuseloot.evolution.ArtifactUsageTracker usage,
             java.util.function.Function<org.bukkit.inventory.ItemStack, String> keyReader,
-            java.util.function.Consumer<Artifact> flush, java.util.logging.Logger logger,
+            java.util.function.Consumer<Artifact> flush, java.util.function.BiConsumer<UUID, Artifact> refreshText,
+            java.util.logging.Logger logger,
             java.util.function.Supplier<Collection<? extends Player>> online) {
         this.artifacts = artifacts; this.abilities = abilities; this.reputations = reputations;
         this.combat = combat; this.usage = usage; this.keyReader = keyReader; this.flush = flush;
+        this.refreshText = refreshText;
         this.logger = logger; this.online = online;
         passives = new PassiveEffectController(e -> logger.log(Level.SEVERE, "Passive lifecycle failed; retaining ownership for retry", e));
     }
     public void tick() {
         ++ticks;
         secondaryActions.keySet().removeIf(key -> key.tick < ticks - 2);
+        refreshEquippedText();
         if (ticks % 5 == 0) for (Player player : online.get()) {
             try { reconcile(player); }
             catch (RuntimeException exception) { logger.log(Level.SEVERE, "Equipment reconciliation failed for " + player.getUniqueId(), exception); }
+        }
+    }
+    /**
+     * An item can evolve while it is put away, so its text is checked once it is equipped again. That replaces the
+     * stack in its slot and is therefore left to the tick; equipping is often noticed inside a click or an attack.
+     */
+    private void refreshEquippedText() {
+        var checks = List.copyOf(justEquipped);
+        justEquipped.clear();
+        for (var carried : checks) {
+            if (equipped(carried.player).values().stream().noneMatch(carried.binding::sameIdentity)) continue;
+            try { refreshText.accept(carried.player, carried.binding.artifact()); }
+            catch (RuntimeException exception) { logger.log(Level.WARNING, "Could not refresh carried artifact lore", exception); }
         }
     }
     public EquipmentViews views() { return views; }
@@ -105,7 +125,10 @@ public final class EquipmentAbilityService {
         manager.pinEquipment(id, current.values().stream().map(EquippedArtifact::key).collect(java.util.stream.Collectors.toSet()));
         for (var binding : current.values()) {
             manager.attachEquippedItem(id, binding.artifact());
-            if (previous.values().stream().noneMatch(binding::sameIdentity)) usage.trackEquipped(binding.artifact());
+            if (previous.values().stream().noneMatch(binding::sameIdentity)) {
+                usage.trackEquipped(binding.artifact());
+                justEquipped.add(new Carried(id, binding));
+            }
         }
         bindMainHand(player, current.get(EquipmentSlot.HAND));
         var requests = new ArrayList<PassiveEffectController.Request>();
@@ -197,8 +220,7 @@ public final class EquipmentAbilityService {
                 if (definition.trigger() != trigger || registration == null || registration.liveEffect() == null
                         || !registration.supports(definition) || !registration.activation().accepts(slot, token.input)
                         || !permitted(player, registration)) continue;
-                if (handled.contains(definition.id())) continue;
-                if (claimedAbilities.add(definition.id())) allowed.add(definition.id());
+                if (!handled.contains(definition.id()) && !claimedAbilities.contains(definition.id())) allowed.add(definition.id());
             }
             if (allowed.isEmpty()) continue;
             var artifact = binding.artifact();
@@ -209,12 +231,29 @@ public final class EquipmentAbilityService {
             usage.trackUse(artifact);
             var dispatched = abilities.resolveDispatch(context);
             results.addAll(dispatched.executions());
+            // Refused here, for example while this item recovers, it is still free for the next item that has it.
+            for (var result : dispatched.executions()) if (result.status() != AbilityExecutionStatus.SUPPRESSED) claimedAbilities.add(result.abilityId());
             if (token.input.kind() == AbilityInput.Kind.SECONDARY_CLICK) for (var result : dispatched.executions()) {
                 if (result.status() == AbilityExecutionStatus.SUCCESS || result.status() == AbilityExecutionStatus.NO_OP) handled.add(result.abilityId());
             }
             artifacts.markDirty(artifact);
         }
         return new AbilityDispatchResult(first, List.copyOf(results));
+    }
+    /** Tells the player how long to wait when their click did nothing but meet an item that is still recovering. */
+    public void explainRecovery(Player player, List<AbilityDispatchResult> click) {
+        var results = click.stream().flatMap(part -> part.executions().stream()).toList();
+        if (results.stream().anyMatch(result -> result.status() != AbilityExecutionStatus.SUPPRESSED)) return;
+        for (var part : click) for (var result : part.executions()) {
+            if (!"ability-recovering".equals(result.suppressionReason())) continue;
+            var item = part.context().artifact();
+            player.sendActionBar(recoveringMessage(ArtifactPresentation.NAME_STYLE + item.getDisplayName(),
+                    item.abilitiesReadyAt() - part.context().gameTick()));
+            return;
+        }
+    }
+    static String recoveringMessage(String name, long ticks) {
+        return name + "§r§7 is ready again in " + Math.max(1L, Math.ceilDiv(ticks, 20L)) + " s";
     }
     public boolean isCurrentActivation(Player player, Token token, AbilityDefinition definition, AbilityEventContext context) {
         if (!player.isOnline() || player.isDead() || context.activation() == null
@@ -255,6 +294,8 @@ public final class EquipmentAbilityService {
     }
     public void forget(Player player) {
         release(player.getUniqueId()); suspended.remove(player.getUniqueId()); initialized.remove(player.getUniqueId());
+        for (var registration : abilities.registry().registrations())
+            if (registration.liveEffect() != null) registration.liveEffect().forget(player.getUniqueId());
     }
     public void shutdown() {
         for (Player player : online.get()) forget(player);

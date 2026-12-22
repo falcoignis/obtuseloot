@@ -69,6 +69,11 @@ public class PersistentNovelNicheAnalyzer {
             Map<String, Integer> nicheOccupancy = (Map<String, Integer>) snapshot.getOrDefault("nicheOccupancy", Map.of());
             Map<String, Integer> speciesPerNiche = (Map<String, Integer>) snapshot.getOrDefault("speciesPerNiche", Map.of());
             int total = Math.max(1, nicheOccupancy.values().stream().mapToInt(Integer::intValue).sum());
+            if (bySeason.isEmpty()) {
+                // The niches the data starts with are what later ones are compared with, so they are not novel themselves.
+                nicheOccupancy.forEach((nicheId, items) -> knownSignatures.add(
+                        buildSignature(snapshot, items / (double) total, speciesPerNiche.getOrDefault(nicheId, 1))));
+            }
 
             List<String> failedThisSeason = new ArrayList<>();
             int seasonCandidates = 0;
@@ -112,13 +117,11 @@ public class PersistentNovelNicheAnalyzer {
                 }
             }
 
-            for (String persistentId : persistentNovel) {
-                if (!nicheOccupancy.containsKey(persistentId)) {
-                    retiredPersistent.add(persistentId);
-                }
-            }
-
-            List<String> persistentList = persistentNovel.stream().sorted().toList();
+            List<String> persistentList = persistentNovel.stream()
+                    .filter(id -> nicheOccupancy.getOrDefault(id, 0) > 0).sorted().toList();
+            retiredPersistent.clear();
+            retiredPersistent.addAll(persistentNovel);
+            persistentList.forEach(retiredPersistent::remove);
             bySeason.add(new SeasonPnnc(season, persistentList.size(), seasonCandidates, persistentList, failedThisSeason));
             trend.add(persistentList.size());
         }
@@ -255,7 +258,7 @@ public class PersistentNovelNicheAnalyzer {
 
     private List<String> noveltyCriteria() {
         return List.of(
-                "Novel niche signatures are compared to previously accepted niche signatures via normalized signature distance.",
+                "Novel niche signatures are compared to the first season's niches and to previously accepted niche signatures via normalized signature distance.",
                 "Signature dimensions: trigger profile, mechanic profile, regulatory gate profile, environmental affinity, persistence style, support-vs-combat role, memory/environment role, branch tendency, occupancy share, species support.",
                 "A niche is treated as novel only when minimum signature distance exceeds the novelty threshold; tiny label churn is filtered out.");
     }

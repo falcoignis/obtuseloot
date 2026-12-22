@@ -9,8 +9,10 @@ import org.bukkit.plugin.Plugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -96,6 +98,8 @@ public class YamlPlayerStateStore implements PlayerStateStore {
             Files.createDirectories(path.getParent());
             temporary = Files.createTempFile(path.getParent(), path.getFileName().toString(), ".pending");
             Files.writeString(temporary, payload, StandardCharsets.UTF_8);
+            // Without this a power loss can keep the rename but not the data, and leave an empty file in its place.
+            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) { channel.force(true); }
             Files.move(temporary, path, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException exception) {
             throw new IllegalStateException("Failed writing state file " + path.getFileName(), exception);
@@ -294,8 +298,13 @@ public class YamlPlayerStateStore implements PlayerStateStore {
         // Strict parse: loadConfiguration() would turn an unreadable file into an empty registry that the next save
         // writes over the real one.
         YamlConfiguration yaml = new YamlConfiguration();
+        String stored = readStrictly(file.toPath());
+        if (stored.isBlank()) { // even a registry without species is saved with its section names
+            throw new IllegalStateException("Empty species registry " + file.getName()
+                    + "; restore it from a backup, or delete it to start a new registry");
+        }
         try {
-            yaml.loadFromString(readStrictly(file.toPath()));
+            yaml.loadFromString(stored);
         } catch (org.bukkit.configuration.InvalidConfigurationException ex) {
             throw new IllegalStateException("Unreadable species registry " + file.getName(), ex);
         }

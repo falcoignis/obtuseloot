@@ -1,5 +1,7 @@
 package obtuseloot.abilities;
 
+import obtuseloot.artifacts.Artifact;
+import obtuseloot.artifacts.eligibility.ArtifactEligibility;
 import org.bukkit.inventory.EquipmentSlot;
 import java.util.Set;
 
@@ -11,6 +13,10 @@ public record AbilityActivationPolicy(Mode mode, Set<EquipmentSlot> slots) {
     public boolean accepts(EquipmentSlot slot, AbilityInput input) {
         if (!slots.contains(slot) || mode == Mode.PASSIVE) return false;
         return mode != Mode.ACTION || input.kind() == AbilityInput.Kind.SECONDARY_CLICK && input.hand() == slot;
+    }
+    /** Right-clicking puts armor and elytra on, so an ability that needs the click with the item in hand cannot act there. */
+    public boolean usableOn(Artifact item) {
+        return mode != Mode.ACTION || !ArtifactEligibility.isArmorEligible(item);
     }
     public static AbilityActivationPolicy defaults(AbilityTrigger trigger) {
         return switch (trigger) {

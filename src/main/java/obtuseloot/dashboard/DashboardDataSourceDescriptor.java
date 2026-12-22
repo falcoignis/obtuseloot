@@ -8,6 +8,7 @@ public record DashboardDataSourceDescriptor(
         String notes
 ) {
     public enum DashboardSourceKind {
+        ITEM_COUNTS,
         RUNTIME_TELEMETRY_ROLLUP,
         SIMULATION_SNAPSHOT,
         DERIVED_ANALYTIC,

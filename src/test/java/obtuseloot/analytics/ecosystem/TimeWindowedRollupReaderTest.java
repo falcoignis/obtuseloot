@@ -24,6 +24,10 @@ class TimeWindowedRollupReaderTest {
         assertEquals(2, rolling.size());
         assertEquals(3_000L, rolling.getFirst().createdAtMs());
 
+        List<TelemetryRollupSnapshot> unlimited = selector.select(history,
+                new HistoricalBucketPolicy(HistoricalBucketPolicy.BucketType.ROLLING_WINDOW, 1, 7, 0));
+        assertEquals(history, unlimited, "zero is the default and means that no limit was given");
+
         List<TelemetryRollupSnapshot> hourly = selector.select(history,
                 new HistoricalBucketPolicy(HistoricalBucketPolicy.BucketType.HOURLY, 1, 1, 0));
         assertEquals(4, hourly.size());

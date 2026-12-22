@@ -409,4 +409,16 @@ class ProductionSafetyTest {
         assertFalse(d.telemetryVerbose());
         assertFalse(d.periodicConsoleLog());
     }
+
+    /** The settings have no effect on a server, yet a zero here used to stop the plugin from starting. */
+    @Test
+    void aWindowSizeBelowOneDoesNotStopTheStart() {
+        for (int size : new int[]{0, -5}) {
+            var config = new org.bukkit.configuration.file.YamlConfiguration();
+            config.set("safety.guards.rollingWindowSize", size);
+            var loaded = ProductionSafetyConfig.from(config);
+            assertEquals(1, loaded.rollingWindowSize());
+            assertDoesNotThrow(() -> new ArtifactEcosystemSelfBalancingEngine().configure(loaded, Logger.getAnonymousLogger()));
+        }
+    }
 }

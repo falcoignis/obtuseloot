@@ -166,8 +166,7 @@ public class ArtifactUsageTracker {
             artifact.getGenomeFitnessHistory().record(outcome);
         }
         double utilityDelta = updated.validatedUtility() - (previous == null ? 0 : previous.validatedUtility());
-        signalCache.invalidate(artifact.getArtifactSeed());
-        Map<String, MechanicUtilitySignal> signals = signalCache.getOrCompute(artifact.getArtifactSeed(), profile::utilitySignalsByMechanic);
+        Map<String, MechanicUtilitySignal> signals = profile.utilitySignalsByMechanic();
         // Selection reads this snapshot, so refresh it at observation time, not only at autosave.
         artifact.setLastUtilityHistory(UtilityHistoryRollup.fromProfile(profile).encode());
         nichePopulationTracker.recordTelemetry(artifact.getArtifactSeed(), artifact.getLatentLineage(), signals);
@@ -180,6 +179,8 @@ public class ArtifactUsageTracker {
             String outcomeClassification = result.meaningfulOutcome() ? "MEANINGFUL"
                     : (result.outcomeType() == obtuseloot.abilities.AbilityOutcomeType.FLAVOR_ONLY ? "FLAVOR_ONLY" : "NO_OP");
             String nicheTags = definition.metadata() == null ? "general" : String.join("|", definition.metadata().utilityDomains());
+            // Operators share the telemetry folder. It must not say who held the item, where, or whom they met, and the
+            // observation key of some abilities holds exactly that.
             Map<String, String> attributes = new HashMap<>(Map.ofEntries(
                     Map.entry("abilityId", result.abilityId()),
                     Map.entry("ability_id", result.abilityId()),
@@ -191,9 +192,6 @@ public class ArtifactUsageTracker {
                     Map.entry("budget_cost", String.valueOf(budgetCost)),
                     Map.entry("utility_score", String.valueOf(relevance)),
                     Map.entry("utility_density", String.valueOf(Math.max(0.0D, relevance / Math.max(1.0D, budgetCost)))),
-                    Map.entry("player_id", artifact.getOwnerId() == null ? "na" : artifact.getOwnerId().toString()),
-                    Map.entry("chunk", context.runtimeContext() != null && context.runtimeContext().chunkKey() != null
-                            ? String.valueOf(context.runtimeContext().chunkKey()) : "na"),
                     Map.entry("world", context.runtimeContext() != null && context.runtimeContext().world() != null
                             ? context.runtimeContext().world() : "na"),
                     Map.entry("dimension", context.runtimeContext() != null && context.runtimeContext().dimension() != null
@@ -208,7 +206,6 @@ public class ArtifactUsageTracker {
                 attributes.put("genome_seed", String.valueOf(context.genomeRevision().seed()));
                 attributes.put("genome_revision", String.valueOf(context.genomeRevision().revision()));
             }
-            if (result.observationKey() != null) attributes.put("observation_key", result.observationKey());
             attributes.put("measurement_basis", result.observedAmount() != null ? "observed"
                     : context.liveExecution() ? "not_observed" : "classified");
             if (result.observedAmount() != null) {

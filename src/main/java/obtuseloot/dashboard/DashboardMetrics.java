@@ -5,17 +5,20 @@ import obtuseloot.analytics.EcologyDiagnosticState;
 
 import java.util.List;
 
+/**
+ * What the dashboard shows. A null value was not measured: the report counted no items, or only a finished offline
+ * simulation measures the value.
+ */
 public record DashboardMetrics(
-        double dominanceIndex,
-        double branchEntropy,
-        double lineageConcentration,
-        double traitVariance,
-        CollapseRisk collapseRisk,
-        double endArtifacts,
+        Double dominanceIndex,
+        Double branchEntropy,
+        Double lineageConcentration,
+        Double traitVariance,
+        Double endArtifacts,
         Double endSpecies,
-        double latestTnt,
-        double latestNser,
-        int latestPnnc,
+        Double latestTnt,
+        Double latestNser,
+        Integer latestPnnc,
         List<Double> endTrend,
         List<Double> tntTrend,
         List<Double> nserTrend,
@@ -23,16 +26,11 @@ public record DashboardMetrics(
         String nserInterpretation,
         EcosystemStatus ecosystemStatus,
         EcologyDiagnosticState diagnosticState,
-        double diagnosticConfidence,
+        Double diagnosticConfidence,
         List<String> diagnosticWarningFlags,
-        boolean ecologicalMemoryActive,
-        double dominantAttractorDuration,
-        double memoryPressureMagnitude,
+        Boolean ecologicalMemoryActive,
+        Double dominantAttractorDuration,
+        Double memoryPressureMagnitude,
         java.util.List<DashboardDataSourceDescriptor> dataSources
 ) {
-    public enum CollapseRisk {
-        LOW,
-        MEDIUM,
-        HIGH
-    }
 }

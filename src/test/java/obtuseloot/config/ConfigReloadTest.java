@@ -61,6 +61,16 @@ class ConfigReloadTest {
                 "ecosystem.parameters.telemetryArchiveBatchSize"), ConfigReload.changedRestartOnly(base(), candidate));
     }
 
+    /** Which abilities items can get is fixed at start-up; how strong they are is not. */
+    @Test
+    void turningDoubleJumpOnOrOffIsReported() {
+        YamlConfiguration candidate = base();
+        candidate.set("abilities.double-jump.enabled", true);
+        candidate.set("abilities.double-jump.cooldown-ticks", 40);
+        assertEquals(List.of("abilities.double-jump.enabled"), ConfigReload.changedRestartOnly(base(), candidate));
+        assertEquals(List.of("abilities.double-jump.enabled"), ConfigReload.changedRestartOnly(candidate, base()));
+    }
+
     @Test
     void addedOrRemovedRestartOnlyKeysAreReported() {
         YamlConfiguration candidate = base();

@@ -91,6 +91,48 @@ class CommandAuditIntegrityTest {
         assertTrue(paths.contains("boss"),   "SIM_PATHS must include 'boss'");
     }
 
+    @Test
+    void debugHelpListsEverySubcommandAndAbilityAction() throws Exception {
+        List<String> help = new java.util.ArrayList<>();
+        var console = (org.bukkit.command.ConsoleCommandSender) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.command.ConsoleCommandSender.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("sendMessage")) help.add((String) args[0]);
+                    return null;
+                });
+        new DebugCommand(null).execute(console, "ol", new String[]{"help"});
+
+        Field topField = DebugTabCompleter.class.getDeclaredField("TOP");
+        topField.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<String> expected = new java.util.ArrayList<>((List<String>) topField.get(null));
+        expected.remove("help");
+        expected.add("dashboard"); // handled by DashboardCommandExecutor, but still a debug command
+        for (String sub : expected) {
+            assertTrue(help.stream().anyMatch(line -> line.contains("/ol debug " + sub)), "help must list " + sub);
+        }
+        assertTrue(help.contains("§7- §f/ol debug ability [" + String.join("|", DebugTabCompleter.ABILITY_ACTIONS) + "] [player]"));
+    }
+
+    @Test
+    void removenameCompletesNamesOfSeveralWords() {
+        var editor = (org.bukkit.command.CommandSender) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{org.bukkit.command.CommandSender.class},
+                (proxy, method, args) -> method.getName().equals("hasPermission") ? true : null);
+        var command = new ObtuseLootCommand(null);
+        String name = obtuseloot.names.NamePoolManager.suffixes().stream()
+                .filter(suffix -> suffix.matches("of the \\S+")).findFirst().orElseThrow();
+        String last = name.substring("of the ".length());
+
+        assertEquals(obtuseloot.names.NamePoolManager.suffixes(),
+                command.onTabComplete(editor, null, "ol", new String[]{"removename", "suffixes", ""}));
+        List<String> afterOf = command.onTabComplete(editor, null, "ol", new String[]{"removename", "suffixes", "of", ""});
+        assertTrue(afterOf.contains("the " + last), "only the part after the words already typed is offered");
+        assertFalse(afterOf.contains(name));
+        assertTrue(command.onTabComplete(editor, null, "ol",
+                new String[]{"removename", "suffixes", "OF", "the", last.substring(0, 1).toLowerCase()}).contains(last));
+        assertEquals(List.of(), command.onTabComplete(editor, null, "ol", new String[]{"removename", "suffixes", "nothing", "of"}));
+    }
+
     // ─── AwakeningEngine: forceAwakening returns complete transition ──────────
 
     @Test

@@ -20,8 +20,9 @@ public class ScheduledEcosystemRollups {
         this.minIntervalMs = minIntervalMs;
     }
 
+    /** Rolls up when the interval has passed and something changed; an identical rollup would only fill the archive. */
     public RollupGeneration maybeRun(long nowMs) {
-        if (nowMs - lastGeneratedAtMs < minIntervalMs) {
+        if (nowMs - lastGeneratedAtMs < minIntervalMs || !buffer.changedSinceRollup()) {
             return RollupGeneration.skipped(nowMs);
         }
         return run(nowMs);
@@ -29,6 +30,7 @@ public class ScheduledEcosystemRollups {
 
     public synchronized RollupGeneration run(long nowMs) {
         long before = System.nanoTime();
+        buffer.rollupStarted();
         NichePopulationRollup niche = new NichePopulationRollup(
                 nowMs,
                 buffer.nichePopulationSnapshot(),
@@ -56,8 +58,8 @@ public class ScheduledEcosystemRollups {
         double capacityUtilization = activeArtifactCount == 0 ? 0.0D
                 : Math.min(1.0D, activeArtifactCount / Math.max(1.0D, activeArtifactCount + niche.populationByNiche().size()));
         double diversity = NicheDiversityMetrics.diversity(niche.populationByNiche()).simpsonDiversity();
-        // The first rollup establishes a baseline. Later values compare adjacent occupancy snapshots,
-        // including the restored snapshot after a restart; cumulative branch counters stay separate.
+        // The first rollup after each start establishes a baseline. Later values compare adjacent occupancy
+        // snapshots; cumulative branch counters stay separate.
         double turnover = !hasOccupancyBaseline ? 0.0D
                 : NicheDiversityMetrics.transition(nicheRollup.get().populationByNiche(),
                         niche.populationByNiche()).turnover();
@@ -87,6 +89,10 @@ public class ScheduledEcosystemRollups {
         return RollupGeneration.generated(nowMs, durationMs, recordCount);
     }
 
+    /**
+     * Shows the last known rollup until the next one. It is no baseline for turnover: the population is counted anew
+     * after a restart, and comparing the two would report the restart as a mass extinction.
+     */
     public synchronized void restore(EcosystemSnapshot restored, long restoredAtMs) {
         if (restored == null) {
             return;
@@ -94,7 +100,7 @@ public class ScheduledEcosystemRollups {
         nicheRollup.set(restored.nichePopulationRollup());
         lineageRollup.set(restored.lineagePopulationRollup());
         snapshot.set(restored);
-        hasOccupancyBaseline = true;
+        hasOccupancyBaseline = false;
         lastGeneratedAtMs = Math.max(lastGeneratedAtMs, restoredAtMs);
     }
 

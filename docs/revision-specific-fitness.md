@@ -28,7 +28,7 @@ same-world, configurable chunk radius and game-tick window apply before scoring.
 excludes evidence that does not match the parent's currently stored seed/revision. A newly
 evolved or reseeded item must demonstrate fresh success before reproducing. Historical
 evidence remains attributable until its normal expiry; durable item summaries remain after
-that expiry. Missing or unreadable recorded parents still refuse birth. With no current
+that expiry. Missing or unreadable recorded parents are left out of the draw. With no current
 positive local evidence, the existing founder behavior applies, without a global fallback.
 
 Children record the parent's item key, signed seed and revision, inherit its current genes

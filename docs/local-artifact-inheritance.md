@@ -50,8 +50,8 @@ outcome weights; those weights and delivered reports remain proxies for usefulne
 
 Positive-fitness parents are sampled proportionally to their fitness. No population
 quota, diversity floor, forced parent or global fallback is added. Without a qualifying
-parent the item becomes a new founder lineage. A missing recorded parent profile refuses
-the birth rather than inventing replacement ancestry. Replaced seeds and evolved revisions
+parent the item becomes a new founder lineage. A parent whose profile is missing or
+unreadable is left out of the draw and logged; its record is not changed. Replaced seeds and evolved revisions
 retain separately attributable history but cannot reuse it as current reproductive fitness.
 Changing measured success while keeping location and selection
 randomness fixed changes which lineage the offspring inherits.

@@ -28,6 +28,8 @@ import java.util.UUID;
 
 public class DebugCommand {
     static final String PERMISSION_DEBUG = "obtuseloot.debug";
+    /** Each simulated kill runs on the main thread at once. */
+    private static final int MAX_SIMULATED_KILLS = 100;
     private static final List<String> REP_STATS = List.of(
             "precision", "brutality", "survival", "mobility", "chaos", "consistency",
             "kills", "bosskills", "recentkillchain", "survivalstreak"
@@ -93,8 +95,12 @@ public class DebugCommand {
         if (args.length < 2 || "storage".equalsIgnoreCase(args[1])) {
             Player target = resolveTarget(sender, label, args, 2, "artifact storage");
             if (target == null) return true;
-            Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
+            Artifact artifact = heldArtifact(sender, target);
             String handDescription = plugin.getArtifactItemStorage().describeItemStorage(target.getInventory().getItemInMainHand());
+            if (artifact == null) {
+                sender.sendMessage("§7mainHand=§f" + handDescription);
+                return true;
+            }
             sender.sendMessage("§dArtifact storage for " + target.getName());
             sender.sendMessage("§7backend=§f" + plugin.getPersistenceManager().backendName() + " §7storageKey=§f" + artifact.getArtifactStorageKey());
             sender.sendMessage("§7owner=§f" + artifact.getOwnerId() + " §7mainHand=§f" + handDescription);
@@ -103,7 +109,7 @@ public class DebugCommand {
         if ("resolve".equalsIgnoreCase(args[1])) {
             Player target = resolveTarget(sender, label, args, 2, "artifact resolve");
             if (target == null) return true;
-            Artifact resolved = plugin.getArtifactItemStorage().resolve(target.getInventory().getItemInMainHand(), target.getUniqueId());
+            Artifact resolved = plugin.getArtifactItemStorage().activateHeld(target);
             sender.sendMessage(resolved == null
                     ? "§cCould not resolve artifact from main-hand item."
                     : "§aResolved artifact: §f" + resolved.getGeneratedName() + " §7key=§f" + resolved.getArtifactStorageKey());
@@ -118,8 +124,8 @@ public class DebugCommand {
             sender.sendMessage("§7backendLoads=§f" + stats.backendLoads() + " §7backendSaves=§f" + stats.backendSaves() + " §7idleMs=§f" + stats.idleExpiryMs());
             if (args.length >= 3) {
                 Player target = Bukkit.getPlayerExact(args[2]);
-                if (target != null) {
-                    Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
+                Artifact artifact = target == null ? null : plugin.getArtifactItemStorage().activateHeld(target);
+                if (artifact != null) {
                     var entry = plugin.getArtifactManager().cacheSnapshotByStorageKey().get(artifact.getArtifactStorageKey());
                     if (entry != null) {
                         sender.sendMessage("§7player=§f" + target.getName() + " §7key=§f" + artifact.getArtifactStorageKey()
@@ -134,7 +140,7 @@ public class DebugCommand {
     }
 
     private boolean inspect(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "inspect");
+        Player target = resolveHolder(sender, label, args, 1, "inspect");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
@@ -182,7 +188,7 @@ public class DebugCommand {
         }
         String mode = args[1].toLowerCase(Locale.ROOT);
         if ("reset".equals(mode)) {
-            Player target = resolveTarget(sender, label, args, 2, "rep reset");
+            Player target = resolveHolder(sender, label, args, 2, "rep reset");
             if (target == null) return true;
             plugin.getReputationManager().reset(target.getUniqueId());
             refreshAndSave(target);
@@ -200,7 +206,7 @@ public class DebugCommand {
         }
         Integer value = parseInt(sender, args[3]);
         if (value == null) return true;
-        Player target = resolveTarget(sender, label, args, 4, "rep " + mode + " " + args[2] + " " + args[3]);
+        Player target = resolveHolder(sender, label, args, 4, "rep " + mode + " " + args[2] + " " + args[3]);
         if (target == null) return true;
 
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
@@ -220,7 +226,7 @@ public class DebugCommand {
     }
 
     private boolean evolve(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "evolve");
+        Player target = resolveHolder(sender, label, args, 1, "evolve");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
@@ -234,7 +240,7 @@ public class DebugCommand {
     }
 
     private boolean drift(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "drift");
+        Player target = resolveHolder(sender, label, args, 1, "drift");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
@@ -246,7 +252,7 @@ public class DebugCommand {
     }
 
     private boolean awaken(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "awaken");
+        Player target = resolveHolder(sender, label, args, 1, "awaken");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
@@ -254,7 +260,9 @@ public class DebugCommand {
         ArtifactIdentityTransition transition = plugin.getAwakeningEngine().forceAwakening(target, artifact, rep);
         if (transition == null) {
             refreshAndSave(target);
-            sender.sendMessage("§eAwakening already active: " + old + ".");
+            sender.sendMessage("dormant".equalsIgnoreCase(old)
+                    ? "§eNo awakening path fits " + target.getName() + "'s artifact yet (archetype: " + artifact.getArchetypePath() + ")."
+                    : "§eAwakening already active: " + old + ".");
         } else {
             Artifact replacement = plugin.getArtifactManager().replaceIdentity(target.getUniqueId(), transition);
             plugin.getArtifactUsageTracker().transitionIdentity(artifact, replacement);
@@ -267,7 +275,7 @@ public class DebugCommand {
     }
 
     private boolean fuse(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "fuse");
+        Player target = resolveHolder(sender, label, args, 1, "fuse");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
@@ -288,7 +296,7 @@ public class DebugCommand {
     }
 
     private boolean lore(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "lore");
+        Player target = resolveHolder(sender, label, args, 1, "lore");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
@@ -347,7 +355,7 @@ public class DebugCommand {
     }
 
     private boolean lineage(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "lineage");
+        Player target = resolveHolder(sender, label, args, 1, "lineage");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         var lineage = plugin.getLineageRegistry().assignLineage(artifact);
@@ -414,7 +422,7 @@ public class DebugCommand {
     }
 
     private boolean reset(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "reset");
+        Player target = resolveHolder(sender, label, args, 1, "reset");
         if (target == null) return true;
         plugin.getArtifactManager().recreate(target.getUniqueId());
         plugin.getReputationManager().reset(target.getUniqueId());
@@ -425,7 +433,7 @@ public class DebugCommand {
     }
 
     private boolean save(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "save");
+        Player target = resolveHolder(sender, label, args, 1, "save");
         if (target == null) return true;
         plugin.getArtifactManager().save(target.getUniqueId());
         plugin.getReputationManager().save(target.getUniqueId());
@@ -443,7 +451,7 @@ public class DebugCommand {
             sender.sendMessage("§cUsage: /" + label + " debug instability clear [player]");
             return true;
         }
-        Player target = resolveTarget(sender, label, args, 2, "instability clear");
+        Player target = resolveHolder(sender, label, args, 2, "instability clear");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         artifact.clearInstability();
@@ -463,7 +471,7 @@ public class DebugCommand {
             sender.sendMessage("§cInvalid archetype. Allowed: " + ARCHETYPES);
             return true;
         }
-        Player target = resolveTarget(sender, label, args, 3, "archetype set " + value);
+        Player target = resolveHolder(sender, label, args, 3, "archetype set " + value);
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         String old = artifact.getArchetypePath();
@@ -480,7 +488,7 @@ public class DebugCommand {
             return true;
         }
         String value = args[2];
-        Player target = resolveTarget(sender, label, args, 3, "path set " + value);
+        Player target = resolveHolder(sender, label, args, 3, "path set " + value);
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         String old = artifact.getEvolutionPath();
@@ -492,9 +500,9 @@ public class DebugCommand {
     }
 
     private boolean ability(CommandSender sender, String label, String[] args) {
-        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "show";
-        int targetIndex = ("explain".equals(action) || "tree".equals(action)) ? 3 : 2;
-        Player target = resolveTarget(sender, label, args, targetIndex, "ability " + action);
+        boolean named = args.length >= 2 && DebugTabCompleter.ABILITY_ACTIONS.contains(args[1].toLowerCase(Locale.ROOT));
+        String action = named ? args[1].toLowerCase(Locale.ROOT) : "show"; // without an action, the first word is the player
+        Player target = resolveHolder(sender, label, args, named ? 2 : 1, "ability " + action);
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
@@ -508,7 +516,7 @@ public class DebugCommand {
             return true;
         }
         if ("explain".equals(action)) {
-            sender.sendMessage("§dAbility explain -> id=" + profile.profileId());
+            sender.sendMessage("§dAbility explain for " + target.getName() + ": id=" + profile.profileId());
             sender.sendMessage("§7branchPath=§f" + artifact.getLastAbilityBranchPath());
             sender.sendMessage("§7mutationHistory=§f" + artifact.getLastMutationHistory());
             sender.sendMessage("§7memoryInfluence=§f" + artifact.getLastMemoryInfluence());
@@ -525,7 +533,7 @@ public class DebugCommand {
 
 
     private boolean memory(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 1, "memory");
+        Player target = resolveHolder(sender, label, args, 1, "memory");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         sender.sendMessage("§dMemory for " + target.getName() + ": §f" + artifact.getMemory().snapshot());
@@ -565,7 +573,7 @@ public class DebugCommand {
         }
         Double damage = parseDouble(sender, args[2]);
         if (damage == null) return true;
-        Player target = resolveTarget(sender, label, args, 3, "simulate hit " + args[2]);
+        Player target = resolveHolder(sender, label, args, 3, "simulate hit " + args[2]);
         if (target == null) return true;
 
         ArtifactProcessor.processSimulatedCombat(target, Math.max(0.0D, damage));
@@ -581,7 +589,7 @@ public class DebugCommand {
         }
         Double distance = parseDouble(sender, args[2]);
         if (distance == null) return true;
-        Player target = resolveTarget(sender, label, args, 3, "simulate move " + args[2]);
+        Player target = resolveHolder(sender, label, args, 3, "simulate move " + args[2]);
         if (target == null) return true;
 
         CombatContext context = plugin.getCombatContextManager().get(target.getUniqueId());
@@ -593,7 +601,7 @@ public class DebugCommand {
     }
 
     private boolean simulateLowHp(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 2, "simulate lowhp");
+        Player target = resolveHolder(sender, label, args, 2, "simulate lowhp");
         if (target == null) return true;
 
         CombatContext context = plugin.getCombatContextManager().get(target.getUniqueId());
@@ -607,7 +615,7 @@ public class DebugCommand {
     }
 
     private boolean simulateKill(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 2, "simulate kill");
+        Player target = resolveHolder(sender, label, args, 2, "simulate kill");
         if (target == null) return true;
 
         prepareKillWindow(target, 1);
@@ -623,11 +631,12 @@ public class DebugCommand {
             return true;
         }
         Integer count = parseInt(sender, args[2]);
-        if (count == null || count <= 0) {
-            sender.sendMessage("§cCount must be a positive integer.");
+        if (count == null) return true;
+        if (count < 1 || count > MAX_SIMULATED_KILLS) {
+            sender.sendMessage("§cCount must be between 1 and " + MAX_SIMULATED_KILLS + ".");
             return true;
         }
-        Player target = resolveTarget(sender, label, args, 3, "simulate multikill " + args[2]);
+        Player target = resolveHolder(sender, label, args, 3, "simulate multikill " + args[2]);
         if (target == null) return true;
 
         prepareKillWindow(target, Math.max(2, count));
@@ -643,11 +652,12 @@ public class DebugCommand {
             return true;
         }
         Integer count = parseInt(sender, args[2]);
-        if (count == null || count <= 0) {
-            sender.sendMessage("§cCount must be a positive integer.");
+        if (count == null) return true;
+        if (count < 1 || count > MAX_SIMULATED_KILLS) {
+            sender.sendMessage("§cCount must be between 1 and " + MAX_SIMULATED_KILLS + ".");
             return true;
         }
-        Player target = resolveTarget(sender, label, args, 3, "simulate bosses " + args[2]);
+        Player target = resolveHolder(sender, label, args, 3, "simulate bosses " + args[2]);
         if (target == null) return true;
 
         for (int i = 0; i < count; i++) {
@@ -660,7 +670,7 @@ public class DebugCommand {
     }
 
     private boolean simulateChaos(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 2, "simulate chaos");
+        Player target = resolveHolder(sender, label, args, 2, "simulate chaos");
         if (target == null) return true;
 
         CombatContext context = plugin.getCombatContextManager().get(target.getUniqueId());
@@ -682,7 +692,7 @@ public class DebugCommand {
     }
 
     private boolean simulateCycle(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 2, "simulate cycle");
+        Player target = resolveHolder(sender, label, args, 2, "simulate cycle");
         if (target == null) return true;
 
         CombatContext context = plugin.getCombatContextManager().get(target.getUniqueId());
@@ -728,7 +738,7 @@ public class DebugCommand {
             sender.sendMessage("§cUnknown profile. Allowed: " + SIM_PATHS);
             return true;
         }
-        Player target = resolveTarget(sender, label, args, 3, "simulate path " + profile);
+        Player target = resolveHolder(sender, label, args, 3, "simulate path " + profile);
         if (target == null) return true;
 
         switch (profile) {
@@ -806,7 +816,7 @@ public class DebugCommand {
     }
 
     private boolean seedShow(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 2, "seed show");
+        Player target = resolveHolder(sender, label, args, 2, "seed show");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         sender.sendMessage("§a" + target.getName() + " artifact seed: §f" + artifact.getArtifactSeed());
@@ -814,7 +824,7 @@ public class DebugCommand {
     }
 
     private boolean seedReroll(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 2, "seed reroll");
+        Player target = resolveHolder(sender, label, args, 2, "seed reroll");
         if (target == null) return true;
 
         Artifact existing = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
@@ -840,7 +850,7 @@ public class DebugCommand {
             return true;
         }
 
-        Player target = resolveTarget(sender, label, args, 3, "seed " + (imported ? "import" : "set") + " " + args[2]);
+        Player target = resolveHolder(sender, label, args, 3, "seed " + (imported ? "import" : "set") + " " + args[2]);
         if (target == null) return true;
 
         Artifact existing = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
@@ -859,7 +869,7 @@ public class DebugCommand {
     }
 
     private boolean seedExport(CommandSender sender, String label, String[] args) {
-        Player target = resolveTarget(sender, label, args, 2, "seed export");
+        Player target = resolveHolder(sender, label, args, 2, "seed export");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         sender.sendMessage("§a" + target.getName() + " seed export: §f" + artifact.getArtifactSeed());
@@ -892,7 +902,14 @@ public class DebugCommand {
             return true;
         }
         if ("test".equals(action)) {
-            sender.sendMessage("§aPersistence test: backend='" + plugin.getPersistenceManager().backendName() + "' status='" + plugin.getPersistenceManager().statusMessage() + "'");
+            String backend = plugin.getPersistenceManager().backendName();
+            try {
+                plugin.getPlayerStateStore().loadNicheState();
+                sender.sendMessage("§aPersistence test: reading from " + backend + " works.");
+            } catch (RuntimeException failure) {
+                sender.sendMessage("§cPersistence test: reading from " + backend + " failed. " + failure.getMessage()
+                        + (failure.getCause() == null ? "" : ": " + failure.getCause().getMessage()));
+            }
             return true;
         }
         sender.sendMessage("§cUsage: /" + label + " debug persistence [status|backend|test]");
@@ -913,11 +930,10 @@ public class DebugCommand {
             return true;
         }
 
-        Player target = resolveTarget(sender, label, args, 1, "subscriptions");
+        Player target = resolveHolder(sender, label, args, 1, "subscriptions");
         if (target == null) return true;
 
         Artifact artifact = plugin.getArtifactItemStorage().activateHeld(target);
-        if (artifact == null) { sender.sendMessage("§cNo readable main-hand artifact."); return true; }
         PlayerArtifactTriggerMap map = plugin.getItemAbilityManager().triggerMap(target.getUniqueId(), artifact);
         if (map == null) {
             plugin.getItemAbilityManager().rebuildSubscriptions(target.getUniqueId(), artifact, artifact.getItemReputation(), "debug-subscriptions-view");
@@ -981,6 +997,22 @@ public class DebugCommand {
         plugin.getArtifactManager().markDirty(target.getUniqueId());
         plugin.getArtifactManager().save(target.getUniqueId());
         plugin.getReputationManager().save(target.getUniqueId());
+    }
+
+    /** The named player, if they hold an artifact that can be used. A debug command never creates one. */
+    private Player resolveHolder(CommandSender sender, String label, String[] args, int optionalPlayerIndex, String usageTail) {
+        Player target = resolveTarget(sender, label, args, optionalPlayerIndex, usageTail);
+        return target == null || heldArtifact(sender, target) == null ? null : target;
+    }
+
+    private Artifact heldArtifact(CommandSender sender, Player target) {
+        Artifact artifact = plugin.getArtifactItemStorage().activateHeld(target);
+        if (artifact == null) {
+            sender.sendMessage(plugin.getArtifactItemStorage().isArtifactItem(target.getInventory().getItemInMainHand())
+                    ? "§cThe artifact " + target.getName() + " is holding can't be used right now."
+                    : "§c" + target.getName() + " isn't holding an artifact.");
+        }
+        return artifact;
     }
 
     private Player resolveTarget(CommandSender sender, String label, String[] args, int optionalPlayerIndex, String usageTail) {
@@ -1104,7 +1136,7 @@ public class DebugCommand {
                 "/" + label + " debug seed set <seed> [player]",
                 "/" + label + " debug seed export [player]",
                 "/" + label + " debug seed import <seed> [player]",
-                "/" + label + " debug ability [player]",
+                "/" + label + " debug ability [" + String.join("|", DebugTabCompleter.ABILITY_ACTIONS) + "] [player]",
                 "/" + label + " debug memory [player]",
                 "/" + label + " debug persistence [status|backend|test]",
                 "/" + label + " debug artifact [storage|resolve|cache|stats] [player]",

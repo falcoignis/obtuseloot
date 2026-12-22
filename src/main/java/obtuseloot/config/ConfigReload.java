@@ -17,7 +17,8 @@ import java.util.TreeMap;
  *
  * <p>Everything outside {@link #RESTART_ONLY} is read live or re-applied by the reload. The listed paths are bound
  * when the plugin enables (storage backend and connections, file locations, the safety guard windows, the artifact
- * cache, and the telemetry pipeline), so a change to them is reported instead of silently ignored.
+ * cache, the telemetry pipeline, and which abilities items can get), so a change to them is reported instead of
+ * silently ignored.
  */
 public final class ConfigReload {
     public static final List<String> RESTART_ONLY = List.of(
@@ -29,6 +30,7 @@ public final class ConfigReload {
             "runtime.activeArtifactCache",
             "runtime.activeArtifactCacheMaxEntries",
             "runtime.activeArtifactCacheIdleExpireMs",
+            "abilities.double-jump.enabled",
             "ecosystem.parameters.telemetryArchiveBatchSize",
             "ecosystem.parameters.telemetryRollupIntervalMs",
             "ecosystem.parameters.telemetryRehydrateReplayWindowEvents"

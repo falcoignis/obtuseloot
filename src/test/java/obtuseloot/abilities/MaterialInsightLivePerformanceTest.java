@@ -81,6 +81,22 @@ class MaterialInsightLivePerformanceTest {
             assertFalse(sparse.outputText().contains("growth")); assertEquals(3, f.messages.size());
         }
     }
+    @Test void onlyPlantsThatStandInTheBlockBelowAreCalledPlantedInIt() throws Exception {
+        try (var f = new InformationFixture()) {
+            f.plant = org.bukkit.Material.SUGAR_CANE; f.below = org.bukkit.Material.SAND;
+            assertTrue(f.inspect(f.item(1, 1), 100).outputText().contains("planted in sand"));
+            f.below = org.bukkit.Material.SUGAR_CANE;
+            var upper = f.inspect(f.item(2, 1), 100);
+            assertFalse(upper.outputText().contains("planted in"), upper.outputText());
+            assertEquals(3, upper.observedAmount(), "Only facts that were told count");
+            f.below = org.bukkit.Material.AIR;
+            for (var hanging : List.of(org.bukkit.Material.COCOA, org.bukkit.Material.CAVE_VINES, org.bukkit.Material.WEEPING_VINES)) {
+                f.plant = hanging;
+                var report = f.inspect(f.item(3, 1), 100);
+                assertFalse(report.outputText().contains("planted in"), report.outputText()); assertEquals(3, report.observedAmount());
+            }
+        }
+    }
     @Test void committedRecoverySurvivesTradeSerializationAndChangedConfiguration() throws Exception {
         try (var f = new InformationFixture()) {
             var item = f.item(1, 1); f.inspect(item, 100); assertEquals(190, item.abilityReadyAt(ID));

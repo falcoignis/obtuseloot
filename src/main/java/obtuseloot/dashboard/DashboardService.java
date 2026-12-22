@@ -48,7 +48,7 @@ public class DashboardService {
         Map<String, Integer> triggerMap = parseIntegerMap(content, "triggerDiversity");
         Map<String, Integer> mechanicMap = parseIntegerMap(content, "mechanicDiversity");
 
-        Map<String, Integer> lineageMap = deriveLineages(branchMap);
+        Map<String, Integer> lineageMap = parseIntegerMap(content, "lineageDistribution");
         Map<String, Integer> traitMap = mergeTraits(triggerMap, mechanicMap);
 
         RankAbundanceResult ecosystem = analyzer.analyze(ecosystemMap);
@@ -56,20 +56,14 @@ public class DashboardService {
         RankAbundanceResult branch = analyzer.analyze(branchMap);
         RankAbundanceResult trait = analyzer.analyze(traitMap);
 
-        DashboardMetrics.CollapseRisk collapseRisk = determineRisk(
-                ecosystem.dominanceRatio(),
-                branch.entropy(),
-                lineage.concentration());
-
         EcosystemGaugeData gaugeData = loadEcosystemGaugeData();
         EcologicalMemoryData ecologicalMemory = loadEcologicalMemoryData();
 
         return new DashboardMetrics(
-                ecosystem.dominanceRatio(),
-                branch.entropy(),
-                lineage.concentration(),
-                trait.variance(),
-                collapseRisk,
+                counted(ecosystem, ecosystem.dominanceRatio()),
+                counted(branch, branch.entropy()),
+                counted(lineage, lineage.concentration()),
+                counted(trait, trait.variance()),
                 gaugeData.endArtifacts(),
                 gaugeData.endSpecies(),
                 gaugeData.latestTnt(),
@@ -92,7 +86,8 @@ public class DashboardService {
 
     public Path regenerateDashboard() throws IOException {
         DashboardMetrics metrics = calculateMetrics();
-        Path output = ecosystemDashboard.generate(paths.analyticsRoot(), metrics, dashboardFile());
+        Path output = ecosystemDashboard.generate(paths.analyticsRoot(), metrics, dashboardFile(),
+                "../visualizations/trait-interaction-heatmap.png");
         writeGenerationMetadata(new ReportGenerationMetadata(Instant.now(), "runtime-dashboard", output.toString(), metrics.dataSources()), output);
         return output;
     }
@@ -100,26 +95,42 @@ public class DashboardService {
     public Path generateSeasonDashboard(int season) throws IOException {
         Path output = paths.seasonDashboard(season);
         DashboardMetrics metrics = calculateMetrics();
-        Path rendered = ecosystemDashboard.generate(paths.analyticsRoot(), metrics, output);
+        Path rendered = ecosystemDashboard.generate(paths.analyticsRoot(), metrics, output,
+                "../visualizations/seasons/season-" + season + "/trait-interaction-heatmap.png");
         writeGenerationMetadata(new ReportGenerationMetadata(Instant.now(), "season-dashboard", rendered.toString(), metrics.dataSources()), rendered);
         return rendered;
     }
 
+    /** Only the files the metrics were read from: a server has none of the simulator's. */
     private java.util.List<DashboardDataSourceDescriptor> buildDataSourceDescriptors() {
-        return java.util.List.of(
-                new DashboardDataSourceDescriptor("ecosystem-balance", paths.ecosystemBalanceDataPath().toString(),
-                        DashboardDataSourceDescriptor.DashboardSourceKind.SIMULATION_SNAPSHOT, true,
-                        "Primary branch/trait/family distributions for dashboard aggregates."),
-                new DashboardDataSourceDescriptor("ecosystem-gauge", paths.analyticsRoot().resolve("ecosystem-health-gauge.json").toString(),
-                        DashboardDataSourceDescriptor.DashboardSourceKind.DERIVED_ANALYTIC, true,
-                        "END/TNT/NSER/PNNC gauge rollup from world-lab evidence."),
-                new DashboardDataSourceDescriptor("ecology-diagnostic", paths.analyticsRoot().resolve("ecology-diagnostic-state.json").toString(),
-                        DashboardDataSourceDescriptor.DashboardSourceKind.DERIVED_ANALYTIC, true,
-                        "Diagnostic state and confidence used for status light."),
-                new DashboardDataSourceDescriptor("world-sim-memory", paths.analyticsRoot().resolve("world-lab").resolve("world-sim-data.json").toString(),
-                        DashboardDataSourceDescriptor.DashboardSourceKind.SIMULATION_SNAPSHOT, false,
-                        "Ecological memory context panel input.")
-        );
+        java.util.List<DashboardDataSourceDescriptor> sources = new java.util.ArrayList<>();
+        sources.add(new DashboardDataSourceDescriptor("ecosystem-balance", paths.ecosystemBalanceDataPath().toString(),
+                DashboardDataSourceDescriptor.DashboardSourceKind.ITEM_COUNTS, true,
+                "Ability family, branch, trigger, mechanic and lineage counts of real items."));
+        Path truth = paths.analyticsRoot().resolve("ecology-truth-snapshot.json");
+        Path gauge = paths.analyticsRoot().resolve("ecosystem-health-gauge.json");
+        if (Files.exists(truth)) {
+            sources.add(new DashboardDataSourceDescriptor("ecology-truth", truth.toString(),
+                    DashboardDataSourceDescriptor.DashboardSourceKind.SIMULATION_SNAPSHOT, true,
+                    "END/TNT/NSER/PNNC of a finished offline simulation."));
+        } else if (Files.exists(gauge)) {
+            sources.add(new DashboardDataSourceDescriptor("ecosystem-gauge", gauge.toString(),
+                    DashboardDataSourceDescriptor.DashboardSourceKind.DERIVED_ANALYTIC, true,
+                    "END/TNT/NSER/PNNC gauge rollup from world-lab evidence."));
+        }
+        Path diagnostic = paths.analyticsRoot().resolve("ecology-diagnostic-state.json");
+        if (sources.size() > 1 && Files.exists(diagnostic)) {
+            sources.add(new DashboardDataSourceDescriptor("ecology-diagnostic", diagnostic.toString(),
+                    DashboardDataSourceDescriptor.DashboardSourceKind.DERIVED_ANALYTIC, true,
+                    "Diagnostic state and confidence used for status light."));
+        }
+        Path memory = paths.analyticsRoot().resolve("world-lab").resolve("world-sim-data.json");
+        if (Files.exists(memory)) {
+            sources.add(new DashboardDataSourceDescriptor("world-sim-memory", memory.toString(),
+                    DashboardDataSourceDescriptor.DashboardSourceKind.SIMULATION_SNAPSHOT, false,
+                    "Ecological memory context panel input."));
+        }
+        return sources;
     }
 
     private void writeGenerationMetadata(ReportGenerationMetadata metadata, Path dashboardPath) throws IOException {
@@ -155,34 +166,8 @@ public class DashboardService {
         return input.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
-    private DashboardMetrics.CollapseRisk determineRisk(double dominance, double entropy, double concentration) {
-        int score = 0;
-        if (dominance >= 0.40) {
-            score++;
-        }
-        if (entropy <= 2.5) {
-            score++;
-        }
-        if (concentration >= 0.20) {
-            score++;
-        }
-        if (score >= 2) {
-            return DashboardMetrics.CollapseRisk.HIGH;
-        }
-        if (score == 1) {
-            return DashboardMetrics.CollapseRisk.MEDIUM;
-        }
-        return DashboardMetrics.CollapseRisk.LOW;
-    }
-
-    private Map<String, Integer> deriveLineages(Map<String, Integer> branchMap) {
-        Map<String, Integer> lineage = new LinkedHashMap<>();
-        for (Map.Entry<String, Integer> entry : branchMap.entrySet()) {
-            String key = entry.getKey();
-            String family = key.contains(".") ? key.substring(0, key.indexOf('.')) : key;
-            lineage.merge(family, entry.getValue(), Integer::sum);
-        }
-        return lineage;
+    private Double counted(RankAbundanceResult counts, double value) {
+        return counts.totalCount() == 0 ? null : value;
     }
 
     private Map<String, Integer> mergeTraits(Map<String, Integer> triggerMap, Map<String, Integer> mechanicMap) {
@@ -217,13 +202,13 @@ public class DashboardService {
             List<Double> tntTrend = extractDoubleArray(truth, "TNT_trend");
             List<Double> nserTrend = extractDoubleArray(truth, "NSER_trend");
             List<Integer> pnncTrend = extractIntArray(truth, "PNNC_trend");
-            double latestTnt = extractNumber(truth, "TNT_latest");
+            Double latestTnt = tntTrend.isEmpty() ? null : extractNumber(truth, "TNT_latest");
             double latestNser = extractNumber(truth, "NSER_latest");
             int latestPnnc = (int) Math.round(extractNumber(truth, "PNNC_latest"));
             EcologyDiagnosticState diagnosticState = loadDiagnosticState();
-            double confidence = loadDiagnosticConfidence();
+            Double confidence = loadDiagnosticConfidence();
             List<String> warnings = loadDiagnosticWarnings();
-            EcosystemStatus status = (diagnosticState == EcologyDiagnosticState.EMERGENT_ECOLOGY
+            EcosystemStatus status = diagnosticState == null ? null : (diagnosticState == EcologyDiagnosticState.EMERGENT_ECOLOGY
                     || diagnosticState == EcologyDiagnosticState.HEALTHY_MULTI_ATTRACTOR)
                     ? EcosystemStatus.HEALTHY_ECOSYSTEM : EcosystemStatus.STAGNANT;
             return new EcosystemGaugeData(endArtifacts, endSpecies, latestTnt, latestNser, latestPnnc, endTrend, tntTrend, nserTrend, pnncTrend,
@@ -231,7 +216,8 @@ public class DashboardService {
         }
         Path path = paths.analyticsRoot().resolve("ecosystem-health-gauge.json");
         if (!Files.exists(path)) {
-            return new EcosystemGaugeData(0.0D, null, 0.0D, 0.0D, 0, List.of(), List.of(), List.of(), List.of(), "NSER not available.", EcosystemStatus.STAGNANT, EcologyDiagnosticState.STAGNANT_ATTRACTOR, 0.0D, List.of("stagnation"));
+            // Only the offline simulator measures these. On a server there is nothing to show, which is not a bad result.
+            return new EcosystemGaugeData(null, null, null, null, null, List.of(), List.of(), List.of(), List.of(), "NSER not available.", null, null, null, List.of());
         }
         String content = Files.readString(path);
         double endArtifacts = extractNumber(content, "END_artifacts");
@@ -244,11 +230,11 @@ public class DashboardService {
         String statusRaw = extractString(content, "ecosystem_status");
         EcosystemStatus status;
         try {
-            status = statusRaw == null || statusRaw.isBlank() ? EcosystemStatus.STAGNANT : EcosystemStatus.valueOf(statusRaw);
+            status = statusRaw == null || statusRaw.isBlank() ? null : EcosystemStatus.valueOf(statusRaw);
         } catch (IllegalArgumentException ex) {
-            status = EcosystemStatus.STAGNANT;
+            status = null;
         }
-        double latestTnt = tntTrend.isEmpty() ? 0.0D : tntTrend.get(tntTrend.size() - 1);
+        Double latestTnt = tntTrend.isEmpty() ? null : tntTrend.get(tntTrend.size() - 1);
         int latestPnnc = (int) Math.round(extractNumber(content, "PNNC_current"));
         java.util.List<Integer> pnncTrend = extractIntArray(content, "PNNC_trend");
         if (latestPnnc <= 0) {
@@ -258,7 +244,7 @@ public class DashboardService {
             }
         }
         EcologyDiagnosticState diagnosticState = loadDiagnosticState();
-        double confidence = loadDiagnosticConfidence();
+        Double confidence = loadDiagnosticConfidence();
         List<String> warnings = loadDiagnosticWarnings();
         return new EcosystemGaugeData(endArtifacts, endSpecies, latestTnt, latestNser, latestPnnc, endTrend, tntTrend, nserTrend, pnncTrend,
                 interpretation == null ? "NSER not available." : interpretation, status, diagnosticState, confidence, warnings);
@@ -268,12 +254,12 @@ public class DashboardService {
     private EcologicalMemoryData loadEcologicalMemoryData() throws IOException {
         Path path = paths.analyticsRoot().resolve("world-lab").resolve("world-sim-data.json");
         if (!Files.exists(path)) {
-            return new EcologicalMemoryData(false, 0.0D, 0.0D);
+            return new EcologicalMemoryData(null, null, null);
         }
         String content = Files.readString(path);
         Matcher section = Pattern.compile("\"ecological_memory\"\\s*:\\s*\\{([^}]*)}", Pattern.DOTALL).matcher(content);
         if (!section.find()) {
-            return new EcologicalMemoryData(false, 0.0D, 0.0D);
+            return new EcologicalMemoryData(null, null, null);
         }
         String block = section.group(1);
         boolean active = extractBoolean(block, "active");
@@ -285,20 +271,20 @@ public class DashboardService {
     private EcologyDiagnosticState loadDiagnosticState() throws IOException {
         Path path = paths.analyticsRoot().resolve("ecology-diagnostic-state.json");
         if (!Files.exists(path)) {
-            return EcologyDiagnosticState.STAGNANT_ATTRACTOR;
+            return null;
         }
         String raw = extractString(Files.readString(path), "diagnostic_state");
         try {
-            return raw == null ? EcologyDiagnosticState.STAGNANT_ATTRACTOR : EcologyDiagnosticState.valueOf(raw);
+            return raw == null ? null : EcologyDiagnosticState.valueOf(raw);
         } catch (IllegalArgumentException ex) {
-            return EcologyDiagnosticState.STAGNANT_ATTRACTOR;
+            return null;
         }
     }
 
-    private double loadDiagnosticConfidence() throws IOException {
+    private Double loadDiagnosticConfidence() throws IOException {
         Path path = paths.analyticsRoot().resolve("ecology-diagnostic-state.json");
         if (!Files.exists(path)) {
-            return 0.0D;
+            return null;
         }
         return extractNumber(Files.readString(path), "confidence");
     }
@@ -396,13 +382,13 @@ public class DashboardService {
         return out;
     }
 
-    private record EcologicalMemoryData(boolean active, double attractorDuration, double memoryPressure) {}
+    private record EcologicalMemoryData(Boolean active, Double attractorDuration, Double memoryPressure) {}
 
-    private record EcosystemGaugeData(double endArtifacts,
+    private record EcosystemGaugeData(Double endArtifacts,
                                       Double endSpecies,
-                                      double latestTnt,
-                                      double latestNser,
-                                      int latestPnnc,
+                                      Double latestTnt,
+                                      Double latestNser,
+                                      Integer latestPnnc,
                                       List<Double> endTrend,
                                       List<Double> tntTrend,
                                       List<Double> nserTrend,
@@ -410,6 +396,6 @@ public class DashboardService {
                                       String nserInterpretation,
                                       EcosystemStatus status,
                                       EcologyDiagnosticState diagnosticState,
-                                      double diagnosticConfidence,
+                                      Double diagnosticConfidence,
                                       List<String> warningFlags) {}
 }

@@ -34,6 +34,7 @@ class EquipmentAbilityServiceTest {
     private World world;
     private AbilityTemplate inspect;
     private AbilityTemplate passive;
+    private AbilityTemplate forecast;
     private boolean online = true;
     private boolean dead;
     private boolean grounded = true;
@@ -47,7 +48,9 @@ class EquipmentAbilityServiceTest {
     private obtuseloot.movement.AirJumpService jumps;
     private java.util.function.Consumer<org.bukkit.event.Event> veto = e -> { };
     private final List<Player> onlinePlayers = new ArrayList<>();
-    private final List<String> messages = new ArrayList<>(), warnings = new ArrayList<>();
+    private final List<String> messages = new ArrayList<>(), warnings = new ArrayList<>(), actionBar = new ArrayList<>();
+    private final List<Artifact> refreshed = new ArrayList<>();
+    private final Set<Artifact> recovering = new HashSet<>();
     private final ArtifactUsageTracker usage = new ArtifactUsageTracker();
 
 
@@ -57,11 +60,17 @@ class EquipmentAbilityServiceTest {
         obtuseloot.config.RuntimeSettings.load(settings);
         var catalog = new AbilityRegistry();
         inspect = catalog.templateById("precision.material_insight"); passive = catalog.templateById("mobility.fleetfoot");
-        var registry = new AbilityRegistry(List.of(catalog.registrationById("mobility.double_jump"), new AbilityRegistration(inspect, (d, c, stage) -> {
+        forecast = catalog.templateById("survival.weather_omen");
+        LiveAbilityEffect report = (d, c, stage) -> {
+            if (recovering.contains(c.artifact())) return new AbilityExecutionResult(d.id(), d.mechanic(), c.trigger(),
+                    c.artifact().getArtifactStorageKey(), c.artifact().getOwnerId(), AbilityExecutionStatus.SUPPRESSED,
+                    AbilityOutcomeType.INFORMATION, false, "ability-recovering", null);
             executions.add(c);
             return AbilityExecutionResult.observed(d, c, AbilityOutcomeType.INFORMATION, 1, null, "observed")
                     .withObservationKey("action-" + executions.size());
-        }), new AbilityRegistration(passive, null).withPassiveEffect(AbilityActivationPolicy.EQUIPMENT, (p, a, d) ->
+        };
+        var registry = new AbilityRegistry(List.of(catalog.registrationById("mobility.double_jump"), new AbilityRegistration(inspect, report),
+                new AbilityRegistration(forecast, report), new AbilityRegistration(passive, null).withPassiveEffect(AbilityActivationPolicy.EQUIPMENT, (p, a, d) ->
                 new PassiveAbilityEffect.Contribution("test-speed-" + a.getArtifactStorageKey(), .05, "v1", () -> {
                     assertTrue(applied.add(a.getArtifactStorageKey())); return () -> applied.remove(a.getArtifactStorageKey());
                 }))));
@@ -81,6 +90,7 @@ class EquipmentAbilityServiceTest {
             case "getVelocity" -> velocity.clone(); case "setVelocity" -> { velocity = ((org.bukkit.util.Vector) args[0]).clone(); yield null; }
             case "hasPermission" -> !denied.contains(args[0]); case "isOp" -> true;
             case "getName" -> "First"; case "sendMessage" -> { messages.add("First: " + args[0]); yield null; }
+            case "sendActionBar" -> { actionBar.add((String) args[0]); yield null; }
             default -> unexpected(name);
         });
         onlinePlayers.add(player);
@@ -92,7 +102,7 @@ class EquipmentAbilityServiceTest {
         });
         service = new EquipmentAbilityService(artifacts, abilities, new ReputationManager(store), new CombatContextManager(),
                 usage, item -> item == null ? null : ((Stack) item).key,
-                a -> queue.flush(a, update -> { }, (id, e) -> fail(e)), log, () -> onlinePlayers);
+                a -> queue.flush(a, update -> { }, (id, e) -> fail(e)), (holder, item) -> refreshed.add(item), log, () -> onlinePlayers);
     }
     @AfterEach void close() throws Exception {
         service.shutdown();
@@ -342,8 +352,55 @@ class EquipmentAbilityServiceTest {
         assertEquals(1, movementOutcomes.size());
         assertEquals(.1, movementOutcomes.getFirst().result().observedAmount(), 1e-10);
     }
-    private void dispatch(EquipmentAbilityService.Token token) {
-        service.dispatch(player, token, inspect.trigger(), 1, "test", AbilityRuntimeContext.intentional(AbilitySource.OTHER), null);
+    private AbilityDispatchResult dispatch(EquipmentAbilityService.Token token) {
+        return service.dispatch(player, token, inspect.trigger(), 1, "test", AbilityRuntimeContext.intentional(AbilitySource.OTHER), null);
+    }
+    @Test void aSecondItemWithTheSameAbilityActsWhenTheFirstCannot() {
+        var held = equip(EquipmentSlot.HAND, "diamond_hoe", forecast); var worn = equip(EquipmentSlot.FEET, "diamond_boots", forecast);
+        Runnable scan = () -> service.dispatch(player, service.capture(player, AbilityInput.event()),
+                forecast.trigger(), 1, "test", AbilityRuntimeContext.passive(AbilitySource.OTHER), null);
+        recovering.add(held); scan.run();
+        assertEquals(1, executions.size()); assertSame(worn, executions.getFirst().artifact());
+        executions.clear();
+        held = equip(EquipmentSlot.HAND, "diamond_hoe", forecast); equip(EquipmentSlot.FEET, "diamond_boots", forecast);
+        scan.run();
+        assertEquals(1, executions.size(), "One event, one report: the second item stays quiet once the first has acted");
+        assertSame(held, executions.getFirst().artifact());
+    }
+    @Test void aClickOnARecoveringItemSaysHowLongItTakesUnlessSomethingElseAnswered() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); equip(EquipmentSlot.OFF_HAND, "diamond_sword", inspect);
+        recovering.add(item); item.setAbilityReadyAt("survival.weather_omen", 141);
+        var refused = dispatch(service.capture(player, AbilityInput.secondary(EquipmentSlot.HAND, Action.RIGHT_CLICK_BLOCK)));
+        var answered = dispatch(service.capture(player, AbilityInput.secondary(EquipmentSlot.OFF_HAND, Action.RIGHT_CLICK_BLOCK)));
+        assertEquals(1, executions.size());
+        assertEquals(1, refused.executions().size());
+        refused = new AbilityDispatchResult(refused.context().withGameTick(100), refused.executions());
+        service.explainRecovery(player, List.of(refused, answered)); service.explainRecovery(player, List.of());
+        service.explainRecovery(player, List.of(new AbilityDispatchResult(null, List.of())));
+        assertTrue(actionBar.isEmpty());
+        service.explainRecovery(player, List.of(new AbilityDispatchResult(null, List.of()), refused));
+        assertEquals(1, actionBar.size());
+        assertTrue(actionBar.getFirst().endsWith(item.getDisplayName() + "§r§7 is ready again in 3 s"), actionBar.getFirst());
+        assertTrue(messages.isEmpty());
+        assertEquals("x§r§7 is ready again in 1 s", EquipmentAbilityService.recoveringMessage("x", 1));
+        assertEquals("x§r§7 is ready again in 1 s", EquipmentAbilityService.recoveringMessage("x", 20));
+        assertEquals("x§r§7 is ready again in 2 s", EquipmentAbilityService.recoveringMessage("x", 21));
+    }
+    /** An item can evolve while it is put away; the check must never replace the stack inside a click or an attack. */
+    @Test void anItemsTextIsCheckedOnTheNextTickEachTimeItIsEquipped() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect);
+        dispatch(service.capture(player, AbilityInput.secondary(EquipmentSlot.HAND, Action.RIGHT_CLICK_BLOCK)));
+        assertTrue(refreshed.isEmpty(), "not inside the event that noticed the item");
+        ticks(1); assertEquals(List.of(item), refreshed);
+        ticks(40); assertEquals(1, refreshed.size(), "nothing to check while it stays equipped");
+        inventory.put(EquipmentSlot.OFF_HAND, inventory.remove(EquipmentSlot.HAND)); ticks(10);
+        assertEquals(1, refreshed.size(), "changing hands is not putting it on again");
+        var stack = inventory.remove(EquipmentSlot.OFF_HAND); service.reconcile(player);
+        inventory.put(EquipmentSlot.HAND, stack); service.reconcile(player);
+        inventory.remove(EquipmentSlot.HAND); service.reconcile(player); ticks(1);
+        assertEquals(1, refreshed.size(), "already put away again");
+        inventory.put(EquipmentSlot.HAND, stack); ticks(6);
+        assertEquals(List.of(item, item), refreshed);
     }
     private Player second(Map<EquipmentSlot, ItemStack> gear) {
         var id = UUID.randomUUID();

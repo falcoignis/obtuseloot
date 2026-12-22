@@ -51,10 +51,11 @@ public class TelemetryAggregationBuffer {
     private final LongAdder branchBirthCount = new LongAdder();
     private final LongAdder branchCollapseCount = new LongAdder();
     private final Map<String, LongAdder> competitionPressureDistribution = new ConcurrentHashMap<>();
-    private final Map<String, LongAdder> dynamicNichePopulation = new ConcurrentHashMap<>();
     private final java.util.Set<String> dynamicNiches = ConcurrentHashMap.newKeySet();
     private final LongAdder bifurcationCount = new LongAdder();
-    /** Cumulative event totals from before a restart. Populations are not baselines: they are rebuilt per artifact. */
+    /** Set after each change a rollup shows, so an idle server neither rolls up nor writes. */
+    private volatile boolean changedSinceRollup;
+    /** Cumulative event totals from before a restart. Populations are not baselines: they are counted anew. */
     private final Map<EcosystemTelemetryEventType, Long> baselineTypeCounts = new ConcurrentHashMap<>();
     private volatile long baselineBranchBirthCount;
     private volatile long baselineBranchCollapseCount;
@@ -95,6 +96,7 @@ public class TelemetryAggregationBuffer {
             updateArtifactNamespace(artifactSeed, lineage, lineageByArtifactSeed, lineageArtifactCounts);
         }
         if (present(lineage) && present(niche)) {
+            ensureCapacity(lastKnownNicheByLineage, lineage);
             lastKnownNicheByLineage.put(lineage, niche);
         }
 
@@ -164,14 +166,12 @@ public class TelemetryAggregationBuffer {
                 dynamicNiches.add(emittedNiche);
             }
         }
-        if (present(niche) && dynamicNiches.contains(niche)) {
-            incrementLong(dynamicNichePopulation, niche);
-        }
         double pressure = parseDouble(event.attributes().get("ecology_pressure"));
         if (!Double.isNaN(pressure)) {
             String bucket = pressure < 0.33D ? "low" : pressure < 0.66D ? "medium" : "high";
             incrementLong(competitionPressureDistribution, bucket);
         }
+        changedSinceRollup = true;
     }
 
     public List<EcosystemTelemetryEvent> drain(int maxEvents) {
@@ -225,21 +225,24 @@ public class TelemetryAggregationBuffer {
     public Map<String, Long> competitionPressureDistributionSnapshot() { return longSnapshot(competitionPressureDistribution); }
     public java.util.List<String> dynamicNichesSnapshot() { return java.util.List.copyOf(dynamicNiches); }
     public long bifurcationCountSnapshot() { return baselineBifurcationCount + bifurcationCount.sum(); }
-    public Map<String, Long> dynamicNichePopulationSnapshot() { return longSnapshot(dynamicNichePopulation); }
+    public Map<String, Long> dynamicNichePopulationSnapshot() {
+        Map<String, Long> out = new java.util.HashMap<>(longSnapshot(nicheArtifactCounts));
+        out.keySet().retainAll(dynamicNiches);
+        return Map.copyOf(out);
+    }
     public long totalRecordedEventsSnapshot() {
         return typeCountsSnapshot().values().stream().mapToLong(Long::longValue).sum();
     }
 
-    /** The latest niche and lineage of every counted artifact, for {@link TelemetryRollupSnapshot#placements()}. */
-    public Map<Long, TelemetryRollupSnapshot.ArtifactPlacement> placementsSnapshot() {
-        Map<Long, TelemetryRollupSnapshot.ArtifactPlacement> out = new java.util.HashMap<>();
-        for (Long seed : activeArtifactSeeds) {
-            out.put(seed, new TelemetryRollupSnapshot.ArtifactPlacement(nicheByArtifactSeed.get(seed), lineageByArtifactSeed.get(seed)));
-        }
-        return out;
-    }
+    boolean changedSinceRollup() { return changedSinceRollup; }
 
-    /** Restores into an empty buffer. An artifact that reports again moves its restored count; it is not added twice. */
+    /** Called before a rollup reads the buffer, so a change made while it reads is left for the next one. */
+    void rollupStarted() { changedSinceRollup = false; }
+
+    /**
+     * Restores the totals into an empty buffer. The population is not restored: nothing is in play yet, and an item that
+     * never comes back would stay counted for good. An item counts again when it next reports use.
+     */
     public synchronized void rehydrateFrom(TelemetryRollupSnapshot restored) {
         if (restored == null) {
             return;
@@ -251,25 +254,40 @@ public class TelemetryAggregationBuffer {
         baselineBranchCollapseCount = snapshot.branchCollapseCount();
         baselineBifurcationCount = snapshot.bifurcationCount();
         dynamicNiches.addAll(snapshot.dynamicNiches());
-        restored.placements().forEach((seed, placement) -> {
-            activeArtifactSeeds.add(seed);
-            updateArtifactNamespace(seed, placement.niche(), nicheByArtifactSeed, nicheArtifactCounts);
-            updateArtifactNamespace(seed, placement.lineage(), lineageByArtifactSeed, lineageArtifactCounts);
-        });
+    }
+
+    /** The child niches that exist now. A retired niche sends no event, so the ecology reports the whole set. */
+    public void setDynamicNiches(java.util.Set<String> live) {
+        boolean added = dynamicNiches.addAll(live);
+        if (dynamicNiches.retainAll(live) || added) {
+            changedSinceRollup = true;
+        }
     }
 
     /** Stops counting an artifact that is discarded or no longer in play. It counts again when it next reports. */
     public void forget(long artifactSeed) {
-        activeArtifactSeeds.remove(artifactSeed);
+        if (!activeArtifactSeeds.remove(artifactSeed)) {
+            return;
+        }
         removeFromNamespace(nicheByArtifactSeed.remove(artifactSeed), nicheArtifactCounts);
         removeFromNamespace(lineageByArtifactSeed.remove(artifactSeed), lineageArtifactCounts);
+        changedSinceRollup = true;
     }
 
+    /** Empties the population and keeps the totals. */
+    void forgetAll() {
+        List.copyOf(activeArtifactSeeds).forEach(this::forget);
+    }
+
+    /** A niche or lineage without members is dropped, or the names of extinct ones would pile up. */
     private void removeFromNamespace(String namespace, Map<String, LongAdder> populationByNamespace) {
-        LongAdder count = namespace == null ? null : populationByNamespace.get(namespace);
-        if (count != null) {
-            count.add(-1L);
+        if (namespace == null) {
+            return;
         }
+        populationByNamespace.computeIfPresent(namespace, (ignored, count) -> {
+            count.decrement();
+            return count.sum() > 0L ? count : null;
+        });
     }
 
     private void incrementLong(Map<String, LongAdder> store, String key) {

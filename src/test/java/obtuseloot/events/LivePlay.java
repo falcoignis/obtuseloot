@@ -93,7 +93,7 @@ final class LivePlay implements AutoCloseable {
         field(base, "server").set(plugin, server);
         set("artifactItemStorage", new ArtifactItemStorage(plugin));
         set("equipmentAbilities", new EquipmentAbilityService(artifacts, abilities, reputations, contexts, usage, plugin.getArtifactItemStorage()::readStorageKey,
-                item -> { }, Logger.getLogger("ObtuseLoot"), () -> List.of(player)));
+                item -> { }, plugin.getArtifactItemStorage()::refreshCarried, Logger.getLogger("ObtuseLoot"), () -> List.of(player)));
         listeners = List.of(feed, new CombatCore(), new EventCore());
     }
 

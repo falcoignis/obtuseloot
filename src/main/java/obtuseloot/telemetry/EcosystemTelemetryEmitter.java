@@ -66,6 +66,11 @@ public class EcosystemTelemetryEmitter {
         aggregationService.forgetArtifact(artifactSeed);
     }
 
+    /** Reports which child niches exist, so telemetry drops the retired ones. */
+    public void setDynamicNiches(java.util.Set<String> live) {
+        aggregationService.setDynamicNiches(live);
+    }
+
     /** Final flush, rollup and snapshot. Nothing recorded after this is written. */
     public void shutdown() {
         aggregationService.shutdown(System.currentTimeMillis());

@@ -16,6 +16,8 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.*;
 import java.util.*;
@@ -163,6 +165,42 @@ class UtilityAbilityEffectsTest {
         }
     }
 
+    @Test void redstoneReadsEveryKindOfRedstonePartButNotOtherLights() throws Exception {
+        try (var f = new Fixture()) {
+            assertTrue(f.readRedstone(Material.REDSTONE_TORCH, org.bukkit.block.data.Lightable.class).endsWith("redstone torch §8| §7lit"));
+            assertTrue(f.readRedstone(Material.REDSTONE_WALL_TORCH, org.bukkit.block.data.type.RedstoneWallTorch.class)
+                    .endsWith("redstone wall torch §8| §7lit §8| §7facing north"));
+            f.on = false;
+            assertTrue(f.readRedstone(Material.REDSTONE_LAMP, org.bukkit.block.data.Lightable.class).endsWith("redstone lamp §8| §7not lit"));
+            assertTrue(f.readRedstone(Material.DISPENSER, org.bukkit.block.data.type.Dispenser.class).endsWith("dispenser §8| §7not triggered §8| §7facing north"));
+            f.on = true;
+            assertTrue(f.readRedstone(Material.DROPPER, org.bukkit.block.data.type.Dispenser.class).endsWith("dropper §8| §7triggered §8| §7facing north"));
+            assertTrue(f.readRedstone(Material.CRAFTER, org.bukkit.block.data.type.Crafter.class).endsWith("crafter §8| §7triggered"));
+            for (var other : List.of(Material.CANDLE, Material.FURNACE, Material.CAMPFIRE, Material.TORCH)) {
+                assertNull(f.readRedstone(other, org.bukkit.block.data.Lightable.class), other.name());
+            }
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void twoAbilitiesThatAnswerTheSameClickTakeTurns(boolean indexed) throws Exception {
+        try (var f = new Fixture()) {
+            String insight = "precision.material_insight";
+            var manager = new ItemAbilityManager((item, reputation) -> new AbilityProfile("test", List.of(f.definition(insight), f.definition(REDSTONE))));
+            manager.setTriggerSubscriptionIndexingEnabled(indexed);
+            var item = f.item(.5); var delivered = new ArrayList<String>(); long tick = 100;
+            for (int click = 0; click < 3; click++) {
+                var part = manager.resolveDispatch(f.context(f.definition(insight), item, tick, f.blockEvent(EquipmentSlot.HAND)));
+                var worked = part.executions().stream().filter(result -> result.status() == AbilityExecutionStatus.SUCCESS).toList();
+                assertEquals(1, worked.size(), "one item still acts once per recovery");
+                delivered.add(worked.getFirst().abilityId());
+                tick = item.abilitiesReadyAt();
+                Thread.sleep(80); // the budget's own spacing between two clicks
+            }
+            assertEquals(List.of(insight, REDSTONE, insight), delivered);
+        }
+    }
+
     @Test void redstoneReportsTheClickedStateNotTheStateLeftByVanillasInteraction() throws Exception {
         try (var f = new Fixture()) {
             // The live block (delay 3, locked) stands for the state after vanilla handled the click.
@@ -259,6 +297,18 @@ class UtilityAbilityEffectsTest {
         }
     }
 
+    @Test void aYoungAnimalWhoseGrowthIsStoppedGetsNoGrowUpTime() throws Exception {
+        try (var f = new Fixture()) {
+            f.adult = false; f.age = -1000;
+            var growing = f.execute(HERD, f.item(1), 100, f.animalEvent());
+            assertTrue(growing.outputText().contains("| young, grows up in 50 s"), growing.outputText());
+            f.ageLocked = true;
+            var stopped = f.execute(HERD, f.item(1), 100, f.animalEvent());
+            assertTrue(stopped.outputText().contains("| young, growth is stopped"), stopped.outputText());
+            assertFalse(stopped.outputText().contains("grows up"));
+        }
+    }
+
     @Test void factsNotDeliveredToAShallowReaderCannotCreateNoveltyCredit() throws Exception {
         try (var f = new Fixture()) {
             var animal = f.execute(HERD, f.item(0), 100, f.animalEvent()); f.adult = false;
@@ -307,6 +357,22 @@ class UtilityAbilityEffectsTest {
             f.storm = true;
             f.execute(WEATHER, item, 900, null);
             assertEquals(2, f.messages.size());
+        }
+    }
+
+    @Test void aNewHolderAndAReturningOneHearTheUnchangedForecastOnce() throws Exception {
+        try (var f = new Fixture()) {
+            var item = f.item(1); var first = f.holder; long tick = 100;
+            f.execute(WEATHER, item, tick, null); f.execute(WEATHER, item, tick += 400, null);
+            assertEquals(1, f.messages.size());
+            f.holder = new UUID(0, 99); item.setOwnerId(f.holder);
+            f.execute(WEATHER, item, tick += 400, null); f.execute(WEATHER, item, tick += 400, null);
+            assertEquals(2, f.messages.size(), "told once, then quiet again");
+            var effect = f.registry.registrationById(WEATHER).liveEffect();
+            effect.forget(first); f.execute(WEATHER, item, tick += 400, null);
+            assertEquals(2, f.messages.size(), "somebody else leaving changes nothing");
+            effect.forget(f.holder); f.execute(WEATHER, item, tick += 400, null); f.execute(WEATHER, item, tick + 400, null);
+            assertEquals(3, f.messages.size(), "back on the server");
         }
     }
 
@@ -405,7 +471,7 @@ class UtilityAbilityEffectsTest {
         static final UUID OWNER = new UUID(0, 901), WORLD = new UUID(0, 902), ANIMAL = new UUID(0, 903);
         UUID holder = OWNER;
         double x, y = 64, z;
-        boolean sneaking, failDelivery, permitted = true, visible = true, adult = true, cycle = true, storm, loaded = true;
+        boolean sneaking, failDelivery, permitted = true, visible = true, adult = true, cycle = true, storm, loaded = true, ageLocked, on = true;
         int age, weatherTimer = 1000, thunderTimer = 2000;
         long worldTime = 100;
         World.Environment environment = World.Environment.NORMAL;
@@ -421,8 +487,11 @@ class UtilityAbilityEffectsTest {
                 default -> unexpected(call);
             });
         }
+        final AbilityRegistry registry;
         final AbilityExecutor executor;
         final World world;
+        Material blockType = Material.REPEATER;
+        org.bukkit.block.data.BlockData blockData;
         final Player player;
         final Block block;
         final Animals animal;
@@ -432,10 +501,10 @@ class UtilityAbilityEffectsTest {
             serverField = Bukkit.class.getDeclaredField("server"); serverField.setAccessible(true); previousServer = serverField.get(null);
             settingsField = RuntimeSettings.class.getDeclaredField("current"); settingsField.setAccessible(true); previousSettings = settingsField.get(null);
             RuntimeSettings.load(new YamlConfiguration());
-            var registry = new AbilityRegistry();
-            executor = new AbilityExecutor(new AbilityRegistry(registry.registrations().stream()
+            registry = new AbilityRegistry(new AbilityRegistry().registrations().stream()
                     .map(r -> r.template().id().equals(WEATHER) ? r.withLiveEffect(new WeatherOmenEffect(w -> cycle))
-                            : r.template().id().equals(WITNESS) ? r.withLiveEffect(new WitnessImprintEffect(p -> companions)) : r).toList()));
+                            : r.template().id().equals(WITNESS) ? r.withLiveEffect(new WitnessImprintEffect(p -> companions)) : r).toList());
+            executor = new AbilityExecutor(registry);
             world = api(World.class, (name, args) -> switch (name) {
                 case "getUID" -> WORLD; case "getEnvironment" -> environment; case "hasStorm" -> storm;
                 case "isThundering" -> false; case "getGameRuleValue" -> cycle; case "getClearWeatherDuration" -> 0;
@@ -451,19 +520,19 @@ class UtilityAbilityEffectsTest {
                 case "sendMessage" -> { if (failDelivery) throw new IllegalStateException("delivery failed"); onMessage.run(); messages.add((String) args[0]); yield null; }
                 default -> unexpected(name);
             });
-            var data = api(Repeater.class, (name, args) -> switch (name) {
+            blockData = api(Repeater.class, (name, args) -> switch (name) {
                 case "isPowered", "isLocked" -> true; case "getDelay" -> 3; case "getMaximumDelay" -> 4; case "getFacing" -> BlockFace.NORTH;
                 default -> unexpected(name);
             });
             block = api(Block.class, (name, args) -> switch (name) {
-                case "getWorld" -> world; case "getType" -> Material.REPEATER;
-                case "getBlockData" -> { if (!loaded) throw new AssertionError("Unloaded block read"); yield data; }
+                case "getWorld" -> world; case "getType" -> blockType; case "getLightLevel" -> (byte) 12;
+                case "getBlockData" -> { if (!loaded) throw new AssertionError("Unloaded block read"); yield blockData; }
                 case "getX", "getZ" -> 0; case "getY" -> 64; default -> unexpected(name);
             });
             animal = api(Animals.class, (name, args) -> switch (name) {
                 case "getWorld" -> world; case "getUniqueId" -> ANIMAL; case "getType" -> EntityType.COW;
                 case "isDead" -> false; case "isValid", "canBreed" -> true; case "getHealth" -> 7.5;
-                case "isAdult" -> adult; case "getAge" -> age; case "getLoveModeTicks" -> 0;
+                case "isAdult" -> adult; case "getAge" -> age; case "getAgeLock" -> ageLocked; case "getLoveModeTicks" -> 0;
                 default -> unexpected(name);
             });
             serverField.set(null, api(Server.class, (name, args) -> switch (name) {
@@ -481,6 +550,17 @@ class UtilityAbilityEffectsTest {
             var t = new AbilityRegistry().templateById(id);
             return new AbilityDefinition(t.id(), t.name(), t.family(), t.trigger(), t.mechanic(), t.effectPattern(),
                     "", "", "", "", "", List.of(), List.of(), t.metadata(), "1", "2", "3", "4", "5");
+        }
+        /** What a deep reader is told about this block, or null when it is not a redstone part. */
+        String readRedstone(Material type, Class<? extends org.bukkit.block.data.BlockData> state) {
+            blockType = type;
+            blockData = api(state, (name, args) -> switch (name) {
+                case "isLit", "isTriggered" -> on; case "getFacing" -> BlockFace.NORTH; default -> unexpected(name);
+            });
+            int before = messages.size();
+            boolean told = execute(REDSTONE, item(1), 100, blockEvent(EquipmentSlot.HAND)).status() == AbilityExecutionStatus.SUCCESS;
+            assertEquals(told, messages.size() > before);
+            return told ? messages.getLast() : null;
         }
         PlayerInteractEvent blockEvent(EquipmentSlot hand) { return blockEvent(hand, BlockFace.UP); }
         PlayerInteractEvent blockEvent(EquipmentSlot hand, BlockFace face) { return new PlayerInteractEvent(player, Action.RIGHT_CLICK_BLOCK, null, block, face, hand); }

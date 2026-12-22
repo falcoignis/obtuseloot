@@ -4,6 +4,7 @@ import obtuseloot.abilities.*;
 import obtuseloot.abilities.genome.GenomeRevision;
 import obtuseloot.config.RuntimeSettings;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.*;
@@ -17,6 +18,10 @@ import java.util.*;
 
 /** Reports actual applicable properties; output is measured delivery, not proof of player learning. */
 public final class MaterialInsightEffect implements LiveAbilityEffect {
+    /** Plants that stand in the block below them. Others that grow, such as cocoa and vines, hang or cling. */
+    private static final Set<Material> ROOTED = EnumSet.of(Material.WHEAT, Material.CARROTS, Material.POTATOES, Material.BEETROOTS,
+            Material.NETHER_WART, Material.MELON_STEM, Material.PUMPKIN_STEM, Material.TORCHFLOWER_CROP, Material.PITCHER_CROP,
+            Material.SWEET_BERRY_BUSH, Material.SUGAR_CANE, Material.CACTUS, Material.BAMBOO);
     @Override public AbilityExecutionResult execute(AbilityDefinition definition, AbilityEventContext context, int stage) {
         return execute(definition, context, stage, AbilityPerformance.FIXED);
     }
@@ -67,9 +72,10 @@ public final class MaterialInsightEffect implements LiveAbilityEffect {
         var data = block.getBlockData();
         if (data instanceof Ageable crop) {
             facts.add(crop.getAge() == crop.getMaximumAge() ? "fully grown" : "growth " + crop.getAge() + " of " + crop.getMaximumAge());
-            if (facts.size() < budget && block.getY() > block.getWorld().getMinHeight()) {
+            if (facts.size() < budget && ROOTED.contains(block.getType()) && block.getY() > block.getWorld().getMinHeight()) {
                 var soil = block.getRelative(BlockFace.DOWN);
-                facts.add("planted in " + label(soil.getType().name()));
+                // The upper part of a tall plant stands on the plant itself.
+                if (soil.getType() != block.getType()) facts.add("planted in " + label(soil.getType().name()));
                 if (facts.size() < budget && soil.getBlockData() instanceof Farmland farmland)
                     facts.add(moisture(farmland));
             }

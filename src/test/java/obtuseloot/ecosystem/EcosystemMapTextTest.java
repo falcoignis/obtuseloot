@@ -43,6 +43,12 @@ class EcosystemMapTextTest {
         assertEquals(List.of(), EcosystemMapRenderer.equippedArtifacts(List.of(bare), equipped::get));
     }
 
+    /** The collapse mode was the species mode with every score multiplied by one number from the last report. */
+    @Test
+    void everyModeShowsSomethingOfItsOwn() {
+        assertEquals("[DEFAULT, LINEAGE, SPECIES, GENOME]", java.util.Arrays.toString(EcosystemMapRenderer.MapMode.values()));
+    }
+
     private static Player player() {
         UUID id = UUID.randomUUID();
         return (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (proxy, method, args) -> switch (method.getName()) {
