@@ -1,9 +1,32 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-23 (later): 55 working abilities; senses can borrow an act; open-ended evolution still not shown
+## 2026-12-23 (evening): the registered run is made; the owner's four conditions hold in the model, growth goes on in one world of three at most
+
+- **Not released, no tag.** Whether this is enough for an alpha is the owner's decision; it has been put to them.
+- **The one registered run** (96,000 turns, seeds 501 to 512, changing, living and steady world; plugin of `f1dc499`,
+  model of `4c6f91c`): result, tables and caveats in `docs/open-ended-evolution.md` under "The registered run"; numbers in
+  `docs/data/open-ended-evolution/registered-2026-12-23/`.
+- **Rows 1 to 4 passed in all three worlds, with and without the selection aids:** diversity lasts, lineages are born and
+  die, new niches, survival driven by outcomes. By the rule fixed before the run, the owner's four conditions hold in the
+  model.
+- **Row 5 (growth goes on), which Claude added, failed in the changing and the living world,** with and without the aids.
+  For those worlds say: **it keeps adapting and does not keep growing.** It passed in the steady world with the aids and
+  failed there without them. The rule fixed before the run allows "growing without end" for that world; Claude's
+  recommendation, made after the result, is not to rest a claim on one pass of 2.6 standard errors among six
+  comparisons. The owner decides.
+- **Limits to state with any claim:** this is a model, not a server. The selection aids are on in the plugin. A kit of six
+  ways made by hand leads up to three times as many trips as what evolution found. Senses that borrow an act were
+  hardly taken up (with the aids 24 to 41 of the last 500 births of each of twelve runs per world, in one or two seeds). On a server E5 stays open.
+- The run's first piece stopped on a mistake in the test model (it carried out a borrowed act before reading how the sense
+  had led there); fixed in `4c6f91c`, plugin unchanged, piece started again. Recorded in the same document.
+- PR #447 was a draft that could not be marked ready from the session; closed and replaced by #448, merged as `173c496`.
+- **Next:** the owner's decision about the alpha. If more is wanted first: why growth stops (row 5) and why evolution
+  stays below the hand-made kit.
+
+## 2026-12-23 (later): 55 working abilities; senses can borrow an act (superseded above for the registered run)
 
 - **Not released, no tag.** The owner's two conditions for an alpha: at least 50 working base abilities (met, see below) and
-  open-ended evolution that holds up when measured (**not met, and the registered run has not been made**).
+  open-ended evolution that holds up when measured (**at that time the registered run had not been made; see above**).
 - **55 abilities work on a server, 54 by default** (Double Jump is off until switched on): the 10 from before and 45 that act
   on the world (`docs/abilities-that-act.md`). None only adds to armor or damage; `AbilityCatalogTest` fails if one does or
   if fewer than 50 work. Seven are plain additions to another attribute (walking speed and the like); whether the owner's
