@@ -1,10 +1,12 @@
 package obtuseloot.ecology;
 
+import obtuseloot.abilities.AbilityDefinition;
 import obtuseloot.abilities.AbilityEventContext;
 import obtuseloot.abilities.AbilityExecutionResult;
 import obtuseloot.abilities.AbilityOutcomeObservation;
 import obtuseloot.abilities.AbilityOutcomeType;
 import obtuseloot.abilities.AbilityPerformanceMeasurement;
+import obtuseloot.abilities.sense.Thing;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -50,9 +52,10 @@ public final class FollowThrough {
         if (!told.containsKey(holder)) return List.of();
         var earned = new ArrayList<AbilityOutcomeObservation>();
         var credited = new HashSet<String>();
+        String about = subject.startsWith(Thing.MARKED) ? subject.substring(Thing.MARKED.length()) : subject;
         for (var entries = recent(holder, tick).descendingIterator(); entries.hasNext(); ) {
             var entry = entries.next();
-            if (entry.tick() >= tick || again && subject.equals(entry.asked()) || !entry.subjects().remove(subject)) continue;
+            if (entry.tick() >= tick || again && about.equals(entry.asked()) || !entry.subjects().remove(subject)) continue;
             var report = entry.report();
             if (!holder.equals(report.context().artifact().getOwnerId())) continue; // handed over since
             if (credited.add(report.context().artifact().getArtifactStorageKey() + "|" + report.definition().id())) {
@@ -81,13 +84,19 @@ public final class FollowThrough {
 
     /** Credit belongs to the genes and the trigger that told it, at the place and on the thing acted on. */
     private static AbilityOutcomeObservation outcome(AbilityOutcomeObservation report, String subject, WorldPosition where) {
-        AbilityEventContext at = report.context();
+        var told = report.result();
+        return outcome(report.context(), report.definition(), told.performance() == null ? 0 : told.performance().recoveryTicks(),
+                Objects.toString(told.outputText(), ""), "acted:" + subject, where);
+    }
+    /** The one who left a mark did something for whoever found the thing by it. */
+    static AbilityOutcomeObservation outcome(Marks.Mark mark, WorldPosition where) {
+        return outcome(mark.context(), mark.definition(), mark.recovery(), "", Thing.MARKED + mark.thing().id(), where);
+    }
+    private static AbilityOutcomeObservation outcome(AbilityEventContext at, AbilityDefinition definition, long recovery, String text, String key, WorldPosition where) {
         var context = new AbilityEventContext(at.trigger(), at.artifact(), at.reputation(), at.value(), at.source(), at.runtimeContext(),
                 null, true, where == null ? at.position() : where, at.activation(), at.genomeRevision(), at.gameTick());
-        var told = report.result();
-        long recovery = told.performance() == null ? 0 : told.performance().recoveryTicks();
-        var result = AbilityExecutionResult.observed(report.definition(), context, AbilityOutcomeType.INFORMATION, 1, null, Objects.toString(told.outputText(), ""))
-                .withObservationKey("acted:" + subject).withPerformance(new AbilityPerformanceMeasurement(1, recovery));
-        return new AbilityOutcomeObservation(context, result, report.definition(), 0);
+        var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, 1, null, text)
+                .withObservationKey(key).withPerformance(new AbilityPerformanceMeasurement(1, recovery));
+        return new AbilityOutcomeObservation(context, result, definition, 0);
     }
 }

@@ -42,9 +42,12 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
     public record Beside(Side side) implements Step { }
     public record Nearest(Kind kind, int range) implements Step {
         public Nearest { if (range < 1 || range > MAX_RANGE) throw new IllegalArgumentException("Range out of bounds"); }
+        /** A mark shows from farther away than what it is on. Looking one up reads no blocks. */
+        public int reach() { return kind.name().startsWith(Thing.MARK_OF) ? range * MARK_REACH : range; }
     }
     /** How far a block search may reach; it reads every block in that cube, on the server thread. */
     public static final int MAX_RANGE = 10;
+    private static final int MARK_REACH = 6;
     public record Place(Origin origin, List<Step> steps) {
         public Place { steps = List.copyOf(steps); }
         int size() {
@@ -97,7 +100,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
             if (reading.property().equals(REMEMBER)) remember = thing;
             else if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
             var told = facts.computeIfAbsent(thing.id().equals(holder.id()) ? "" : label(thing.kind()), ignored -> new ArrayList<>());
-            String fact = words(reading.property(), value);
+            String fact = reading.property().equals(REMEMBER) && !thing.id().equals(holder.id()) ? "marked" : words(reading.property(), value);
             if (!fact.isEmpty() && !told.contains(fact)) told.add(fact);
         }
         if (facts.isEmpty()) return null;
@@ -133,7 +136,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
             Thing from = find(new Place(place.origin(), place.steps().subList(0, last)), around, found);
             thing = from == null ? null : switch (place.steps().get(last)) {
                 case Beside beside -> around.at(from.x() + beside.side().x, from.y() + beside.side().y, from.z() + beside.side().z);
-                case Nearest near -> around.nearest(from, near.kind(), near.range());
+                case Nearest near -> around.nearest(from, near);
             };
         }
         found.put(place, Optional.ofNullable(thing));
@@ -161,7 +164,8 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
     public String name() {
         var reading = tell.getFirst();
         for (int at = reading.of().steps().size() - 1; at >= 0; at--)
-            if (reading.of().steps().get(at) instanceof Nearest near) return title(near.kind().name());
+            if (reading.of().steps().get(at) instanceof Nearest near) return title(near.kind().name().startsWith(Thing.MARK_OF)
+                    ? near.kind().name().substring(Thing.MARK_OF.length()) + "_mark" : near.kind().name());
         return reading.property().equals(REMEMBER) ? title("path") : reading.of().origin() == Origin.MARK ? title("return")
                 : reading.property().equals(KIND) ? title("name") : title(reading.property());
     }
@@ -175,7 +179,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         var places = new LinkedHashMap<Place, List<String>>();
         for (var reading : tell) {
             var asked = places.computeIfAbsent(reading.of(), ignored -> new ArrayList<>());
-            String what = switch (reading.property()) { case KIND -> "what it is"; case WHERE -> "where it is"; case REMEMBER -> "remembers the place"; default -> label(reading.property()); };
+            String what = switch (reading.property()) { case KIND -> "what it is"; case WHERE -> "where it is"; case REMEMBER -> reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "remembers the place" : "marks it for other artifacts"; default -> label(reading.property()); };
             if (!asked.contains(what)) asked.add(what);
         }
         String told = places.entrySet().stream().map(entry -> describe(entry.getKey()) + " (" + String.join(", ", entry.getValue()) + ")").collect(Collectors.joining("; "));
@@ -203,7 +207,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
                     : beside.side().name().toLowerCase(Locale.ROOT) + " of") + " " + text;
             case Nearest near -> "the nearest " + label(near.kind().name()) + (near.kind().state().isEmpty() ? "" : " with "
                     + near.kind().state().entrySet().stream().map(entry -> words(entry.getKey(), entry.getValue())).collect(Collectors.joining(", ")))
-                    + " within " + near.range() + (near.range() == 1 ? " block of " : " blocks of ") + text;
+                    + " within " + near.reach() + (near.reach() == 1 ? " block of " : " blocks of ") + text;
         };
         return text;
     }

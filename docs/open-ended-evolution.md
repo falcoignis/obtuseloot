@@ -214,5 +214,80 @@ Tried on seeds 201 to 247 before this was written, and left out because it did n
 some reports silent as a control, crediting only the first item that told of a thing, crediting only what lies beyond the
 holder's reach, and having an item forget an ability that was never acted on.
 
+### What happened to that run
+
+The villages were finished, and no village counts as open-ended. The other worlds were **stopped by us while the first four
+of their 18 jobs were running, with no result from any of them,** because a review showed that the table above cannot test what it
+is meant to test. They were not run again under these criteria.
+
+| 200,000 turns, seeds 301 to 306 | village | village10 |
+| --- | --- | --- |
+| Trips led, per 1,000 player turns (random breeding) | 0.43 (0.01), better in 3 of 6 seeds | 2.98 (0.08), better in 6 of 6 seeds |
+| Rows passed | 1 | 2, 3 and 4; diversity and new abilities did not last |
+
+**The review, the main points:**
+
+- **A system that never evolves passed all five rows.** It has one program, "the nearest X", and only X changes. The rows
+  asked for new abilities and new sets of kinds, and the world supplies those for ever.
+- An ability that names whatever stands beside the player found "a use no earlier one had" almost every time.
+- Diversity was compared between arms with a few trips and arms with thousands, and more trips alone show more of it.
+- The founders of random breeding were mostly bred by selection after all.
+- In the plugin, abilities about moving and returning to places could hardly spread, a holder could go back and forth to one
+  chest for unlimited credit, and `/ol debug ecosystem health` showed chances that births no longer use.
+
+## Third round
+
+### A test that a closed system fails
+
+A new arm, the **tracker**, is that closed system: every item tells where the nearest thing of one kind is, and only the kind
+ever changes. In trials it led players **2 to 7 times as often** as the plugin's evolution, so it is no straw man. It adapts for
+ever, and it must fail.
+
+What has to keep coming is therefore new **designs**: how the parts of an ability work together, without the names, values
+and distances that the world supplies. Looking for wheat and looking for iron in the same way is one design. Parts that did
+nothing do not count: other readings, a condition that never failed, steps that cancel out. The tracker has one design.
+
+By this measure the second round's plugin was not open-ended. New designs became rare after some 8,000 turns, and an ability
+used two parts on average, from beginning to end.
+
+### Why, and what changes in the plugin
+
+1. **A birth now changes about as much, however much there is to change.** Every part had its own chance to change, about 9%.
+   So the more parts an ability had, the surer it was to break at birth, and nothing complex could last. Now a birth brings
+   half a change on average, spread over all parts; genes still make it more or less. Living things show the same pattern
+   (Drake's rule). In the first trials, with one change per birth, items led players 1.4 to 2 times as often as before (two
+   seeds). Half a change did as well within the noise, and with it most offspring keep their parents' senses.
+2. **Items leave marks for each other.** A block that a sense remembers now bears a mark, and any sense can look for marks on
+   a kind of block as it looks for the block itself, from up to 60 blocks away. When somebody finds a thing by a mark, both
+   items did something for them and both can father new ones. So there are niches that the world does not contain and
+   evolution makes: leaving marks is of use only where others read them, and the other way round. A mark says what it is on
+   and where, never who left it. It fades after the evidence window and is not saved.
+3. **Moving and returning to places are kinds of thing everybody deals with,** and being of use for one thing many times
+   within the window counts once.
+
+Nothing here rewards new designs, diversity or marks as such.
+
+### What changes in the model
+
+- Marks work through the plugin's own code. A player who is told of a mark on what they want goes there, and may find it gone
+  or not ripe.
+- The founders of random breeding are now true founders.
+
+### Criteria (draft, not registered yet)
+
+Everything is measured per third of a run, on trips an item **led**: the player had not noticed the thing, was told where it
+is, went there and used it. "Lasts" means that the last third reaches 75% of the middle third, on the mean of all seeds. "Beats"
+means better than both random breeding and redrawing abilities at every birth, on the mean and in five sixths of the seeds.
+
+| Row | Passes when |
+| --- | --- |
+| 1. Diversity lasts | The effective number of abilities in 100 random trips lasts, is at least 2, and without the selection aids is at least 75% of what it is with them |
+| 2. Lineages are born and die | Families (five carriers of a working ability) are born and lost in the middle and last third, and more are born than the controls have |
+| 3. New niches | The effective number of kinds in 100 trips lasts and more kinds are served than in the controls. In the changing world also more of the kinds that arrived late |
+| 4. Driven by outcomes | Trips led and wants met beat both controls |
+| 5. New designs keep coming | New designs last and beat both controls |
+
+The tracker must fail row 5, and random breeding against the random breeding of another seed must fail row 5.
+
     ./scripts/run-open-endedness-test.sh                                   # steady, changing and sparse, about an hour
     TURNS=200000 ./scripts/run-open-endedness-test.sh village,village10    # some minutes

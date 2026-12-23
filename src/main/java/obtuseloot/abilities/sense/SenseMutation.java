@@ -10,7 +10,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * How senses begin and change at birth. Each part may be lost or altered, and each list may gain one, all with the same
- * chance, so without selection lists stay short: about two entries. {@code experience} holds what the parent's holders
+ * chance, so without selection lists stay short: about two entries. The chance is smaller the more there is to change. {@code experience} holds what the parent's holders
  * acted on; every kind, state and value comes from it. A new part always asks about something the input can offer.
  */
 public final class SenseMutation {
@@ -42,6 +42,12 @@ public final class SenseMutation {
         if (input != AbilityTrigger.ON_WORLD_SCAN) origins.add(Origin.TARGET);
         if (remembers) origins.add(Origin.MARK);
         return origins;
+    }
+
+    /** How many chances to change {@link #mutate} gives this sense: some for itself, more for every part. */
+    public static int chances(Sense sense) {
+        return 3 + java.util.stream.Stream.concat(sense.when().stream().map(Condition::of), sense.tell().stream())
+                .mapToInt(reading -> 4 + reading.of().steps().size()).sum();
     }
 
     public Sense mutate(Sense parent) {
@@ -80,18 +86,19 @@ public final class SenseMutation {
 
     private Nearest vary(Nearest near) {
         var state = new TreeMap<>(near.kind().state());
-        switch (random.nextInt(3)) {
+        switch (random.nextInt(4)) {
             case 0 -> { return new Nearest(near.kind(), Math.clamp(near.range() + (random.nextBoolean() ? 2 : -2), 1, Sense.MAX_RANGE)); }
             case 1 -> {
                 if (state.isEmpty()) break;
                 state.remove(pick(List.copyOf(state.keySet())));
                 return new Nearest(new Kind(near.kind().name(), state), near.range());
             }
+            case 2 -> { return new Nearest(marked(near) ? new Kind(plain(near), new TreeMap<>()) : mark(plain(near)), near.range()); }
             default -> { }
         }
         // Another state the same kind was seen in, or another kind altogether.
-        var seen = experience.stream().filter(thing -> thing.kind().equals(near.kind().name()) && !thing.state().isEmpty()).toList();
-        if (seen.isEmpty() || random.nextBoolean()) return outside().isEmpty() ? near : nearest(near.range());
+        var seen = experience.stream().filter(thing -> thing.kind().equals(plain(near)) && !thing.state().isEmpty()).toList();
+        if (seen.isEmpty() || marked(near) || random.nextBoolean()) return outside().isEmpty() ? near : nearest(near.range());
         var entry = pick(List.copyOf(pick(seen).state().entrySet()));
         state.put(entry.getKey(), entry.getValue());
         return new Nearest(new Kind(near.kind().name(), state), near.range());
@@ -126,6 +133,7 @@ public final class SenseMutation {
     }
     private Nearest nearest(int range) {
         var thing = pick(outside());
+        if (random.nextBoolean()) return new Nearest(mark(thing.kind()), range);
         var state = new TreeMap<String, String>();
         if (!thing.state().isEmpty() && random.nextBoolean()) {
             var entry = pick(List.copyOf(thing.state().entrySet()));
@@ -133,11 +141,15 @@ public final class SenseMutation {
         }
         return new Nearest(new Kind(thing.kind(), state), range);
     }
+    /** A sense can look for a thing itself or for marks on such things. */
+    private static Kind mark(String on) { return new Kind(Thing.MARK_OF + on, new TreeMap<>()); }
+    private static boolean marked(Nearest near) { return near.kind().name().startsWith(Thing.MARK_OF); }
+    private static String plain(Nearest near) { return marked(near) ? near.kind().name().substring(Thing.MARK_OF.length()) : near.kind().name(); }
 
     /** Something the place has, as far as anyone knows. */
     private String property(Place place) {
         String kind = place.steps().isEmpty() ? place.origin() == Origin.HOLDER ? Thing.HOLDER : null
-                : place.steps().getLast() instanceof Nearest near ? near.kind().name() : null;
+                : place.steps().getLast() instanceof Nearest near ? plain(near) : null;
         var known = new ArrayList<>(EVERYWHERE);
         for (var thing : experience) if (kind == null ? !thing.kind().equals(Thing.HOLDER) : thing.kind().equals(kind))
             for (String property : thing.state().keySet()) if (!known.contains(property)) known.add(property);

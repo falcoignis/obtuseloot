@@ -25,12 +25,11 @@ public record LocalEcosystemHealth(long gameTick, int radiusChunks, long windowT
 
     static LocalEcosystemHealth capture(long tick, int radius, long window,
             List<LocalInheritancePool.LocalEvidence> evidence, List<LocalInheritancePool.LocalEvidence> competition,
-            Function<String, Artifact> resolver) {
+            List<LocalInheritancePool.ParentCandidate> parents, Function<String, Artifact> resolver) {
         var lineages = new TreeMap<String, Integer>();
         var genes = new EnumMap<GenomeTrait, Moments>(GenomeTrait.class);
         var latent = new EnumMap<GenomeTrait, Moments>(GenomeTrait.class);
         var activities = new TreeMap<String, ActivityAccumulator>();
-        var fitness = new ArrayList<Double>();
         var resolved = new HashMap<String, Artifact>();
         int current = 0, old = 0, nonFinite = 0, unassigned = 0;
         for (var local : evidence) {
@@ -54,31 +53,19 @@ public record LocalEcosystemHealth(long gameTick, int radiusChunks, long windowT
             local.activities().forEach((key, signal) -> activities.computeIfAbsent(key, ignored -> new ActivityAccumulator())
                     .add(signal.attempts(), signal.meaningfulOutcomes(), signal.validatedUtility(), local.performance().get(key)));
         }
-        for (var local : competition) {
-            var candidate = local.individual();
-            var artifact = resolved.computeIfAbsent(candidate.storageKey(), resolver);
-            if (artifact == null) throw new IllegalStateException("Missing reproductive profile " + candidate.storageKey());
-            if (artifact.getArtifactSeed() == candidate.seed() && artifact.getGenomeRevision() == candidate.genomeRevision()
-                    && Double.isFinite(candidate.fitness()) && candidate.fitness() > 0) fitness.add(candidate.fitness());
-        }
         var traits = new EnumMap<GenomeTrait, TraitSpread>(GenomeTrait.class);
         genes.forEach((trait, values) -> traits.put(trait,
                 new TraitSpread(values.mean, values.variance(), latent.get(trait).mean, latent.get(trait).variance())));
         var measured = new TreeMap<String, Activity>(); activities.forEach((key, value) -> measured.put(key, value.snapshot()));
-        // Scaling only computes the existing sampler's probabilities; it never changes its weights.
-        double maximum = fitness.stream().mapToDouble(Double::doubleValue).max().orElse(0);
-        double scaledTotal = fitness.stream().mapToDouble(value -> value / maximum).sum();
+        // What births really draw from, so these are chances already.
         double squares = 0, largestShare = 0;
-        for (double value : fitness) {
-            double share = (value / maximum) / scaledTotal;
-            squares += share * share; largestShare = Math.max(largestShare, share);
-        }
+        for (var parent : parents) { squares += parent.fitness() * parent.fitness(); largestShare = Math.max(largestShare, parent.fitness()); }
         var diversity = NicheDiversityMetrics.diversity(lineages);
-        return new LocalEcosystemHealth(tick, radius, window, current, old, fitness.size(), nonFinite,
+        return new LocalEcosystemHealth(tick, radius, window, current, old, parents.size(), nonFinite,
                 competition.size(), competition.stream().mapToLong(local -> local.individual().attempts()).sum(),
                 diversity.liveNiches(), unassigned, diversity.simpsonDiversity(),
                 squares == 0 ? 0 : 1 / squares, largestShare,
-                Double.isFinite(fitness.stream().mapToDouble(Double::doubleValue).sum()), traits, measured);
+                Double.isFinite(competition.stream().mapToDouble(local -> local.individual().fitness()).sum()), traits, measured);
     }
 
     private static final class Moments {

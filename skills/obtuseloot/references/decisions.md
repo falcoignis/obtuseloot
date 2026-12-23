@@ -214,6 +214,13 @@ choices for review, not a new owner-confirmed balance policy. Read
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 
+- **Items leave marks for each other** (implementation choice under "make your own decisions", 2026-12-23; not an owner ruling).
+  Without something that evolution itself brings into the world, it only follows what the world supplies. It fits the owner's
+  priority on social and exploration effects. Limits set on purpose: blocks only, never a creature or a player; the mark never
+  says who left it or when; it shows within 60 blocks at most and fades after 20 minutes of play.
+- **A birth changes half a thing on average, not every part with its own chance** (implementation choice, 2026-12-23). This is
+  ordinary mutation; wild mutation stays held.
+
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
 - The owner approved ("yes, do all that") one pull request with the fixes from the second server run, its merge (#444, `bb39495`), and the tag `v0.10.0-beta` after a passing build of `main`. Before that tag was pushed the owner decided: "should we be calling this beta yet? I think we should call it an alpha". **`v0.10.0-beta` was never tagged;** the version is `0.10.0-alpha`.

@@ -12,6 +12,10 @@ public final class AbilityChoiceFixture {
         return new StoredAbilities("evenly", new AbilityInheritance(catalog).draw(item, List.of(), 2, random));
     }
 
+    public static StoredAbilities sense(AbilityRegistry catalog, obtuseloot.abilities.sense.Sense sense) {
+        return new StoredAbilities("sense", List.of(StoredAbilities.entry(catalog.templateById(obtuseloot.abilities.effects.SenseEffect.ID), sense)));
+    }
+
     /** The generator compares founders with those chosen lately in the whole process; {@link Runnable#run} brings the earlier ones back. */
     @SuppressWarnings("unchecked") public static Runnable forgetEarlierFounders() {
         try {

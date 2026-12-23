@@ -8,6 +8,6 @@ public interface Surroundings {
     /** The place this item was told to remember. */
     Thing mark();
     Thing at(double x, double y, double z);
-    /** The nearest other thing of that kind and state that the holder can see. */
-    Thing nearest(Thing from, Sense.Kind wanted, int range);
+    /** The nearest other thing of that kind and state that the holder can see, or the nearest such mark. */
+    Thing nearest(Thing from, Sense.Nearest wanted);
 }

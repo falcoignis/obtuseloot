@@ -1,5 +1,6 @@
 package obtuseloot.abilities.effects;
 
+import obtuseloot.ObtuseLoot;
 import obtuseloot.abilities.AbilityDefinition;
 import obtuseloot.abilities.AbilityEventContext;
 import obtuseloot.abilities.AbilityOutcomeType;
@@ -32,8 +33,12 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         if (report.remember() == null) return new Report(text, text, 1, AbilityOutcomeType.INFORMATION).about(subjects);
         var previous = item.abilityWaypoint(ID);
         var point = new ArtifactWaypoint(player.getWorld().getUID(), report.remember().x(), report.remember().y(), report.remember().z());
+        var marks = ObtuseLoot.get() == null || ObtuseLoot.get().getLocalEcosystem() == null ? null : ObtuseLoot.get().getLocalEcosystem().marks();
         return new Report(text, text, 1, subjects.isEmpty() ? AbilityOutcomeType.MEMORY_MARK : AbilityOutcomeType.INFORMATION,
-                () -> item.setAbilityWaypoint(ID, point),
+                () -> {
+                    item.setAbilityWaypoint(ID, point);
+                    if (marks != null) marks.leave(player.getWorld().getUID(), report.remember(), definition, context, (long) sense.size() * Sense.TICKS_PER_PART, context.gameTick());
+                },
                 () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects);
     }
 

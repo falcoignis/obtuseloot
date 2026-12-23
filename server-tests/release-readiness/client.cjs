@@ -288,6 +288,16 @@ async function play() {
     await A.walk(-6); await A.click(-7, 64, 0); await settle('returner'); await sleep(1500); const away = await parent('returner'); await A.walk(6); await sleep(1500); const back = await parent('returner');
     expect('E8:return', !stayed && !away && back, { stayed, away, back, said: A.chat.slice(from).map(strip) });
   });
+  await scenario('sense-marks', async () => {
+    const ask = async () => { const from = B.chat.length; await B.click(26, 64, 0); await settle('reader'); return B.chat.slice(from).map(strip); };
+    await place(.5, 24.5); await request('at', { x: 2, z: 0, data: 'minecraft:diamond_ore' }); await request('at', { x: 26, z: 0, data: 'minecraft:stone' });
+    await request('sense', { item: 'marker', program: 'on_block_inspect tell target.remember' }); await request('sense', { player: B.name, item: 'reader', program: 'on_block_inspect tell target/near:mark_of_diamond_ore[]:6.where' }); await sleep(400);
+    const unmarked = await ask(), start = A.chat.length; await A.click(2, 64, 0); await settle('marker'); const left = A.chat.slice(start).map(strip), marked = await ask(), early = [await parent('marker'), await parent('reader')];
+    expect('E9:told', unmarked.length === 0 && left.join() === 'Path Sense: diamond ore marked' && marked.length === 1 && /^Diamond Ore Mark Sense: mark of diamond ore 2[1-3] blocks west$/.test(marked[0]), { unmarked, left, marked });
+    await request('goto', { player: B.name, x: .5 }); await sleep(700); await B.dig(2, 64, 0); const late = [await parent('marker'), await parent('reader')];
+    await request('goto', { player: B.name, x: 24.5 }); await sleep(700); const gone = await ask();
+    expect('E9:credit', !early.includes(true) && !late.includes(false), { early, late }); expect('E9:gone', gone.length === 0, gone);
+  });
   await scenario('sense-cost', async () => { await place(15.5, 60.5); await request('crossings'); await sleep(9500); const s = await request('snapshot'); console.log('COST', JSON.stringify({ crossing: s.notes.crossings })); results.push({ id: 'sense-cost', passed: !!s.notes.crossings, detail: s.notes.crossings }); });
   await scenario('commands', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'command' }); const help = (await B.command('ol help')).join('\n'), usage = u => help.includes('/ol ' + u + ' ');

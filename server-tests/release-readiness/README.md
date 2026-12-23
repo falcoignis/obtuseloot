@@ -146,6 +146,9 @@ a known program; everything after that is ordinary play.
   the clicked column is open to view.
 - E8. A sense that remembers where its holder stands and tells the way back earns nothing while they stay there. Walking
   seven blocks away, asking, and walking back earns credit.
+- E9. A sense that remembers a diamond ore marks it. The other player's item, which looks for marks on diamond ore, says
+  nothing before that and gives distance and direction from 22 blocks away afterwards. When that player breaks the ore, both
+  items become possible parents, and the mark is gone. (Added 2026-12-23, before its first run.)
 - E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
 
 Measured without a pass mark: main-thread time per chunk crossing with six items of three senses each that search ten

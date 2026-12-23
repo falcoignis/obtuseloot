@@ -199,8 +199,9 @@ and dated validation status; this is not proof of natural niche formation.
 ## 3a. Inherited abilities, senses and credit (2026-12-22)
 
 - **`AbilityInheritance.grow`** gives a child its parent's abilities. Each may be replaced, dropped or duplicated, or a new one
-  added, with the parent's `GenomeMutationEngine.amplitude` as the chance. The generator above only serves items without a
-  parent, so its diversity aids act on founders alone.
+  added. Since 2026-12-23 `AbilityInheritance.rate` spreads half a change per birth (`CHANGES`) over all parts, more or less by
+  the parent's `GenomeMutationEngine.amplitude`; a fixed chance per part kept anything complex from lasting. The generator
+  above only serves items without a parent, so its diversity aids act on founders alone.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
   input can answer. Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
   Founders get words from recent acts near their birthplace. `SenseEffect` and `ServerSurroundings` read the server and only
@@ -212,6 +213,11 @@ and dated validation status; this is not proof of natural niche formation.
   the same chance (`did` and `kindsOf`: acts within the evidence window, not saved) and shares it among the parents by the
   benefit measured on that kind. `ValidatedOutcomeClassifier` and its hand-written weights still feed the health census, usage
   profiles and reputation, not births.
+  Moving (`none`) and returning to a place (`place`) are kinds everybody deals with. Of several outcomes with one observation
+  key, only the first counts, so one thing is one use.
+- **Marks (`ecology/Marks`, since 2026-12-23):** a block that a sense remembers bears a mark. `near:mark_of_<block>` finds marks
+  from six times the range, without reading blocks except the marked one. A find by a mark credits the reader and the item that
+  left it. In memory only; fades after the evidence window. A mark tells the block and the place, never who left it.
 - **The ecosystem's clock stands still while nobody is online** (`EngineScheduler.startEvolutionTask`), so evidence does not
   expire on an empty server.
 

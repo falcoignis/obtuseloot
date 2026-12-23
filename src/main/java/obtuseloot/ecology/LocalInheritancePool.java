@@ -65,7 +65,8 @@ public final class LocalInheritancePool {
      * equally likely, and its parent is one that was of use for that kind. So the fitness here is a probability: the mean,
      * over those kinds, of the parent's share in all measured use for the kind. How much of one thing a holder does counts
      * for nothing: breaking a thousand stones is still one kind of doing, and says little about what an item could add.
-     * When no item was of use for anything this holder does, or there is no holder, every kind served here counts.
+     * Moving about and returning to a place are kinds that everybody deals with. When no item was of use for anything this
+     * holder acts on, or there is no holder, every kind served here counts.
      */
     public List<ParentCandidate> selectionCandidates(WorldPosition origin, UUID holder, int radiusChunks, long windowTicks,
             java.util.function.Predicate<ParentCandidate> currentGenome) {
@@ -75,6 +76,7 @@ public final class LocalInheritancePool {
         var kinds = new TreeSet<>(used.keySet());
         kinds.retainAll(kindsOf(holder, windowTicks));
         if (kinds.isEmpty()) kinds.addAll(used.keySet());
+        else for (String kind : ActionTarget.EVERYONES) if (used.containsKey(kind)) kinds.add(kind);
         var result = new ArrayList<ParentCandidate>();
         for (var local : competition) {
             var individual = local.individual();
@@ -144,12 +146,16 @@ public final class LocalInheritancePool {
             var profiles = new LinkedHashMap<String, OutcomeUtilityProfile>();
             var performance = new LinkedHashMap<String, PerformanceAccumulator>();
             var targetFitness = new TreeMap<String, Double>();
+            var counted = new HashSet<String>();
             int attempts = 0;
             for (Sample sample : parent.samples) {
                 if (sample.tick <= cutoff || !sample.position.within(origin, radiusChunks) || !relevant.test(sample)) continue;
                 String key = sample.outcome.mechanic() + "@" + sample.outcome.trigger();
                 profiles.computeIfAbsent(key, OutcomeUtilityProfile::new).ingest(sample.outcome, new ValidatedOutcomeClassifier());
-                targetFitness.merge(sample.target, use(sample.outcome), Double::sum);
+                // Being of use for one thing many times is one use: going back and forth to a chest serves nobody better.
+                String what = sample.outcome.observationKey();
+                boolean again = what != null && sample.outcome.meaningfulOutcome() && !counted.add(sample.target + " " + what);
+                targetFitness.merge(sample.target, again ? 0 : use(sample.outcome), Double::sum);
                 if (sample.outcome.performance() != null)
                     performance.computeIfAbsent(key, ignored -> new PerformanceAccumulator()).add(sample.outcome.performance());
                 attempts++;

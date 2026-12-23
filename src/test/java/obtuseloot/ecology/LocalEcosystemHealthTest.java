@@ -95,6 +95,18 @@ class LocalEcosystemHealthTest {
         assertEquals(1, health.oldRevisions()); assertEquals(0, health.observedItems()); assertTrue(health.traits().isEmpty());
     }
 
+    @Test void parentChancesAreThoseBirthsUse() {
+        var store = new Store(); var manager = new ArtifactManager(store); var ecology = new LocalEcosystem(store, manager);
+        var busy = item(manager, 1, .5); var rare = item(manager, 2, .5); var holder = new UUID(0, 5);
+        for (int i = 0; i < 9; i++) ecology.pool().record(observation(busy, origin, 1, 0, "wheat" + i), "wheat", 6000);
+        ecology.pool().record(observation(rare, origin, 1, 0, "bell"), "bell", 6000);
+        var anybody = ecology.healthSnapshot(origin);
+        assertEquals(2, anybody.effectiveParents(), 1e-12); assertEquals(.5, anybody.maximumParentShare(), 1e-12);
+        ecology.pool().did(holder, "bell");
+        var ringer = ecology.healthSnapshot(origin, holder);
+        assertEquals(1, ringer.eligibleParents()); assertEquals(1, ringer.maximumParentShare(), 1e-12);
+    }
+
     @Test void anEmptyWindowHasNoInventedGeneOrPerformanceStatistics() {
         var health = new LocalEcosystem(new Store(), new ArtifactManager(new Store())).healthSnapshot(origin);
         assertEquals(0, health.observedItems()); assertEquals(0, health.eligibleParents());
@@ -126,7 +138,7 @@ class LocalEcosystemHealthTest {
         var empty = new LocalInheritancePool.LocalEvidence(candidate,
                 Map.of("idle", new obtuseloot.evolution.MechanicUtilitySignal("idle", 0, 0, 0, 0, 0, 0, 0, 0, 0)),
                 Map.of("idle", new LocalInheritancePool.PerformanceSummary(0, 0, 0)), Map.of());
-        var activity = LocalEcosystemHealth.capture(1, 1, 1, List.of(empty), List.of(), key -> item).activities().get("idle");
+        var activity = LocalEcosystemHealth.capture(1, 1, 1, List.of(empty), List.of(), List.of(), key -> item).activities().get("idle");
         assertNull(activity.meanUtility()); assertNull(activity.meanBenefit()); assertNull(activity.meanRecoveryTicks());
         assertEquals(0, activity.performanceSamples());
     }

@@ -99,6 +99,30 @@ class LocalInheritancePoolTest {
         return chances;
     }
 
+    /** Nobody clicks a jump or a remembered place, so acting on things must not shut those abilities out. */
+    @Test void movingAndReturningAreKindsEverybodyDealsWith() {
+        var pool = new LocalInheritancePool();
+        UUID farmer = new UUID(0, 1), newcomer = new UUID(0, 2);
+        pool.record(observation(item(1), origin, true, 1, 0, "jump"), ActionTarget.NONE, 100);
+        pool.record(observation(item(2), origin, true, 1, 0, "back"), ActionTarget.PLACE, 100);
+        pool.record(observation(item(3), origin, true, 1, 0, "wheat"), "wheat", 100);
+        pool.record(observation(item(4), origin, true, 1, 0, "bell"), "bell", 100);
+        pool.did(farmer, "wheat");
+        assertEquals(Map.of(1L, 1 / 3.0, 2L, 1 / 3.0, 3L, 1 / 3.0), chances(pool, farmer));
+        assertEquals(Map.of(1L, .25, 2L, .25, 3L, .25, 4L, .25), chances(pool, newcomer), "acted on nothing yet");
+    }
+
+    @Test void beingOfUseForOneThingAgainAndAgainIsOneUse() {
+        var pool = new LocalInheritancePool();
+        for (int i = 0; i < 100; i++) pool.record(observation(item(1), origin, true, 1, 0, "acted:one-chest"), "chest", 100);
+        for (int i = 0; i < 3; i++) pool.record(observation(item(2), origin, true, 1, 0, "acted:chest" + i), "chest", 100);
+        assertEquals(Map.of(1L, .25, 2L, .75), chances(pool, null));
+        assertEquals(chances(pool, null).keySet(), Set.of(1L, 2L));
+        pool.record(observation(item(1), origin, true, 1, 0, null), "chest", 100);
+        pool.record(observation(item(1), origin, true, 1, 0, null), "chest", 100);
+        assertEquals(Map.of(1L, .5, 2L, .5), chances(pool, null), "a use that names no thing counts each time");
+    }
+
     @Test void whatAHolderDidIsForgottenAfterTheEvidenceWindow() {
         var pool = new LocalInheritancePool();
         var miner = new UUID(0, 1);

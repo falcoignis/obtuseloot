@@ -26,6 +26,13 @@ class SenseTest {
         var sense = Sense.parse("on_world_scan when holder.time is day tell holder/near:wheat[age=7]:8.where");
         assertEquals("Wheat Sense", sense.name());
         assertEquals("As you travel: the nearest wheat with age 7 within 8 blocks of you (where it is). Only if you: time day.", sense.describe());
+        var marks = Sense.parse("on_world_scan tell holder/near:mark_of_wheat[]:8.where + holder/near:wheat[]:4.remember");
+        assertEquals("Wheat Mark Sense", marks.name());
+        assertEquals("As you travel: the nearest mark of wheat within 48 blocks of you (where it is); the nearest wheat within 4 blocks of you (marks it for other artifacts).", marks.describe());
+        assertEquals("As you travel: you (remembers the place).", Sense.parse("on_world_scan tell holder.remember").describe());
+        var field = new Field(Map.of());
+        field.put(3, 0, "wheat[age=3]"); field.put(0, 40, "mark_of_wheat[]");
+        assertEquals("mark of wheat 40 blocks south | wheat marked", marks.sense(field).text());
         assertEquals("Lever Sense", Sense.parse("on_block_inspect tell target/near:lever[powered=true]:4.where").name());
     }
 
@@ -74,7 +81,8 @@ class SenseTest {
             sense = some.mutate(sense);
             for (var match : java.util.regex.Pattern.compile("near:([a-z_]+)").matcher(sense.encode()).results().toList()) kinds.add(match.group(1));
         }
-        assertEquals(Set.of("wheat", "cow", "lever", "stone"), kinds);
+        assertEquals(Set.of("wheat", "cow", "lever", "stone", "mark_of_wheat", "mark_of_cow", "mark_of_lever", "mark_of_stone"), kinds,
+                "the things themselves, or marks on such things");
     }
 
     /** A flat field at height 64, seen from its middle. */
@@ -91,7 +99,8 @@ class SenseTest {
         @Override public Thing target() { return null; }
         @Override public Thing mark() { return null; }
         @Override public Thing at(double x, double y, double z) { return things.get((int) x + "," + (int) z); }
-        @Override public Thing nearest(Thing from, Sense.Kind kind, int range) {
+        @Override public Thing nearest(Thing from, Sense.Nearest near) {
+            var kind = near.kind(); int range = near.reach();
             return things.values().stream().filter(kind::fits).filter(thing -> Math.abs(thing.x() - from.x()) <= range && Math.abs(thing.z() - from.z()) <= range)
                     .min(Comparator.comparingDouble(thing -> Math.hypot(thing.x() - from.x(), thing.z() - from.z()))).orElse(null);
         }

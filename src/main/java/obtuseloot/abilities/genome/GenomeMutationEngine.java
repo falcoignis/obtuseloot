@@ -27,6 +27,8 @@ public class GenomeMutationEngine {
         return new ArtifactGenome(baseGenome.seed(), mutated, latentMutated, baseGenome.activatedLatentTraits());
     }
 
+    /** The amplitude when both genes stand in the middle. */
+    public static final double MEAN_AMPLITUDE = 0.09D;
     /** How readily these genes change, 0.02 to 0.16. It is made of genes, so it is inherited and can itself evolve. */
     public static double amplitude(ArtifactGenome genome) {
         return 0.02D + 0.08D * genome.trait(GenomeTrait.MUTATION_SENSITIVITY) + 0.06D * genome.trait(GenomeTrait.VOLATILITY);

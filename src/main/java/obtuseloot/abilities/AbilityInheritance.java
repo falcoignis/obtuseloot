@@ -26,7 +26,7 @@ public final class AbilityInheritance {
     public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) {
         var inherited = parent.getAbilities();
         if (inherited == null) return null;
-        double rate = GenomeMutationEngine.amplitude(parent.getGenome());
+        double rate = rate(parent);
         var change = new SenseMutation(random, rate, experience(parent), inputs(child));
         var entries = new ArrayList<StoredAbilities.Entry>();
         for (var entry : inherited.entries()) {
@@ -45,6 +45,18 @@ public final class AbilityInheritance {
         if (entries.isEmpty()) add(entries, draw(child, entries, change, random));
         return new StoredAbilities(inherited.profileId(), entries);
     }
+
+    /**
+     * The chance for each part to change. A birth brings {@link #CHANGES} changes on average, however many parts there are:
+     * with a fixed chance for each part, whatever grows complex would lose its working parts faster than selection can
+     * restore them. Living things do the same, for the same reason (Drake's rule). The parent's genes make it more or less.
+     */
+    static double rate(Artifact parent) {
+        int chances = 1 + parent.getAbilities().entries().stream().mapToInt(entry -> 1 + (entry.sense() == null ? 0 : SenseMutation.chances(entry.sense()))).sum();
+        double genes = GenomeMutationEngine.amplitude(parent.getGenome()) / GenomeMutationEngine.MEAN_AMPLITUDE;
+        return Math.min(1, CHANGES * genes / chances);
+    }
+    static final double CHANGES = 0.5;
 
     /** Awakening gives an item that has fewer than three abilities another one; those it has stay. */
     public StoredAbilities grow(Artifact item, RandomGenerator random) {

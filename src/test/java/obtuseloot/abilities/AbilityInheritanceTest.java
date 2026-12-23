@@ -33,6 +33,24 @@ class AbilityInheritanceTest {
         assertNull(inheritance.inherit(item(EquipmentArchetype.IRON_PICKAXE), item(EquipmentArchetype.IRON_PICKAXE), new Random(1)), "nothing to inherit");
     }
 
+    /** Otherwise nothing complex could last: every birth would break some part of it. */
+    @Test void aBirthChangesAsMuchHoweverMuchThereIsToChange() {
+        double small = changed("on_world_scan tell holder/near:wheat[age=7]:8.where");
+        double large = changed("on_world_scan when holder.time is day & holder.food below 15 tell holder/near:wheat[age=7]:8.where"
+                + " + holder/near:cow[]:8/near:wheat[]:3.where + holder/near:cow[baby=true]:6.where + holder/east/near:wheat[]:4.kind + holder/near:wheat[]:8.age");
+        assertEquals(small, large, .12, "share of births with a change");
+        assertTrue(small > .2 && small < .6, small + "");
+    }
+    private double changed(String program) {
+        var parent = item(EquipmentArchetype.IRON_PICKAXE);
+        parent.setAbilities(new StoredAbilities("test", List.of(StoredAbilities.entry(catalog.templateById(SenseEffect.ID), Sense.parse(program)))));
+        parent.addExperience("wheat[age=7]"); parent.addExperience("cow[baby=true]");
+        int changed = 0;
+        for (int seed = 0; seed < 2000; seed++)
+            if (!inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed)).entries().equals(parent.getAbilities().entries())) changed++;
+        return changed / 2000.0;
+    }
+
     /** Right-clicking puts a helmet on, so nothing a helmet inherits may need that click. */
     @Test void aHelmetNeverInheritsWhatOnlyAHeldItemCanUse() {
         var parent = parent(EquipmentArchetype.IRON_PICKAXE);

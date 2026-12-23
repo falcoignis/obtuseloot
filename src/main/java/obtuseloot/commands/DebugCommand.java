@@ -313,7 +313,7 @@ public class DebugCommand {
             Player target = resolveTarget(sender, label, args, 2, "ecosystem health");
             if (target == null) return true;
             var origin = obtuseloot.ecology.WorldPosition.from(target.getLocation());
-            var health = plugin.getLocalEcosystem().healthSnapshot(origin);
+            var health = plugin.getLocalEcosystem().healthSnapshot(origin, target.getUniqueId());
             sender.sendMessage("§7Breeding context: §f" + (origin.habitat() == null ? "unknown" : origin.habitat().description()));
             sender.sendMessage("§dLocal measured ecology: §f" + health.radiusChunks() + " chunks / " + health.windowTicks() + " game ticks");
             sender.sendMessage("§7Observed current items=§f" + health.observedItems() + " §7eligible parents=§f" + health.eligibleParents()
@@ -331,7 +331,7 @@ public class DebugCommand {
                     + healthNumber(spread.mean()) + "/" + healthNumber(spread.variance()) + " §7latent=§f"
                     + healthNumber(spread.latentMean()) + "/" + healthNumber(spread.latentVariance())));
             health.activities().forEach((key, activity) -> sender.sendMessage("§7" + key + " attempts=§f" + activity.attempts()
-                    + " §7mean utility=§f" + healthNumber(activity.meanUtility())
+                    + " §7mean utility (not used for births)=§f" + healthNumber(activity.meanUtility())
                     + (activity.performanceSamples() == 0 ? "" : " §7benefit/recovery=§f" + healthNumber(activity.meanBenefit())
                     + "/" + healthNumber(activity.meanRecoveryTicks()) + " ticks (" + activity.performanceSamples() + " samples)")));
             sender.sendMessage("§7Genes/activity describe the radius; breeding probabilities use the nearest measured column height. Long-term ecosystem health is unassessed.");

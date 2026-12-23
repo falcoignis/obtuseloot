@@ -1,6 +1,7 @@
 package obtuseloot.abilities.effects;
 
 import java.util.HashMap;
+import obtuseloot.ObtuseLoot;
 import obtuseloot.abilities.AbilityTrigger;
 import obtuseloot.abilities.AbilityEventContext;
 import obtuseloot.abilities.sense.Sense;
@@ -75,9 +76,19 @@ public final class ServerSurroundings implements Surroundings {
         return block == null || !visible(block) ? null : thing(block, block.getBlockData());
     }
 
-    @Override public Thing nearest(Thing from, Sense.Kind wanted, int range) {
+    @Override public Thing nearest(Thing from, Sense.Nearest near) {
+        var wanted = near.kind();
+        int range = near.range();
+        if (wanted.name().startsWith(Thing.MARK_OF)) return ObtuseLoot.get().getLocalEcosystem().marks()
+                .nearest(player.getWorld().getUID(), from, near, this::unchanged);
         Material material = Material.matchMaterial(wanted.name());
         return material != null && material.isBlock() ? nearestBlock(from, wanted, material, range) : nearestCreature(from, wanted, range);
+    }
+
+    /** Whether a marked block is still of that kind. Nobody loads a chunk to find out. */
+    private boolean unchanged(Thing marked) {
+        var block = block((int) Math.floor(marked.x()), (int) Math.floor(marked.y()), (int) Math.floor(marked.z()));
+        return block == null || block.getType().name().equalsIgnoreCase(marked.kind());
     }
 
     private Thing nearestBlock(Thing from, Sense.Kind wanted, Material material, int range) {

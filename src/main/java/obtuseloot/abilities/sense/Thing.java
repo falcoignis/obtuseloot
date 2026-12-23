@@ -13,6 +13,8 @@ import java.util.regex.Pattern;
  */
 public record Thing(String id, String kind, SortedMap<String, String> state, double x, double y, double z) {
     public static final String HOLDER = "holder";
+    /** The kind of a mark on a block is this and the kind of the block; its id is {@link #MARKED} and the id of the block. */
+    public static final String MARK_OF = "mark_of_", MARKED = "marked:";
     /** Only words like these can enter a sense; anything else is still readable, but never inherited. */
     private static final Pattern WORD = Pattern.compile("[a-z0-9_-]+");
     private static final Pattern WORDS = Pattern.compile("([a-z0-9_]+)\\[([a-z0-9_=,-]*)]");

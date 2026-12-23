@@ -271,7 +271,7 @@ safety:
     cooldownMs: 3000
 
 # New equipment inherits only from recent measured activity within this same-world radius.
-# Activity counts for one Minecraft day: 24000 ticks, or 20 minutes of server time.
+# Activity counts for one Minecraft day: 24000 ticks, or 20 minutes of server time with somebody online.
 ecology:
   inheritance-radius-chunks: 20
   inheritance-outcome-window-ticks: 24000

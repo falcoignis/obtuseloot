@@ -4,6 +4,7 @@ import obtuseloot.ObtuseLoot;
 import obtuseloot.abilities.AbilityOutcomeObservation;
 import obtuseloot.abilities.genome.ArtifactGenome;
 import obtuseloot.abilities.genome.GenomeMutationEngine;
+import obtuseloot.abilities.sense.Thing;
 import obtuseloot.artifacts.*;
 import obtuseloot.config.RuntimeSettings;
 import obtuseloot.names.ArtifactNameResolver;
@@ -48,7 +49,9 @@ public final class LocalEcosystem {
         this.storageKeys = Objects.requireNonNull(storageKeys);
     }
     public LocalInheritancePool pool() { return pool; }
-    public LocalEcosystemHealth healthSnapshot(WorldPosition origin) {
+    public LocalEcosystemHealth healthSnapshot(WorldPosition origin) { return healthSnapshot(origin, null); }
+    /** With the parent chances of the next item this holder would find here. */
+    public LocalEcosystemHealth healthSnapshot(WorldPosition origin, UUID holder) {
         var settings = RuntimeSettings.get();
         var resolved = new java.util.HashMap<String, Artifact>();
         var competition = pool.competitiveEvidence(origin, settings.inheritanceRadiusChunks(),
@@ -56,6 +59,8 @@ public final class LocalEcosystem {
         return LocalEcosystemHealth.capture(pool.gameTick(), settings.inheritanceRadiusChunks(),
                 settings.inheritanceOutcomeWindowTicks(), pool.recentEvidence(origin, settings.inheritanceRadiusChunks(),
                         settings.inheritanceOutcomeWindowTicks()), competition,
+                pool.selectionCandidates(origin, holder, settings.inheritanceRadiusChunks(),
+                        settings.inheritanceOutcomeWindowTicks(), candidate -> isCurrent(candidate, resolved)),
                 key -> resolved.computeIfAbsent(key, artifacts::resolveByStorageKey));
     }
     private boolean isCurrent(LocalInheritancePool.ParentCandidate candidate, java.util.Map<String, Artifact> resolved) {
@@ -76,7 +81,13 @@ public final class LocalEcosystem {
     private static Logger logger() {
         return ObtuseLoot.get() != null ? ObtuseLoot.get().getLogger() : Logger.getLogger("ObtuseLoot");
     }
-    public void advanceTick() { pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks()); }
+    public void advanceTick() {
+        long window = RuntimeSettings.get().inheritanceOutcomeWindowTicks();
+        pool.advanceTick(window);
+        if (pool.gameTick() % 100 == 0) marks.fade(pool.gameTick() - window);
+    }
+    private final Marks marks = new Marks();
+    public Marks marks() { return marks; }
     /** A physical effect counts at once. A report counts when its holder acts on what it named. */
     public void observe(AbilityOutcomeObservation observation) {
         if (FollowThrough.isReport(observation)) observe(observation, asked(observation.context().liveEvent()));
@@ -92,14 +103,25 @@ public final class LocalEcosystem {
     }
 
     /** A holder acted on something, by a click or by breaking or hitting it; returns the outcomes this settled. */
-    public java.util.List<AbilityOutcomeObservation> acted(UUID holder, obtuseloot.abilities.sense.Thing thing, boolean click, WorldPosition where) {
+    public java.util.List<AbilityOutcomeObservation> acted(UUID holder, Thing thing, boolean click, WorldPosition where) {
         lately.addLast(new Act(where, thing.words()));
         pool.did(holder, thing.kind());
         if (lately.size() > ACTS_REMEMBERED) lately.removeFirst();
-        return settle(holder, thing.id(), thing.kind(), click, where);
+        var outcomes = new java.util.ArrayList<>(settle(holder, thing.id(), thing.kind(), click, where));
+        var found = settle(holder, Thing.MARKED + thing.id(), thing.kind(), click, where);
+        outcomes.addAll(found);
+        var mark = marks.on(thing.id());
+        if (mark == null) return outcomes;
+        String maker = mark.context().artifact().getArtifactStorageKey();
+        if (found.stream().anyMatch(outcome -> !outcome.context().artifact().getArtifactStorageKey().equals(maker))) {
+            var thanks = FollowThrough.outcome(mark, where);
+            pool.record(thanks, thing.kind(), RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+            outcomes.add(thanks);
+        }
+        return outcomes;
     }
     /** A holder reached a remembered place. */
-    public void arrived(UUID holder, String place, WorldPosition where) { settle(holder, place, ActionTarget.NONE, false, where); }
+    public void arrived(UUID holder, String place, WorldPosition where) { settle(holder, place, ActionTarget.PLACE, false, where); }
     private java.util.List<AbilityOutcomeObservation> settle(UUID holder, String subject, String kind, boolean click, WorldPosition where) {
         var outcomes = followThrough.acted(holder, subject, click, where, pool.gameTick());
         for (var outcome : outcomes) pool.record(outcome, kind, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
