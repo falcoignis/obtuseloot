@@ -56,7 +56,7 @@ public final class AbilityInheritance {
         double genes = GenomeMutationEngine.amplitude(parent.getGenome()) / GenomeMutationEngine.MEAN_AMPLITUDE;
         return Math.min(1, CHANGES * genes / chances);
     }
-    static final double CHANGES = 0.5;
+    static final double CHANGES = 1;
 
     /** Awakening gives an item that has fewer than three abilities another one; those it has stay. */
     public StoredAbilities grow(Artifact item, RandomGenerator random) {

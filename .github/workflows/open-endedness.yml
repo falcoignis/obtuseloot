@@ -1,11 +1,15 @@
 name: Open Endedness Experiment
 
+# Started by hand. Every job runs four seeds of one world; the last job judges all of them together.
 on:
   workflow_dispatch:
     inputs:
       turns:
-        description: Turns per run; the longer run of the documentation uses 24000
-        default: '12000'
+        description: Turns per run
+        default: '96000'
+      first_seed:
+        description: First of twenty seeds
+        default: '1001'
 
 permissions:
   contents: read
@@ -14,30 +18,56 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  open-endedness:
+  run:
     runs-on: ubuntu-latest
-
+    strategy:
+      fail-fast: false
+      matrix:
+        world: [changing, living, steady]
+        offset: [0, 4, 8, 12, 16]
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
-
-      - name: Run the comparison
+      - name: Run four seeds
         env:
           TURNS: ${{ inputs.turns }}
-        run: |
-          ./scripts/run-open-endedness-test.sh
-          cat target/open-ended-evolution/*.md >> "$GITHUB_STEP_SUMMARY"
+          FIRST: ${{ inputs.first_seed }}
+          OFFSET: ${{ matrix.offset }}
+          WORLD: ${{ matrix.world }}
+        run: SEEDS=4 FIRST_SEED=$((FIRST + OFFSET)) ./scripts/run-open-endedness-test.sh "$WORLD"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rows-${{ matrix.world }}-${{ matrix.offset }}
+          path: target/open-ended-evolution/*.csv
+          if-no-files-found: error
 
-      - name: Upload results
-        uses: actions/upload-artifact@v4
+  judge:
+    needs: run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - uses: actions/download-artifact@v4
+        with:
+          path: rows
+          pattern: rows-*
+      - name: Judge all seeds together
+        run: |
+          ROWS="$PWD/rows" ./scripts/run-open-endedness-test.sh
+          cat target/open-ended-evolution/verdict.md >> "$GITHUB_STEP_SUMMARY"
+          mkdir result
+          cp target/open-ended-evolution/verdict.md result/
+          find rows -name '*.csv' -exec cp {} result/ \;
+      - uses: actions/upload-artifact@v4
         with:
           name: open-endedness-results
-          path: target/open-ended-evolution/
+          path: result/
           if-no-files-found: error

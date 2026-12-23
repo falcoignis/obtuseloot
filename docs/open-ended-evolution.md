@@ -240,66 +240,97 @@ is meant to test. They were not run again under these criteria.
 
 ### A test that a closed system fails
 
-A new arm, the **tracker**, is that closed system: every item tells where the nearest thing of one kind is, and only the kind
-ever changes. In trials it led players **2 to 7 times as often** as the plugin's evolution, so it is no straw man. It adapts for
-ever, and it must fail.
+The first draft of this round's table counted new **designs** and had one closed system that must fail it, the **tracker**
+(every item tells where the nearest thing of one kind is, and only the kind changes). A second review built better closed
+systems, and **those passed all five rows**: a design also counted new mixtures and new conditions, and even a system with a
+low ceiling finds more of those for a long time. The review also found that 71% (steady) and 90% (changing) of all credit was
+coincidence, mostly for naming common blocks.
 
-What has to keep coming is therefore new **designs**: how the parts of an ability work together, without the names, values
-and distances that the world supplies. Looking for wheat and looking for iron in the same way is one design. Parts that did
-nothing do not count: other readings, a condition that never failed, steps that cancel out. The tracker has one design.
+So the closed systems are now part of the test, and all of them must fail:
 
-By this measure the second round's plugin was not open-ended. New designs became rare after some 8,000 turns, and an ability
-used two parts on average, from beginning to end.
+- **tracker**, as above;
+- **kit**: six good ways to find things made by hand, up to four in one ability; only the choice and the things change;
+- **tiny** and **small**: the plugin itself with a ceiling. A birth that would exceed it copies its parent. Tiny allows one
+  reading of one step, small two readings, two steps in each and one condition.
 
-### Why, and what changes in the plugin
+And growth is measured by what a closed system cannot have:
 
-1. **A birth now changes about as much, however much there is to change.** Every part had its own chance to change, about 9%.
-   So the more parts an ability had, the surer it was to break at birth, and nothing complex could last. Now a birth brings
-   half a change on average, spread over all parts; genes still make it more or less. Living things show the same pattern
-   (Drake's rule). In the first trials, with one change per birth, items led players 1.4 to 2 times as often as before (two
-   seeds). Half a change did as well within the noise, and with it most offspring keep their parents' senses.
-2. **Items leave marks for each other.** A block that a sense remembers now bears a mark, and any sense can look for marks on
+- A **way** is what an ability listens to and every step from there to the thing, without names, values and distances, which
+  the world supplies, and without conditions and mixtures. The kit has six and never gets another.
+- **Would a ceiling cost anything?** If growth is of use, the plugin has to lead players more often than the same plugin with
+  a ceiling. A ceiling costs a closed system nothing.
+
+### Why growth did not pay, and what changes in the plugin
+
+With change 1 below alone, a ceiling cost next to nothing: 11.3 trips led against 10.3 (steady) and 3.4 against 3.5 (changing). The kit
+led 17.9 and 12.2. Looking into evolved items showed why, and each change was measured by one number only, **how often items
+lead players**, never by diversity or by the table:
+
+| Trips led per 1,000 player turns, last third of 48,000 turns, seeds 221 to 226 | steady | changing |
+| --- | --- | --- |
+| Before | 8.1 | 3.2 |
+| 1. What a sense finds is always told with the way to it. "Wheat, age 7" helped nobody | 11.3 | 3.4 |
+| 2. A birth changes one thing on average, not half a thing, and no new sense tells its holder how they are doing | 12.0 | 5.2 |
+| 3. Only what is told costs recovery. A silent part used to slow down the working ones, so every new part did harm. And no new sense tells what is right beside its holder | **15.4** | **7.4** |
+
+In a trial that differed only in how parts are copied (15.2 and 7.2 trips) the plugin led more often than with a ceiling (small,
+12.2 and 5.6) in 6 of 6 seeds in both worlds. Growth pays now. Earlier in this round came:
+
+4. **A birth changes about as much, however much there is to change.** Every part had its own chance to change, about 9%. So
+   the more parts an ability had, the surer it was to break at birth, and nothing complex could last. Living things show the
+   same pattern (Drake's rule).
+5. **Items leave marks for each other.** A block that a sense remembers now bears a mark, and any sense can look for marks on
    a kind of block as it looks for the block itself, from up to 60 blocks away. When somebody finds a thing by a mark, both
    items did something for them and both can father new ones. So there are niches that the world does not contain and
    evolution makes: leaving marks is of use only where others read them, and the other way round. A mark says what it is on
    and where, never who left it. It stays as long as its block, also over a restart. (In the first trials it faded after 20
    minutes; the owner rejected that.)
-3. **Moving and returning to places are kinds of thing everybody deals with,** and being of use for one thing many times
+6. **Moving and returning to places are kinds of thing everybody deals with,** and being of use for one thing many times
    within the window counts once.
 
 Nothing here rewards new designs, diversity or marks as such.
 
-### On a real server
-
-Purpur 26.2 build 2633 with YAML, SQLite and MySQL, two test players: 81 of 84 checks passed on each. Two of the three failures
-were a test player who never finished digging; repeated with the ore really broken, both pass on all three. One player's item
-marked a diamond ore, the other's led its holder there from 22 blocks away, and both items became possible parents.
-
-**E5 still fails in the full kit** (6, 7 and 8 of 20 offspring keep the sense, more than 10 expected; it was 0 to 3). There
-players also harvested wheat nearby within the window, and that artifact fathers the others. In the runs of the sense
-scenarios alone, without that harvest, E5 passes on all three.
+**Tried and left out, because items led players no more often:** crediting only what lay out of reach, only the first item that
+told of a thing or only the next thing of its kind (the changing world got worse); two parents; copies of a part that look for
+something else.
 
 ### What changes in the model
 
 - Marks work through the plugin's own code. A player who is told of a mark on what they want goes there, and may find it gone
   or not ripe.
 - The founders of random breeding are now true founders.
+- A new world, **living**: three times as wide, and what players want depends on the hour, the weather and their hunger, and on
+  what they just did. In the other worlds every want comes out of nowhere, so knowing the circumstances is worth nothing.
 
 ### Criteria (draft, not registered yet)
 
-Everything is measured per third of a run, on trips an item **led**: the player had not noticed the thing, was told where it
-is, went there and used it. "Lasts" means that the last third reaches 75% of the middle third, on the mean of all seeds. "Beats"
-means better than both random breeding and redrawing abilities at every birth, on the mean and in five sixths of the seeds.
+Everything is measured per third of a run of 96,000 turns, on trips an item **led**: the player had not noticed the thing, was
+told where it is, went there and used it. "Lasts" means that the last third reaches 75% of the middle third, on the mean of 20
+seeds. "Beats" means that the difference in the last third, taken seed by seed, is on average more than twice its standard
+error. Random breeding and redrawing abilities at every birth are the two controls.
 
 | Row | Passes when |
 | --- | --- |
 | 1. Diversity lasts | The effective number of abilities in 100 random trips lasts, is at least 2, and without the selection aids is at least 75% of what it is with them |
-| 2. Lineages are born and die | Families (five carriers of a working ability) are born and lost in the middle and last third, and more are born than the controls have |
-| 3. New niches | The effective number of kinds in 100 trips lasts and more kinds are served than in the controls. In the changing world also more of the kinds that arrived late |
+| 2. Lineages are born and die | Families (five carriers of a working ability) are born and lost in the middle and last third, and more are born than in both controls |
+| 3. New niches | The effective number of kinds in 100 trips lasts and more kinds are served than in both controls. Where wants change, also more of the kinds that arrived in the same third |
 | 4. Driven by outcomes | Trips led and wants met beat both controls |
-| 5. New designs keep coming | New designs last and beat both controls |
+| 5. Growth goes on and pays | New ways lasts, counted in equally many trips, and beats both controls. Trips led beat the plugin with a ceiling (small) |
 
-The tracker must fail row 5, and random breeding against the random breeding of another seed must fail row 5.
+Rows 1 to 4 are the owner's four conditions. All closed systems, and both controls, must fail row 5, or the table proves
+nothing. A closed system is compared with its own next seed where it would be compared with itself.
 
-    ./scripts/run-open-endedness-test.sh                                   # steady, changing and sparse, about an hour
-    TURNS=200000 ./scripts/run-open-endedness-test.sh village,village10    # some minutes
+    gh workflow run open-endedness.yml --ref <branch> -f first_seed=<seed>   # 20 seeds of changing, living and steady
+    TURNS=3000 ./scripts/run-open-endedness-test.sh changing                 # a quick look, under a minute
+    TURNS=200000 ./scripts/run-open-endedness-test.sh village,village10      # small servers
+
+### On a real server
+
+Purpur 26.2 build 2633 with YAML, SQLite and MySQL, two test players, before the changes 1 to 3 above: 81 of 84 checks passed
+on each. Two of the three failures were a test player who never finished digging; repeated with the ore really broken, both
+pass on all three. One player's item marked a diamond ore, the other's led its holder there from 22 blocks away, and both items
+became possible parents.
+
+**E5 still fails in the full kit** (6, 7 and 8 of 20 offspring keep the sense, more than 10 expected; it was 0 to 3). There
+players also harvested wheat nearby within the window, and that artifact fathers the others. In the runs of the sense
+scenarios alone, without that harvest, E5 passes on all three.

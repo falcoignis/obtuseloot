@@ -39,22 +39,30 @@ final class ModeledWorld implements AutoCloseable {
      * SELECTION is the plugin. UNAIDED is the same, but founders draw evenly instead of through the generator and its
      * diversity aids. NEUTRAL draws parents evenly and gets as many founders as the selection it is compared with.
      * REDRAWN chooses abilities anew at every birth, as before 2026-12-22. TRACKER is selection on something that cannot
-     * evolve: every item says where the nearest thing of one kind is, and only that kind ever changes. It adapts and it
-     * is closed, so a measure of open-endedness has to fail it.
+     * evolve: every item says where the nearest thing of one kind is, and only that kind ever changes. KIT has six good
+     * ways to find things, up to four in one ability, and changes which and about what. SMALL is the plugin with a
+     * ceiling: a birth that would give a sense more than two readings, two steps in one or a second condition copies its
+     * parent. TINY has a lower one: one reading of one step. These four adapt and are closed, so a measure of
+     * open-endedness has to fail them.
      */
-    enum Heredity { SELECTION, UNAIDED, NEUTRAL, REDRAWN, TRACKER }
+    enum Heredity { SELECTION, UNAIDED, NEUTRAL, REDRAWN, TRACKER, KIT, SMALL, TINY }
     /** Exploration can take the marks away to see what they do. */
     private static final boolean MARKS = !Boolean.getBoolean("obtuseloot.withoutMarks");
     /** Every assumption about the world, in one place. A turn is two seconds. */
-    record Terms(int sites, int players, int kindsPerSite, int size, double noticing, double routine, int regrowth, double loss, int needChangeTurns, long seed) {
-        static Terms steady(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 0, seed); }
-        static Terms changing(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 150, seed); }
+    record Terms(int sites, int players, int kindsPerSite, int size, double noticing, double routine, int regrowth, double loss, int needChangeTurns, boolean living, long seed) {
+        static Terms steady(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 0, false, seed); }
+        static Terms changing(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 150, false, seed); }
         /** A small server: five players in one place who put that many found items an hour to use, and a new need every hour. */
-        static Terms village(long seed, int found) { return new Terms(1, 5, 16, 48, 0.05, 0.2, 60, found / 6.0 / 1800, 1800, seed); }
+        static Terms village(long seed, int found) { return new Terms(1, 5, 16, 48, 0.05, 0.2, 60, found / 6.0 / 1800, 1800, false, seed); }
         /** Three times as wide with as many things in it, so what players want is far away. */
-        static Terms wide(long seed, int needChange) { return new Terms(4, 12, 16, 144, 0.05, 0.2, 60, 1 / 300.0, needChange, seed); }
+        static Terms wide(long seed, int needChange) { return new Terms(4, 12, 16, 144, 0.05, 0.2, 60, 1 / 300.0, needChange, false, seed); }
+        /**
+         * As wide, and what players want depends on the hour, the weather and their hunger, and on what they just did: beds at
+         * night, food when hungry, a furnace after ore. In the other worlds every want comes out of nowhere.
+         */
+        static Terms living(long seed) { return new Terms(4, 12, 16, 144, 0.05, 0.2, 60, 1 / 300.0, 150, true, seed); }
         /** Items are lost after some three uses, so there is little to select on. */
-        static Terms sparse(long seed) { return new Terms(4, 12, 16, 48, 0.10, 0.2, 150, 1 / 120.0, 60, seed); }
+        static Terms sparse(long seed) { return new Terms(4, 12, 16, 48, 0.10, 0.2, 150, 1 / 120.0, 60, false, seed); }
     }
     record Birth(int item, int parent, int turn, List<String> abilities) { }
     /**
@@ -66,10 +74,12 @@ final class ModeledWorld implements AutoCloseable {
     record Met(int turn, String kind, boolean led) { }
 
     static final int TICKS = 40;
+    /** When something is wanted; otherwise it is wanted a tenth as often. */
+    private static final List<String> CIRCUMSTANCES = List.of("time=day", "time=night", "weather=rain", "weather=clear", "food<15", "");
     private static final List<String> STATES = List.of("age:0:3:7", "powered:false:true", "lit:false:true", "open:false:true", "level:0:1:3", "", "", "");
 
     /** One sort of thing. Players want it in the last of its states, and it falls back to the first when used. */
-    private record Sort(String name, boolean creature, boolean crop, String property, List<String> values) {
+    private record Sort(String name, boolean creature, boolean crop, String property, List<String> values, String when, int next) {
         boolean wanted(String value) { return property.isEmpty() || values.getLast().equals(value); }
     }
     private static final class Spot {
@@ -97,7 +107,7 @@ final class ModeledWorld implements AutoCloseable {
     private static final List<EquipmentArchetype> SLOTS = List.of(EquipmentArchetype.IRON_PICKAXE, EquipmentArchetype.SHIELD,
             EquipmentArchetype.IRON_HELMET, EquipmentArchetype.IRON_CHESTPLATE, EquipmentArchetype.IRON_LEGGINGS, EquipmentArchetype.IRON_BOOTS);
     private final class Player {
-        final UUID id; final Site site; double x, z; Sort need; Spot goal; String leader, marker; Form form, markForm; int patience;
+        final UUID id; final Site site; double x, z; Sort need, last; Spot goal; String leader, marker; Form form, markForm; int patience;
         final Worn[] worn = new Worn[SLOTS.size()];
         Player(UUID id, Site site) { this.id = id; this.site = site; }
     }
@@ -156,7 +166,7 @@ final class ModeledWorld implements AutoCloseable {
             sites.add(site);
             for (int k = 0; k < terms.kindsPerSite; k++) settle(site, k);
             for (int k = 0; k < 2; k++) {
-                var sort = new Sort(names.get(nextName++), false, false, "", List.of());
+                var sort = new Sort(names.get(nextName++), false, false, "", List.of(), "", -1);
                 for (int i = 0; i < 100 * terms.size / 48 * terms.size / 48; i++) { var spot = new Spot(nextSpot++, sort, terrain.nextInt(terms.size), terrain.nextInt(terms.size)); spot.common = true; site.common.add(spot); site.add(spot); }
             }
             for (int p = 0; p < terms.players; p++) {
@@ -173,7 +183,8 @@ final class ModeledWorld implements AutoCloseable {
         String[] state = STATES.get(terrain.nextInt(STATES.size())).split(":");
         boolean creature = terrain.nextInt(4) == 0;
         var values = List.of(state).subList(Math.min(1, state.length - 1), state.length);
-        var sort = new Sort(names.get(nextName++ % names.size()), creature, !creature && state[0].equals("age"), state[0], state[0].isEmpty() ? List.of() : values);
+        var sort = new Sort(names.get(nextName++ % names.size()), creature, !creature && state[0].equals("age"), state[0], state[0].isEmpty() ? List.of() : values,
+                terms.living ? CIRCUMSTANCES.get(terrain.nextInt(CIRCUMSTANCES.size())) : "", terms.living ? terrain.nextInt(terms.kindsPerSite) : -1);
         arrivals.put(sort.name, turn);
         if (place < site.sorts.size()) {
             var gone = site.sorts.set(place, sort);
@@ -220,6 +231,8 @@ final class ModeledWorld implements AutoCloseable {
         if (heredity == Heredity.REDRAWN) item.setAbilities(null);
         if (heredity == Heredity.UNAIDED && parent < 0) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.evenly(catalog, item, random));
         if (heredity == Heredity.TRACKER) item.setAbilities(tracker(item, parent < 0 ? null : everyone.get(parent)));
+        if (heredity == Heredity.KIT) item.setAbilities(kit(item, parent < 0 ? null : everyone.get(parent)));
+        if (parent >= 0 && (heredity == Heredity.SMALL && beyond(item, 2) || heredity == Heredity.TINY && beyond(item, 1))) item.setAbilities(everyone.get(parent).getAbilities());
         var abilities = resolver.resolve(item, item.getItemReputation()).abilities();
         int number = everyone.size();
         player.worn[slot] = new Worn(item, number, abilities, new HashMap<>());
@@ -237,6 +250,40 @@ final class ModeledWorld implements AutoCloseable {
         if (parent != null) known = parent.getExperience().stream().map(Thing::parse).map(Thing::kind).filter(kind -> !kind.equals(Thing.HOLDER)).toList();
         String kind = known.isEmpty() ? item.getArtifactSeed() % 2 == 0 ? "stone" : "dirt" : known.get(random.nextInt(known.size()));
         return obtuseloot.abilities.AbilityChoiceFixture.sense(catalog, Sense.parse("on_world_scan tell holder/near:" + kind + "[]:" + Sense.MAX_RANGE + ".where"));
+    }
+
+    private static boolean beyond(Artifact item, int most) {
+        return item.getAbilities().entries().stream().map(obtuseloot.abilities.StoredAbilities.Entry::sense).filter(Objects::nonNull).anyMatch(sense -> sense.tell().size() > most || sense.when().size() > 1
+                || java.util.stream.Stream.concat(sense.tell().stream(), sense.when().stream().map(Sense.Condition::of)).anyMatch(reading -> reading.of().steps().size() > most));
+    }
+    private String known(Artifact from) {
+        var known = from.getExperience().stream().map(Thing::parse).filter(thing -> !thing.kind().equals(Thing.HOLDER)).toList();
+        return known.isEmpty() ? "dirt[]" : known.get(random.nextInt(known.size())).words();
+    }
+    private String way(Artifact from) {
+        String words = known(from), kind = words.substring(0, words.indexOf('[')), other = known(from);
+        other = other.substring(0, other.indexOf('['));
+        return "holder/near:" + switch (random.nextInt(6)) {
+            case 0 -> kind + "[]:10.where";
+            case 1 -> "mark_of_" + kind + "[]:10.where";
+            case 2 -> words + ":10.where";
+            case 3 -> kind + "[]:10.remember";
+            case 4 -> kind + "[]:10/near:" + other + "[]:10.where";
+            default -> "mark_of_" + kind + "[]:10/near:" + other + "[]:10.where";
+        };
+    }
+    private obtuseloot.abilities.StoredAbilities kit(Artifact item, Artifact parent) {
+        if (parent != null && random.nextDouble() < .4) return parent.getAbilities();
+        var tell = parent == null ? new ArrayList<String>() : new ArrayList<>(List.of(parent.getAbilities().entries().getFirst().sense().encode().split(" tell ")[1].split(" \\+ ")));
+        String fresh = way(parent == null ? item : parent);
+        int at = tell.isEmpty() ? 0 : random.nextInt(tell.size());
+        if (tell.isEmpty()) tell.add(fresh);
+        else switch (random.nextInt(3)) {
+            case 0 -> { if (tell.size() < 4 && !tell.contains(fresh)) tell.add(fresh); }
+            case 1 -> { if (tell.size() > 1) tell.remove(at); }
+            default -> { if (!tell.contains(fresh)) tell.set(at, fresh); }
+        }
+        return obtuseloot.abilities.AbilityChoiceFixture.sense(catalog, Sense.parse("on_world_scan tell " + String.join(" + ", tell)));
     }
 
     /** The same birth code, but every item in use here within the evidence window is equally likely to be the parent. */
@@ -264,16 +311,20 @@ final class ModeledWorld implements AutoCloseable {
 
     // ------------------------------------------------------------------ players
 
+    private void want(Player player) {
+        // The first sort is wanted most, the next half as often, then a third as often, and so on.
+        double[] wanted = new double[player.site.sorts.size()];
+        double total = 0;
+        for (int k = 0; k < wanted.length; k++) total += wanted[k] = (suits(player, player.site.sorts.get(k)) ? 1 : .1) / (k + 1);
+        double roll = random.nextDouble() * total;
+        int place = 0;
+        while (place < wanted.length - 1 && (roll -= wanted[place]) > 0) place++;
+        if (terms.living && player.last != null && random.nextBoolean()) place = player.last.next;
+        player.last = null;
+        player.need = player.site.sorts.get(place); player.goal = null; player.leader = null; player.form = null; player.patience = 30;
+    }
     private void act(Player player) {
-        if (player.need == null || --player.patience <= 0) {
-            // The first sort is wanted most, the next half as often, then a third as often, and so on.
-            double total = 0;
-            for (int k = 1; k <= player.site.sorts.size(); k++) total += 1.0 / k;
-            double roll = random.nextDouble() * total;
-            int place = 0;
-            while (place < player.site.sorts.size() - 1 && (roll -= 1.0 / (place + 1)) > 0) place++;
-            player.need = player.site.sorts.get(place); player.goal = null; player.leader = null; player.form = null; player.patience = 30;
-        }
+        if (player.need == null || --player.patience <= 0) want(player);
         int chunkX = (int) player.x >> 4, chunkZ = (int) player.z >> 4;
         if (player.goal == null && random.nextDouble() < terms.noticing) player.goal = player.site.spots.stream()
                 .filter(spot -> spot.sort == player.need && ripe(spot) && distance(player, spot) <= 12)
@@ -284,8 +335,8 @@ final class ModeledWorld implements AutoCloseable {
             if (distance <= 8) {
                 var goal = player.goal;
                 player.goal = null;
-                if (goal.sort == player.need && ripe(goal)) { met.add(new Met(turn, goal.sort.name, player.leader != null)); use(player, goal); player.need = null; }
-                player.leader = null; player.form = null;
+                if (goal.sort == player.need && ripe(goal)) { met.add(new Met(turn, goal.sort.name, player.leader != null)); player.last = goal.sort; use(player, goal); if (!terms.living) player.need = null; }
+                if (player.goal == null) { player.leader = null; player.form = null; }
             }
         } else {
             player.x = Math.clamp(player.x + random.nextInt(-8, 9), 0, terms.size - 1);
@@ -302,6 +353,11 @@ final class ModeledWorld implements AutoCloseable {
         }
     }
 
+    private boolean suits(Player player, Sort sort) {
+        if (sort.when.isEmpty()) return true;
+        var state = holder(player).state();
+        return sort.when.equals("food<15") ? Integer.parseInt(state.get("food")) < 15 : sort.when.equals("time=" + state.get("time")) || sort.when.equals("weather=" + state.get("weather"));
+    }
     private void use(Player player, Spot spot) {
         var before = thing(spot);
         String circumstances = holder(player).words(), words = new Thing("", before.kind(), own(spot), 0, 0, 0).words();
@@ -317,6 +373,8 @@ final class ModeledWorld implements AutoCloseable {
             credits.add(new Credit(turn, item, outcome.definition().id(), before.kind(), !led ? null : marked ? player.markForm : player.form));
         }
         spot.since = turn;
+        // They know what comes next while they are still at it, so what an item says about the thing in hand can help.
+        if (terms.living && spot.sort == player.need) want(player);
         if (click) input(player, spot.sort.creature ? AbilityTrigger.ON_ENTITY_INSPECT : AbilityTrigger.ON_BLOCK_INSPECT, before);
         if (spot.sort.crop) input(player, AbilityTrigger.ON_BLOCK_HARVEST, before);
     }
@@ -362,7 +420,7 @@ final class ModeledWorld implements AutoCloseable {
                 for (var condition : sense.when()) if (fails(sense, condition, around)) doubted.computeIfAbsent(ability.id(), ignored -> new HashSet<>()).add(condition);
                 var report = sense.sense(around);
                 if (report == null) continue;
-                recovery = (long) sense.size() * Sense.TICKS_PER_PART;
+                recovery = (long) report.parts() * Sense.TICKS_PER_PART;
                 remembered = report.remember();
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
                 boolean quiet = trigger != AbilityTrigger.ON_BLOCK_INSPECT && trigger != AbilityTrigger.ON_ENTITY_INSPECT
@@ -398,8 +456,9 @@ final class ModeledWorld implements AutoCloseable {
      * same way is no new form. So is every part that did nothing here: other readings, a condition that never failed, a
      * state everything has, steps that cancel out and steps that only move where a search begins. {@code place} is the
      * place it looked at, with names and all, to tell two parts of one ability apart. {@code parts} counts what took part.
+     * {@code way} is the text without the conditions.
      */
-    record Form(String text, int parts, String place) { }
+    record Form(String text, String way, int parts, String place) { }
     /** Conditions that were not met at least once, by ability id. Any other condition makes no difference. */
     private final Map<String, Set<Sense.Condition>> doubted = new HashMap<>();
     private static final Sense.Reading ALWAYS = new Sense.Reading(new Sense.Place(Sense.Origin.HOLDER, List.of()), "light");
@@ -416,7 +475,7 @@ final class ModeledWorld implements AutoCloseable {
             return alone != null && alone.remember() != null && alone.remember().id().equals(marked);
         }).findFirst().orElseThrow();
         var form = form(sense, leaving, doubted);
-        return new Form(form.text() + " leaves a mark", form.parts() + 1, form.place() + " leaves a mark");
+        return new Form(form.text() + " leaves a mark", form.way() + " leaves a mark", form.parts() + 1, form.place() + " leaves a mark");
     }
     private static Form form(Sense sense, Around around, String found, Set<Sense.Condition> doubted) {
         var leading = sense.tell().stream().filter(reading -> !reading.property().equals(Sense.REMEMBER)).filter(reading -> {
@@ -430,7 +489,7 @@ final class ModeledWorld implements AutoCloseable {
         for (var condition : doubted) if (sense.when().contains(condition))
             parts.add(way(condition.of().of()) + "." + condition.of().property() + " " + condition.test());
         String way = way(leading.of());
-        return new Form(sense.input() + " " + way + (parts.isEmpty() ? "" : " if " + String.join(" and ", parts)),
+        return new Form(sense.input() + " " + way + (parts.isEmpty() ? "" : " if " + String.join(" and ", parts)), sense.input() + " " + way,
                 (int) way.chars().filter(letter -> letter == '/').count() + 1 + parts.size(), leading.of().toString());
     }
     private static String way(Sense.Place place) {

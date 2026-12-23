@@ -30,15 +30,17 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
         return "§b" + report.substring(0, title + 1) + "§7" + report.substring(title + 1).replace(" | ", " §8| §7");
     }
     protected record Report(String text, String key, double benefit, AbilityOutcomeType type,
-                            Runnable commit, Runnable rollback, List<String> subjects) {
+                            Runnable commit, Runnable rollback, List<String> subjects, int parts) {
         protected Report(String text, String key, double benefit, AbilityOutcomeType type, Runnable commit, Runnable rollback) {
-            this(text, key, benefit, type, commit, rollback, List.of());
+            this(text, key, benefit, type, commit, rollback, List.of(), 1);
         }
         protected Report(String text, String key, double benefit, AbilityOutcomeType type) {
             this(text, key, benefit, type, () -> { }, () -> { });
         }
         /** The blocks, creatures or places the text is about. The report earns credit when the holder acts on one. */
-        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things); }
+        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things, parts); }
+        /** Recovery is per part; only an ability made of parts has more than one. */
+        protected Report costing(int parts) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts); }
     }
     protected static Report information(String title, List<String> facts, double output, String key) {
         return information(title, facts, facts, output, key);
@@ -58,8 +60,6 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
      */
     protected long repeatQuietTicks(AbilityEventContext context) { return 0L; }
     protected void tell(Player player, String text, AbilityEventContext context) { player.sendMessage(text); }
-    /** Recovery is per part; only an ability made of parts has more than one. */
-    protected long parts(AbilityDefinition definition) { return 1; }
     private record Listener(String artifactKey, java.util.UUID holder, String ability) { }
     private record Announced(String reportKey, long gameTick) { }
     private static final int ANNOUNCED_LIMIT = 4096;
@@ -114,10 +114,11 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
         try {
             var settings = RuntimeSettings.get();
             double output = performance.output(settings.utilityOutput(tuningKey, defaultOutput));
-            long recovery = Math.multiplyExact(parts(definition), performance.recoveryTicks(settings.utilityRecovery(tuningKey, defaultRecovery)));
+            long recovery = performance.recoveryTicks(settings.utilityRecovery(tuningKey, defaultRecovery));
             Report report = prepare(definition, context, player, output);
             if (report == null) return AbilityExecutionResult.observed(definition, context,
                     AbilityOutcomeType.INFORMATION, 0, "utility-unavailable", null);
+            recovery = Math.multiplyExact(report.parts(), recovery);
             long previous = artifact.abilityReadyAt(definition.id());
             long readyAt = Math.addExact(context.gameTick(), recovery);
             var result = AbilityExecutionResult.observed(definition, context, report.type(), report.benefit(), null, report.text())

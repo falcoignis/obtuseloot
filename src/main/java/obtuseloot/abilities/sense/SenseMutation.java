@@ -10,8 +10,8 @@ import java.util.random.RandomGenerator;
 
 /**
  * How senses begin and change at birth. Each part may be lost or altered, and each list may gain one, all with the same
- * chance, so without selection lists stay short: about two entries. The chance is smaller the more there is to change. {@code experience} holds what the parent's holders
- * acted on; every kind, state and value comes from it. A new part always asks about something the input can offer.
+ * chance, so without selection lists stay short: about two entries. The chance is smaller the more there is to change.
+ * {@code experience} holds what the parent's holders acted on; every kind, state and value comes from it. A new part always asks about something the input can offer.
  */
 public final class SenseMutation {
     /** The inputs the server delivers cheaply enough for any item to listen to. */
@@ -108,6 +108,10 @@ public final class SenseMutation {
         var steps = new ArrayList<Step>();
         if (random.nextBoolean()) steps.add(step());
         var place = new Place(pick(origins), steps);
+        var reading = new Reading(place, property(place));
+        // Nobody can act on how they themselves are doing, or needs to be told what is right beside them. A condition can ask it.
+        if (place.origin() != Origin.HOLDER || !steps.isEmpty() && steps.getFirst() instanceof Nearest || reading.property().equals(Sense.REMEMBER)) return reading;
+        place = new Place(Origin.HOLDER, List.of(outside().isEmpty() ? step() : nearest(range())));
         return new Reading(place, property(place));
     }
 

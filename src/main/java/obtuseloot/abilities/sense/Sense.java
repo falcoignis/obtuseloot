@@ -73,7 +73,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         private static double number(String text) { return text.matches("-?[0-9]{1,9}") ? Integer.parseInt(text) : Double.NaN; }
     }
     /** What was told, what it was about, and the place to remember, if any. */
-    public record Report(String text, List<Thing> about, Thing remember) { }
+    public record Report(String text, List<Thing> about, Thing remember, int parts) { }
 
     public Sense {
         java.util.Objects.requireNonNull(input);
@@ -81,7 +81,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         if (tell.isEmpty()) throw new IllegalArgumentException("A sense tells something");
     }
 
-    /** Every part costs a second of recovery, and four blocks of reach count as a part. */
+    /** How many parts it has; four blocks of reach count as one. */
     public int size() {
         return 1 + when.stream().mapToInt(condition -> 1 + condition.of().size()).sum() + tell.stream().mapToInt(Reading::size).sum();
     }
@@ -93,13 +93,22 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         Thing holder = around.holder(), remember = null;
         var facts = new LinkedHashMap<String, List<String>>();
         var about = new LinkedHashMap<String, Thing>();
+        // Every part that had something to tell costs a second of recovery. What stays silent costs nothing, or every new
+        // part would slow down those that already work.
+        int parts = 1;
         for (var reading : tell) {
             String value = reading.property().equals(REMEMBER) ? "" : read(reading, around, found);
             Thing thing = find(reading.of(), around, found);
             if (value == null || thing == null) continue;
+            parts += reading.size();
             if (reading.property().equals(REMEMBER)) remember = thing;
             else if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
             var told = facts.computeIfAbsent(thing.id().equals(holder.id()) ? "" : label(thing.kind()), ignored -> new ArrayList<>());
+            // Hearing of something without the way to it helps nobody, so whatever a sense finds is told with it.
+            if (!reading.property().equals(REMEMBER) && found(reading.of()) && !thing.id().equals(holder.id())) {
+                String way = way(thing, holder);
+                if (!told.contains(way)) told.add(way);
+            }
             String fact = reading.property().equals(REMEMBER) && !thing.id().equals(holder.id()) ? "marked" : words(reading.property(), value);
             if (!fact.isEmpty() && !told.contains(fact)) told.add(fact);
         }
@@ -107,7 +116,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         String text = facts.entrySet().stream().map(entry -> entry.getKey().isEmpty() || entry.getValue().isEmpty()
                 ? entry.getKey() + String.join(", ", entry.getValue())
                 : entry.getKey() + " " + String.join(", ", entry.getValue())).collect(Collectors.joining(" | "));
-        return new Report(text, List.copyOf(about.values()), remember);
+        return new Report(text, List.copyOf(about.values()), remember, parts);
     }
 
     private static String read(Reading reading, Surroundings around, Map<Place, Optional<Thing>> found) {
@@ -117,13 +126,16 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         return switch (reading.property()) {
             case KIND -> thing.kind();
             // Where the holder stands is no news to them.
-            case WHERE -> {
-                String way = Thing.way(thing.x() - holder.x(), thing.y() - holder.y(), thing.z() - holder.z());
-                yield thing.id().equals(holder.id()) ? null : way.isEmpty() ? "right here" : way;
-            }
+            case WHERE -> thing.id().equals(holder.id()) ? null : way(thing, holder);
             default -> thing.state().get(reading.property());
         };
     }
+    private static String way(Thing thing, Thing holder) {
+        String way = Thing.way(thing.x() - holder.x(), thing.y() - holder.y(), thing.z() - holder.z());
+        return way.isEmpty() ? "right here" : way;
+    }
+    /** Anything but the holder and what they clicked or met. */
+    private static boolean found(Place place) { return place.origin() == Origin.MARK || !place.steps().isEmpty(); }
 
     private static Thing find(Place place, Surroundings around, Map<Place, Optional<Thing>> found) {
         var known = found.get(place);
@@ -179,6 +191,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         var places = new LinkedHashMap<Place, List<String>>();
         for (var reading : tell) {
             var asked = places.computeIfAbsent(reading.of(), ignored -> new ArrayList<>());
+            if (found(reading.of()) && !reading.property().equals(REMEMBER) && !asked.contains("where it is")) asked.add("where it is");
             String what = switch (reading.property()) { case KIND -> "what it is"; case WHERE -> "where it is"; case REMEMBER -> reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "remembers the place" : "marks it for other artifacts"; default -> label(reading.property()); };
             if (!asked.contains(what)) asked.add(what);
         }

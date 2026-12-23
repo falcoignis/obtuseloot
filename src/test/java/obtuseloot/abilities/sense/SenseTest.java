@@ -36,6 +36,38 @@ class SenseTest {
         assertEquals("Lever Sense", Sense.parse("on_block_inspect tell target/near:lever[powered=true]:4.where").name());
     }
 
+    /** "Wheat, age 7" helps nobody who can't see it. */
+    @Test void whateverASenseFindsIsToldWithTheWayToIt() {
+        var field = new Field(Map.of("food", "12"));
+        field.put(0, -5, "wheat[age=7]");
+        var sense = Sense.parse("on_world_scan tell holder/near:wheat[]:8.age + holder.food");
+        assertEquals("wheat 5 blocks north, age 7 | food 12", sense.sense(field).text());
+        assertEquals("As you travel: the nearest wheat within 8 blocks of you (where it is, age); you (food).", sense.describe());
+        assertEquals("wheat 5 blocks north", Sense.parse("on_world_scan tell holder/near:wheat[]:8.kind + holder/near:wheat[]:8.where").sense(field).text());
+    }
+
+    /** Otherwise every new part would slow down those that already work. */
+    @Test void onlyWhatIsToldCostsRecovery() {
+        var field = new Field(Map.of());
+        field.put(0, -5, "wheat[age=7]");
+        var both = Sense.parse("on_world_scan tell holder/near:wheat[]:8.where + holder/near:stone[]:8.where");
+        var one = Sense.parse("on_world_scan tell holder/near:wheat[]:8.where");
+        assertEquals(one.sense(field).parts(), both.sense(field).parts());
+        assertEquals(one.size(), one.sense(field).parts());
+        field.put(3, 0, "stone[]");
+        assertEquals(both.size(), both.sense(field).parts());
+    }
+
+    /** Nobody can act on how they themselves are doing, or needs to be told what is right beside them. */
+    @Test void aNewSenseLooksForSomethingOutsideItsHolder() {
+        var mutation = new SenseMutation(new Random(3), 0.1, LIVED, SenseMutation.INPUTS);
+        for (int i = 0; i < 2000; i++) {
+            var reading = mutation.begin().tell().getFirst();
+            if (reading.of().origin() == Sense.Origin.HOLDER && !reading.property().equals(Sense.REMEMBER))
+                assertInstanceOf(Sense.Nearest.class, reading.of().steps().getFirst(), reading.toString());
+        }
+    }
+
     @Test void anOrderBetweenWordsNeverHolds() {
         var world = new Field(Map.of("weather", "rain"));
         assertNull(Sense.parse("on_world_scan when holder.weather above clear tell holder.weather").sense(world));

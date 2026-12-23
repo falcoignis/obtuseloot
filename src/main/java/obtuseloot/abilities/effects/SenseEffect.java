@@ -22,7 +22,6 @@ public final class SenseEffect extends MeasuredUtilityEffect {
     public SenseEffect() { super("sense", 1, Sense.TICKS_PER_PART); }
 
     @Override public Set<AbilityTrigger> otherTriggers() { return Set.copyOf(SenseMutation.INPUTS); }
-    @Override protected long parts(AbilityDefinition definition) { return definition.sense() == null ? 1 : definition.sense().size(); }
 
     @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
         Sense sense = definition.sense();
@@ -32,7 +31,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         if (report == null) return null;
         String text = definition.name() + ": " + report.text();
         var subjects = report.about().stream().map(Thing::id).toList();
-        if (report.remember() == null) return new Report(text, text, 1, AbilityOutcomeType.INFORMATION).about(subjects);
+        if (report.remember() == null) return new Report(text, text, 1, AbilityOutcomeType.INFORMATION).about(subjects).costing(report.parts());
         var previous = item.abilityWaypoint(ID);
         var point = new ArtifactWaypoint(player.getWorld().getUID(), report.remember().x(), report.remember().y(), report.remember().z());
         var marks = ObtuseLoot.get() == null || ObtuseLoot.get().getLocalEcosystem() == null ? null : ObtuseLoot.get().getLocalEcosystem().marks();
@@ -43,7 +42,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
                     if (marks != null && ArtifactStorageKeys.isItem(item.getArtifactStorageKey()) && Marks.canBear(report.remember())
                             && Boolean.TRUE.equals(ServerSurroundings.stands(player.getWorld(), report.remember()))) marks.leave(player.getWorld().getUID(), report.remember(), new Marks.Maker(item.getArtifactStorageKey(), context.genomeRevision(), definition.id()));
                 },
-                () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects);
+                () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects).costing(report.parts());
     }
 
     /** What nobody asked for stays out of the chat. */

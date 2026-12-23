@@ -199,13 +199,14 @@ and dated validation status; this is not proof of natural niche formation.
 ## 3a. Inherited abilities, senses and credit (2026-12-22)
 
 - **`AbilityInheritance.grow`** gives a child its parent's abilities. Each may be replaced, dropped or duplicated, or a new one
-  added. Since 2026-12-23 `AbilityInheritance.rate` spreads half a change per birth (`CHANGES`) over all parts, more or less by
+  added. Since 2026-12-23 `AbilityInheritance.rate` spreads one change per birth (`CHANGES`) over all parts, more or less by
   the parent's `GenomeMutationEngine.amplitude`; a fixed chance per part kept anything complex from lasting. The generator
   above only serves items without a parent, so its diversity aids act on founders alone.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
   input can answer. Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
   Founders get words from recent acts near their birthplace. `SenseEffect` and `ServerSurroundings` read the server and only
-  report what the holder can see. Ids are `perception.sense#<hash>`; recovery is 20 ticks per part.
+  report what the holder can see. Ids are `perception.sense#<hash>`; recovery is 20 ticks for every
+  part that had something to tell (`Sense.Report.parts`), so a silent part costs nothing. Whatever is found is told with the way to it.
 - **`FollowThrough`** holds each report for 600 ticks. It becomes a measured outcome when the holder clicks, breaks, hits or
   reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). Not credited: clicking the asked thing again,
   a punch that breaks nothing, a remembered place the holder already stands on, an item that changed hands.
