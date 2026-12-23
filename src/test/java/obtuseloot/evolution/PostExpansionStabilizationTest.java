@@ -27,9 +27,10 @@ class PostExpansionStabilizationTest {
                 .flatMap(t -> taxonomy.nichesFor(t.mechanic(), t.trigger()).stream())
                 .collect(Collectors.groupingBy(tag -> tag, Collectors.counting()));
 
-        assertEquals(91, registry.templates().size());
+        assertEquals(136, registry.templates().size()); // 91 until 45 were added on 2026-12-23
         assertTrue(counts.getOrDefault(MechanicNicheTag.ENVIRONMENTAL_SENSING, 0L) >= 10L);
-        assertTrue(counts.getOrDefault(MechanicNicheTag.ENVIRONMENTAL_SENSING, 0L) <= 28L,
+        // 31 of 136 since 2026-12-23 (28 of 91 before). How the labels spread is no design goal (decisions.md); this only notices a change.
+        assertTrue(counts.getOrDefault(MechanicNicheTag.ENVIRONMENTAL_SENSING, 0L) <= 31L,
                 "Environmental sensing is expected to be broad but should not expand uncontrollably.");
         assertTrue(counts.getOrDefault(MechanicNicheTag.NAVIGATION, 0L) >= 5L);
         assertTrue(counts.getOrDefault(MechanicNicheTag.RITUAL_STRANGE_UTILITY, 0L) >= 5L);

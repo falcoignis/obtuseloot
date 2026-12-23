@@ -215,6 +215,21 @@ choices for review, not a new owner-confirmed balance policy. Read
   are fine as long as they're not just bonus armor or damage etc"**. So no plain stat bonuses; a combat ability has to do
   something of its own.
 - Which abilities, and how they are built, are implementation choices. The registered open-endedness run waits for them.
+- **Since `docs/abilities-that-act.md` (same day) 55 work, 54 by default.** A test fails below 50. Not ruled, to bring up with
+  the owner: seven of them only add to a non-combat attribute (step height, reach, sneaking speed and the like), as the older
+  Fleetfoot does. Read strictly as "no plain bonuses" they would not count, which leaves 48.
+- **An ability without recovery of its own neither waits for the item's shared recovery nor starts it** (implementation
+  choice, 2026-12-23, an interpretation of the owner's shared-recovery choice of 2026-10-25, not an owner ruling). Shared
+  recovery is the cost of using an extra ability; "cactus does not hurt you" is not a use, and would stop holding whenever
+  another ability of the item rests.
+- **No ability hands an artifact to another player or shows a hidden player** (implementation choice, 2026-12-23): Open Hand
+  refuses artifacts, and abilities that reach other players skip the invisible, spectators and players the holder cannot see.
+- **"More through emergent open ended evolution" is built as: a sense may come to do what a base ability does**
+  (implementation choices, 2026-12-23, not owner rulings). A line learns an act only from the abilities its parent carried;
+  the act needs the base ability's own permission and passes its checks; its cost is added to the shared recovery; what was
+  asked for by a click counts at once. **By itself an item does nothing to the world, only to its holder:** otherwise a
+  holder who merely walks past would have other plugins asked for leave to build, and be told no, over and over.
+  Nothing favours such parts: no added weight, no reserved share of births. Seven abilities lend what they do so far.
 
 ## 2026-12-23: no alpha until open-ended evolution works
 

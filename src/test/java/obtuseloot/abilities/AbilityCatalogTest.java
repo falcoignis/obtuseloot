@@ -11,6 +11,17 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AbilityCatalogTest {
+    /** Owner, 2026-12-23: "at least 50 possible base abilities", and combat abilities "not just bonus armor or damage etc". */
+    @Test
+    void atLeastFiftyAbilitiesWorkAndNoneOnlyAddsToAFightingNumber() {
+        var working = new AbilityRegistry().implementedOnly().registrations();
+        assertTrue(working.size() >= 50, working.size() + " abilities work");
+        var fighting = java.util.Set.of("armor", "armor_toughness", "attack_damage", "attack_speed", "attack_knockback", "knockback_resistance",
+                "max_health", "max_absorption", "sweeping_damage_ratio", "entity_interaction_range", "explosion_knockback_resistance");
+        for (var entry : working) if (entry.passiveEffect() instanceof obtuseloot.abilities.effects.AttributeBonus bonus)
+            assertFalse(fighting.contains(bonus.attribute()), entry.template().id() + " only adds to " + bonus.attribute());
+    }
+
     @Test
     void livePoolContainsOnlyImplementedEntriesAndRejectsUnsupportedMutations() {
         var catalog = new AbilityRegistry().implementedOnly();

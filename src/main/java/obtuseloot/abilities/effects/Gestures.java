@@ -52,6 +52,12 @@ public final class Gestures {
             return clicked == null || !clicked.getWorld().equals(player.getWorld()) || !fits(clicked, context) ? null : act(definition, context, player, clicked, output);
         }
         abstract Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Entity clicked, double output);
+        /** Only to the creature that was clicked: that click is all that asks whoever guards it. */
+        @Override public obtuseloot.abilities.sense.Sense.Reach reach() { return obtuseloot.abilities.sense.Sense.Reach.CLICKED; }
+        @Override public obtuseloot.abilities.sense.Sense.Act lend(AbilityDefinition own, AbilityEventContext context, Player player, Thing at, Object thing) {
+            return !lends() || !(thing instanceof Entity entity) || entity != clicked(context) || !entity.getWorld().equals(player.getWorld()) || !fits(entity, context) ? null
+                    : lent(own, at, act(own, context, player, entity, setOutput()));
+        }
     }
 
     private static boolean ownPet(Entity entity, Player player) {
@@ -61,16 +67,19 @@ public final class Gestures {
     /** Clicking a farm animal calls the others of its kind around it to the holder. */
     public static LiveAbilityEffect shepherdsCall(DeedServer server) {
         return new OnCreature(server, "shepherds-call", 4, 100) {
+            @Override public boolean lends() { return true; }
             @Override boolean fits(Entity clicked, AbilityEventContext context) { return clicked instanceof Animals; }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Entity clicked, double output) {
                 double reach = 4 + 2 * output;
                 var flock = new ArrayList<Mob>(List.of((Mob) clicked));
                 for (Entity near : clicked.getNearbyEntities(reach, 4, reach)) if (near instanceof Mob mob && near.getType() == clicked.getType() && !mob.isLeashed()) flock.add(mob);
                 if (flock.size() < 2) return null; // nobody else to call
+                if (flock.stream().noneMatch(mob -> away(mob, player))) return null; // they are all here already
                 return did(definition, count(flock.size(), words(clicked.getType().name()) + " comes", words(clicked.getType().name()) + " come") + " to you",
                         clicked.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.WORLD_INTERACTION,
-                        () -> flock.forEach(mob -> mob.getPathfinder().moveTo(player, 1.2)));
+                        () -> { for (Mob mob : flock) if (mob.isValid() && away(mob, player)) server.summon(mob, player, 1.2, 60); });
             }
+            private static boolean away(Mob mob, Player player) { return mob.getWorld().equals(player.getWorld()) && mob.getLocation().distanceSquared(player.getLocation()) > 9; }
         };
     }
 
@@ -84,6 +93,7 @@ public final class Gestures {
     /** Clicking an angry wolf, bee or zombified piglin calms it. */
     public static LiveAbilityEffect soothingHand(DeedServer server) {
         return new OnCreature(server, "soothing-hand", 1, 200) {
+            @Override public boolean lends() { return true; }
             @Override boolean fits(Entity clicked, AbilityEventContext context) { return TEMPERED.contains(clicked.getType().name()) && angry(clicked); }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Entity clicked, double output) {
                 return did(definition, "calmed " + named(clicked), clicked.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.WORLD_INTERACTION, () -> {
@@ -99,6 +109,7 @@ public final class Gestures {
     /** Clicking a hurt player or one of the holder's own animals gives them some of the holder's health. */
     public static LiveAbilityEffect mendersTouch(DeedServer server) {
         return new OnCreature(server, "menders-touch", 4, 100) {
+            @Override public boolean lends() { return true; }
             @Override boolean fits(Entity clicked, AbilityEventContext context) { return clicked instanceof Player || clicked instanceof Tameable; }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Entity clicked, double output) {
                 if (!(clicked instanceof Player) && !ownPet(clicked, player)) return null;
@@ -126,7 +137,7 @@ public final class Gestures {
                 var from = ((PlayerInteractEntityEvent) context.liveEvent()).getHand() == EquipmentSlot.HAND ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND;
                 var held = player.getInventory().getItem(from);
                 // Somebody a plugin plays is nobody to give to.
-                if (held == null || held.getType().isAir() || held.getAmount() < 1 || server.artifact(held) || other.hasMetadata("NPC")) return null;
+                if (held == null || held.getType() == Material.AIR || held.getAmount() < 1 || server.artifact(held) || other.hasMetadata("NPC")) return null;
                 String what = words(held.getType().name());
                 return did(definition, "gave " + what + " to " + other.getName(), other.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.SOCIAL_SIGNAL, () -> {
                     // Laid at their feet for them alone, so that they take it up as they take up anything, and whatever
@@ -174,6 +185,16 @@ public final class Gestures {
         }
         @Override public boolean applicable(AbilityEventContext context) { return clicked(context) != null && fits(clicked(context), ((PlayerInteractEvent) context.liveEvent()).getPlayer()); }
         abstract boolean fits(Block block, Player player);
+        /** Whether the block is one for this, whatever the holder does at the moment. */
+        boolean suits(Block block, Player player) { return fits(block, player); }
+        /** Whether {@link #act} itself asks whoever guards the block. */
+        boolean asks() { return false; }
+        @Override public obtuseloot.abilities.sense.Sense.Act lend(AbilityDefinition own, AbilityEventContext context, Player player, Thing at, Object thing) {
+            if (!lends() || !(thing instanceof Block block) || !block.getWorld().equals(player.getWorld()) || !suits(block, player)) return null;
+            var doing = act(own, context, player, block, setOutput());
+            // The click was let through for the block that was clicked. For any other block somebody has to be asked.
+            return doing == null || !asks() && !block.equals(clicked(context)) && !mayBuild(player, block) ? null : lent(own, at, doing);
+        }
         @Override protected final Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
             var block = clicked(context);
             return block == null || !block.getWorld().equals(player.getWorld()) || !fits(block, player) ? null : act(definition, context, player, block, output);
@@ -184,6 +205,8 @@ public final class Gestures {
     /** Clicking an unlit campfire or candle lights it, as flint and steel would. */
     public static LiveAbilityEffect kindle(DeedServer server) {
         return new OnBlock(server, "kindle", 1, 60, false) {
+            @Override public boolean lends() { return true; }
+            @Override boolean asks() { return true; }
             @Override boolean fits(Block block, Player player) {
                 String type = block.getType().name();
                 return (type.endsWith("CAMPFIRE") || type.endsWith("CANDLE")) && block.getBlockData() instanceof Lightable flame && !flame.isLit()
@@ -204,8 +227,11 @@ public final class Gestures {
     /** Sneaking and clicking a growing plant brings it one stage on, for a little of the holder's own food. */
     public static LiveAbilityEffect nurture(DeedServer server) {
         return new OnBlock(server, "nurture", 1, 40, false) {
-            @Override boolean fits(Block block, Player player) {
-                return player.isSneaking() && TENDED.contains(block.getType()) && block.getBlockData() instanceof Ageable plant && plant.getAge() < plant.getMaximumAge();
+            @Override public boolean lends() { return true; }
+            @Override boolean asks() { return true; }
+            @Override boolean fits(Block block, Player player) { return player.isSneaking() && suits(block, player); }
+            @Override boolean suits(Block block, Player player) {
+                return TENDED.contains(block.getType()) && block.getBlockData() instanceof Ageable plant && plant.getAge() < plant.getMaximumAge();
             }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Block block, double output) {
                 boolean fed = player.getGameMode() == GameMode.CREATIVE;
@@ -272,6 +298,7 @@ public final class Gestures {
     /** Clicking a burning furnace hurries what is cooking in it. */
     public static LiveAbilityEffect stoke(DeedServer server) {
         return new OnBlock(server, "stoke", 3, 100, false) {
+            @Override public boolean lends() { return true; }
             @Override boolean fits(Block block, Player player) {
                 return block.getType() == Material.FURNACE || block.getType() == Material.BLAST_FURNACE || block.getType() == Material.SMOKER;
             }

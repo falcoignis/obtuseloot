@@ -306,7 +306,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 world.setDifficulty(Difficulty.EASY); world.getEntitiesByClass(Item.class).forEach(Entity::remove); var at = new Location(world, 4.5, 64, .5);
                 var zombie = world.spawn(at, Zombie.class, z -> { z.setAdult(); z.setAI(false); z.getEquipment().clear(); z.getEquipment().setHelmet(new ItemStack(Material.IRON_HELMET)); z.getEquipment().setHelmetDropChance(1); z.setCanPickupItems(true); });
                 for (var found : List.of(Material.IRON_BOOTS, Material.IRON_HELMET)) world.dropItem(at, new ItemStack(found)).setPickupDelay(0);
-                var allay = world.spawn(new Location(world, 5.5, 64, 2.5), Allay.class, a -> { a.setAI(false); a.getEquipment().setItemInMainHand(new ItemStack(Material.GOLDEN_AXE)); }); monster = List.of(zombie, allay);
+                var allay = world.spawn(new Location(world, 5.5, 64, 2.5), Allay.class, a -> { a.setAI(false); a.getEquipment().setItemInMainHand(new ItemStack(Material.GOLDEN_AXE)); a.getEquipment().setItemInMainHandDropChance(0); }); monster = List.of(zombie, allay);
             }
             case "monster-gear" -> notes.put("monster", java.util.stream.Stream.concat(Arrays.stream(monster.getFirst().getEquipment().getArmorContents()), java.util.stream.Stream.of(monster.getFirst().getEquipment().getItemInMainHand())).filter(i -> i != null && !i.isEmpty()).map(i -> i.getType().name()).toList());
             case "monster-kill" -> { notes.put("killer", player.getUniqueId().toString()); monster.forEach(m -> m.damage(1000, player)); }
@@ -390,6 +390,20 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "invisible" -> player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 2000, 0, false, false));
             case "hide" -> player.hidePlayer(this, Bukkit.getPlayerExact(request.getProperty("other")));
             case "console" -> notes.put("console", Bukkit.dispatchCommand(Bukkit.getConsoleSender(), request.getProperty("command")));
+            case "wanderer" -> { // an animal that always wants to be somewhere else, as one that has just begun to stroll does
+                var mob = mobs.get(request.getProperty("name")); var to = new Location(world, Double.parseDouble(request.getProperty("x")), 64, Double.parseDouble(request.getProperty("z", "0.5")));
+                var key = com.destroystokyo.paper.entity.ai.GoalKey.of(Mob.class, new NamespacedKey(this, "wanderer"));
+                Bukkit.getMobGoals().addGoal(mob, 5, new com.destroystokyo.paper.entity.ai.Goal<Mob>() {
+                    @Override public boolean shouldActivate() { return true; }
+                    @Override public boolean shouldStayActive() { return mob.getPathfinder().hasPath(); }
+                    @Override public void start() { mob.getPathfinder().moveTo(to, 1.0); }
+                    @Override public com.destroystokyo.paper.entity.ai.GoalKey<Mob> getKey() { return key; }
+                    @Override public EnumSet<com.destroystokyo.paper.entity.ai.GoalType> getTypes() { return EnumSet.of(com.destroystokyo.paper.entity.ai.GoalType.MOVE); }
+                });
+            }
+            case "permit" -> { var attachment = permissions.get(player.getUniqueId());
+                if (attachment == null || attachment.getPermissible() != player) permissions.put(player.getUniqueId(), attachment = player.addAttachment(this));
+                attachment.setPermission("obtuseloot.ability." + request.getProperty("ability"), Boolean.parseBoolean(request.getProperty("value"))); }
             case "hits" -> hits(player, request.getProperty("label"));
             case "switches" -> switches(player);
             case "snapshot" -> { }
@@ -515,8 +529,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         for (var entry : mobs.entrySet()) { var mob = entry.getValue(); var row = new LinkedHashMap<String, Object>(); row.put("valid", mob.isValid()); row.put("x", mob.getLocation().getX()); row.put("z", mob.getLocation().getZ());
             row.put("glowing", mob.isGlowing()); row.put("effects", mob.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             row.put("target", mob.getTarget() == null ? null : mob.getTarget().getName()); row.put("sitting", mob instanceof Sittable sits && sits.isSitting());
-            row.put("angry", mob instanceof Wolf wolf && wolf.isAngry()); seen.put(entry.getKey(), row); }
-        result.put("mobs", seen); result.put("young", world.getEntitiesByClass(Animals.class).stream().filter(a -> !a.isAdult()).map(Animals::getAge).toList());
+            row.put("angry", mob instanceof Wolf wolf && wolf.isAngry());
+            var path = mob.getPathfinder().getCurrentPath(); var to = path == null ? null : path.getFinalPoint();
+            row.put("goals", Bukkit.getMobGoals().getRunningGoals(mob).stream().map(goal -> goal.getKey().getNamespacedKey().getKey()).sorted().toList());
+            row.put("z", mob.getLocation().getZ()); row.put("to", to == null ? null : List.of(to.getBlockX(), to.getBlockZ())); seen.put(entry.getKey(), row); }
+        result.put("mobs", seen); result.put("young", world.getEntitiesByClass(Cow.class).stream().filter(a -> !a.isAdult() && Math.abs(a.getLocation().getX()) < 45 && Math.abs(a.getLocation().getZ()) < 8).map(Animals::getAge).toList());
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());
         result.put("drops", world.getEntitiesByClass(Item.class).stream().map(i -> List.of(i.getItemStack().getType().name(), i.getItemStack().getAmount(), i.getLocation().getX())).toList());

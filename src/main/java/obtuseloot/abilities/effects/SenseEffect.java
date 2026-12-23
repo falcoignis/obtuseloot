@@ -19,7 +19,13 @@ import java.util.Set;
 /** Runs the inherited program of a sense. What it looks at and tells is decided there, not here. */
 public final class SenseEffect extends MeasuredUtilityEffect {
     public static final String ID = "perception.sense";
-    public SenseEffect() { super("sense", 1, Sense.TICKS_PER_PART); }
+    private final java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders;
+    public SenseEffect() { this(name -> null); }
+    /** {@code lenders} are the base abilities whose acts a sense of this catalog may borrow, by name. */
+    public SenseEffect(java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders) {
+        super("sense", 1, Sense.TICKS_PER_PART);
+        this.lenders = Objects.requireNonNull(lenders);
+    }
 
     @Override public Set<AbilityTrigger> otherTriggers() { return Set.copyOf(SenseMutation.INPUTS); }
 
@@ -27,22 +33,34 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         Sense sense = definition.sense();
         if (sense == null) return null;
         var item = context.artifact();
-        var report = sense.sense(new ServerSurroundings(player, context, item.abilityWaypoint(ID)));
+        var report = sense.sense(new ServerSurroundings(player, context, item.abilityWaypoint(ID), lenders));
         if (report == null) return null;
         String text = definition.name() + ": " + report.text();
         var subjects = report.about().stream().map(Thing::id).toList();
-        if (report.remember() == null) return new Report(text, text, 1, AbilityOutcomeType.INFORMATION).about(subjects).costing(report.parts());
+        Runnable acts = () -> report.acts().forEach(act -> act.commit().run());
+        // What the holder asked for by a click counts at once, as a base ability's act does. What an item does to its
+        // holder by itself is told like anything else, and nothing was asked for. Whatever did something is said each time.
+        boolean did = !report.acts().isEmpty();
+        String key = did ? text + ":" + context.gameTick() : text;
+        var kind = did && deliberate(context) ? AbilityOutcomeType.WORLD_INTERACTION : null;
+        if (report.remember() == null) return new Report(text, key, 1, kind == null ? AbilityOutcomeType.INFORMATION : kind, acts, () -> { }).about(subjects).costing(report.parts()).plus(report.extraTicks());
         var previous = item.abilityWaypoint(ID);
         var point = new ArtifactWaypoint(player.getWorld().getUID(), report.remember().x(), report.remember().y(), report.remember().z());
         var marks = ObtuseLoot.get() == null || ObtuseLoot.get().getLocalEcosystem() == null ? null : ObtuseLoot.get().getLocalEcosystem().marks();
-        return new Report(text, text, 1, subjects.isEmpty() ? AbilityOutcomeType.MEMORY_MARK : AbilityOutcomeType.INFORMATION,
+        return new Report(text, key, 1, kind != null ? kind : subjects.isEmpty() ? AbilityOutcomeType.MEMORY_MARK : AbilityOutcomeType.INFORMATION,
                 () -> {
+                    acts.run();
                     item.setAbilityWaypoint(ID, point);
                     // Tilling or stripping has changed the clicked block by now, and a mark on what is gone leads nobody.
                     if (marks != null && ArtifactStorageKeys.isItem(item.getArtifactStorageKey()) && Marks.canBear(report.remember())
                             && Boolean.TRUE.equals(ServerSurroundings.stands(player.getWorld(), report.remember()))) marks.leave(player.getWorld().getUID(), report.remember(), new Marks.Maker(item.getArtifactStorageKey(), context.genomeRevision(), definition.id()));
                 },
-                () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects).costing(report.parts());
+                () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects).costing(report.parts()).plus(report.extraTicks());
+    }
+
+    /** A sense that can do what a base ability does waits for the item's recovery whatever its own parts are set to cost. */
+    @Override protected boolean rests(AbilityDefinition definition) {
+        return super.rests(definition) || definition.sense() != null && definition.sense().tell().stream().anyMatch(reading -> reading.act() != null);
     }
 
     /** What nobody asked for stays out of the chat. */

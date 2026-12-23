@@ -49,7 +49,7 @@ public final class Harvests {
 
     /** Raw ore that a block drops is smelted as it falls. */
     public static LiveAbilityEffect smeltersTouch(DeedServer server) {
-        return new Deed(server, "smelters-touch", 1, 20, true) {
+        return new Deed(server, "smelters-touch", 1, 0, true) {
             private List<Item> ore(AbilityEventContext context) {
                 // Only what the ore itself gives: a broken chest drops what was in it through the same event.
                 return context.liveEvent() instanceof BlockDropItemEvent event && event.getBlockState().getType().name().endsWith("_ORE") ? event.getItems().stream()
@@ -94,7 +94,7 @@ public final class Harvests {
                 var block = event.getBlock();
                 Material sapling = sapling(event.getBlockState().getType());
                 int slot = holding(player, sapling);
-                if (slot < 0 || !block.getType().isAir() || player.getGameMode() != GameMode.SURVIVAL || GentleHarvestEffect.spawnProtected(player, block)) return null;
+                if (slot < 0 || !block.isEmpty() || player.getGameMode() != GameMode.SURVIVAL || GentleHarvestEffect.spawnProtected(player, block)) return null;
                 var held = player.getInventory().getItem(slot);
                 var empty = block.getState();
                 block.setType(sapling, false);
@@ -115,7 +115,8 @@ public final class Harvests {
     public static LiveAbilityEffect sharedMeal(DeedServer server) {
         return new Deed(server, "shared-meal", 2, 100) {
             @Override public boolean applicable(AbilityEventContext context) {
-                return context.liveEvent() instanceof PlayerItemConsumeEvent event && event.getItem().getType().isEdible();
+                // Eating, not drinking: the game reports both alike.
+                return context.liveEvent() instanceof PlayerItemConsumeEvent event && event.getItem().getType() != Material.POTION && event.getItem().getType() != Material.MILK_BUCKET;
             }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
                 var hungry = player.getNearbyEntities(6, 3, 6).stream().filter(near -> near instanceof Player other && seen(player, other) && other.getFoodLevel() < 20

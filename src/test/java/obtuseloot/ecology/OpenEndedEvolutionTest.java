@@ -63,6 +63,14 @@ class OpenEndedEvolutionTest {
             if (arm == ModeledWorld.Heredity.SELECTION) founders = world.foundersByTime();
             var thirds = OpenEndedness.measure(world, turns).thirds();
             for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, turns, arm, seed, i + 1, thirds.get(i)));
+            // Beside the criteria, to see what the abilities that act are doing: none of this is judged.
+            var late = world.births.subList(Math.max(0, world.births.size() - 500), world.births.size());
+            System.err.printf(Locale.ROOT, "also %s %d %s: base abilities used on purpose %d times, acts borrowed by senses %d, trips led by an act %d of %d; of all %d births %d carry a sense that acts; of the last %d births %d carry a sense and %d a sense that acts%n",
+                    name, seed, arm.name().toLowerCase(Locale.ROOT), world.deeds.size(), world.borrowed.size(),
+                    world.credits.stream().filter(credit -> credit.led() && credit.form().way().contains(" does ")).count(), world.credits.stream().filter(ModeledWorld.Credit::led).count(), world.births.size(),
+                    world.births.stream().filter(birth -> birth.abilities().stream().anyMatch(id -> world.programs.getOrDefault(id, "").contains(obtuseloot.abilities.sense.Sense.DO))).count(), late.size(),
+                    late.stream().filter(birth -> birth.abilities().stream().anyMatch(world.programs::containsKey)).count(),
+                    late.stream().filter(birth -> birth.abilities().stream().anyMatch(id -> world.programs.getOrDefault(id, "").contains(obtuseloot.abilities.sense.Sense.DO))).count());
         }
     }
 

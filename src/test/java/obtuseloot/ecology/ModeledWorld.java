@@ -149,6 +149,8 @@ final class ModeledWorld implements AutoCloseable {
     /** When each kind of thing that players can want came into the world. */
     final Map<String, Integer> arrivals = new HashMap<>();
     final List<Credit> replants = new ArrayList<>();
+    /** What a base ability did when its holder used it on purpose, and what a sense did with a borrowed one. */
+    final List<Credit> deeds = new ArrayList<>(), borrowed = new ArrayList<>();
     /** Per 500 turns, the share of births without a parent in the selection this neutral world is compared with. */
     private final double[] founders;
     /** The programs of the senses that existed, by ability id, and how many parts each has. */
@@ -345,15 +347,20 @@ final class ModeledWorld implements AutoCloseable {
     private void act(Player player) {
         if (player.need == null || --player.patience <= 0) want(player);
         int chunkX = (int) player.x >> 4, chunkZ = (int) player.z >> 4;
-        if (player.goal == null && random.nextDouble() < terms.noticing) player.goal = player.site.spots.stream()
-                .filter(spot -> spot.sort == player.need && ripe(spot) && distance(player, spot) <= 12)
-                .min(Comparator.comparingDouble(spot -> distance(player, spot))).orElse(null);
+        if (player.goal == null && random.nextDouble() < terms.noticing) {
+            player.goal = player.site.spots.stream().filter(spot -> spot.sort == player.need && ripe(spot) && distance(player, spot) <= 12)
+                    .min(Comparator.comparingDouble(spot -> distance(player, spot))).orElse(null);
+            // Whoever holds something that brings on what they want goes to one that is not ready yet and uses it there.
+            if (player.goal == null) player.goal = player.site.spots.stream().filter(spot -> spot.sort == player.need && !ripe(spot) && distance(player, spot) <= 12 && tends(player, spot))
+                    .min(Comparator.comparingDouble(spot -> distance(player, spot))).orElse(null);
+        }
         if (player.goal != null) {
             double distance = distance(player, player.goal), step = Math.min(8, distance);
             if (distance > 0) { player.x += (player.goal.x - player.x) / distance * step; player.z += (player.goal.z - player.z) / distance * step; }
             if (distance <= 8) {
                 var goal = player.goal;
                 player.goal = null;
+                if (goal.sort == player.need && !ripe(goal) && there(goal) && tends(player, goal)) input(player, AbilityTrigger.ON_BLOCK_INSPECT, thing(goal));
                 if (goal.sort == player.need && ripe(goal)) { met.add(new Met(turn, goal.sort.name, player.leader != null)); player.last = goal.sort; use(player, goal); if (!terms.living) player.need = null; }
                 if (player.goal == null) { player.leader = null; player.form = null; }
             }
@@ -428,19 +435,34 @@ final class ModeledWorld implements AutoCloseable {
             }
             var sense = ability.sense();
             long recovery;
+            boolean did = false;
             List<String> subjects;
             Thing remembered = null;
+            var base = sense != null ? null : catalog.registrationById(ability.id());
+            if (base != null && base.liveEffect() instanceof obtuseloot.abilities.effects.Lendable) {
+                // One of the abilities that act. Here it has something to do only where the world has what it acts on, and when clicked on that.
+                var spot = target == null || !click(trigger) ? null : spot(player.site, target);
+                var doing = spot == null ? null : act(lent(ability.id()), spot, target);
+                if (doing == null) continue;
+                doing.commit().run();
+                item.setAbilityReadyAt(ability.id(), tick + doing.ticks());
+                ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), doing.ticks(), true), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+                deeds.add(new Credit(turn, worn.number, ability.id(), target.kind(), null));
+                return true;
+            }
             if (sense == null) {
                 recovery = switch (ability.id()) { case "survival.weather_omen" -> 200; case "social.witness_imprint" -> 100; case "precision.material_insight" -> 60; default -> 80; };
                 if (ability.id().equals("engineering.redstone_sympathy") && !Set.of("powered", "lit").stream().anyMatch(target.state()::containsKey)) continue;
                 subjects = target == null ? List.of() : List.of(target.id());
             } else {
-                var around = new Around(player, item, target);
+                var around = new Around(player, item, target, Sense.click(trigger));
                 for (var condition : sense.when()) if (fails(sense, condition, around)) doubted.computeIfAbsent(ability.id(), ignored -> new HashSet<>()).add(condition);
                 var report = sense.sense(around);
                 if (report == null) continue;
-                recovery = (long) report.parts() * Sense.TICKS_PER_PART;
+                recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
                 remembered = report.remember();
+                for (var act : report.acts()) { act.commit().run(); borrowed.add(new Credit(turn, worn.number, ability.id(), act.at().kind(), null)); }
+                did = !report.acts().isEmpty() && Sense.click(trigger);
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
                 boolean quiet = trigger != AbilityTrigger.ON_BLOCK_INSPECT && trigger != AbilityTrigger.ON_ENTITY_INSPECT
                         && last != null && last.text().equals(report.text()) && turn - last.turn() <= 15;
@@ -456,12 +478,14 @@ final class ModeledWorld implements AutoCloseable {
                 }
             }
             if (remembered != null && MARKS && !creature(player, remembered) && stands(player.site, remembered)) {
-                marking.put(remembered.id(), marking(sense, new Around(player, item, target), remembered.id(), doubted.getOrDefault(ability.id(), Set.of())));
+                marking.put(remembered.id(), marking(sense, new Around(player, item, target, false), remembered.id(), doubted.getOrDefault(ability.id(), Set.of())));
                 ecosystem.marks().leave(WORLD, inWorld(player.site, remembered), new Marks.Maker(item.getArtifactStorageKey(), GenomeRevision.capture(item), ability.id()));
             }
             if (remembered != null) item.setAbilityWaypoint("perception.sense", new obtuseloot.artifacts.ArtifactWaypoint(WORLD, remembered.x(), 64, remembered.z()));
             item.setAbilityReadyAt(ability.id(), tick + recovery);
-            ecosystem.observe(observation(item, ability, here, AbilityOutcomeType.INFORMATION, 1, subjects, recovery, deliberate), target == null ? null : target.id());
+            // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with it.
+            if (did) ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+            else ecosystem.observe(observation(item, ability, here, AbilityOutcomeType.INFORMATION, 1, subjects, recovery, deliberate), target == null ? null : target.id());
             if (recovery > 0) return true;
         }
         return answered;
@@ -500,14 +524,15 @@ final class ModeledWorld implements AutoCloseable {
         var leading = sense.tell().stream().filter(reading -> !reading.property().equals(Sense.REMEMBER)).filter(reading -> {
             var alone = new Sense(sense.input(), List.of(), List.of(reading)).sense(around);
             return alone != null && alone.about().stream().anyMatch(thing -> thing.id().equals(found));
-        }).min(Comparator.comparing(reading -> !reading.property().equals(Sense.WHERE))).orElseThrow();
+        }).min(Comparator.comparing((Sense.Reading reading) -> reading.act() == null).thenComparing(reading -> !reading.property().equals(Sense.WHERE))).orElseThrow();
         return form(sense, leading, doubted);
     }
     private static Form form(Sense sense, Sense.Reading leading, Set<Sense.Condition> doubted) {
         var parts = new TreeSet<String>();
         for (var condition : doubted) if (sense.when().contains(condition))
             parts.add(way(condition.of().of()) + "." + condition.of().property() + " " + condition.test());
-        String way = way(leading.of());
+        // Doing something to the thing is another way of leading to it than telling of it.
+        String way = way(leading.of()) + (leading.act() == null ? "" : " does " + leading.act());
         return new Form(sense.input() + " " + way + (parts.isEmpty() ? "" : " if " + String.join(" and ", parts)), sense.input() + " " + way,
                 (int) way.chars().filter(letter -> letter == '/').count() + 1 + parts.size(), leading.of().toString());
     }
@@ -522,6 +547,43 @@ final class ModeledWorld implements AutoCloseable {
             }
         }
         return x == 0 && y == 0 && z == 0 ? text.toString() : text.append("/beside").toString();
+    }
+
+    // ------------------------------------------------------------------ what abilities do
+
+    private static boolean click(AbilityTrigger trigger) { return Sense.click(trigger); }
+    private static String lent(String ability) { return ability.substring(ability.indexOf('.') + 1); }
+    private static Spot spot(Site site, Thing thing) {
+        for (var spot : site.byName.getOrDefault(thing.kind(), List.of())) if (id(spot).equals(thing.id())) return spot;
+        return null;
+    }
+    private int stage(Spot spot) { int last = spot.sort.values.size() - 1; return last <= 0 ? 0 : Math.min(last, (turn - spot.since) * last / terms.regrowth); }
+    /**
+     * What a base ability does to a thing of this world, or null. Two have something here to act on: Nurture brings a crop one
+     * stage on, and Kindle lights what can be lit. Their cost is the plugin's. The other abilities that act find nothing here
+     * that they act on, so they do nothing, cost nothing and earn nothing.
+     */
+    private Sense.Act act(String name, Spot spot, Thing at) {
+        if (catalog.lender(name) == null || !there(spot)) return null;
+        int last = spot.sort.values.size() - 1;
+        var settings = obtuseloot.config.RuntimeSettings.get();
+        return switch (name) {
+            case "nurture" -> !spot.sort.crop || stage(spot) >= last ? null
+                    : new Sense.Act(name, at, "grows", settings.utilityRecovery("nurture", 40), () -> spot.since -= Math.ceilDiv(terms.regrowth, last));
+            case "kindle" -> spot.sort.creature || !spot.sort.property.equals("lit") || stage(spot) >= last ? null
+                    : new Sense.Act(name, at, "lit", settings.utilityRecovery("kindle", 60), () -> spot.since = turn - terms.regrowth);
+            default -> null;
+        };
+    }
+    /** Whether what the player holds in hand could bring this on: a base ability of theirs, or a sense that has borrowed one for what is clicked. */
+    private boolean tends(Player player, Spot spot) {
+        var at = thing(spot);
+        for (var ability : player.worn[0].abilities) {
+            if (ability.sense() == null ? ability.trigger() == AbilityTrigger.ON_BLOCK_INSPECT && act(lent(ability.id()), spot, at) != null
+                    : ability.trigger() == AbilityTrigger.ON_BLOCK_INSPECT && ability.sense().tell().stream().anyMatch(reading -> reading.act() != null
+                    && reading.of().origin() == Sense.Origin.TARGET && reading.of().steps().isEmpty() && act(reading.act(), spot, at) != null)) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ terrain
@@ -558,7 +620,9 @@ final class ModeledWorld implements AutoCloseable {
     }
     private final class Around implements Surroundings {
         final Player player; final Artifact item; final Thing target, holder;
-        Around(Player player, Artifact item, Thing target) { this.player = player; this.item = item; this.target = target; holder = ModeledWorld.this.holder(player); }
+        /** Whether the holder asked by a click. */
+        final boolean asked;
+        Around(Player player, Artifact item, Thing target, boolean asked) { this.player = player; this.item = item; this.target = target; this.asked = asked; holder = ModeledWorld.this.holder(player); }
         @Override public Thing holder() { return holder; }
         @Override public Thing target() { return target; }
         @Override public Thing mark() {
@@ -569,6 +633,11 @@ final class ModeledWorld implements AutoCloseable {
             if (y == 64) for (var spot : player.site.byPlace.getOrDefault((int) Math.floor(x) * 1000 + (int) Math.floor(z), List.of())) if (there(spot)) return ModeledWorld.this.thing(spot);
             if (y < 63) return null; // the ground hides it
             return new Thing("ground:" + x + ":" + y + ":" + z, y < 64 ? "grass_block" : "air", new TreeMap<>(Map.of("light", "15", "biome", "plains", "height", Long.toString((long) y))), x, y, z);
+        }
+        @Override public Sense.Act act(String name, Thing at) {
+            // As in the plugin: by itself an item does something only to its holder, and nothing here acts on a holder.
+            var spot = target == null || !asked ? null : spot(player.site, at);
+            return spot == null ? null : ModeledWorld.this.act(name, spot, at);
         }
         @Override public Thing nearest(Thing from, Sense.Nearest near) {
             var wanted = near.kind();

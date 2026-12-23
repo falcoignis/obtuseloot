@@ -17,13 +17,38 @@ import java.util.stream.Collectors;
 
 /**
  * An ability made of inherited parts: on {@code input}, if every condition holds, tell each reading. None of the lists
- * has a fixed length, so there is no list of all possible senses.
+ * has a fixed length, so there is no list of all possible senses. A reading may also do something to the place it names
+ * instead of telling of it: what a base ability does, borrowed by name ({@link #DO}).
  */
 public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> tell) {
     public static final int TICKS_PER_PART = 20;
     /** Remembers the place instead of telling something about it. */
     public static final String REMEMBER = "remember";
     public static final String WHERE = "where", KIND = "kind";
+    /** A property that begins with this does what the base ability of that name does, to the place: {@code do-kindle}. */
+    public static final String DO = "do-";
+    /** Something a base ability can do for an evolved one; {@code self} when it is done to the holder and not to a thing. */
+    public record Skill(String name, Reach reach) { }
+    /**
+     * What a borrowed act may be done to. By itself an item does something only to its holder. Anything done to the world
+     * needs the holder's click: a creature must be the one clicked, a block may be one the sense found from there.
+     */
+    public enum Reach {
+        HOLDER, CLICKED, FOUND;
+        public boolean at(Place place) {
+            boolean bare = place.steps().isEmpty();
+            return switch (this) {
+                case HOLDER -> bare && place.origin() == Origin.HOLDER;
+                case CLICKED -> bare && place.origin() == Origin.TARGET;
+                case FOUND -> !(bare && place.origin() == Origin.HOLDER);
+            };
+        }
+        public boolean on(AbilityTrigger input) { return this == HOLDER || click(input); }
+    }
+    /** The inputs by which a holder asks for something. */
+    public static boolean click(AbilityTrigger input) { return input == AbilityTrigger.ON_BLOCK_INSPECT || input == AbilityTrigger.ON_ENTITY_INSPECT; }
+    /** What would be done now: said like "lit the campfire", costing the base ability's recovery in ticks, done by {@code commit}. */
+    public record Act(String name, Thing at, String done, long ticks, Runnable commit) { }
 
     public enum Origin { HOLDER, TARGET, MARK }
     public enum Side {
@@ -57,6 +82,8 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
     }
     public record Reading(Place of, String property) {
         int size() { return 1 + of.size(); }
+        /** The base ability whose act this does, or null when it only tells. */
+        public String act() { return property.startsWith(DO) ? property.substring(DO.length()) : null; }
     }
     public enum Test { IS, NOT, ABOVE, BELOW }
     public record Condition(Reading of, Test test, String value) {
@@ -73,7 +100,10 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         private static double number(String text) { return text.matches("-?[0-9]{1,9}") ? Integer.parseInt(text) : Double.NaN; }
     }
     /** What was told, what it was about, and the place to remember, if any. */
-    public record Report(String text, List<Thing> about, Thing remember, int parts) { }
+    public record Report(String text, List<Thing> about, Thing remember, int parts, List<Act> acts) {
+        /** What the acts cost on top of the parts. */
+        public long extraTicks() { return acts.stream().mapToLong(Act::ticks).sum(); }
+    }
 
     public Sense {
         java.util.Objects.requireNonNull(input);
@@ -96,11 +126,17 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         // Every part that had something to tell costs a second of recovery. What stays silent costs nothing, or every new
         // part would slow down those that already work.
         int parts = 1;
+        var acts = new ArrayList<Act>();
         for (var reading : tell) {
-            String value = reading.property().equals(REMEMBER) ? "" : read(reading, around, found);
+            String value = reading.act() != null || reading.property().equals(REMEMBER) ? "" : read(reading, around, found);
             Thing thing = find(reading.of(), around, found);
             if (value == null || thing == null) continue;
+            // Doing costs what the base ability costs, and nothing when there is nothing to do. One firing does one thing:
+            // each act is weighed against the world as it is now, and two of them could spend the same health or food twice.
+            Act act = reading.act() == null || !acts.isEmpty() ? null : around.act(reading.act(), thing);
+            if (reading.act() != null && act == null) continue;
             parts += reading.size();
+            if (act != null) acts.add(act);
             if (reading.property().equals(REMEMBER)) remember = thing;
             else if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
             var told = facts.computeIfAbsent(thing.id().equals(holder.id()) ? "" : label(thing.kind()), ignored -> new ArrayList<>());
@@ -109,14 +145,14 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
                 String way = way(thing, holder);
                 if (!told.contains(way)) told.add(way);
             }
-            String fact = reading.property().equals(REMEMBER) && !thing.id().equals(holder.id()) ? "marked" : words(reading.property(), value);
+            String fact = act != null ? act.done() : reading.property().equals(REMEMBER) && !thing.id().equals(holder.id()) ? "marked" : words(reading.property(), value);
             if (!fact.isEmpty() && !told.contains(fact)) told.add(fact);
         }
         if (facts.isEmpty()) return null;
         String text = facts.entrySet().stream().map(entry -> entry.getKey().isEmpty() || entry.getValue().isEmpty()
                 ? entry.getKey() + String.join(", ", entry.getValue())
                 : entry.getKey() + " " + String.join(", ", entry.getValue())).collect(Collectors.joining(" | "));
-        return new Report(text, List.copyOf(about.values()), remember, parts);
+        return new Report(text, List.copyOf(about.values()), remember, parts, List.copyOf(acts));
     }
 
     private static String read(Reading reading, Surroundings around, Map<Place, Optional<Thing>> found) {
@@ -172,8 +208,14 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         };
     }
 
-    /** Named after what it looks for, such as "Wheat Sense". */
+    /** Named after what it looks for, such as "Wheat Sense", or after what it does and to what, such as "Campfire Kindle Reflex". */
     public String name() {
+        var doing = tell.stream().filter(part -> part.act() != null).findFirst().orElse(null);
+        if (doing != null) {
+            String to = doing.of().steps().reversed().stream().filter(Nearest.class::isInstance).map(step -> ((Nearest) step).kind().name())
+                    .map(kind -> kind.startsWith(Thing.MARK_OF) ? kind.substring(Thing.MARK_OF.length()) : kind).findFirst().orElse("");
+            return title(to + "_" + doing.act(), "Reflex");
+        }
         var reading = tell.getFirst();
         for (int at = reading.of().steps().size() - 1; at >= 0; at--)
             if (reading.of().steps().get(at) instanceof Nearest near) return title(near.kind().name().startsWith(Thing.MARK_OF)
@@ -181,18 +223,21 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         return reading.property().equals(REMEMBER) ? title("path") : reading.of().origin() == Origin.MARK ? title("return")
                 : reading.property().equals(KIND) ? title("name") : title(reading.property());
     }
-    private static String title(String word) {
+    private static String title(String word) { return title(word, "Sense"); }
+    private static String title(String word, String what) {
         return java.util.Arrays.stream(word.split("_")).filter(part -> !part.isEmpty())
-                .map(part -> part.substring(0, 1).toUpperCase(Locale.ROOT) + part.substring(1)).collect(Collectors.joining(" ")) + " Sense";
+                .map(part -> part.substring(0, 1).toUpperCase(Locale.ROOT) + part.substring(1)).collect(Collectors.joining(" ")) + " " + what;
     }
 
     /** One line telling a player when it works and what it tells. */
-    public String describe() {
+    public String describe() { return describe(act -> title(act, "").trim()); }
+    /** {@code named} gives the name players know a base ability by. */
+    public String describe(java.util.function.UnaryOperator<String> named) {
         var places = new LinkedHashMap<Place, List<String>>();
         for (var reading : tell) {
             var asked = places.computeIfAbsent(reading.of(), ignored -> new ArrayList<>());
             if (found(reading.of()) && !reading.property().equals(REMEMBER) && !asked.contains("where it is")) asked.add("where it is");
-            String what = switch (reading.property()) { case KIND -> "what it is"; case WHERE -> "where it is"; case REMEMBER -> reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "remembers the place" : "marks it for other artifacts"; default -> label(reading.property()); };
+            String what = reading.act() != null ? "uses " + named.apply(reading.act()) + (found(reading.of()) || reading.of().origin() != Origin.HOLDER ? " on it" : "") : switch (reading.property()) { case KIND -> "what it is"; case WHERE -> "where it is"; case REMEMBER -> reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "remembers the place" : "marks it for other artifacts"; default -> label(reading.property()); };
             if (!asked.contains(what)) asked.add(what);
         }
         String told = places.entrySet().stream().map(entry -> describe(entry.getKey()) + " (" + String.join(", ", entry.getValue()) + ")").collect(Collectors.joining("; "));

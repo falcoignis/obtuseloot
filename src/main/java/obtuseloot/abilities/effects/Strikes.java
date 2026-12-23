@@ -39,7 +39,7 @@ public final class Strikes {
     public static LiveAbilityEffect marking(DeedServer server) {
         return new Strike(server, "marking-strike", 8, 100) {
             @Override Report strike(AbilityDefinition definition, Player player, LivingEntity target, double output) {
-                if (target.isGlowing()) return null;
+                if (target.isGlowing() || server.has(target, "glowing")) return null;
                 return did(definition, "marked " + named(target), target.getUniqueId().toString(), AbilityOutcomeType.WORLD_INTERACTION,
                         () -> server.effect(target, "glowing", (int) (output * 20), 0));
             }
@@ -50,7 +50,7 @@ public final class Strikes {
     public static LiveAbilityEffect stagger(DeedServer server) {
         return new Strike(server, "staggering-blow", 3, 100) {
             @Override Report strike(AbilityDefinition definition, Player player, LivingEntity target, double output) {
-                if (!(target instanceof Mob mob) || player.equals(mob.getTarget())) return null;
+                if (!(target instanceof Mob mob) || player.equals(mob.getTarget()) || server.has(target, "slowness")) return null;
                 return did(definition, "staggered " + named(target), target.getUniqueId().toString(), AbilityOutcomeType.WORLD_INTERACTION,
                         () -> server.effect(target, "slowness", (int) (output * 20), 1));
             }

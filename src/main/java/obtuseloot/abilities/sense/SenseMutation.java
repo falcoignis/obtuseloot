@@ -12,6 +12,8 @@ import java.util.random.RandomGenerator;
  * How senses begin and change at birth. Each part may be lost or altered, and each list may gain one, all with the same
  * chance, so without selection lists stay short: about two entries. The chance is smaller the more there is to change.
  * {@code experience} holds what the parent's holders acted on; every kind, state and value comes from it. A new part always asks about something the input can offer.
+ * {@code skills} are what the parent's own base abilities can do: a part may do one of those to the place it names
+ * instead of telling of it. So what evolution puts together is made of what the item's line has carried, not of a list here.
  */
 public final class SenseMutation {
     /** The inputs the server delivers cheaply enough for any item to listen to. */
@@ -24,16 +26,21 @@ public final class SenseMutation {
     private final double rate;
     private final List<Thing> experience;
     private final List<AbilityTrigger> inputs;
+    private final List<Skill> skills;
 
     public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs) {
+        this(random, rate, experience, inputs, List.of());
+    }
+    public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs, List<Skill> skills) {
         if (!(rate >= 0 && rate <= 1) || inputs.isEmpty()) throw new IllegalArgumentException("Invalid mutation");
         this.random = random; this.rate = rate; this.experience = List.copyOf(experience); this.inputs = List.copyOf(inputs);
+        this.skills = skills.stream().distinct().toList();
     }
 
     /** The simplest sense: one reading, no conditions. */
     public Sense begin() {
         var input = pick(inputs);
-        return new Sense(input, List.of(), List.of(reading(origins(input, false))));
+        return new Sense(input, List.of(), List.of(settled(reading(origins(input, false)), input)));
     }
 
     /** Travelling points at nothing, and a remembered place exists only for a sense that remembers. */
@@ -57,7 +64,8 @@ public final class SenseMutation {
         for (var condition : parent.when()) {
             boolean altered = happens();
             if (altered && random.nextBoolean()) continue;
-            when.add(new Condition(vary(condition.of(), origins), altered ? pick(tests(condition.value())) : condition.test(), condition.value()));
+            // A condition asks how something is; it never does anything.
+            when.add(new Condition(plain(vary(condition.of(), origins)), altered ? pick(tests(condition.value())) : condition.test(), condition.value()));
         }
         if (happens()) { var added = condition(origins); if (added != null) when.add(added); }
         var tell = new ArrayList<Reading>();
@@ -68,8 +76,17 @@ public final class SenseMutation {
         // A new reading either starts afresh or asks something else about a place already looked at.
         if (happens()) tell.add(tell.isEmpty() || random.nextBoolean() ? reading(origins) : another(pick(tell)));
         if (tell.isEmpty()) tell.add(vary(parent.tell().getFirst(), origins));
+        tell.replaceAll(reading -> settled(reading, input));
         return new Sense(input, distinct(when), distinct(tell));
     }
+
+    /** An act stays only where it can happen: at a place its ability reaches, and for a thing only when the holder asks by a click. */
+    private Reading settled(Reading reading, AbilityTrigger input) {
+        if (reading.act() == null) return reading;
+        var skill = skills.stream().filter(known -> known.name().equals(reading.act())).findFirst().orElse(null);
+        return skill == null || skill.reach().at(reading.of()) && skill.reach().on(input) ? reading : plain(reading);
+    }
+    private Reading plain(Reading reading) { return reading.act() == null ? reading : new Reading(reading.of(), property(reading.of(), false)); }
 
     private Reading another(Reading reading) { return new Reading(reading.of(), property(reading.of())); }
 
@@ -110,7 +127,7 @@ public final class SenseMutation {
         var place = new Place(pick(origins), steps);
         var reading = new Reading(place, property(place));
         // Nobody can act on how they themselves are doing, or needs to be told what is right beside them. A condition can ask it.
-        if (place.origin() != Origin.HOLDER || !steps.isEmpty() && steps.getFirst() instanceof Nearest || reading.property().equals(Sense.REMEMBER)) return reading;
+        if (place.origin() != Origin.HOLDER || !steps.isEmpty() && steps.getFirst() instanceof Nearest || reading.property().equals(Sense.REMEMBER) || reading.act() != null) return reading;
         place = new Place(Origin.HOLDER, List.of(outside().isEmpty() ? step() : nearest(range())));
         return new Reading(place, property(place));
     }
@@ -151,12 +168,15 @@ public final class SenseMutation {
     private static String plain(Nearest near) { return marked(near) ? near.kind().name().substring(Thing.MARK_OF.length()) : near.kind().name(); }
 
     /** Something the place has, as far as anyone knows. */
-    private String property(Place place) {
+    private String property(Place place) { return property(place, true); }
+    /** {@code acts}: whether it may also be something a borrowed ability does there. */
+    private String property(Place place, boolean acts) {
         String kind = place.steps().isEmpty() ? place.origin() == Origin.HOLDER ? Thing.HOLDER : null
                 : place.steps().getLast() instanceof Nearest near ? plain(near) : null;
         var known = new ArrayList<>(EVERYWHERE);
         for (var thing : experience) if (kind == null ? !thing.kind().equals(Thing.HOLDER) : thing.kind().equals(kind))
             for (String property : thing.state().keySet()) if (!known.contains(property)) known.add(property);
+        if (acts) for (var skill : skills) if (skill.reach().at(place)) known.add(Sense.DO + skill.name());
         return pick(known);
     }
 

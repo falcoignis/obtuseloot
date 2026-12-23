@@ -64,7 +64,9 @@ What players read (added for 0.10.0, before the first run):
   ordinary, and so does the golden axe that an allay was given. (Changed on 2026-12-23 with the code: before, a monster's sword
   became an artifact when it dropped, and an identical new piece that it had picked up could become one too. The first run of the new check also counted the
   zombie's rotten flesh, and a later one a carrot that a zombie drops now and then. Both were mistakes of the script; it now
-  counts the three kinds of equipment only.)
+  counts the three kinds of equipment only. A third, on 2026-12-23: an allay always drops what it holds, and about one death
+  in twelve the game's general rule for a mob's hand drops it once more, so two ordinary axes lay there. The probe now
+  sets that chance to zero.)
 - T1. No line on an item is longer than 40 visible characters, and none holds an internal id, a `[` tag or an underscore.
 - T2. An awakening and a convergence tell the player `Your <kind> awakened: <name>` or `converged`, then one or two whole
   sentences on a line of their own.
@@ -161,6 +163,14 @@ a known program; everything after that is ordinary play.
   nothing before that and gives distance and direction from 22 blocks away afterwards. When that player breaks the ore, both
   items become possible parents, and the mark is gone. (Added 2026-12-23, before its first run. In that run the test
   player only began to dig, so the ore was never broken; the player now finishes. The expectations are unchanged.)
+- E10. A sense that has taken over Kindle. The travelling form (`on_world_scan … near:campfire[lit=false]:8.do-kindle`) says
+  nothing and leaves an unlit campfire cold: by itself an item does nothing to the world. The click form
+  (`on_block_inspect tell target/near:campfire[lit=false]:8.do-kindle`) does nothing while its holder is denied
+  `obtuseloot.ability.survival.kindle`. With the permission, a right-click on another block lights the campfire, says
+  "Campfire Kindle Reflex: campfire … blocks …, lit the campfire", and the item is a possible parent at once. (Added
+  2026-12-23. Its first form expected the travelling sense to light the campfire, and that passed on YAML; a review then
+  showed that such an act asks protection plugins for leave while its holder only walks past, so the rule and this
+  expectation were changed before the next run.)
 - E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
 
 Abilities that act (`play`, scenarios `wards`, `strikes`, `harvests`, `gestures`, `company` and `moves`; added 2026-12-23,
@@ -204,8 +214,10 @@ health, food and blocks; everything else is done by the two players. Health does
   artifact shield in the other hand stays where it is.
 - D21. Pack Order: telling one of two own wolves to sit makes both sit.
 - D22. Soothing Hand: an angry wolf that is after the holder is neither afterwards.
-- D23. Shepherd's Call: two cows seven and nine blocks away are within four blocks four seconds after the holder clicks a
-  third.
+- D23. Shepherd's Call: two cows seven and nine blocks away come within four blocks in the four seconds after the holder
+  clicks a third. (Until 2026-12-23 the check looked once, after four seconds. It failed in two of six runs with one cow some
+  blocks off again, which is what a cow does that has arrived: it strolls on. The check now reads where both are every 0.4
+  seconds and prints the whole way, so a cow that never came still fails it. What is expected of the ability is unchanged.)
 - D24. Companion's Pace: a player who arrives in the chunk of a player wearing it has speed, and the wearer does not.
 - D25. Night Eyes: sneaking by day gives nothing; at midnight it gives night vision.
 - D26. Unhaunted: a phantom above a player is after them within eight seconds; above a wearer it is after nobody in that
@@ -223,9 +235,45 @@ server was in peaceful, where nothing stays after a player, so the wolf was angr
 only for players who have not slept for three days, so no phantom came for the bare-headed player either; the probe now sets
 that time.
 
-Not run on the server, because the test players cannot yet shoot, fly or block: Reaper's Reach, Arrow Recall, Glide Burst,
-Smoke Veil, Clean Blood, Shield Shove, and Averted Gaze and Hive Friend, which are the same code as Unhaunted with another
-creature. These eight are covered by unit tests only.
+Found when the three storage types first ran at once (2026-12-23). D30 on YAML: the probe counted every young animal in the
+world, and a wild one that had wandered near was taken for the calf before the cows had bred; it now counts calves on the
+platform. A script mistake. D23 on YAML: one of the two cows did not come. An animal told once to come can take up its own
+wandering on the way, so the ability now calls again every half second for three seconds. A product fault, fixed. The cost
+measurement of chunk crossings did not finish on MySQL with three servers on four processors; it is measured alone.
+
+Added 2026-12-23 after the first full runs and before their own first run:
+
+- D32. Clean Blood: a pufferfish gives hunger, nausea and poison; with the ability, two of the three.
+- D33. Reaper's Reach: what a cow slain three blocks away drops lies on the ground without it and is in the slayer's
+  inventory with it, and nothing is left on the ground.
+- D34. Smoke Veil: after a husk's blow that leaves the player weak, the husk is after nobody for the next second and a half.
+  After a blow to a healthy player without the ability it stays after them.
+- D35. Glide Burst: sneaking while gliding with it launches a rocket and says `Glide Burst: the wind takes you`.
+- D36. Shepherd's Call brings back an animal that is on its way elsewhere: a cow nine blocks off that the probe gave a
+  standing wish to walk away (a goal as low as wandering) has left its place when the holder clicks another cow, and comes
+  within four blocks in the four seconds after, and half a second after the click coming is one of the goals it runs.
+  (Added 2026-12-23 with the fix below.)
+
+D23 again (2026-12-23, later): with the half-second calls it still failed in 4 of 8 runs of the whole kit, and never in 7
+runs of its scenario alone. The check now also prints where each cow's path ends and which of its goals run. In the three
+failures that have that, one cow's path ended somewhere of its own (11,-1; 7,-2) from the second look on and stayed there.
+The cause, found by reading the animal's goals from the running server: the plugin's "after so many ticks" was a chain of
+next-tick tasks, and a task that a running task schedules for at once runs in the same tick. So every one of the half-second
+calls happened one tick after the click, and a cow that began to stroll later was never called again. Nothing else used
+that delay. A product fault, fixed twice over: the delay is now the server's own, and coming to the caller is one of the
+animal's goals for three seconds, ahead of wandering, in place of the repeated calls. What D23 expects is unchanged. D36
+also expects the cow to hold that goal at the first look, half a second after the click (added with this fix, before the
+run that first passed it); without that, D36 passed with the old plugin too, because a goal that already runs does not
+stop the first call. The logs of the failed runs are kept. E8 failed once in those runs, on SQLite (no credit after walking back to the remembered place);
+it passed in every other run, and the cause is not known.
+
+Script mistake in their first run (2026-12-23): the test player was left sprinting after the Slide check, so R1, which
+reads the walking speed before the restart, saw 0.1365 instead of 0.105 when the abilities were run without the scenarios
+that normally come between. The player now stops sprinting. No expectation changed.
+
+Not run on the server, because the test players cannot yet shoot or raise a shield: Arrow Recall and Shield Shove, and
+Averted Gaze and Hive Friend, which are the same code as Unhaunted with another creature. These four are covered by unit
+tests only.
 
 Measured without a pass mark: main-thread time per chunk crossing with six items of three senses each that search ten
 blocks in vain, two of them through 4,000 blocks of the right type in the wrong state, main-thread time per melee hit with an artifact and with an empty hand, and per item switch.

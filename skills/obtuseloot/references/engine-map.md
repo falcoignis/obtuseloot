@@ -139,7 +139,8 @@ and dated validation status; this is not proof of natural niche formation.
   - `LineageRegistry`, which owns `LineageSpeciationEngine`. Species snapshots are restored from the store.
 - **The niche ecology runs live, not only in simulation.** Live feed: `ItemAbilityManager` -> `ArtifactUsageTracker.trackAbilityExecution` -> `NichePopulationTracker.recordTelemetry` -> throttled `evaluateBifurcations`. The simulation harness (`WorldSimulationHarness`) calls the same entry point.
 - **Kill path.** `ArtifactProcessor` handles kills: reputation, evolution, ability dispatch, drift, awakening, convergence, subscription rebuild, history, action bar. It is the highest-coupling class.
-- **Nine abilities have real effects:** eight by default, plus Double Jump when enabled. Artifacts are only offered these (`AbilityRegistry.implementedOnly`). The rest of the catalog has metadata only. An implemented ability carries `withPlayerHint`, the sentence on the item; a test fails without it.
+- **55 abilities have real effects (since 2026-12-23):** 54 by default, plus Double Jump when enabled. Artifacts are only offered these (`AbilityRegistry.implementedOnly`). The catalog's other 80 entries have metadata only. An implemented ability carries `withPlayerHint`, the sentence on the item; a test fails without it, and `AbilityCatalogTest` fails below 50.
+- **The 45 added that day** (`abilities/effects`: `Wards`, `Strikes`, `Harvests`, `Gestures`, `Moves`, `AttributeBonus`; registered in `AbilityRegistry.deeds`) are each one `Deed` on `MeasuredUtilityEffect`: it does something, or returns null and costs nothing. Everything they ask of the server goes through `DeedServer`, so tests need no server. `ReactionAbilityListener` hands them what happens to the holder (ten `AbilityTrigger` reactions: hurt, strike, slay, shot, harvest, eat, breed, tread, noticed, each second), with no trigger budget and in every equipment slot; clicks and sneaking come from `NonCombatAbilityListener` as before. Settings, limits and what was checked where: `docs/abilities-that-act.md`.
 - **Known listener bugs:**
   - `NonCombatAbilityListener` movement sensing checks a single move-event displacement against a squared distance of 16. It does not accumulate small steps.
   - The HARVEST_RELAY replant callback reads the block after it has been broken. The expected replant failure is inferred from the code, not reproduced.
@@ -207,6 +208,14 @@ and dated validation status; this is not proof of natural niche formation.
   Founders get words from recent acts near their birthplace. `SenseEffect` and `ServerSurroundings` read the server and only
   report what the holder can see. Ids are `perception.sense#<hash>`; recovery is 20 ticks for every
   part that had something to tell (`Sense.Report.parts`), so a silent part costs nothing. Whatever is found is told with the way to it.
+- **A sense may act (since 2026-12-23):** a reading with property `do-<name>` does to what it found what the base ability
+  of that name does (`Sense.Act`, `Surroundings.act`). Effects that can be borrowed implement `abilities/effects/Lendable`;
+  `AbilityRegistry` keeps one `Lender` per name and gives its `SenseEffect` the lookup, so a catalog without the ability
+  lends nothing. `SenseMutation` is offered only the skills of the parent's abilities (`AbilityRegistry.skills`).
+  `ServerSurroundings.act` asks for the base ability's permission and keeps to its reach (`Sense.Reach`): by itself an item
+  acts only on its holder; a creature must be the one clicked; a block may be one found, on a click input only. One firing
+  does one act, and its ticks are added to the recovery (`Report.plus`). An act asked for by a click counts at once as
+  `WORLD_INTERACTION`. See `docs/abilities-that-act.md`.
 - **`FollowThrough`** holds each report for 600 ticks. It becomes a measured outcome when the holder clicks, breaks, hits or
   reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). Not credited: clicking the asked thing again,
   a punch that breaks nothing, a remembered place the holder already stands on, an item that changed hands.

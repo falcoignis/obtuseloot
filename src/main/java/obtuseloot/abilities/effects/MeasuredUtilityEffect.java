@@ -24,23 +24,28 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
     protected MeasuredUtilityEffect(String tuningKey, double defaultOutput, long defaultRecovery) {
         this.tuningKey = tuningKey; this.defaultOutput = defaultOutput; this.defaultRecovery = defaultRecovery;
     }
+    /** As the server has it set, before any item's genes. */
+    protected final double setOutput() { return RuntimeSettings.get().utilityOutput(tuningKey, defaultOutput); }
+    protected final long setRecovery() { return RuntimeSettings.get().utilityRecovery(tuningKey, defaultRecovery); }
     /** A report such as "Weather Omen: clear sky | no thunder" with its title and separators told apart by color. */
     static String chat(String report) {
         int title = report.indexOf(": ");
         return "§b" + report.substring(0, title + 1) + "§7" + report.substring(title + 1).replace(" | ", " §8| §7");
     }
     protected record Report(String text, String key, double benefit, AbilityOutcomeType type,
-                            Runnable commit, Runnable rollback, List<String> subjects, int parts) {
+                            Runnable commit, Runnable rollback, List<String> subjects, int parts, long extra) {
         protected Report(String text, String key, double benefit, AbilityOutcomeType type, Runnable commit, Runnable rollback) {
-            this(text, key, benefit, type, commit, rollback, List.of(), 1);
+            this(text, key, benefit, type, commit, rollback, List.of(), 1, 0);
         }
         protected Report(String text, String key, double benefit, AbilityOutcomeType type) {
             this(text, key, benefit, type, () -> { }, () -> { });
         }
         /** The blocks, creatures or places the text is about. The report earns credit when the holder acts on one. */
-        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things, parts); }
+        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things, parts, extra); }
         /** Recovery is per part; only an ability made of parts has more than one. */
-        protected Report costing(int parts) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts); }
+        protected Report costing(int parts) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra); }
+        /** Recovery in ticks on top of the parts, whatever a part is set to cost. */
+        protected Report plus(long ticks) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, ticks); }
     }
     protected static Report information(String title, List<String> facts, double output, String key) {
         return information(title, facts, facts, output, key);
@@ -79,6 +84,8 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
     }
     protected abstract Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output);
 
+    /** Whether this ability waits for the item's shared recovery. One that never needs any does not. */
+    protected boolean rests(AbilityDefinition definition) { return RuntimeSettings.get().utilityRecovery(tuningKey, defaultRecovery) > 0; }
     @Override public final AbilityExecutionResult execute(AbilityDefinition definition, AbilityEventContext context, int stage) {
         return execute(definition, context, stage, AbilityPerformance.FIXED);
     }
@@ -111,7 +118,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             return suppressed(definition, context, "stale-or-unclocked-context");
         // An ability that needs no recovery neither makes the item's others wait nor waits for them: "phantoms leave you
         // alone" has to hold while another ability of the item recovers.
-        if (RuntimeSettings.get().utilityRecovery(tuningKey, defaultRecovery) > 0 && context.gameTick() < artifact.abilitiesReadyAt())
+        if (rests(definition) && context.gameTick() < artifact.abilitiesReadyAt())
             return suppressed(definition, context, "ability-recovering");
         if (!artifact.beginAbilityExecution(definition.id())) return suppressed(definition, context, "ability-in-progress");
         try {
@@ -121,7 +128,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             Report report = prepare(definition, context, player, output);
             if (report == null) return AbilityExecutionResult.observed(definition, context,
                     AbilityOutcomeType.INFORMATION, 0, "utility-unavailable", null);
-            recovery = Math.multiplyExact(report.parts(), recovery);
+            recovery = Math.addExact(Math.multiplyExact(report.parts(), recovery), report.extra());
             long previous = artifact.abilityReadyAt(definition.id());
             long readyAt = Math.addExact(context.gameTick(), recovery);
             var result = AbilityExecutionResult.observed(definition, context, report.type(), report.benefit(), null, report.text())

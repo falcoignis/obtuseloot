@@ -75,7 +75,7 @@ Ability ids:
 | Herd Instinct | `survival.herd_instinct` | Hold it and right-click an animal to read its condition. |
 | Witness Imprint | `social.witness_imprint` | Tells you who shares your chunk. |
 | Redstone Sympathy | `engineering.redstone_sympathy` | Hold it and right-click a redstone part to read its state. |
-| Sense | `perception.sense` | Every sense, such as Wheat Sense. These are the abilities that evolution invents. |
+| Sense | `perception.sense` | Every sense, such as Wheat Sense. These are the abilities that evolution invents. A sense that uses another ability, such as Campfire Kindle Reflex, needs that ability's permission for it as well. |
 | Feather Landing | `survival.feather_landing` | A hard fall hurts less. |
 | Soft Wings | `mobility.soft_wings` | Flying into a wall hurts less. |
 | Hardy Skin | `survival.hardy_skin` | Cactus, berry bushes, hot floors and frost do not hurt you. |

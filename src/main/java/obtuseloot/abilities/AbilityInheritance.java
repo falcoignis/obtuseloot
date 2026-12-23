@@ -27,7 +27,7 @@ public final class AbilityInheritance {
         var inherited = parent.getAbilities();
         if (inherited == null) return null;
         double rate = rate(parent);
-        var change = new SenseMutation(random, rate, experience(parent), inputs(child));
+        var change = new SenseMutation(random, rate, experience(parent), inputs(child), registry.skills(inherited));
         var entries = new ArrayList<StoredAbilities.Entry>();
         for (var entry : inherited.entries()) {
             boolean altered = random.nextDouble() < rate;

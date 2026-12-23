@@ -20,6 +20,9 @@ public final class AttributeBonus implements PassiveAbilityEffect {
     public AttributeBonus(DeedServer server, String key, String attribute, double amount) {
         this.server = java.util.Objects.requireNonNull(server); this.key = key; this.attribute = attribute; this.amount = amount;
     }
+
+    /** The game's name for what this adds to. */
+    public String attribute() { return attribute; }
     private String prefix() { return "passive_" + attribute + "/"; }
 
     @Override public Contribution contribution(Player player, Artifact artifact, AbilityDefinition definition) {

@@ -117,8 +117,88 @@ class SenseTest {
                 "the things themselves, or marks on such things");
     }
 
+    // ------------------------------------------------------------------ what a sense does with a borrowed ability
+
+    private static final List<Sense.Skill> SKILLS = List.of(new Sense.Skill("kindle", Sense.Reach.FOUND), new Sense.Skill("night_eyes", Sense.Reach.HOLDER),
+            new Sense.Skill("soothing_hand", Sense.Reach.CLICKED));
+
+    @Test void aSenseDoesWhatABaseAbilityDoesToWhatItFindsAndSaysSo() {
+        var sense = Sense.parse("on_block_inspect tell holder/near:campfire[lit=false]:6.do-kindle");
+        assertEquals(sense, Sense.parse(sense.encode()));
+        assertEquals("Campfire Kindle Reflex", sense.name());
+        assertEquals("Hold it and right-click a block: the nearest campfire with not lit within 6 blocks of you (where it is, uses Kindle on it).", sense.describe());
+        assertEquals("Hold it and right-click a block: the nearest campfire with not lit within 6 blocks of you (where it is, uses Hearth Call on it).", sense.describe(act -> "Hearth Call"));
+        var field = new Field(Map.of());
+        field.put(0, 4, "campfire[lit=false]");
+        field.does("kindle", "campfire", 60);
+        var report = sense.sense(field);
+        assertEquals("campfire 4 blocks south, lit the campfire", report.text());
+        assertEquals(List.of("0,4"), report.about().stream().map(Thing::id).toList(), "so that using the campfire afterwards counts for the item");
+        assertEquals(sense.size(), report.parts());
+        assertEquals(60, report.extraTicks(), "and what the base ability costs, in ticks whatever a part is set to cost");
+        assertEquals(List.of(), field.done, "looking is not doing");
+        report.acts().forEach(act -> act.commit().run());
+        assertEquals(List.of("kindle 0,4"), field.done);
+    }
+
+    @Test void whereThereIsNothingToDoItSaysNothingAndCostsNothing() {
+        var field = new Field(Map.of("light", "2"));
+        field.put(0, 4, "campfire[lit=false]"); field.put(3, 0, "wheat[age=7]");
+        var sense = Sense.parse("on_block_inspect tell holder/near:wheat[]:6.where + holder/near:campfire[]:6.do-kindle + holder.do-night_eyes");
+        var report = sense.sense(field);
+        assertEquals("wheat 3 blocks east", report.text());
+        assertEquals(Sense.parse("on_world_scan tell holder/near:wheat[]:6.where").size(), report.parts());
+        assertEquals(0, report.extraTicks());
+        assertNull(Sense.parse("on_world_scan tell holder.do-night_eyes").sense(field));
+        field.does("night_eyes", Thing.HOLDER, 200);
+        assertEquals("wheat 3 blocks east | your eyes open", sense.sense(field).text());
+        // One firing does one thing: each act was weighed against the world as it is, and two could spend the same health twice.
+        field.does("kindle", "campfire", 60);
+        var one = sense.sense(field);
+        assertEquals("wheat 3 blocks east | campfire 4 blocks south, lit the campfire", one.text());
+        assertEquals(List.of("kindle"), one.acts().stream().map(Sense.Act::name).toList());
+        assertEquals(60, one.extraTicks());
+        assertEquals("Night Eyes Reflex", Sense.parse("on_world_scan when holder.light below 5 tell holder.do-night_eyes").name());
+        assertEquals("As you travel: you (uses Night Eyes). Only if you: light below 5.", Sense.parse("on_world_scan when holder.light below 5 tell holder.do-night_eyes").describe());
+    }
+
+    /** What is done to the holder is done to the holder, what is done to a thing needs a thing, and nothing comes from nowhere. */
+    @Test void aLineOnlyLearnsToDoWhatItsParentsAbilitiesDo() {
+        var random = new Random(11);
+        var without = new SenseMutation(random, 0.3, LIVED, SenseMutation.INPUTS);
+        var sense = without.begin();
+        for (int birth = 0; birth < 500; birth++) { sense = without.mutate(sense); assertFalse(sense.encode().contains(Sense.DO), sense.encode()); }
+        var with = new SenseMutation(random, 0.3, LIVED, SenseMutation.INPUTS, SKILLS);
+        var seen = new TreeSet<String>();
+        for (int birth = 0; birth < 3000; birth++) {
+            sense = with.mutate(sense);
+            assertEquals(sense, Sense.parse(sense.encode()));
+            assertFalse(sense.name().isBlank()); assertTrue(sense.describe().endsWith("."));
+            for (var condition : sense.when()) assertNull(condition.of().act(), "a condition asks, it never does: " + sense.encode());
+            for (var reading : sense.tell()) if (reading.act() != null) {
+                seen.add(reading.act());
+                // By itself an item does something only to its holder. A creature must be the one clicked; a block may be one found.
+                boolean bare = reading.of().steps().isEmpty(), holder = bare && reading.of().origin() == Sense.Origin.HOLDER;
+                switch (reading.act()) {
+                    case "night_eyes" -> assertTrue(holder, sense.encode());
+                    case "soothing_hand" -> assertTrue(bare && reading.of().origin() == Sense.Origin.TARGET && Sense.click(sense.input()), sense.encode());
+                    default -> assertTrue(!holder && Sense.click(sense.input()), sense.encode());
+                }
+            }
+        }
+        assertEquals(Set.of("kindle", "night_eyes", "soothing_hand"), seen);
+    }
+
     /** A flat field at height 64, seen from its middle. */
     private static final class Field implements Surroundings {
+        final List<String> done = new ArrayList<>();
+        private final Map<String, Integer> skills = new HashMap<>();
+        /** From now on that ability has something to do to things of that kind, at that cost. */
+        void does(String ability, String kind, int ticks) { skills.put(ability + " " + kind, ticks); }
+        @Override public Sense.Act act(String name, Thing at) {
+            Integer ticks = skills.get(name + " " + at.kind());
+            return ticks == null ? null : new Sense.Act(name, at, at.kind().equals(Thing.HOLDER) ? "your eyes open" : "lit the " + at.kind(), ticks, () -> done.add(name + " " + at.id()));
+        }
         private final Map<String, Thing> things = new LinkedHashMap<>();
         private final Thing holder;
         Field(Map<String, String> holder) { this.holder = new Thing(Thing.HOLDER, Thing.HOLDER, new TreeMap<>(holder), 0, 64, 0); }

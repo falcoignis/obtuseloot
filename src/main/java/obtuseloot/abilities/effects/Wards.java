@@ -47,7 +47,7 @@ public final class Wards {
     private static boolean leavesWeak(AbilityEventContext context) {
         if (!(context.liveEvent() instanceof EntityDamageEvent event) || !(event.getEntity() instanceof Player player)) return false;
         double left = player.getHealth() - event.getFinalDamage();
-        return left > 0 && left <= WEAK;
+        return event.getFinalDamage() > 0 && left > 0 && left <= WEAK; // a blow that did nothing leaves nobody weak
     }
 
     /** A blow that leaves the holder weak lets them run. */

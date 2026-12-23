@@ -10,4 +10,6 @@ public interface Surroundings {
     Thing at(double x, double y, double z);
     /** The nearest other thing of that kind and state that the holder can see, or the nearest such mark. */
     Thing nearest(Thing from, Sense.Nearest wanted);
+    /** What the base ability of that name would do to the thing now; null when there is nothing to do, or nobody may. */
+    default Sense.Act act(String name, Thing at) { return null; }
 }

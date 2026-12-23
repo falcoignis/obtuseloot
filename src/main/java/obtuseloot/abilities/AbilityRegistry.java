@@ -359,9 +359,10 @@ public class AbilityRegistry {
         );
         var all = new ArrayList<>(telling);
         all.addAll(deeds(server));
-        this.registrations = List.copyOf(all);
+        this.registrations = bound(all);
         this.templates = registrations.stream().map(AbilityRegistration::template).toList();
         this.byId = index(registrations);
+        this.lenders = lenders();
     }
 
     /**
@@ -484,9 +485,46 @@ public class AbilityRegistry {
 
     /** Catalog replacement is immutable: removing an entry also removes its live implementation. */
     public AbilityRegistry(List<AbilityRegistration> registrations) {
-        this.registrations = List.copyOf(registrations);
+        this.registrations = bound(registrations);
         this.templates = registrations.stream().map(AbilityRegistration::template).toList();
         this.byId = index(this.registrations);
+        this.lenders = lenders();
+    }
+
+    /** A sense borrows from the abilities of the catalog it is in, so each catalog has its own. */
+    private List<AbilityRegistration> bound(List<AbilityRegistration> registrations) {
+        return registrations.stream().map(entry -> entry.liveEffect() instanceof obtuseloot.abilities.effects.SenseEffect
+                ? entry.withLiveEffect(new obtuseloot.abilities.effects.SenseEffect(this::lender)) : entry).toList();
+    }
+
+    /** A base ability that lends what it does, with the ability as items carry it. */
+    public record Lender(AbilityDefinition own, obtuseloot.abilities.effects.Lendable effect) {
+        public obtuseloot.abilities.sense.Sense.Skill skill() { return new obtuseloot.abilities.sense.Sense.Skill(name(own.id()), effect.reach()); }
+        static String name(String id) { return id.substring(id.indexOf('.') + 1); }
+    }
+    private final Map<String, Lender> lenders;
+    private Map<String, Lender> lenders() {
+        var found = new LinkedHashMap<String, Lender>();
+        for (var entry : registrations) if (entry.liveEffect() instanceof obtuseloot.abilities.effects.Lendable effect && effect.lends()) {
+            // The name is written into every sense that borrows the act, so it has to be a word a sense can be read back from.
+            if (!Lender.name(entry.template().id()).matches("[a-z0-9_]+")) throw new IllegalArgumentException("No name to lend under: " + entry.template().id());
+        }
+        for (var entry : registrations) if (entry.liveEffect() instanceof obtuseloot.abilities.effects.Lendable effect && effect.lends()
+                && found.put(Lender.name(entry.template().id()), new Lender(StoredAbilities.definition(StoredAbilities.entry(entry.template()), this), effect)) != null)
+            throw new IllegalArgumentException("Two abilities lend under one name: " + entry.template().id());
+        return Map.copyOf(found);
+    }
+    /** Null when no ability of this catalog lends under that name: taking an ability out takes its act out of every evolved one. */
+    public Lender lender(String name) { return lenders.get(name); }
+    /** What a child's senses may learn to do: what the abilities its parent carried do, and what its senses did already. */
+    List<obtuseloot.abilities.sense.Sense.Skill> skills(StoredAbilities held) {
+        var skills = new ArrayList<obtuseloot.abilities.sense.Sense.Skill>();
+        for (var entry : held.entries()) {
+            var lender = entry.sense() == null ? lenders.get(Lender.name(entry.id())) : null;
+            if (lender != null && lender.own().id().equals(entry.id())) skills.add(lender.skill());
+            if (entry.sense() != null) for (var reading : entry.sense().tell()) if (reading.act() != null && lenders.containsKey(reading.act())) skills.add(lenders.get(reading.act()).skill());
+        }
+        return skills.stream().distinct().toList();
     }
 
     private static Map<String, AbilityRegistration> index(List<AbilityRegistration> registrations) {
@@ -510,7 +548,7 @@ public class AbilityRegistry {
     public String playerHint(AbilityDefinition ability) {
         var sense = ability.sense();
         AbilityRegistration registration = registrationById(ability.id());
-        return sense != null ? sense.describe() : registration == null ? null : registration.playerHint();
+        return sense != null ? sense.describe(act -> lenders.containsKey(act) ? lenders.get(act).own().name() : act.replace('_', ' ')) : registration == null ? null : registration.playerHint();
     }
     public AbilityTemplate templateById(String id) {
         AbilityRegistration registration = registrationById(id);

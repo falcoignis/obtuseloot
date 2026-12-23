@@ -43,9 +43,39 @@ public final class ServerSurroundings implements Surroundings {
     private final AbilityEventContext context;
     private final ArtifactWaypoint mark;
     private final Thing holder;
+    private final java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders;
 
-    public ServerSurroundings(Player player, AbilityEventContext context, ArtifactWaypoint mark) {
-        this.player = player; this.context = context; this.mark = mark; this.holder = holder(player);
+    public ServerSurroundings(Player player, AbilityEventContext context, ArtifactWaypoint mark) { this(player, context, mark, name -> null); }
+    public ServerSurroundings(Player player, AbilityEventContext context, ArtifactWaypoint mark,
+                              java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders) {
+        this.player = player; this.context = context; this.mark = mark; this.holder = holder(player); this.lenders = lenders;
+    }
+
+    /**
+     * The base ability does it, under its own rules and its own permission. By itself an item does something only to its
+     * holder. Anything done to the world needs the holder's click: to the creature that was clicked, or to a block in a
+     * loaded chunk that the holder can see. A mark or a remembered place is nothing one can do something to.
+     */
+    @Override public Sense.Act act(String name, Thing at) {
+        var lender = lenders.apply(name);
+        if (lender == null || !player.hasPermission("obtuseloot.ability." + lender.own().catalogId())) return null;
+        var reach = lender.effect().reach();
+        boolean self = at.id().equals(Thing.HOLDER);
+        if (self != (reach == Sense.Reach.HOLDER) || !reach.on(context.trigger())) return null;
+        if (reach == Sense.Reach.CLICKED) { var clicked = target(); if (clicked == null || !clicked.id().equals(at.id())) return null; }
+        Object thing;
+        if (self) thing = player;
+        else if (at.id().startsWith("block:")) {
+            String[] parts = at.id().split(":");
+            if (parts.length != 5 || !parts[1].equals(player.getWorld().getUID().toString())) return null;
+            thing = block(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]));
+        } else {
+            java.util.UUID id;
+            try { id = java.util.UUID.fromString(at.id()); } catch (IllegalArgumentException notACreature) { return null; }
+            var entity = player.getServer().getEntity(id);
+            thing = entity != null && entity.getWorld().equals(player.getWorld()) && visible(entity) ? entity : null;
+        }
+        return thing == null ? null : lender.effect().lend(lender.own(), context, player, at, thing);
     }
 
     @Override public Thing holder() { return holder; }

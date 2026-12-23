@@ -54,6 +54,11 @@ public final class Moves {
     /** Sneaking in the dark lets the holder see for a while. */
     public static LiveAbilityEffect nightEyes(DeedServer server) {
         return new OnSneak(server, "night-eyes", 45, 200) {
+            @Override public boolean lends() { return true; }
+            @Override public obtuseloot.abilities.sense.Sense.Reach reach() { return obtuseloot.abilities.sense.Sense.Reach.HOLDER; }
+            @Override public obtuseloot.abilities.sense.Sense.Act lend(AbilityDefinition own, AbilityEventContext context, Player player, obtuseloot.abilities.sense.Thing at, Object thing) {
+                return thing != player || !fits(player) ? null : lent(own, at, prepare(own, context, player, setOutput()));
+            }
             @Override boolean fits(Player player) { return player.getEyeLocation().getBlock().getLightLevel() <= 4; }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
                 if (server.has(player, "night_vision")) return null;
@@ -66,7 +71,8 @@ public final class Moves {
     public static LiveAbilityEffect lightStep(DeedServer server) {
         return new Deed(server, "light-step", 1, 0, true) {
             @Override public boolean applicable(AbilityEventContext context) {
-                return context.liveEvent() instanceof PlayerInteractEvent event && event.getAction() == org.bukkit.event.block.Action.PHYSICAL && event.getClickedBlock() != null;
+                return context.liveEvent() instanceof PlayerInteractEvent event && event.getAction() == org.bukkit.event.block.Action.PHYSICAL && event.getClickedBlock() != null
+                        && event.getClickedBlock().getType() == org.bukkit.Material.FARMLAND;
             }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
                 var event = (PlayerInteractEvent) context.liveEvent();

@@ -12,7 +12,7 @@ import java.util.Locale;
  * An ability that does something in the world instead of telling something. It counts as used only when it changed
  * something, and costs recovery only then: {@link #prepare} returns null whenever there is nothing to do.
  */
-abstract class Deed extends MeasuredUtilityEffect {
+abstract class Deed extends MeasuredUtilityEffect implements Lendable {
     protected final DeedServer server;
     private final boolean quiet;
 
@@ -29,6 +29,16 @@ abstract class Deed extends MeasuredUtilityEffect {
     }
     protected static Report did(AbilityDefinition definition, AbilityEventContext context, String told, Runnable act) {
         return did(definition, told, String.valueOf(context.gameTick()), AbilityOutcomeType.WORLD_INTERACTION, act);
+    }
+    @Override public boolean lends() { return false; }
+    @Override public obtuseloot.abilities.sense.Sense.Reach reach() { return obtuseloot.abilities.sense.Sense.Reach.FOUND; }
+    @Override public obtuseloot.abilities.sense.Sense.Act lend(AbilityDefinition own, AbilityEventContext context, Player player, obtuseloot.abilities.sense.Thing at, Object thing) { return null; }
+    /** A deed as part of an evolved ability: the same words without the name, at its own recovery. */
+    protected final obtuseloot.abilities.sense.Sense.Act lent(AbilityDefinition own, obtuseloot.abilities.sense.Thing at, Report report) {
+        if (report == null) return null;
+        String done = report.text().startsWith(own.name() + ": ") ? report.text().substring(own.name().length() + 2) : report.text();
+        return new obtuseloot.abilities.sense.Sense.Act(AbilityDefinition.catalogId(own.id()), at, done,
+                Math.max(0, setRecovery()), report.commit());
     }
     /** What happens to the holder goes above the hotbar, not into the chat. */
     @Override protected void tell(Player player, String text, AbilityEventContext context) { if (!quiet) player.sendActionBar(text); }

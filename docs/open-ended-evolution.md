@@ -344,6 +344,33 @@ can prove evolution without end; this one can only fail to see it stop.
     TURNS=3000 ./scripts/run-open-endedness-test.sh changing                 # a quick look, about a minute
     TURNS=200000 ./scripts/run-open-endedness-test.sh village,village10      # small servers
 
+### What changed before the run, with the criteria untouched (2026-12-23)
+
+The rows, the seeds, the length and the worlds above stay as they were fixed. What is measured changed, as announced:
+
+- **The plugin has 55 working abilities, 54 by default** (`docs/abilities-that-act.md`). A new ability is still drawn evenly
+  from all an item can use, so a sense is drawn about one time in 54 where it was one in 10.
+- **A sense may do what a base ability does**, if a parent carried that ability, and only where that ability could act
+  itself: by itself only on its holder, on a creature only when the holder clicked it, on a block only on a click. One
+  firing does one thing and costs what the base ability costs on top. Nothing favours such parts.
+- **The model world knows two of those abilities**, because it has something they act on: Nurture brings a crop one stage
+  on, Kindle lights what is unlit. A player who holds one of them goes to a thing they want that is not ready and uses it
+  there; that counts like any other use. Every other ability that acts finds nothing to act on in the model, so it does
+  nothing, costs nothing and earns nothing. Before, any ability answered by a click was counted as if it had told something.
+- A sense that acts counts at once, as in the plugin, because the holder's click asked for it.
+- Beside the judged numbers each run now prints how often base abilities were used on purpose, how often a sense used a
+  borrowed one, and how many births carried a sense that acts. None of that is judged.
+
+**Trial run with this plugin** (changing world, 24,000 turns, seeds 301 to 303; none of the registered seeds): rows 1 to 4
+passed with and without the aids, row 5 failed in both. Trips led 5.31 with the aids and 7.15 without, against 0.10 with
+random breeding and 6.97 for the plugin that may not grow further. Of the last 500 births 482 to 493 carried a sense. Base
+abilities were used on purpose 10 to 1,097 times in a run. **No sense used a borrowed act in any run**, and none of the
+last 500 births under selection carried a sense that acts (of all 23,000 births in a run, 0 to 88 did). So in this model
+evolution makes new senses all the time and no new acts. A likely reason, not tested: a borrowed act needs the holder's
+click, costs the base ability's recovery on top of the sense's own, and the modeled players click only on what they
+already stand at, where the base ability does the same for less. Whether players on a server use such items differently
+the model cannot say.
+
 ### On a real server
 
 Purpur 26.2 build 2633 with YAML, SQLite and MySQL, two test players, with the changes 1 to 3 above: **86 of 87 checks on each,
