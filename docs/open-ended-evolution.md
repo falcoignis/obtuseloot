@@ -311,7 +311,7 @@ something else.
 **One run** of 96,000 turns with seeds 501 to 512, which nobody has used, in three worlds: changing, living and steady.
 Nothing in the criteria is changed afterwards, and the run is not repeated to get another result.
 
-**It has not been run.** On the same day the owner required at least 50 base abilities (see `decisions.md`). With five times as
+**It had not been run when this was written** (it was run later; see "The registered run" below). On the same day the owner required at least 50 base abilities (see `decisions.md`). With five times as
 many abilities to draw from, births change, so the run has to measure that plugin and not this one. Its commit is named here
 when it starts.
 
@@ -374,22 +374,78 @@ the model cannot say.
 After that trial a second review narrowed where a sense may carry a borrowed act (`f1dc499`): never at a mark or the
 remembered place, a creature's act only in a sense that answers a click on a creature. No trial was run with that.
 
-### The registered run (started 2026-12-23)
+### The registered run (2026-12-23)
 
 **Started on the plugin at `f1dc499`**, with the criteria, seeds, length and worlds above. A background command on the
 machine that runs it may take two hours at most, so the run is made in six pieces, each world with seeds 501 to 506 and
 with seeds 507 to 512, and the twelve seeds of the three worlds are judged together from the numbers the pieces wrote
 (`ROWS=`). The result is written here when all six pieces are done, whatever it is.
 
-**The first piece stopped with an error and was started again.** In the changing world, seed 504, a sense used a borrowed
-act and that led its holder somewhere, for the first time in any run. The model carried out the act and only then worked
-out how the sense had led there; by then the fire burned, the sense no longer found it as unlit, and the model had no
+**The first piece stopped with an error and was started again.** In the changing world, seed 504, a sense carried out a
+borrowed act on a thing and in the same telling sent its holder towards that thing, for the first time in any run. The
+model carried out the act and only then worked out how the sense had pointed there; by then the fire burned, the sense no longer found it as unlit, and the model had no
 answer (`ModeledWorld.form`). A mistake in the measuring model, not in the plugin and not in a criterion. It now carries
-out the act last, after everything the sense told has been read. Runs in which no borrowed act leads anywhere come out
-the same. The stopped piece wrote no numbers and no verdict; what its other five seeds printed beside the judged
+out the act last, after everything the sense told has been read. Runs in which that does not happen come out the
+same, and the repeated run counts no trip as led by an act. The stopped piece wrote no numbers and no verdict; what its other five seeds printed beside the judged
 numbers (how often abilities were used) was seen and is not used. The plugin measured is still the one at `f1dc499`; the
 corrected model is in the commit after `3e157d7`. So seeds 501 to 506 of the changing world are run twice, and only the
 second counts.
+
+**Result.** All six pieces ran to the end (13:36 to 17:53 UTC) with the corrected model at `4c6f91c`, and the verdict was
+computed from their numbers together. The numbers and the computed tables are kept in
+`docs/data/open-ended-evolution/registered-2026-12-23/`; `ROWS=` on that directory computes the tables again. A pair
+"x, then y" is the mean of the twelve seeds in the middle third and then in the last third; the other figures are from
+the last third, and "±" is the standard error of the difference taken seed by seed.
+
+| | changing, aids | changing, unaided | living, aids | living, unaided | steady, aids | steady, unaided |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1. Diversity lasts | passed: 88.0, then 89.0 | passed: 88.5, then 89.5 | passed: 77.4, then 76.3 | passed: 75.6, then 74.6 | passed: 91.7, then 92.2 | passed: 90.3, then 90.6 |
+| 2. Lineages are born and die | passed: born 223.8, then 215.5 | passed: 228.2, then 222.4 | passed: 83.7, then 82.6 | passed: 81.3, then 89.4 | passed: 316.3, then 334.8 | passed: 328.6, then 337.8 |
+| 3. New niches | passed: 106.9 kinds served, controls 11.3 and 10.8 | passed: 102.8 | passed: 31.8, controls 0.8 and 2.9 | passed: 29.8 | passed: 62.2, controls 24.3 and 21.0 | passed: 61.8 |
+| 4. Driven by outcomes | passed: trips led 7.05, controls 0.14 and 0.12 | passed: 7.38 | passed: 1.54, controls 0.02 and 0.04 | passed: 1.62 | passed: 16.96, controls 0.29 and 0.18 | passed: 16.02 |
+| 5. Growth goes on | **failed**: parts 2.87, then 2.79; trips led 7.05 against frozen 7.09 | **failed**: parts 2.80, then 2.76; 7.38 against 7.09, difference 0.29 ± 0.36 | **failed**: parts 2.54, then 2.75; trips led 1.54 against frozen 1.64 | **failed**: parts 2.55, then 2.57; 1.62 against 1.64 | passed: parts 3.73, then 3.98; trips led 16.96 against frozen 16.16, difference 0.80 ± 0.31 | **failed**: parts 3.65, then 4.01; 16.02 against 16.16 |
+
+| For comparison | changing | living | steady |
+| --- | --- | --- | --- |
+| Random breeding and redrawn: rows 1 to 4 passed | none | none | none; redrawn passed row 1 |
+| Small, tracker, kit: still grow | no | no | no |
+| Frozen: still gains working parts | no | no | **yes**: 3.58, then 3.84 |
+| Trips led by the kit made by hand | 13.30 | 4.46 | 19.50 |
+
+**What follows, by the rule fixed above:**
+
+- **The owner's four conditions hold in the model.** Rows 1 to 4 pass with the aids and row 1 passes without them in both
+  worlds where wants change. They also pass in the steady world, and rows 2 to 4 pass without the aids everywhere.
+- **In the changing and the living world the plugin keeps adapting and does not keep growing.** Row 5 fails there with and
+  without the aids. In the changing world abilities gain no working parts. In the living world with the aids they do, by
+  a hair (0.21 ± 0.10, and the frozen arm loses 0.13 ± 0.08), but that leads no more trips than the frozen arm does.
+- **In the steady world row 5 passes with the aids**, and none of small, tracker and kit still grows there, so the rule
+  fixed before the run allows the words "growing without end" for that world, with the aids on.
+
+**A recommendation made after seeing the result, not part of the rule:** do not rest a claim on that one pass. Without
+the aids the row fails there, on trips led (-0.14 ± 0.42). The pass is one difference of 2.6 standard errors (0.80 ±
+0.31) among six comparisons with the frozen arm, and the other five show nothing. The gain in working parts does not by
+itself show further growth, because the frozen arm, which may not exceed the sizes reached in the first third, gains as
+much (0.26 ± 0.06 against 0.25 ± 0.03); only the trips led separate the two. And it is the world in which nothing a
+player wants ever changes. New ways come more slowly in the last third in every arm and world, as before; that tells
+the arms apart nowhere. Whether to use the words is the owner's call.
+
+**Against what was expected:** rows 1 to 4 passed in changing and steady, as expected. Living passed rows 3 and 4, which
+was in doubt. Row 5 was expected to fail in all three worlds and passed in one of six cases, the steady world with the aids.
+
+**What the run also shows, outside the criteria:**
+
+- **Evolution has not found what a kit made by hand finds.** Six good ways to find things, built by hand, lead about
+  twice as many trips in the changing world (13.30 against 7.05), three times as many in the living one and somewhat more
+  in the steady one.
+- **Borrowed acts were hardly taken up.** With the aids, of the last 500 births of each of the twelve runs, 6,000 in all,
+  24 (changing), 41 (living) and 27 (steady) carried a sense that acts, nearly all of them in one or two seeds; without
+  the aids 0, 62 and 4. Senses used a borrowed act 18, 0 and 32 times in a whole world's
+  twelve runs, each time in a single seed, and no trip that counts was led by one. The model rewards finding things and
+  has little a borrowed act is good for, so this says nothing about what such abilities are worth to players. It does
+  say that "more abilities through evolution" has so far meant new senses, not new combinations of what base abilities do.
+- Base abilities were used on purpose 6,760 (changing), 508 (living) and 6,686 (steady) times with the aids.
+- All of this is a model. On a real server the one open finding stays E5: only part of the offspring keep the parent's sense.
 
 ### On a real server
 
