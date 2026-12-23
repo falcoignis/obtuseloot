@@ -63,7 +63,8 @@ What players read (added for 0.10.0, before the first run):
   the player who picks it up, with readable text. A new iron helmet and the iron boots that the zombie had picked up stay
   ordinary, and so does the golden axe that an allay was given. (Changed on 2026-12-23 with the code: before, a monster's sword
   became an artifact when it dropped, and an identical new piece that it had picked up could become one too. The first run of the new check also counted the
-  zombie's rotten flesh, a mistake of the script; it now counts equipment only.)
+  zombie's rotten flesh, and a later one a carrot that a zombie drops now and then. Both were mistakes of the script; it now
+  counts the three kinds of equipment only.)
 - T1. No line on an item is longer than 40 visible characters, and none holds an internal id, a `[` tag or an underscore.
 - T2. An awakening and a convergence tell the player `Your <kind> awakened: <name>` or `converged`, then one or two whole
   sentences on a line of their own.
@@ -147,10 +148,13 @@ a known program; everything after that is ordinary play.
 - E3. The item becomes a possible parent when its holder breaks that poppy, not when told, and not when they click another
   block.
 - E4. A sense that names the clicked block answers two clicks on it and earns nothing from them. Breaking the block does.
-- E5. Of twenty items found beside a parent all descend from it, more than half have its sense unchanged, and all have at
-  least one ability.
+- E5. Of twenty items found beside a parent all descend from it, some but not all have its sense unchanged, and all have at
+  least one ability. (Changed 2026-12-23 before the run, because the rule changed: a birth now changes one thing on average
+  instead of half a thing, so about 8 of 20 keep a sense like this one. It was "more than half". That all descend from it is
+  unchanged, and so is the open finding below.)
 - E7. A sense that asks for the block two below the one clicked says nothing while solid ground hides it, and names it once
-  the clicked column is open to view.
+  the clicked column is open to view, with the way to it. (The way was added 2026-12-23 before the run: whatever a sense finds
+  is now told with the way to it.)
 - E8. A sense that remembers where its holder stands and tells the way back earns nothing while they stay there. Walking
   seven blocks away, asking, and walking back earns credit.
 - E9. A sense that remembers a diamond ore marks it. The other player's item, which looks for marks on diamond ore, says

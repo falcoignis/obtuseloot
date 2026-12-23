@@ -10,10 +10,9 @@ import java.util.stream.IntStream;
  * for nothing here, though a server cannot tell the two apart and credits both.
  *
  * <p>Following what players want is not enough: an item that only ever swaps the kind of thing it looks for does that
- * for ever. So inventing is measured on its own, in new <em>ways</em> to lead somebody: what is listened to and every step
- * from there to the thing, as {@link ModeledWorld.Form} tells it, without the names, values and distances that the world
- * supplies. Neither a condition nor another mix of known ways is a new way, because even a system with a low ceiling finds
- * more of those for a long time.
+ * for ever. So growth is measured on its own: how many parts work together in an ability, and new <em>ways</em> to lead
+ * somebody. A way is what is listened to and every step from there to the thing, as {@link ModeledWorld.Form} tells it,
+ * without the names, values and distances that the world supplies, and without conditions and mixtures.
  */
 final class OpenEndedness {
     /** An ability, one of its parts or a kind of thing counts from this many trips, and a family from this many carriers. */
@@ -71,10 +70,10 @@ final class OpenEndedness {
                 trips.get(i).stream().collect(Collectors.groupingBy(ModeledWorld.Credit::kind, Collectors.counting())).values().stream().filter(count -> count >= WORKS).count(),
                 ways[i] / thousands, even[i] / thousands, working[i] == 0 ? 0 : parts[i] / working[i], born[i], lost[i], newcomers[i] / thousands)).toList());
     }
-    /** How many ways led somebody in this third and in none before, in {@code most} random trips of it. */
+    /** How many ways work in this third and never led anybody before it, in {@code most} random trips of it. */
     private static double newWays(List<List<ModeledWorld.Credit>> before, List<ModeledWorld.Credit> third, int most) {
         var known = new HashSet<String>();
-        for (var earlier : before) known.addAll(working(earlier));
+        for (var earlier : before) for (var trip : earlier) known.add(trip.form().way());
         if (third.size() <= most) return working(third).stream().filter(way -> !known.contains(way)).count();
         var random = new Random(SAMPLE);
         double sum = 0;
@@ -120,19 +119,18 @@ final class OpenEndedness {
     }
 
     record Verdict(String criterion, boolean passed, String measured) { }
-    /** All arms of one kind of world, each with one result per seed in the same order. {@code small} is the plugin with a ceiling. */
-    record Arms(List<Result> aided, List<Result> neutral, List<Result> redrawn, List<Result> small) { }
+    /** The arms that others are compared with, each with one result per seed in the same order. */
+    record Arms(List<Result> aided, List<Result> neutral, List<Result> redrawn, List<Result> frozen) { }
 
     /**
      * The criteria registered in docs/open-ended-evolution.md for one kind of world. That something lasts is judged on the
-     * mean of all seeds, because a single run has too few events for a rate. One arm beats another when the difference in
-     * the last third, taken seed by seed, is on average more than twice its standard error. Rows 1 to 4 are the owner's
-     * four conditions. Closed systems can meet those, so row 5 asks whether inventing goes on and whether a limit on
-     * growth would cost anything. It costs a closed system nothing, so those have to fail.
+     * mean of all seeds, because a single run has too few events for a rate. One number beats another when the difference,
+     * taken seed by seed, is on average more than twice its standard error; arms are compared in the last third. Rows 1 to 4
+     * are the owner's four conditions. A system that cannot grow can meet those, so row 5 asks whether growth goes on.
      */
     static List<Verdict> judge(List<Result> arm, Arms all, boolean changing) {
         var own = mean(arm); var middle = own.get(1); var last = own.get(2);
-        var chance = mean(all.neutral).get(2); var anew = mean(all.redrawn).get(2); var low = mean(all.small).get(2);
+        var chance = mean(all.neutral).get(2); var anew = mean(all.redrawn).get(2);
         double withAids = mean(all.aided).get(2).abilities();
         return List.of(
                 new Verdict("1. Diversity lasts", last.abilities() >= 2 && lasts(middle.abilities(), last.abilities()) && lasts(withAids, last.abilities()),
@@ -146,10 +144,15 @@ final class OpenEndedness {
                                 middle.kinds(), last.kinds(), last.served(), chance.served(), anew.served(), last.newcomers(), chance.newcomers(), anew.newcomers())),
                 new Verdict("4. Driven by outcomes", beats(arm, all.neutral, Third::led) && beats(arm, all.redrawn, Third::led) && beats(arm, all.neutral, Third::met) && beats(arm, all.redrawn, Third::met),
                         text("trips led %.2f, random %.2f, redrawn %.2f; wants met %.2f, random %.2f, redrawn %.2f", last.led(), chance.led(), anew.led(), last.met(), chance.met(), anew.met())),
-                new Verdict("5. Growth goes on and pays", last.ways() > 0 && lasts(middle.evenWays(), last.evenWays()) && beats(arm, all.neutral, Third::ways) && beats(arm, all.redrawn, Third::ways)
-                        && beats(arm, all.small, Third::led),
-                        text("new ways per 1,000 turns at equal trips %.3f, then %.3f; all %.3f, random %.3f, redrawn %.3f, with a ceiling %.3f; trips led %.2f, with a ceiling %.2f (difference %s); working parts per ability %.2f, then %.2f",
-                                middle.evenWays(), last.evenWays(), last.ways(), chance.ways(), anew.ways(), low.ways(), last.led(), low.led(), difference(arm, all.small, Third::led), middle.parts(), last.parts())));
+                new Verdict("5. Growth goes on", grows(arm) && beats(arm, all.frozen, Third::led), growth(arm) + "; trips led " + text("%.2f", last.led()) + " against "
+                        + text("%.2f", mean(all.frozen).get(2).led()) + " without further growth, difference " + spread(differences(arm, all.frozen, Third::led))));
+    }
+    /** Whether the abilities in use have more working parts in the last third than in the middle one. */
+    static boolean grows(List<Result> arm) { return clear(growths(arm)); }
+    private static double[] growths(List<Result> arm) { return arm.stream().mapToDouble(result -> result.thirds().get(2).parts() - result.thirds().get(1).parts()).toArray(); }
+    static String growth(List<Result> arm) {
+        var middle = mean(arm).get(1); var last = mean(arm).get(2);
+        return text("working parts per ability %.2f, then %.2f, difference %s; new ways per 1,000 turns in equally many trips %.3f, then %.3f", middle.parts(), last.parts(), spread(growths(arm)), middle.evenWays(), last.evenWays());
     }
     private static String text(String format, Object... values) { return String.format(Locale.ROOT, format, values); }
 
@@ -160,14 +163,9 @@ final class OpenEndedness {
         double mean = Arrays.stream(differences).average().orElseThrow();
         return Math.sqrt(Arrays.stream(differences).map(value -> (value - mean) * (value - mean)).sum() / (differences.length - 1) / differences.length);
     }
-    static boolean beats(List<Result> arm, List<Result> other, java.util.function.ToDoubleFunction<Third> of) {
-        double[] differences = differences(arm, other, of);
-        return Arrays.stream(differences).average().orElseThrow() > 2 * error(differences);
-    }
-    private static String difference(List<Result> arm, List<Result> other, java.util.function.ToDoubleFunction<Third> of) {
-        double[] differences = differences(arm, other, of);
-        return text("%.2f \u00b1 %.2f", Arrays.stream(differences).average().orElseThrow(), error(differences));
-    }
+    private static boolean clear(double[] differences) { return Arrays.stream(differences).average().orElseThrow() > 2 * error(differences); }
+    static boolean beats(List<Result> arm, List<Result> other, java.util.function.ToDoubleFunction<Third> of) { return clear(differences(arm, other, of)); }
+    private static String spread(double[] differences) { return text("%.2f \u00b1 %.2f", Arrays.stream(differences).average().orElseThrow(), error(differences)); }
     private static boolean lasts(double middle, double last) { return last > 0 && last >= .75 * middle; }
     static List<Third> mean(List<Result> results) {
         return IntStream.range(0, 3).mapToObj(i -> Third.of(IntStream.range(0, results.getFirst().thirds().getFirst().cells().length)

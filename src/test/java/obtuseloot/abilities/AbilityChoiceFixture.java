@@ -12,6 +12,9 @@ public final class AbilityChoiceFixture {
         return new StoredAbilities("evenly", new AbilityInheritance(catalog).draw(item, List.of(), 2, random));
     }
 
+    public static StoredAbilities inherit(AbilityRegistry catalog, Artifact parent, Artifact child, RandomGenerator random) { return new AbilityInheritance(catalog).inherit(parent, child, random); }
+    public static StoredAbilities only(StoredAbilities all, java.util.function.Predicate<StoredAbilities.Entry> fits) { return new StoredAbilities(all.profileId(), all.entries().stream().filter(fits).toList()); }
+
     public static StoredAbilities sense(AbilityRegistry catalog, obtuseloot.abilities.sense.Sense sense) {
         return new StoredAbilities("sense", List.of(StoredAbilities.entry(catalog.templateById(obtuseloot.abilities.effects.SenseEffect.ID), sense)));
     }

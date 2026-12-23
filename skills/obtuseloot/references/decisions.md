@@ -207,6 +207,13 @@ choices for review, not a new owner-confirmed balance policy. Read
 
 - The owner dropped four built-in name parts that could upset players: "Xenophobic", "Xenocide", "of Xenophobia" and "of the Killing Fields". The suggestive ones stay. Don't add hate- or genocide-related names back.
 
+## 2026-12-23: at least 50 base abilities, hardly any for combat
+
+- "We need to have at least 50 possible base abilities with more through emergent open ended evolution" (owner). A base ability
+  is one that works on a server, not a catalog entry without an effect. On that day 10 worked.
+- "Keep in mind we want to avoid combat abilities as much as possible" (owner, same day). This repeats the focus of 2026-10-20.
+- Which abilities, and how they are built, are implementation choices. The registered open-endedness run waits for them.
+
 ## 2026-12-23: no alpha until open-ended evolution works
 
 - "We don't qualify as alpha until we get open endedness working right" (owner). This withdraws the approval of the tag

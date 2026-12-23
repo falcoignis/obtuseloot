@@ -41,11 +41,20 @@ final class ModeledWorld implements AutoCloseable {
      * REDRAWN chooses abilities anew at every birth, as before 2026-12-22. TRACKER is selection on something that cannot
      * evolve: every item says where the nearest thing of one kind is, and only that kind ever changes. KIT has six good
      * ways to find things, up to four in one ability, and changes which and about what. SMALL is the plugin with a
-     * ceiling: a birth that would give a sense more than two readings, two steps in one or a second condition copies its
-     * parent. TINY has a lower one: one reading of one step. These four adapt and are closed, so a measure of
-     * open-endedness has to fail them.
+     * {@link Ceiling}, and FROZEN is the plugin for a third of the run and then keeps the largest sizes that worked until
+     * then as its ceiling.
      */
-    enum Heredity { SELECTION, UNAIDED, NEUTRAL, REDRAWN, TRACKER, KIT, SMALL, TINY }
+    enum Heredity { SELECTION, UNAIDED, NEUTRAL, REDRAWN, FROZEN, SMALL, TRACKER, KIT }
+    /** The most readings and conditions in a sense, steps in one reading and abilities in an item. A birth is repeated until it fits. */
+    record Ceiling(int tell, int when, int steps, int abilities) {
+        static final Ceiling SMALL = new Ceiling(2, 1, 2, 3);
+        boolean fits(Sense sense) { return sense == null || sense.tell().size() <= tell && sense.when().size() <= when && steps(sense) <= steps; }
+        boolean fits(obtuseloot.abilities.StoredAbilities all) { return all.entries().size() <= abilities && all.entries().stream().allMatch(entry -> fits(entry.sense())); }
+        static int steps(Sense sense) {
+            return java.util.stream.Stream.concat(sense.tell().stream(), sense.when().stream().map(Sense.Condition::of)).mapToInt(reading -> reading.of().steps().size()).max().orElse(0);
+        }
+    }
+    Ceiling ceiling;
     /** Exploration can take the marks away to see what they do. */
     private static final boolean MARKS = !Boolean.getBoolean("obtuseloot.withoutMarks");
     /** Every assumption about the world, in one place. A turn is two seconds. */
@@ -208,7 +217,9 @@ final class ModeledWorld implements AutoCloseable {
     @Override public void close() { restoreFounders.run(); }
 
     void run(int turns) {
-        for (int end = turn + turns; turn < end; turn++) {
+        if (heredity == Heredity.SMALL) ceiling = Ceiling.SMALL;
+        for (int end = turn + turns, freeze = turn + turns / 3; turn < end; turn++) {
+            if (heredity == Heredity.FROZEN && turn == freeze) ceiling = reached();
             for (int t = 0; t < TICKS; t++) ecosystem.advanceTick();
             if (terms.needChangeTurns > 0 && turn > 0 && turn % terms.needChangeTurns == 0)
                 settle(sites.get(terrain.nextInt(terms.sites)), terrain.nextInt(terms.kindsPerSite));
@@ -232,7 +243,10 @@ final class ModeledWorld implements AutoCloseable {
         if (heredity == Heredity.UNAIDED && parent < 0) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.evenly(catalog, item, random));
         if (heredity == Heredity.TRACKER) item.setAbilities(tracker(item, parent < 0 ? null : everyone.get(parent)));
         if (heredity == Heredity.KIT) item.setAbilities(kit(item, parent < 0 ? null : everyone.get(parent)));
-        if (parent >= 0 && (heredity == Heredity.SMALL && beyond(item, 2) || heredity == Heredity.TINY && beyond(item, 1))) item.setAbilities(everyone.get(parent).getAbilities());
+        if (parent >= 0 && ceiling != null) {
+            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, random));
+            if (!ceiling.fits(item.getAbilities())) { var limit = ceiling; item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.only(item.getAbilities(), entry -> limit.fits(entry.sense()))); }
+        }
         var abilities = resolver.resolve(item, item.getItemReputation()).abilities();
         int number = everyone.size();
         player.worn[slot] = new Worn(item, number, abilities, new HashMap<>());
@@ -252,9 +266,14 @@ final class ModeledWorld implements AutoCloseable {
         return obtuseloot.abilities.AbilityChoiceFixture.sense(catalog, Sense.parse("on_world_scan tell holder/near:" + kind + "[]:" + Sense.MAX_RANGE + ".where"));
     }
 
-    private static boolean beyond(Artifact item, int most) {
-        return item.getAbilities().entries().stream().map(obtuseloot.abilities.StoredAbilities.Entry::sense).filter(Objects::nonNull).anyMatch(sense -> sense.tell().size() > most || sense.when().size() > 1
-                || java.util.stream.Stream.concat(sense.tell().stream(), sense.when().stream().map(Sense.Condition::of)).anyMatch(reading -> reading.of().steps().size() > most));
+    /** The largest sizes among the abilities that led to something at least five times, and among the items that had them. */
+    private Ceiling reached() {
+        var often = new HashMap<String, Integer>();
+        for (var credit : credits) if (credit.led()) often.merge(credit.ability(), 1, Integer::sum);
+        often.values().removeIf(times -> times < OpenEndedness.WORKS);
+        var senses = often.keySet().stream().map(programs::get).filter(Objects::nonNull).map(Sense::parse).toList();
+        return new Ceiling(senses.stream().mapToInt(sense -> sense.tell().size()).max().orElse(1), senses.stream().mapToInt(sense -> sense.when().size()).max().orElse(0),
+                senses.stream().mapToInt(Ceiling::steps).max().orElse(1), births.stream().filter(birth -> birth.abilities().stream().anyMatch(often::containsKey)).mapToInt(birth -> birth.abilities().size()).max().orElse(1));
     }
     private String known(Artifact from) {
         var known = from.getExperience().stream().map(Thing::parse).filter(thing -> !thing.kind().equals(Thing.HOLDER)).toList();

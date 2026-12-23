@@ -28,7 +28,7 @@ class OpenEndedEvolutionTest {
         try (var world = new ModeledWorld(terms, arm, founders)) { world.run(turns); return world; }
     }
 
-    /** One seed of one world, judged at half its length and at its full length. */
+    /** One third of one run. */
     private record Row(String world, int turns, ModeledWorld.Heredity arm, long seed, int third, OpenEndedness.Third value) {
         static final String HEAD = "world,turns,arm,seed,third,wants_met,trips_led,acted_per_item_life,abilities_in_100,kinds_in_100,kinds_served,new_ways,new_ways_at_equal_trips,working_parts,families_born,families_lost,newcomers";
         @Override public String toString() {
@@ -61,10 +61,8 @@ class OpenEndedEvolutionTest {
         for (var arm : ARMS) {
             var world = run(terms, arm, founders, turns);
             if (arm == ModeledWorld.Heredity.SELECTION) founders = world.foundersByTime();
-            for (int length : List.of(turns / 2, turns)) {
-                var thirds = OpenEndedness.measure(world, length).thirds();
-                for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, length, arm, seed, i + 1, thirds.get(i)));
-            }
+            var thirds = OpenEndedness.measure(world, turns).thirds();
+            for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, turns, arm, seed, i + 1, thirds.get(i)));
         }
     }
 
@@ -113,34 +111,26 @@ class OpenEndedEvolutionTest {
         }
     }
 
-    /** The registered length is the longest one; half of it is shown to compare. */
     private static List<String> report(List<Row> rows) {
         List<String> report = new ArrayList<>();
-        for (String world : new java.util.TreeSet<>(rows.stream().map(Row::world).toList())) for (int length : new java.util.TreeSet<>(rows.stream().filter(row -> row.world().equals(world)).map(Row::turns).toList()).descendingSet()) {
-            var here = rows.stream().filter(row -> row.world().equals(world) && row.turns() == length).toList();
+        for (String world : new java.util.TreeSet<>(rows.stream().map(Row::world).toList())) {
+            var here = rows.stream().filter(row -> row.world().equals(world)).toList();
             java.util.function.Function<ModeledWorld.Heredity, List<OpenEndedness.Result>> of = arm -> here.stream().filter(row -> row.arm() == arm)
                     .collect(java.util.stream.Collectors.groupingBy(Row::seed, java.util.TreeMap::new, java.util.stream.Collectors.mapping(Row::value, java.util.stream.Collectors.toList())))
                     .values().stream().map(OpenEndedness.Result::new).toList();
             var seeds = here.stream().map(Row::seed).distinct().sorted().toList();
-            report.add("## " + world + ", " + length + " turns, " + seeds.size() + " seeds from " + seeds.getFirst() + " to " + seeds.getLast());
-            boolean changing = !world.equals("steady");
-            var all = new OpenEndedness.Arms(of.apply(ModeledWorld.Heredity.SELECTION), of.apply(ModeledWorld.Heredity.NEUTRAL), of.apply(ModeledWorld.Heredity.REDRAWN), of.apply(ModeledWorld.Heredity.SMALL));
+            report.add("## " + world + ", " + here.getFirst().turns() + " turns, " + seeds.size() + " seeds from " + seeds.getFirst() + " to " + seeds.getLast());
+            var all = new OpenEndedness.Arms(of.apply(ModeledWorld.Heredity.SELECTION), of.apply(ModeledWorld.Heredity.NEUTRAL), of.apply(ModeledWorld.Heredity.REDRAWN), of.apply(ModeledWorld.Heredity.FROZEN));
             for (var arm : List.of(ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.UNAIDED)) {
                 report.addAll(List.of("", "| " + arm.name().toLowerCase(Locale.ROOT) + " | Result | Measured |", "| --- | --- | --- |"));
-                for (var verdict : OpenEndedness.judge(of.apply(arm), all, changing)) report.add("| " + verdict.criterion() + " | " + (verdict.passed() ? "passed" : "**failed**") + " | " + verdict.measured() + " |");
+                for (var verdict : OpenEndedness.judge(of.apply(arm), all, !world.equals("steady"))) report.add("| " + verdict.criterion() + " | " + (verdict.passed() ? "passed" : "**failed**") + " | " + verdict.measured() + " |");
             }
-            // The table itself is tested too. Everything here is closed or has no selection, so all of it has to fail row 5.
-            // An arm that would be compared with itself is compared with its own next seed.
-            for (var arm : List.of(ModeledWorld.Heredity.TRACKER, ModeledWorld.Heredity.KIT, ModeledWorld.Heredity.TINY, ModeledWorld.Heredity.SMALL, ModeledWorld.Heredity.NEUTRAL, ModeledWorld.Heredity.REDRAWN)) {
-                java.util.function.BiFunction<ModeledWorld.Heredity, List<OpenEndedness.Result>, List<OpenEndedness.Result>> other = (own, results) -> {
-                    var turned = new ArrayList<>(results);
-                    if (own == arm) java.util.Collections.rotate(turned, -1);
-                    return turned;
-                };
-                var verdicts = OpenEndedness.judge(of.apply(arm), new OpenEndedness.Arms(all.aided(), other.apply(ModeledWorld.Heredity.NEUTRAL, all.neutral()), other.apply(ModeledWorld.Heredity.REDRAWN, all.redrawn()),
-                        other.apply(ModeledWorld.Heredity.SMALL, all.small())), changing);
-                report.addAll(List.of("", "**" + arm.name().toLowerCase(Locale.ROOT) + "** passes " + verdicts.stream().filter(OpenEndedness.Verdict::passed).map(verdict -> verdict.criterion().substring(0, 1)).toList()
-                        + "; row 5 " + (verdicts.getLast().passed() ? "**passed, so the table proves nothing**" : "failed as it must") + ": " + verdicts.getLast().measured()));
+            // None of these can grow without end. If one of them still grows here, row 5 does not tell them from what can.
+            report.addAll(List.of("", "| For comparison | Rows 1 to 4 passed | Trips led | Still grows |", "| --- | --- | --- | --- |"));
+            for (var arm : List.of(ModeledWorld.Heredity.FROZEN, ModeledWorld.Heredity.SMALL, ModeledWorld.Heredity.TRACKER, ModeledWorld.Heredity.KIT, ModeledWorld.Heredity.NEUTRAL, ModeledWorld.Heredity.REDRAWN)) {
+                var own = of.apply(arm);
+                report.add("| " + arm.name().toLowerCase(Locale.ROOT) + " | " + OpenEndedness.judge(own, all, !world.equals("steady")).stream().limit(4).filter(OpenEndedness.Verdict::passed).map(verdict -> verdict.criterion().substring(0, 1)).toList()
+                        + " | " + String.format(Locale.ROOT, "%.2f", OpenEndedness.mean(own).get(2).led()) + " | " + (OpenEndedness.grows(own) ? "**yes**" : "no") + ": " + OpenEndedness.growth(own) + " |");
             }
             report.add("");
         }

@@ -1,19 +1,21 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-23: abilities are inherited; open-ended evolution not shown (branch, not merged)
+## 2026-12-23: growth pays for senses; open-ended evolution not shown; 10 of 50 base abilities (branch, not merged)
 
-- Owner request 2026-12-22, see `decisions.md`. Mechanism: `engine-map.md` section 3a. Everything measured, the registered
-  expectations and the reviews: `docs/open-ended-evolution.md`.
-- **Registered run (seeds 101 to 106, once, code of `c50b818`):** steady world passed; the changing world failed one criterion
-  in each run and the sparse one failed one. **Do not cite this as open-ended or emergent evolution:** random breeding passes
-  most rows too, niches run out, and success converges on about one kind of thing per site.
-- **Holds:** in the long steady run items earn about 60 times as many acted-on reports as with random breeding. Before the change children inherited
-  no abilities.
-- **Main obstacle found:** Gentle Harvest earns credit without its holder choosing anything and crowds out the senses.
-- Quick tier 805 tests, slow tier 56 tests, no failures.
-- **Purpur 26.2 build 2633, YAML, SQLite and MySQL:** 80 of 81 checks with two players, 6 of 6 after the restart, storage
-  checks passed. The failing one, E5, shows the Gentle Harvest obstacle on a server and stays open. An earlier
-  repeat of the `fights` mode had 7 of 8 artifacts awaken.
+- **Not released, no tag.** The owner requires open-ended evolution that holds up when measured, and at least 50 base abilities
+  with hardly any for combat (`decisions.md`). 10 abilities work; the catalog's other 80 entries have no effect.
+- Mechanism: `engine-map.md` section 3a. Everything measured, three reviews and the criteria: `docs/open-ended-evolution.md`.
+- **The criteria are fixed and the run has not been made** (seeds 501 to 512 stay unused). It waits for the larger catalog.
+  Two earlier tables were withdrawn after reviews showed that systems which cannot grow passed them. **Do not cite anything
+  here as open-ended or emergent evolution.**
+- **Holds in trials (seeds 221 to 226, not a registered result):** items lead players about twice as often as on the morning
+  of that day (15.4 against 8.1 trips per 1,000 player turns in the steady world, 7.4 against 3.2 in the changing one), and
+  more often than the same plugin with a ceiling on size in 6 of 6 seeds. A hand-made kit still leads more often.
+- New that day: marks that items leave for each other (no fading), monster drops become artifacts when picked up, a sense
+  tells the way to whatever it finds, only what is told costs recovery, one change per birth.
+- Quick tier 832 tests, slow tier 56 tests, no failures.
+- **Purpur 26.2 build 2633, YAML, SQLite and MySQL:** 86 of 87 checks with two players on each, 7 of 7 after the restart. The
+  failing one, E5, stays open: other artifacts that were of use nearby father part of the offspring.
 
 ## 2026-12-22: awakening seen on a real server (0.10.0-alpha, not tagged)
 

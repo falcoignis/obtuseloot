@@ -238,33 +238,36 @@ is meant to test. They were not run again under these criteria.
 
 ## Third round
 
-### A test that a closed system fails
+### Two reviews, and what can be tested
 
 The first draft of this round's table counted new **designs** and had one closed system that must fail it, the **tracker**
 (every item tells where the nearest thing of one kind is, and only the kind changes). A second review built better closed
-systems, and **those passed all five rows**: a design also counted new mixtures and new conditions, and even a system with a
-low ceiling finds more of those for a long time. The review also found that 71% (steady) and 90% (changing) of all credit was
-coincidence, mostly for naming common blocks.
+systems, and those passed all five rows. It also found that 71% (steady) and 90% (changing) of all credit was coincidence,
+mostly for naming common blocks. The next draft asked whether a ceiling on size would cost the plugin anything. A third review
+showed that this proves only that growth was of use once: a system that grew and then stopped passes, and the checks that
+were to catch it failed by construction.
 
-So the closed systems are now part of the test, and all of them must fail:
+So the table now keeps two questions apart:
 
-- **tracker**, as above;
-- **kit**: six good ways to find things made by hand, up to four in one ability; only the choice and the things change;
-- **tiny** and **small**: the plugin itself with a ceiling. A birth that would exceed it copies its parent. Tiny allows one
-  reading of one step, small two readings, two steps in each and one condition.
+- **Rows 1 to 4 are the owner's four conditions,** the acceptance standard. Closed systems can meet them too. They say that
+  evolution is real, lasting and driven by use, not that it grows without end.
+- **Row 5 asks whether growth goes on.** The plugin is compared with itself: the arm **frozen** is the plugin for a third of
+  the run and may from then on never exceed the largest sizes that have worked until then. Only growth that goes on and is of
+  use beats it. And the abilities in use must gain working parts from the middle to the last third.
 
-And growth is measured by what a closed system cannot have:
+A **way** is what an ability listens to and every step from there to the thing, without names, values and distances, which the
+world supplies, and without conditions and mixtures. New ways are reported, but no row depends on them: they come more and more
+slowly in every arm, and whether they "last" was close to a coin flip.
 
-- A **way** is what an ability listens to and every step from there to the thing, without names, values and distances, which
-  the world supplies, and without conditions and mixtures. The kit has six and never gets another.
-- **Would a ceiling cost anything?** If growth is of use, the plugin has to lead players more often than the same plugin with
-  a ceiling. A ceiling costs a closed system nothing.
+For comparison there are the tracker, a **kit** (six good ways to find things made by hand, up to four in one ability; only the
+choice and the things change) and **small**, the plugin with at most two readings, two steps in each, one condition and three
+abilities in an item. A birth that exceeds a ceiling is repeated until it fits.
 
-### Why growth did not pay, and what changes in the plugin
+### Why size did not pay, and what changes in the plugin
 
-With change 1 below alone, a ceiling cost next to nothing: 11.3 trips led against 10.3 (steady) and 3.4 against 3.5 (changing). The kit
-led 17.9 and 12.2. Looking into evolved items showed why, and each change was measured by one number only, **how often items
-lead players**, never by diversity or by the table:
+With change 1 below alone, the plugin led no more often than with a ceiling (an earlier form of small): 11.3 trips against 10.3
+(steady) and 3.4 against 3.5 (changing). The kit led 17.9 and 12.2. Looking into evolved items showed why, and each change was measured by one number only, **how often items
+lead players**, never by diversity:
 
 | Trips led per 1,000 player turns, last third of 48,000 turns, seeds 221 to 226 | steady | changing |
 | --- | --- | --- |
@@ -274,7 +277,8 @@ lead players**, never by diversity or by the table:
 | 3. Only what is told costs recovery. A silent part used to slow down the working ones, so every new part did harm. And no new sense tells what is right beside its holder | **15.4** | **7.4** |
 
 In a trial that differed only in how parts are copied (15.2 and 7.2 trips) the plugin led more often than with a ceiling (small,
-12.2 and 5.6) in 6 of 6 seeds in both worlds. Growth pays now. Earlier in this round came:
+12.2 and 5.6) in 6 of 6 seeds in both worlds: longer lists of things to tell pay, now that silent parts are free. The kit still
+leads more often than the plugin, also in the living world (4.4 against 1.4). Earlier in this round came:
 
 4. **A birth changes about as much, however much there is to change.** Every part had its own chance to change, about 9%. So
    the more parts an ability had, the surer it was to break at birth, and nothing complex could last. Living things show the
@@ -302,12 +306,20 @@ something else.
 - A new world, **living**: three times as wide, and what players want depends on the hour, the weather and their hunger, and on
   what they just did. In the other worlds every want comes out of nowhere, so knowing the circumstances is worth nothing.
 
-### Criteria (draft, not registered yet)
+### Criteria fixed on 2026-12-23; the run waits
 
-Everything is measured per third of a run of 96,000 turns, on trips an item **led**: the player had not noticed the thing, was
-told where it is, went there and used it. "Lasts" means that the last third reaches 75% of the middle third, on the mean of 20
-seeds. "Beats" means that the difference in the last third, taken seed by seed, is on average more than twice its standard
-error. Random breeding and redrawing abilities at every birth are the two controls.
+**One run** of 96,000 turns with seeds 501 to 512, which nobody has used, in three worlds: changing, living and steady.
+Nothing in the criteria is changed afterwards, and the run is not repeated to get another result.
+
+**It has not been run.** On the same day the owner required at least 50 base abilities (see `decisions.md`). With five times as
+many abilities to draw from, births change, so the run has to measure that plugin and not this one. Its commit is named here
+when it starts.
+
+Everything is measured per third of the run, on trips an item **led**: the player had not noticed the thing, was told where it
+is, went there and used it. "Lasts" means that the last third reaches 75% of the middle third, on the mean of the 12 seeds.
+"Beats" means that the difference in the last third, taken seed by seed, is on average more than twice its standard error.
+Random breeding and redrawing abilities at every birth are the two controls. The changes above were chosen by trips led on
+seeds 221 to 226; new seeds make this a fair confirmation of them.
 
 | Row | Passes when |
 | --- | --- |
@@ -315,19 +327,31 @@ error. Random breeding and redrawing abilities at every birth are the two contro
 | 2. Lineages are born and die | Families (five carriers of a working ability) are born and lost in the middle and last third, and more are born than in both controls |
 | 3. New niches | The effective number of kinds in 100 trips lasts and more kinds are served than in both controls. Where wants change, also more of the kinds that arrived in the same third |
 | 4. Driven by outcomes | Trips led and wants met beat both controls |
-| 5. Growth goes on and pays | New ways lasts, counted in equally many trips, and beats both controls. Trips led beat the plugin with a ceiling (small) |
+| 5. Growth goes on | The working parts per ability in the last third beat those in the middle third, and trips led beat the frozen arm |
 
-Rows 1 to 4 are the owner's four conditions. All closed systems, and both controls, must fail row 5, or the table proves
-nothing. A closed system is compared with its own next seed where it would be compared with itself.
+**What follows from it:**
 
-    gh workflow run open-endedness.yml --ref <branch> -f first_seed=<seed>   # 20 seeds of changing, living and steady
-    TURNS=3000 ./scripts/run-open-endedness-test.sh changing                 # a quick look, under a minute
+- The owner's four conditions **hold in the model** when rows 1 to 4 pass with the aids, and row 1 passes without them, in both
+  worlds where wants change (changing and living). Steady is reported; a world without change may run dry.
+- The plugin may be called **growing without end** in a world only if row 5 passes there too, and none of small, tracker and kit
+  still grows there. Otherwise the text says: it keeps adapting and does not keep growing.
+
+**I expect:** rows 1 to 4 pass in changing and steady. Living may fail row 3 or 4, because items lead players rarely there.
+Row 5 fails in all three worlds: what players can want is limited, so at some size more parts stop being of use. No finite run
+can prove evolution without end; this one can only fail to see it stop.
+
+    FIRST_SEED=501 SEEDS=12 ./scripts/run-open-endedness-test.sh             # the registered run, some hours
+    TURNS=3000 ./scripts/run-open-endedness-test.sh changing                 # a quick look, about a minute
     TURNS=200000 ./scripts/run-open-endedness-test.sh village,village10      # small servers
 
 ### On a real server
 
-Purpur 26.2 build 2633 with YAML, SQLite and MySQL, two test players, before the changes 1 to 3 above: 81 of 84 checks passed
-on each. Two of the three failures were a test player who never finished digging; repeated with the ore really broken, both
+Purpur 26.2 build 2633 with YAML, SQLite and MySQL, two test players, with the changes 1 to 3 above: **86 of 87 checks on each,
+and 7 of 7 after the restart.** (On YAML two more failed because the script counted a carrot that a zombie dropped; with that
+corrected they pass.) The one failure is E5 on all three, see below: 8, 5 and 2 of 20 offspring keep the parent's sense, and not
+all of the twenty descend from that item.
+
+Before those changes: 81 of 84 checks passed on each. Two of the three failures were a test player who never finished digging; repeated with the ore really broken, both
 pass on all three. One player's item marked a diamond ore, the other's led its holder there from 22 blocks away, and both items
 became possible parents.
 

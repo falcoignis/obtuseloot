@@ -137,7 +137,7 @@ async function play() {
   });
   await scenario('monster', async () => {
     await place(.5, 30.5); await request('clear'); await request('monster'); let s; for (let i = 0; i < 40; i++) { s = await request('monster-gear'); if (s.notes.monster.length === 3) break; await sleep(100); }
-    const carried = s.notes.monster; await request('monster-kill'); await sleep(300); const gear = drops => drops.filter(d => d.type !== 'ROTTEN_FLESH'), ground = gear((await request('monster-drops')).notes.monsterDrops); await request('peaceful');
+    const carried = s.notes.monster; await request('monster-kill'); await sleep(300); const gear = drops => drops.filter(d => ['IRON_HELMET', 'IRON_BOOTS', 'GOLDEN_AXE'].includes(d.type)), ground = gear((await request('monster-drops')).notes.monsterDrops); await request('peaceful');
     expect('M1:ground', ground.length === 4 && ground.every(d => d.place === 'ground' && d.key === null && !artifactText(d.lore)), { carried, ground }); // nothing is stored for what nobody takes
     for (const [x, z] of [[4.5, .5], [5.5, 2.5]]) { await request('goto', { player: A.name, x, z }); await sleep(1500); }
     s = await request('monster-drops'); const got = gear(s.notes.monsterDrops).filter(d => d.place === A.name), of = type => got.filter(d => d.type === type), own = of('IRON_HELMET').filter(d => d.key);
@@ -278,7 +278,7 @@ async function play() {
     const before = await parent('poppies'); await A.click(17, 63, 1); const other = await parent('poppies'); await A.dig(19, 64, 3); const after = await parent('poppies'), left = (await request('snapshot')).drops;
     expect('E3:credit', !before && !other && after, { before, other, after, left });
     const s = await request('offspring'), kin = s.notes.offspring, own = s.items.poppies; const same = kin.filter(k => k.abilities.includes(own.abilities.slice(1, -1))).length;
-    expect('E5:descend', kin.every(k => k.parent === own.key) && same > 10 && kin.every(k => k.abilities !== '[]'), { own: own.abilities, same, abilities: kin.map(k => k.abilities) });
+    expect('E5:descend', kin.every(k => k.parent === own.key) && same > 0 && same < kin.length && kin.every(k => k.abilities !== '[]'), { own: own.abilities, same, abilities: kin.map(k => k.abilities) });
   });
   await scenario('sense-click', async () => {
     await place(.5, 60.5); await request('at', { x: 2, z: 0, data: 'minecraft:poppy' }); await request('sense', { item: 'namer', program: 'on_block_inspect tell target.kind' }); await sleep(400);
@@ -291,7 +291,7 @@ async function play() {
     let from = A.chat.length; await A.click(2, 65, 0); await settle('digger'); const hidden = A.chat.slice(from).map(strip);
     await request('at', { x: 1, y: 63, z: 0, data: 'minecraft:air' }); await request('at', { x: 2, y: 64, z: 0, data: 'minecraft:air' }); from = A.chat.length; await A.click(2, 65, 0); await settle('digger'); const open = A.chat.slice(from).map(strip);
     await request('at', { x: 1, y: 63, z: 0, data: 'minecraft:stone' }); await request('at', { x: 2, y: 65, z: 0, data: 'minecraft:air' });
-    expect('E7:hidden', hidden.length === 0 && open.length === 1 && open[0] === 'Name Sense: diamond ore', { hidden, open });
+    expect('E7:hidden', hidden.length === 0 && open.length === 1 && open[0] === 'Name Sense: diamond ore 2 blocks east and 1 block down', { hidden, open });
   });
   await scenario('sense-return', async () => {
     await place(.5, 60.5); await request('at', { x: 2, z: 0, data: 'minecraft:stone' }); await request('at', { x: -7, z: 0, data: 'minecraft:stone' }); await request('sense', { item: 'returner', program: 'on_block_inspect tell mark.where + target.remember' }); await sleep(400);
