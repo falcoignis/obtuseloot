@@ -30,7 +30,7 @@ existing operator prefix/suffix pools and complete-entry length checks. Read
 for the measured collision rates and limitations. Exact hidden identity and
 distinct visible names/abilities are different measurements.
 
-**2026-10-24 holder target context:** ecology samples (storage version 6) record
+**2026-10-24 holder target context (weighting changed on 2026-12-23, see section 3a):** ecology samples (storage version 6) record
 holder and exact action-target material. `LocalInheritancePool.selectionCandidates`
 weights each competing parent's per-target fitness by the receiving holder's recent
 target mix, after the unchanged nearest-column filter; no holder or no overlap keeps
@@ -208,8 +208,12 @@ and dated validation status; this is not proof of natural niche formation.
 - **`FollowThrough`** holds each report for 600 ticks. It becomes a measured outcome when the holder clicks, breaks, hits or
   reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). Not credited: clicking the asked thing again,
   a punch that breaks nothing, a remembered place the holder already stands on, an item that changed hands.
-- **Still scoring weights:** `ValidatedOutcomeClassifier` counts deliberate acts 1.2 and automatic ones 0.9, outcome types
-  0.7 to 1.2, and lowers repeats. These act on measured outcomes, but the numbers are hand-written.
+- **Parent choice (since 2026-12-23):** `LocalInheritancePool.selectionCandidates` gives each kind of thing the holder deals with
+  the same chance (`did` and `kindsOf`: acts within the evidence window, not saved) and shares it among the parents by the
+  benefit measured on that kind. `ValidatedOutcomeClassifier` and its hand-written weights still feed the health census, usage
+  profiles and reputation, not births.
+- **The ecosystem's clock stands still while nobody is online** (`EngineScheduler.startEvolutionTask`), so evidence does not
+  expire on an empty server.
 
 ## 4. Ecology: niches, bifurcation, lineage, pressure
 

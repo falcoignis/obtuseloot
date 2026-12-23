@@ -81,7 +81,7 @@ class LocalEcosystemHealthTest {
     @Test void nonFiniteUtilityIsReportedAsUnavailableRatherThanZero() {
         var store = new Store(); var manager = new ArtifactManager(store); var ecology = new LocalEcosystem(store, manager);
         var artifact = item(manager, 1, .5);
-        ecology.observe(observation(artifact, origin, Double.MAX_VALUE, 0, "overflow"));
+        for (int i = 0; i < 2; i++) ecology.observe(observation(artifact, origin, Double.MAX_VALUE, 0, "overflow" + i));
         var result = ecology.healthSnapshot(origin);
         assertEquals(1, result.nonFiniteFitnessItems()); assertEquals(0, result.eligibleParents());
         assertNull(result.activities().values().iterator().next().meanUtility());

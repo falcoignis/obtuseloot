@@ -136,7 +136,7 @@ public final class ArtifactProfileCodec {
                         yaml.getDouble(path + "x"), yaml.getDouble(path + "y"), yaml.getDouble(path + "z")));
             }
             if (!yaml.isBoolean("abilities.chosen")) throw new IllegalArgumentException("Missing ability set");
-            // Absent in 0.10.0-alpha, whose items had no use for it.
+            // Absent in records from before 2026-12-22, when items had no use for it.
             if (yaml.contains("experience") && !yaml.isList("experience")) throw new IllegalArgumentException("Invalid experience");
             for (String thing : yaml.getStringList("experience")) artifact.addExperience(obtuseloot.abilities.sense.Thing.parse(thing).words());
             if (yaml.getBoolean("abilities.chosen")) {

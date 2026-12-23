@@ -11,15 +11,20 @@ import java.util.random.RandomGenerator;
 /** Recent measured evidence; spatially filtered before scoring, with no global parent fallback. */
 public final class LocalInheritancePool {
     private final Map<Identity, Evidence> evidence = new LinkedHashMap<>();
+    /** Per holder, the kinds of thing acted on and when last. */
+    private final Map<UUID, Map<String, Long>> doings = new HashMap<>();
     private final TriggerBudgetResolver budgets = new TriggerBudgetResolver();
     private long gameTick;
 
     public long gameTick() { return gameTick; }
-    /** Milliseconds of game time, saved with the pool: it stands still while the server is off and slows down with it. */
+    /** Milliseconds of game time, saved with the pool. It stands still while the server is off or nobody plays, and slows down with it. */
     public long gameTimeMs() { return gameTick * 50L; }
     public void advanceTick(long windowTicks) {
         gameTick = Math.addExact(gameTick, 1);
-        if (gameTick % 100 == 0) prune(windowTicks);
+        if (gameTick % 100 != 0) return;
+        prune(windowTicks);
+        for (var kinds : doings.values()) kinds.values().removeIf(tick -> tick <= gameTick - windowTicks);
+        doings.values().removeIf(Map::isEmpty);
     }
     public void record(AbilityOutcomeObservation observation, long windowTicks) {
         record(observation, ActionTarget.of(observation.context().liveEvent()), windowTicks);
@@ -43,53 +48,58 @@ public final class LocalInheritancePool {
                 target));
         prune(windowTicks);
     }
+    /** Everyone with useful measured activity here, with all of it added up. For reading only: births do not use this sum. */
     public List<ParentCandidate> candidates(WorldPosition origin, int radiusChunks, long windowTicks) {
-        return candidates(origin, null, radiusChunks, windowTicks);
+        prune(windowTicks);
+        return competitiveEvidence(origin, radiusChunks, windowTicks, candidate -> true).stream().map(LocalEvidence::individual)
+                .filter(candidate -> Double.isFinite(candidate.fitness()) && candidate.fitness() > 0).toList();
     }
+    /** {@link #selectionCandidates} without regard to outdated genes. */
     public List<ParentCandidate> candidates(WorldPosition origin, UUID holder, int radiusChunks, long windowTicks) {
         prune(windowTicks);
         return selectionCandidates(origin, holder, radiusChunks, windowTicks, candidate -> true);
     }
 
     /**
-     * The exact positive-fitness list {@link #choose} draws from. A null holder, or one without recent measured
-     * attempts on any target the competing parents were measured on, keeps pooled fitness. Otherwise each parent's
-     * fitness is its per-target fitness weighted by the holder's own recent attempt mix over those targets.
+     * The list {@link #choose} draws from. A new item is meant for one of the kinds of thing its holder deals with, each
+     * equally likely, and its parent is one that was of use for that kind. So the fitness here is a probability: the mean,
+     * over those kinds, of the parent's share in all measured use for the kind. How much of one thing a holder does counts
+     * for nothing: breaking a thousand stones is still one kind of doing, and says little about what an item could add.
+     * When no item was of use for anything this holder does, or there is no holder, every kind served here counts.
      */
     public List<ParentCandidate> selectionCandidates(WorldPosition origin, UUID holder, int radiusChunks, long windowTicks,
             java.util.function.Predicate<ParentCandidate> currentGenome) {
         var competition = competitiveEvidence(origin, radiusChunks, windowTicks, currentGenome);
-        var weighted = holderWeighted(competition, holder, windowTicks);
-        return (weighted == null ? competition.stream().map(LocalEvidence::individual) : weighted.stream())
-                .filter(candidate -> Double.isFinite(candidate.fitness()) && candidate.fitness() > 0).toList();
-    }
-    /** The holder's recent measured attempts per action target, from the whole pool inside the outcome window. */
-    public Map<String, Long> holderTargetAttempts(UUID holder, long windowTicks) {
-        var attempts = new TreeMap<String, Long>();
-        if (holder == null) return attempts;
-        long cutoff = gameTick - windowTicks;
-        for (Evidence parent : evidence.values()) for (Sample sample : parent.samples)
-            if (sample.tick > cutoff && holder.equals(sample.holder)) attempts.merge(sample.target, 1L, Long::sum);
-        return attempts;
-    }
-    private List<ParentCandidate> holderWeighted(List<LocalEvidence> competition, UUID holder, long windowTicks) {
-        if (holder == null || competition.isEmpty()) return null;
-        var measured = new HashSet<String>();
-        for (var local : competition) measured.addAll(local.targetFitness().keySet());
-        var mix = holderTargetAttempts(holder, windowTicks);
-        mix.keySet().retainAll(measured);
-        long total = mix.values().stream().mapToLong(Long::longValue).sum();
-        if (total == 0) return null;
+        var used = new TreeMap<String, Double>();
+        for (var local : competition) local.targetFitness().forEach((kind, fitness) -> { if (fitness > 0 && Double.isFinite(fitness)) used.merge(kind, fitness, Double::sum); });
+        var kinds = new TreeSet<>(used.keySet());
+        kinds.retainAll(kindsOf(holder, windowTicks));
+        if (kinds.isEmpty()) kinds.addAll(used.keySet());
         var result = new ArrayList<ParentCandidate>();
         for (var local : competition) {
             var individual = local.individual();
-            double fitness = 0;
-            for (var entry : mix.entrySet())
-                fitness += entry.getValue() / (double) total * local.targetFitness().getOrDefault(entry.getKey(), 0.0);
-            result.add(new ParentCandidate(individual.storageKey(), individual.seed(), individual.genomeRevision(),
-                    individual.lineageId(), fitness, individual.attempts()));
+            double chance = 0;
+            for (String kind : kinds) {
+                double fitness = local.targetFitness().getOrDefault(kind, 0.0);
+                if (Double.isFinite(fitness)) chance += fitness / used.get(kind) / kinds.size();
+            }
+            if (chance > 0) result.add(new ParentCandidate(individual.storageKey(), individual.seed(), individual.genomeRevision(),
+                    individual.lineageId(), chance, individual.attempts()));
         }
         return result;
+    }
+
+    /** The holder acted on this kind of thing. Forgotten after the evidence window and when the server stops. */
+    void did(UUID holder, String kind) { doings.computeIfAbsent(holder, ignored -> new HashMap<>()).put(kind, gameTick); }
+    /** The kinds of thing the holder acted on lately, or that an item measurably did something for in their hands. */
+    public Set<String> kindsOf(UUID holder, long windowTicks) {
+        var kinds = new TreeSet<String>();
+        if (holder == null) return kinds;
+        long cutoff = gameTick - windowTicks;
+        doings.getOrDefault(holder, Map.of()).forEach((kind, tick) -> { if (tick > cutoff) kinds.add(kind); });
+        for (Evidence parent : evidence.values()) for (Sample sample : parent.samples)
+            if (sample.tick > cutoff && holder.equals(sample.holder)) kinds.add(sample.target);
+        return kinds;
     }
     /** A read-only census, including failures; it never advances time or prunes persisted evidence. */
     public List<LocalEvidence> recentEvidence(WorldPosition origin, int radiusChunks, long windowTicks) {
@@ -133,14 +143,13 @@ public final class LocalInheritancePool {
             if (!current.test(parent.identity)) continue;
             var profiles = new LinkedHashMap<String, OutcomeUtilityProfile>();
             var performance = new LinkedHashMap<String, PerformanceAccumulator>();
-            var targetProfiles = new TreeMap<String, Map<String, OutcomeUtilityProfile>>();
+            var targetFitness = new TreeMap<String, Double>();
             int attempts = 0;
             for (Sample sample : parent.samples) {
                 if (sample.tick <= cutoff || !sample.position.within(origin, radiusChunks) || !relevant.test(sample)) continue;
                 String key = sample.outcome.mechanic() + "@" + sample.outcome.trigger();
                 profiles.computeIfAbsent(key, OutcomeUtilityProfile::new).ingest(sample.outcome, new ValidatedOutcomeClassifier());
-                targetProfiles.computeIfAbsent(sample.target, ignored -> new LinkedHashMap<>())
-                        .computeIfAbsent(key, OutcomeUtilityProfile::new).ingest(sample.outcome, new ValidatedOutcomeClassifier());
+                targetFitness.merge(sample.target, use(sample.outcome), Double::sum);
                 if (sample.outcome.performance() != null)
                     performance.computeIfAbsent(key, ignored -> new PerformanceAccumulator()).add(sample.outcome.performance());
                 attempts++;
@@ -148,17 +157,23 @@ public final class LocalInheritancePool {
             if (attempts == 0) continue;
             var activities = new LinkedHashMap<String, MechanicUtilitySignal>();
             profiles.forEach((key, profile) -> activities.put(key, profile.snapshot()));
-            // Fitness is the total measured utility in the window; an attempt divisor would turn recovery into a benefit.
-            double utility = activities.values().stream().mapToDouble(MechanicUtilitySignal::validatedUtility).sum();
+            // Fitness is all measured use in the window; an attempt divisor would turn recovery into a benefit.
+            double fitness = targetFitness.values().stream().mapToDouble(Double::doubleValue).sum();
             var measured = new LinkedHashMap<String, PerformanceSummary>();
             performance.forEach((key, value) -> measured.put(key, value.snapshot()));
-            var targetFitness = new LinkedHashMap<String, Double>();
-            targetProfiles.forEach((target, byKey) -> targetFitness.put(target, byKey.values().stream()
-                    .mapToDouble(profile -> profile.snapshot().validatedUtility()).sum()));
             result.add(new LocalEvidence(new ParentCandidate(parent.identity.key(), parent.identity.genome().seed(),
-                    parent.identity.genome().revision(), parent.lineage, utility, attempts), activities, measured, targetFitness));
+                    parent.identity.genome().revision(), parent.lineage, fitness, attempts), activities, measured, targetFitness));
         }
         return List.copyOf(result);
+    }
+
+    /**
+     * What one outcome was worth: the benefit measured in the game, one if it has no size, nothing if it did not work.
+     * No weight for the type of ability or for how it was started, and no bonus or penalty of any kind.
+     */
+    private static double use(UtilityOutcomeRecord outcome) {
+        if (!outcome.meaningfulOutcome()) return 0;
+        return outcome.performance() == null ? 1 : outcome.performance().benefit();
     }
 
     public ParentCandidate choose(WorldPosition origin, int radiusChunks, long windowTicks, RandomGenerator random) {

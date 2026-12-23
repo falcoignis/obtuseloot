@@ -161,6 +161,58 @@ not registered, and serve as explanations only.
 - Only one of several identical worn abilities acts, and at most two travel abilities per chunk crossing.
 - Evidence under open sky never serves a chest under a roof.
 
-**Next.** A second round has to give every ability the same standard of use, pay only for telling something new, keep evidence
-while nobody plays, correct the model, and count only abilities that were acted on, always against chance. It needs a new
-registration and new seeds.
+## Second round
+
+### What changes in the plugin
+
+1. **A new item is meant for one kind of thing its holder deals with.** Each kind counts the same, however often it was
+   done, and the parent is one that was of use for that kind. Before, a holder's thousand broken stones decided nearly every
+   birth, and Gentle Harvest, which earns credit on every crop, crowded out everything else.
+2. **Only the measured benefit counts.** The hand-written weights (deliberate 1.2, automatic 0.9, outcome types 0.7 to 1.2,
+   penalties for repeats and failures) no longer take part in who becomes a parent.
+3. **Evidence does not grow old while nobody plays.** The game clock of the ecosystem stands still on an empty server.
+
+The three make no use of niches, quotas or targets. The pull request of the first round was not merged before this.
+
+### What changes in the model
+
+The first model was too kind to evolution. In the corrected one the first round's mechanism does little: over 6,000 turns
+(three seeds) items led their holders to 0 to 0.2 things per 1,000 player turns, the same as with random breeding. Over
+24,000 turns (one seed) it reached 1.4 against 0.2.
+
+- Players also break common blocks around them, whether or not an item names them, so reports earn credit by coincidence.
+- One crop pays one Gentle Harvest. One of several identical abilities acts. Two items answer a chunk crossing.
+- Random breeding starts with as many founders as the selection it is compared with.
+- The model knows why a player went somewhere. **Only trips that an item caused are counted below.** The plugin cannot know
+  that; it credits coincidences too, in the model as on a server.
+- Two new worlds have the size and pace of a small server: **village**, five players who each put two found items an hour to
+  use, and **village10**, the same with ten. A need is replaced every hour of play.
+
+### Expectations registered before the run (2026-12-23)
+
+Seeds 301 to 306, once. Steady, changing and sparse run for 48,000 turns, the villages for 200,000 (111 hours of play). Every
+run is judged at half its length and at its full length, on its middle and last third.
+
+| Criterion | Lasts, on the mean of the seeds | Beats random breeding and redrawn abilities, in the mean and in five of six seeds |
+| --- | --- | --- |
+| 1. Diversity lasts | Effective number of abilities that caused trips: last third at least 75% of the middle one | The same number |
+| 2. Lineages are born and die | | Families of abilities that work and reach five carriers are born and lost in both thirds, and more are born |
+| 3. New niches | Effective number of kinds of thing reached: at least 75% | The same number; where needs change, also kinds that arrived in the same third |
+| 4. Driven by outcomes | | Trips caused, and wants met |
+| 5. It does not run dry | New abilities that work, and those with a use no earlier one had, per 1,000 turns: at least 75% each | Both |
+
+An ability works once it caused five trips. Its use is the set of kinds it had led to by then.
+
+- **A kind of world counts as open-ended** when selection passes all five rows at both lengths, and row 1 also passes without
+  the diversity aids that act on founders (unaided).
+- **The table is tested on itself:** random breeding compared with the random breeding of another seed must fail it.
+- **I expect:** changing passes. Steady fails row 5 at full length, because its 64 kinds of thing run out. Sparse may fail
+  row 4, where items change what players get by about one percent. Village fails rows 2 and 3, because too few items are
+  born. Village10 passes row 4 and not all of the others.
+
+Tried on seeds 201 to 247 before this was written, and left out because it did not help or helped only sometimes: keeping
+some reports silent as a control, crediting only the first item that told of a thing, crediting only what lies beyond the
+holder's reach, and having an item forget an ability that was never acted on.
+
+    ./scripts/run-open-endedness-test.sh                                   # steady, changing and sparse, about an hour
+    TURNS=200000 ./scripts/run-open-endedness-test.sh village,village10    # some minutes

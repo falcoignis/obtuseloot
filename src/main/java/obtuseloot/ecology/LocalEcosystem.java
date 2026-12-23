@@ -94,6 +94,7 @@ public final class LocalEcosystem {
     /** A holder acted on something, by a click or by breaking or hitting it; returns the outcomes this settled. */
     public java.util.List<AbilityOutcomeObservation> acted(UUID holder, obtuseloot.abilities.sense.Thing thing, boolean click, WorldPosition where) {
         lately.addLast(new Act(where, thing.words()));
+        pool.did(holder, thing.kind());
         if (lately.size() > ACTS_REMEMBERED) lately.removeFirst();
         return settle(holder, thing.id(), thing.kind(), click, where);
     }

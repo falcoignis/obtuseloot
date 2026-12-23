@@ -94,9 +94,13 @@ class IndependentConditionsExperimentTest {
         assertEquals(stone[0], stone[1], "One identical stone inspection is worth the same; shorter recovery pays through the extra uses counted above");
         assertEquals(pooled[0], pooled[2]); assertEquals(pooled[1], pooled[3]);
         var holders = holderCounterexample();
-        assertEquals(crop[0], holders[0]); assertEquals(crop[1], holders[1]);
-        assertEquals(stone[0], holders[2]); assertEquals(stone[1], holders[3]);
-        assertEquals(pooled[0], holders[4]); assertEquals(pooled[1], holders[5]);
+        // Births go by shares: each holder's own kind of target alone, and both kinds alike for a holder nothing is known about.
+        for (int parent = 0; parent < 2; parent++) {
+            double cropShare = crop[parent] / (crop[0] + crop[1]), stoneShare = stone[parent] / (stone[0] + stone[1]);
+            assertEquals(cropShare, holders[parent], 1e-12);
+            assertEquals(stoneShare, holders[2 + parent], 1e-12);
+            assertEquals((cropShare + stoneShare) / 2, holders[4 + parent], 1e-12);
+        }
         var output = Path.of("target", "independent-conditions"); Files.createDirectories(output);
         Files.writeString(output.resolve("holder-context-counterexample.csv"),
                 "case,low_precision_weight,high_precision_weight\n"
@@ -400,7 +404,7 @@ class IndependentConditionsExperimentTest {
             assertEquals(2, crop.size()); assertEquals(2, stone.size());
             var restored = LocalInheritancePool.decode(ecosystem.pool().encode());
             assertEquals(crop, restored.candidates(origin, cropHolder, 20, 6000)); assertEquals(stone, restored.candidates(origin, stoneHolder, 20, 6000));
-            assertEquals(ecosystem.pool().candidates(origin, 20, 6000), unknown, "A holder without measured targets keeps pooled selection");
+            assertEquals(ecosystem.pool().candidates(origin, null, 20, 6000), unknown, "A holder without measured targets is served like nobody in particular");
             return new double[]{fitness(crop, 1), fitness(crop, 2), fitness(stone, 1), fitness(stone, 2), fitness(unknown, 1), fitness(unknown, 2)};
         }
     }

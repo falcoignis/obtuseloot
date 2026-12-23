@@ -69,7 +69,7 @@ class FollowThroughTest {
         ecosystem.acted(HOLDER, new obtuseloot.abilities.sense.Thing("ore", "iron_ore", new TreeMap<>(), 0, 0, 0), false, HERE);
         var parents = pool.candidates(HERE, 20, 24_000);
         assertEquals(List.of(item.getArtifactStorageKey()), parents.stream().map(LocalInheritancePool.ParentCandidate::storageKey).toList());
-        assertEquals(Map.of("iron_ore", 1L), pool.holderTargetAttempts(HOLDER, 24_000));
+        assertEquals(Set.of("iron_ore"), pool.kindsOf(HOLDER, 24_000));
         var harvester = item();
         ecosystem.observe(LocalInheritancePoolTest.observation(harvester, HERE, true, 1, 0, "replanted"));
         assertEquals(2, pool.candidates(HERE, 20, 24_000).size());

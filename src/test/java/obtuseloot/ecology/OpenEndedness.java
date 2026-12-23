@@ -2,118 +2,129 @@ package obtuseloot.ecology;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
- * What the record of births, deaths and acted-on reports says about evolution, per third of a run. It reads nothing else,
- * so a live server's records could be judged in the same way. Activity is the use an ability has seen: one item carrying
- * it for one turn adds one (Bedau and Packard's evolutionary activity).
+ * What a run says about evolution, per third. An ability counts only for trips it caused: the player had not noticed the
+ * thing, was told where it is, went there and used it. An act that merely agrees with a report is coincidence and counts
+ * for nothing here, though a server cannot tell the two apart and credits both.
  */
 final class OpenEndedness {
-    /** Turns between two readings of the living population. */
+    /** An ability works once it caused this many trips, and is a family once this many items carry it at the same time. */
+    static final int WORKS = 5, FAMILY = 5;
     private static final int STEP = 10;
-    /** An ability's carriers, counted together, make a family once this many live at the same time. */
-    static final int FAMILY = 5;
 
-    record Third(double diversity, double useful, double familiesBorn, double familiesLost, double newNiches, double niches, double creditsPerItemTurn, double size) { }
-    record Result(List<Third> thirds, List<Double> activities, Map<String, Integer> usefulSince, Set<String> founders) { }
+    /**
+     * {@code abilities} and {@code kinds} are effective numbers (the exponential of Shannon entropy) of the abilities that
+     * caused trips and of the kinds of thing these went to. {@code working} counts abilities changed by mutation that
+     * began to work, {@code uses} those among them that serve a set of kinds no working ability served before.
+     */
+    record Third(double met, double led, double acted, double abilities, double kinds, double working, double uses,
+                 double born, double lost, double newcomers) { }
+    record Result(List<Third> thirds) { }
 
-    /** {@code threshold} is the activity that chance alone rarely reaches: the neutral arm's 95th percentile. */
-    static Result measure(ModeledWorld world, double threshold) {
-        int turns = world.turn;
+    /** The first {@code turns} turns of the run; a shorter run with the same seed has the same history. */
+    static Result measure(ModeledWorld world, int turns) {
         var founders = world.births.stream().filter(birth -> birth.parent() < 0).flatMap(birth -> birth.abilities().stream()).collect(Collectors.toSet());
-        var activity = new HashMap<String, Double>();
-        var useful = new LinkedHashMap<String, Integer>();
-        var alive = new HashMap<String, Integer>();
-        var families = new HashSet<String>();
-        double[] diversity = new double[3], size = new double[3];
-        int[] readings = new int[3], born = new int[3], lost = new int[3];
+        double[][] value = new double[10][3];
+        List<Map<String, Integer>> byAbility = maps(), byKind = maps();
+        var trips = new HashMap<String, Integer>();
+        var served = new HashMap<String, Set<String>>();
+        var known = new HashSet<Set<String>>();
+        var works = new HashMap<String, Integer>();
+        var newcomers = new HashSet<String>();
+        for (var credit : world.credits) {
+            if (credit.turn() >= turns) break;
+            int third = third(credit.turn(), turns);
+            value[2][third]++;
+            if (!credit.led()) continue;
+            byAbility.get(third).merge(credit.ability(), 1, Integer::sum);
+            byKind.get(third).merge(credit.kind(), 1, Integer::sum);
+            // Something that came into the world after its start and was found through an item in the same third.
+            Integer arrived = world.arrivals.get(credit.kind());
+            if (arrived != null && arrived > 0 && third(arrived, turns) == third && newcomers.add(credit.kind())) value[9][third]++;
+            served.computeIfAbsent(credit.ability(), ignored -> new TreeSet<>()).add(credit.kind());
+            if (trips.merge(credit.ability(), 1, Integer::sum) != WORKS || founders.contains(credit.ability())) continue;
+            works.put(credit.ability(), credit.turn());
+            value[5][third]++;
+            if (known.add(Set.copyOf(served.get(credit.ability())))) value[6][third]++;
+        }
+        for (var met : world.met) if (met.turn() < turns) { value[0][third(met.turn(), turns)]++; if (met.led()) value[1][third(met.turn(), turns)]++; }
+        families(world, turns, works, value[7], value[8]);
+        double players = world.players(), items = world.population();
+        return new Result(IntStream.range(0, 3).mapToObj(i -> {
+            double thousands = turns / 3000.0;
+            return new Third(value[0][i] / thousands / players, value[1][i] / thousands / players, value[2][i] / thousands / items, effective(byAbility.get(i)),
+                    effective(byKind.get(i)), value[5][i] / thousands, value[6][i] / thousands, value[7][i], value[8][i], value[9][i] / thousands);
+        }).toList());
+    }
+    /** A family is born when an ability that works, now or later, first has five carriers, and is lost with its last one. */
+    private static void families(ModeledWorld world, int turns, Map<String, Integer> works, double[] born, double[] lost) {
         var living = new ArrayList<ModeledWorld.Birth>();
+        var families = new HashSet<String>();
         int next = 0;
         for (int turn = 0; turn < turns; turn += STEP) {
-            int now = turn, third = Math.min(2, turn * 3 / turns);
+            int now = turn;
             while (next < world.births.size() && world.births.get(next).turn() <= turn) living.add(world.births.get(next++));
             living.removeIf(birth -> world.deaths.getOrDefault(birth.item(), Integer.MAX_VALUE) <= now);
-            alive.clear();
-            for (var birth : living) for (String ability : birth.abilities()) alive.merge(ability, 1, Integer::sum);
-            double total = alive.values().stream().mapToInt(Integer::intValue).sum(), entropy = 0, parts = 0, senses = 0;
-            for (var entry : alive.entrySet()) {
-                double share = entry.getValue() / total;
-                entropy -= share * Math.log(share);
-                if (activity.merge(entry.getKey(), (double) entry.getValue() * STEP, Double::sum) > threshold && !founders.contains(entry.getKey()))
-                    useful.putIfAbsent(entry.getKey(), turn);
-                if (entry.getValue() >= FAMILY && !founders.contains(entry.getKey()) && families.add(entry.getKey())) born[third]++;
-                Integer program = world.sizes.get(entry.getKey());
-                if (program != null) { parts += program * (double) entry.getValue(); senses += entry.getValue(); }
-            }
-            for (var gone = families.iterator(); gone.hasNext(); ) if (!alive.containsKey(gone.next())) { gone.remove(); lost[third]++; }
-            diversity[third] += Math.exp(entropy); size[third] += senses == 0 ? 0 : parts / senses; readings[third]++;
+            var alive = new HashMap<String, Integer>();
+            for (var birth : living) for (String ability : birth.abilities()) if (works.containsKey(ability)) alive.merge(ability, 1, Integer::sum);
+            alive.forEach((ability, carriers) -> { if (carriers >= FAMILY && families.add(ability)) born[third(now, turns)]++; });
+            families.removeIf(ability -> { if (alive.containsKey(ability)) return false; lost[third(now, turns)]++; return true; });
         }
-        // A niche is a kind of thing that two or more items were acted on for within one evidence window.
-        int window = 600;
-        var holders = new TreeMap<Integer, Map<String, Set<Integer>>>();
-        int[] credits = new int[3];
-        for (var credit : world.credits) {
-            holders.computeIfAbsent(credit.turn() / window, ignored -> new HashMap<>()).computeIfAbsent(credit.kind(), ignored -> new HashSet<>()).add(credit.item());
-            credits[Math.min(2, credit.turn() * 3 / turns)]++;
-        }
-        var known = new HashSet<String>();
-        int[] fresh = new int[3], open = new int[3], windows = new int[3];
-        for (var entry : holders.entrySet()) {
-            int third = Math.min(2, entry.getKey() * window * 3 / turns);
-            windows[third]++;
-            for (var niche : entry.getValue().entrySet()) if (niche.getValue().size() >= 2) { open[third]++; if (known.add(niche.getKey())) fresh[third]++; }
-        }
-        var thirds = new ArrayList<Third>();
-        for (int i = 0; i < 3; i++) {
-            int third = i;
-            thirds.add(new Third(diversity[i] / readings[i], useful.values().stream().filter(turn -> Math.min(2, turn * 3 / turns) == third).count() * 3000.0 / turns,
-                    born[i], lost[i], fresh[i], windows[i] == 0 ? 0 : open[i] / (double) windows[i], credits[i] * 3.0 / turns / world.population(), size[i] / readings[i]));
-        }
-        return new Result(thirds, activity.entrySet().stream().filter(entry -> !founders.contains(entry.getKey())).map(Map.Entry::getValue).sorted().toList(), useful, founders);
+    }
+    private static int third(int turn, int turns) { return Math.min(2, (int) (turn * 3L / turns)); }
+    private static List<Map<String, Integer>> maps() { return List.of(new HashMap<>(), new HashMap<>(), new HashMap<>()); }
+    private static double effective(Map<String, Integer> counts) {
+        double total = counts.values().stream().mapToInt(Integer::intValue).sum();
+        return total == 0 ? 0 : Math.exp(-counts.values().stream().mapToDouble(count -> count / total * Math.log(count / total)).sum());
     }
 
     record Verdict(String criterion, boolean passed, String measured) { }
+    private interface Holds { boolean test(Third middle, Third last, Third chance, Third redrawn); }
 
     /**
-     * The criteria registered in docs/open-ended-evolution.md for one kind of world. Each passes when it holds for the
-     * mean of all seeds and for at least five sixths of the single seeds.
+     * The criteria registered in docs/open-ended-evolution.md for one kind of world. That something lasts is judged on the
+     * mean of all seeds, because a single run has too few events for a rate; that it beats breeding at random and drawing
+     * abilities anew must hold for the mean and in five sixths of the seeds.
      */
-    static List<Verdict> judge(List<Result> arm, List<Result> neutral) {
+    static List<Verdict> judge(List<Result> arm, List<Result> neutral, List<Result> redrawn, boolean changing) {
+        var own = mean(arm); var middle = own.get(1); var last = own.get(2); var chance = mean(neutral).get(2); var anew = mean(redrawn).get(2);
         var verdicts = new ArrayList<Verdict>();
-        verdicts.add(verdict("1. Diversity lasts", arm, neutral, (own, chance) -> own.get(2).diversity() >= 0.75 * own.get(1).diversity(),
-                (own, chance) -> text("%.1f, then %.1f different abilities in even use", own.get(1).diversity(), own.get(2).diversity())));
-        verdicts.add(verdict("2. Lineages are born and die", arm, neutral, (own, chance) -> own.stream().allMatch(third -> third.familiesBorn() > 0 && third.familiesLost() > 0),
-                (own, chance) -> text("born %.1f, %.1f, %.1f; lost %.1f, %.1f, %.1f", own.get(0).familiesBorn(), own.get(1).familiesBorn(), own.get(2).familiesBorn(),
-                        own.get(0).familiesLost(), own.get(1).familiesLost(), own.get(2).familiesLost())));
-        verdicts.add(verdict("3. New niches", arm, neutral, (own, chance) -> own.get(2).newNiches() > 0,
-                (own, chance) -> text("%.1f, %.1f, %.1f new kinds of thing", own.get(0).newNiches(), own.get(1).newNiches(), own.get(2).newNiches())));
-        verdicts.add(verdict("4. Driven by outcomes", arm, neutral, (own, chance) -> own.get(2).creditsPerItemTurn() > chance.get(2).creditsPerItemTurn() && own.get(2).useful() > chance.get(2).useful(),
-                (own, chance) -> text("acted-on reports %.1f times neutral, useful new abilities %.1f against %.1f", own.get(2).creditsPerItemTurn() / Math.max(1e-9, chance.get(2).creditsPerItemTurn()),
-                        own.get(2).useful(), chance.get(2).useful())));
-        verdicts.add(verdict("Open-ended", arm, neutral, (own, chance) -> own.get(2).useful() > 0 && own.get(2).useful() >= 0.5 * own.get(1).useful(),
-                (own, chance) -> text("%.1f, %.1f, %.1f useful new abilities per 1000 turns", own.get(0).useful(), own.get(1).useful(), own.get(2).useful())));
+        class Table {
+            void add(String criterion, boolean lasts, Holds beats, String text, Object... measured) {
+                int seeds = 0;
+                for (int i = 0; i < arm.size(); i++) if (holds(beats, arm.get(i).thirds(), neutral.get(i).thirds(), redrawn.get(i).thirds())) seeds++;
+                verdicts.add(new Verdict(criterion, lasts && holds(beats, own, mean(neutral), mean(redrawn)) && seeds * 6 >= arm.size() * 5,
+                        String.format(Locale.ROOT, text, measured) + "; " + (lasts ? "lasts" : "does not last") + "; beats chance in " + seeds + " of " + arm.size() + " seeds"));
+            }
+        }
+        var table = new Table();
+        table.add("1. Diversity lasts", lasts(middle.abilities(), last.abilities()), (before, now, random, drawn) -> now.abilities() > Math.max(random.abilities(), drawn.abilities()),
+                "%.1f, then %.1f abilities at work; random %.1f, redrawn %.1f", middle.abilities(), last.abilities(), chance.abilities(), anew.abilities());
+        table.add("2. Lineages are born and die", true, (before, now, random, drawn) -> Math.min(before.born(), before.lost()) > 0 && Math.min(now.born(), now.lost()) > 0 && now.born() > Math.max(random.born(), drawn.born()),
+                "born %.1f, %.1f; lost %.1f, %.1f; random %.1f born, redrawn %.1f", middle.born(), last.born(), middle.lost(), last.lost(), chance.born(), anew.born());
+        table.add("3. New niches", lasts(middle.kinds(), last.kinds()), (before, now, random, drawn) -> now.kinds() > Math.max(random.kinds(), drawn.kinds())
+                        && (!changing || now.newcomers() > Math.max(random.newcomers(), drawn.newcomers())),
+                "%.1f, then %.1f kinds served, random %.1f, redrawn %.1f; newcomers served per 1,000 turns %.2f, random %.2f, redrawn %.2f",
+                middle.kinds(), last.kinds(), chance.kinds(), anew.kinds(), last.newcomers(), chance.newcomers(), anew.newcomers());
+        table.add("4. Driven by outcomes", true, (before, now, random, drawn) -> now.led() > Math.max(random.led(), drawn.led()) && now.met() > Math.max(random.met(), drawn.met()),
+                "trips caused %.2f, random %.2f, redrawn %.2f; wants met %.2f, random %.2f, redrawn %.2f", last.led(), chance.led(), anew.led(), last.met(), chance.met(), anew.met());
+        table.add("5. It does not run dry", lasts(middle.working(), last.working()) && lasts(middle.uses(), last.uses()),
+                (before, now, random, drawn) -> now.working() > Math.max(random.working(), drawn.working()) && now.uses() > Math.max(random.uses(), drawn.uses()),
+                "%.2f, then %.2f new working abilities per 1,000 turns, random %.2f, redrawn %.2f; with a new use %.2f, then %.2f, random %.2f, redrawn %.2f",
+                middle.working(), last.working(), chance.working(), anew.working(), middle.uses(), last.uses(), chance.uses(), anew.uses());
         return verdicts;
     }
-    private static Verdict verdict(String criterion, List<Result> arm, List<Result> neutral, java.util.function.BiPredicate<List<Third>, List<Third>> holds,
-                                   java.util.function.BiFunction<List<Third>, List<Third>, String> measured) {
-        int seeds = 0;
-        for (int i = 0; i < arm.size(); i++) if (holds.test(arm.get(i).thirds(), neutral.get(i).thirds())) seeds++;
-        var own = mean(arm);
-        var chance = mean(neutral);
-        return new Verdict(criterion, holds.test(own, chance) && seeds * 6 >= arm.size() * 5, measured.apply(own, chance) + "; holds in " + seeds + " of " + arm.size() + " seeds");
-    }
-    private static List<Third> mean(List<Result> results) {
-        return java.util.stream.IntStream.range(0, 3).mapToObj(i -> {
+    private static boolean lasts(double middle, double last) { return last > 0 && last >= .75 * middle; }
+    private static boolean holds(Holds holds, List<Third> own, List<Third> neutral, List<Third> redrawn) { return holds.test(own.get(1), own.get(2), neutral.get(2), redrawn.get(2)); }
+    static List<Third> mean(List<Result> results) {
+        return IntStream.range(0, 3).mapToObj(i -> {
             java.util.function.Function<java.util.function.ToDoubleFunction<Third>, Double> average =
                     of -> results.stream().map(result -> result.thirds().get(i)).mapToDouble(of).average().orElse(0);
-            return new Third(average.apply(Third::diversity), average.apply(Third::useful), average.apply(Third::familiesBorn), average.apply(Third::familiesLost),
-                    average.apply(Third::newNiches), average.apply(Third::niches), average.apply(Third::creditsPerItemTurn), average.apply(Third::size));
+            return new Third(average.apply(Third::met), average.apply(Third::led), average.apply(Third::acted), average.apply(Third::abilities), average.apply(Third::kinds),
+                    average.apply(Third::working), average.apply(Third::uses), average.apply(Third::born), average.apply(Third::lost), average.apply(Third::newcomers));
         }).toList();
-    }
-    private static String text(String format, Object... values) { return String.format(Locale.ROOT, format, values); }
-
-    static double percentile(List<Double> sorted, double share) {
-        return sorted.isEmpty() ? 0 : sorted.get(Math.min(sorted.size() - 1, (int) Math.ceil(share * sorted.size()) - 1));
     }
     private OpenEndedness() { }
 }

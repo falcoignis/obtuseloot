@@ -6,8 +6,8 @@ and abilities of their own that evolve from how players use them.
 There is no rarity table. An artifact remembers what was done with it, and over time that history changes what it can do.
 New artifacts inherit from the ones that did well nearby.
 
-> Version **0.10.0-alpha**, for Paper or Purpur 26.2 and Java 25. See the
-> [release notes](releases/v0.10.0-alpha/RELEASE_NOTES.md).
+> Version **0.10.0-dev**, for Paper or Purpur 26.2 and Java 25. **In development, not released:** there is no alpha until
+> open-ended evolution works. See the [draft release notes](releases/unreleased/RELEASE_NOTES.md).
 
 ---
 
@@ -90,7 +90,7 @@ mvn -B -ntp clean package          # quick tests, about a minute
 mvn -B -ntp clean package -Pfull   # with the long simulations, as in CI
 ```
 
-The jar is `target/ObtuseLoot-0.10.0-alpha.jar`.
+The jar is `target/ObtuseLoot-0.10.0-dev.jar`.
 
 ---
 

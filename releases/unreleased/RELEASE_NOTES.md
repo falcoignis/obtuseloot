@@ -1,4 +1,7 @@
-# ObtuseLoot 0.10.0-alpha
+# ObtuseLoot 0.10.0 (draft, not released)
+
+These notes wait for the first alpha. It comes when open-ended evolution works; see `docs/open-ended-evolution.md`. They
+describe the plugin before abilities were inherited and have to be brought up to date first.
 
 Weapons, tools and armor that become artifacts and evolve from how you use them.
 

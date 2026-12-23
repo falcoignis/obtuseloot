@@ -173,6 +173,9 @@ choices for review, not a new owner-confirmed balance policy. Read
 
 - After the #423 counterexample, the owner was offered three options: holder-activity context, per-target relative scoring, or recording the target only. The owner selected **holder-activity context** ("go with option 1"). An origin material descriptor was rejected first because birth origins (enchanting tables, loot locations) do not carry the targets evidence is measured on.
 - Each sample records holder and exact block-material action target. Births weight current local parents by the receiving holder's recent attempt mix over targets the competing parents were measured on. No holder, or no overlap, keeps pooled fitness. Parents stay inside the configured chunk radius.
+- **Changed on 2026-12-23 (implementation choice under the open-ended evolution request):** the holder's activity still decides,
+  but every kind of thing they deal with counts the same, however often, and a parent's fitness is the measured benefit alone,
+  without type weights or penalties. With no holder or no overlap every kind served nearby counts the same.
 - Implementation choices, not owner-confirmed niche boundaries: the holder mix comes from the whole pool inside the outcome window; materials are exact and ungrouped; unmeasured targets contribute zero; health diagnostics stay holder-blind.
 - No quotas, floors, boosts or distribution tuning. No merge or live-deployment authorization. Wild mutation remains held.
 
@@ -203,7 +206,15 @@ choices for review, not a new owner-confirmed balance policy. Read
 
 - The owner dropped four built-in name parts that could upset players: "Xenophobic", "Xenocide", "of Xenophobia" and "of the Killing Fields". The suggestive ones stay. Don't add hate- or genocide-related names back.
 
-## 2026-12-22: the next release is an alpha, 0.10.0-alpha
+## 2026-12-23: no alpha until open-ended evolution works
+
+- "We don't qualify as alpha until we get open endedness working right" (owner). This withdraws the approval of the tag
+  `v0.10.0-alpha`, which was never pushed. **Nothing is released until open-ended evolution holds up, and then the tag needs a
+  new approval.** "Works" is measured as `docs/open-ended-evolution.md` registers it.
+- The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
+  refuses any other tag. Merging into `main` no longer waits for a tag.
+
+## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
 - The owner approved ("yes, do all that") one pull request with the fixes from the second server run, its merge (#444, `bb39495`), and the tag `v0.10.0-beta` after a passing build of `main`. Before that tag was pushed the owner decided: "should we be calling this beta yet? I think we should call it an alpha". **`v0.10.0-beta` was never tagged;** the version is `0.10.0-alpha`.
 - The alpha ships with the remaining selection aids on and says so in its notes. No live deployment is authorized.

@@ -70,8 +70,8 @@ The owner has ruled that those layers are scaffolding to remove, and that the di
    The next diagnostic independently crosses targets and ceilings, varies assigned loadouts
    and opportunities, and records a column-only context counterexample; read
    `docs/independent-ecosystem-conditions.md`. It changes no production selection rule.
-   The owner then selected holder-activity target context; births weight local parents by
-   the receiving holder's recent action targets. Read `docs/holder-target-context.md`.
+   The owner then selected holder-activity target context. Since 2026-12-23 every kind of thing the
+   holder deals with counts the same; read `docs/holder-target-context.md` and `docs/open-ended-evolution.md`.
    On 2026-10-25 recovery is counted once and abilities on one item share recovery;
    read `docs/recovery-selection-research.md`.
    Later on 2026-10-25, forced bifurcation and one-occupant reconciliation were removed behind a

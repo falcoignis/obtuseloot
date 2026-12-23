@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,63 +19,104 @@ class OpenEndedEvolutionTest {
     /** A quick guard for every build, on one seed. It keeps the mechanism working; it is no evidence of open-endedness. */
     @Test void breedingFromWhatHoldersActedOnBeatsBreedingAtRandom() {
         var terms = ModeledWorld.Terms.changing(1);
-        var credits = java.util.stream.Stream.of(ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.NEUTRAL, ModeledWorld.Heredity.SELECTION).map(arm -> {
-            try (var world = new ModeledWorld(terms, arm)) { world.run(3000); return world.credits; }
-        }).toList();
-        assertEquals(credits.get(0), credits.get(2), "the same seed replays the same history");
-        assertTrue(credits.get(0).size() > 2 * credits.get(1).size(), credits.get(0).size() + " against " + credits.get(1).size());
+        ModeledWorld selection = run(terms, ModeledWorld.Heredity.SELECTION, null, 3000), again = run(terms, ModeledWorld.Heredity.SELECTION, null, 3000);
+        assertEquals(selection.credits, again.credits, "the same seed replays the same history");
+        int own = selection.credits.size(), random = run(terms, ModeledWorld.Heredity.NEUTRAL, selection, 3000).credits.size();
+        assertTrue(own > 2 * random, own + " against " + random);
+    }
+    private static ModeledWorld run(ModeledWorld.Terms terms, ModeledWorld.Heredity arm, ModeledWorld selection, int turns) {
+        try (var world = new ModeledWorld(terms, arm, selection == null ? new double[0] : selection.foundersByTime())) { world.run(turns); return world; }
     }
 
-    /** One kind of world. Writes every number and the computed verdict to target/open-ended-evolution; it asserts nothing. */
+    /** One seed of one world, judged at half its length and at its full length. */
+    private record Row(String world, int turns, ModeledWorld.Heredity arm, long seed, int third, OpenEndedness.Third value) {
+        static final String HEAD = "world,turns,arm,seed,third,wants_met,trips_caused,acted_per_item_life,abilities,kinds,new_working,new_uses,families_born,families_lost,newcomers";
+        @Override public String toString() {
+            return String.join(",", world, "" + turns, arm.name().toLowerCase(Locale.ROOT), "" + seed, "" + third, "" + value.met(), "" + value.led(), "" + value.acted(), "" + value.abilities(),
+                    "" + value.kinds(), "" + value.working(), "" + value.uses(), "" + value.born(), "" + value.lost(), "" + value.newcomers());
+        }
+        static Row of(String line) {
+            String[] cell = line.split(",");
+            double[] v = java.util.Arrays.stream(cell).skip(5).mapToDouble(Double::parseDouble).toArray();
+            return new Row(cell[0], Integer.parseInt(cell[1]), ModeledWorld.Heredity.valueOf(cell[2].toUpperCase(Locale.ROOT)), Long.parseLong(cell[3]), Integer.parseInt(cell[4]),
+                    new OpenEndedness.Third(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]));
+        }
+    }
+    /** Runs every arm with one seed, in a process of its own: worlds in one process would influence each other. */
+    public static void main(String[] args) {
+        String name = args[0];
+        int turns = Integer.parseInt(args[1]);
+        long seed = Long.parseLong(args[2]);
+        var terms = switch (name) {
+            case "steady" -> ModeledWorld.Terms.steady(seed);
+            case "sparse" -> ModeledWorld.Terms.sparse(seed);
+            case "changing" -> ModeledWorld.Terms.changing(seed);
+            case "village" -> ModeledWorld.Terms.village(seed, 2);
+            case "village10" -> ModeledWorld.Terms.village(seed, 10);
+            default -> throw new IllegalArgumentException(name);
+        };
+        ModeledWorld selection = null;
+        for (var arm : List.of(ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.NEUTRAL, ModeledWorld.Heredity.REDRAWN, ModeledWorld.Heredity.UNAIDED)) {
+            var world = run(terms, arm, selection, turns);
+            if (arm == ModeledWorld.Heredity.SELECTION) selection = world;
+            for (int length : List.of(turns / 2, turns)) {
+                var thirds = OpenEndedness.measure(world, length).thirds();
+                for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, length, arm, seed, i + 1, thirds.get(i)));
+            }
+        }
+    }
+
+    /** Writes every number and the computed verdict to target/open-ended-evolution; it asserts nothing about them. */
     @Test @EnabledIfSystemProperty(named = "obtuseloot.experiments", matches = "true")
     void measureOpenEndedEvolution() throws Exception {
-        int turns = Integer.getInteger("obtuseloot.turns", 12_000), seeds = Integer.getInteger("obtuseloot.seeds", 6);
-        String name = System.getProperty("obtuseloot.world", "changing");
-        long first = Long.getLong("obtuseloot.firstSeed", 101);
-        var arms = List.of(ModeledWorld.Heredity.NEUTRAL, ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.UNAIDED, ModeledWorld.Heredity.REDRAWN);
-        record Run(ModeledWorld.Heredity arm, long seed, OpenEndedness.Result result, List<String> useful) { }
-        var runs = LongStream.range(first, first + seeds).boxed().flatMap(seed -> {
-            var terms = switch (name) {
-                case "steady" -> ModeledWorld.Terms.steady(seed); case "sparse" -> ModeledWorld.Terms.sparse(seed);
-                case "changing" -> ModeledWorld.Terms.changing(seed); default -> throw new IllegalArgumentException(name); };
-            var done = new ArrayList<Run>();
-            double threshold = 0;
-            for (var arm : arms) {
-                ModeledWorld world;
-                try (var modeled = world = new ModeledWorld(terms, arm)) { modeled.run(turns); }
-                if (arm == ModeledWorld.Heredity.NEUTRAL) threshold = OpenEndedness.percentile(OpenEndedness.measure(world, 0).activities(), 0.95);
-                var result = OpenEndedness.measure(world, threshold);
-                done.add(new Run(arm, seed, result, result.usefulSince().entrySet().stream()
-                        .map(entry -> entry.getValue() + "\t" + world.programs.getOrDefault(entry.getKey(), entry.getKey())).toList()));
+        int turns = Integer.getInteger("obtuseloot.turns", 48_000), seeds = Integer.getInteger("obtuseloot.seeds", 6);
+        long first = Long.getLong("obtuseloot.firstSeed", 301);
+        var worlds = List.of(System.getProperty("obtuseloot.world", "sparse,steady,changing").split(","));
+        String classes = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+        List<Row> rows = new ArrayList<>();
+        try (var jobs = java.util.concurrent.Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
+            var running = new ArrayList<java.util.concurrent.Future<List<Row>>>();
+            for (String world : worlds) for (long seed = first; seed < first + seeds; seed++) {
+                String own = Long.toString(seed);
+                running.add(jobs.submit(() -> {
+                    var process = new ProcessBuilder(ProcessHandle.current().info().command().orElse("java"), "-Xmx2500m", "-XX:+UseSerialGC", "-cp", classes,
+                            OpenEndedEvolutionTest.class.getName(), world, "" + turns, own).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+                    var done = process.inputReader().lines().filter(line -> line.startsWith("row ")).map(line -> Row.of(line.substring(4))).toList();
+                    assertEquals(0, process.waitFor(), world + " " + own);
+                    return done;
+                }));
             }
-            return done.stream();
-        }).toList();
-
-        List<String> numbers = new ArrayList<>(), abilities = new ArrayList<>(), report = new ArrayList<>();
-        numbers.add("world,turns,arm,seed,third,diversity,useful_per_1000,families_born,families_lost,new_niches,niches,credits_per_item_turn,sense_size");
-        abilities.add("arm\tseed\tturn\tability");
-        report.add("## " + name + ", " + turns + " turns, seeds " + first + " to " + (first + seeds - 1));
-        for (var arm : arms) {
-            var own = runs.stream().filter(run -> run.arm() == arm).toList();
-            for (var run : own) {
-                for (int i = 0; i < 3; i++) {
-                    var third = run.result().thirds().get(i);
-                    numbers.add(String.format(Locale.ROOT, "%s,%d,%s,%d,%d,%.2f,%.2f,%.0f,%.0f,%.0f,%.2f,%.6f,%.2f", name, turns, arm.name().toLowerCase(Locale.ROOT), run.seed(), i + 1,
-                            third.diversity(), third.useful(), third.familiesBorn(), third.familiesLost(), third.newNiches(), third.niches(), third.creditsPerItemTurn(), third.size()));
-                }
-                run.useful().forEach(line -> abilities.add(arm.name().toLowerCase(Locale.ROOT) + "\t" + run.seed() + "\t" + line));
-            }
-            if (arm == ModeledWorld.Heredity.NEUTRAL) continue;
-            report.add("");
-            report.add("| " + arm.name().toLowerCase(Locale.ROOT) + " | Result | Measured |");
-            report.add("| --- | --- | --- |");
-            for (var verdict : OpenEndedness.judge(own.stream().map(Run::result).toList(), runs.stream().filter(run -> run.arm() == ModeledWorld.Heredity.NEUTRAL).map(Run::result).toList()))
-                report.add("| " + verdict.criterion() + " | " + (verdict.passed() ? "passed" : "**failed**") + " | " + verdict.measured() + " |");
+            for (var job : running) rows.addAll(job.get());
         }
+        List<String> report = new ArrayList<>();
+        for (String world : worlds) for (int length : List.of(turns / 2, turns)) {
+            java.util.function.Function<ModeledWorld.Heredity, List<OpenEndedness.Result>> of = arm -> rows.stream()
+                    .filter(row -> row.world().equals(world) && row.turns() == length && row.arm() == arm)
+                    .collect(java.util.stream.Collectors.groupingBy(Row::seed, java.util.TreeMap::new, java.util.stream.Collectors.mapping(Row::value, java.util.stream.Collectors.toList())))
+                    .values().stream().map(OpenEndedness.Result::new).toList();
+            report.add("## " + world + ", " + length + " turns, seeds " + first + " to " + (first + seeds - 1));
+            for (var arm : List.of(ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.UNAIDED)) {
+                report.add("");
+                report.add("| " + arm.name().toLowerCase(Locale.ROOT) + " | Result | Measured |");
+                report.add("| --- | --- | --- |");
+                for (var verdict : OpenEndedness.judge(of.apply(arm), of.apply(ModeledWorld.Heredity.NEUTRAL), of.apply(ModeledWorld.Heredity.REDRAWN), !world.equals("steady")))
+                    report.add("| " + verdict.criterion() + " | " + (verdict.passed() ? "passed" : "**failed**") + " | " + verdict.measured() + " |");
+            }
+            // The table itself is tested on random breeding, compared with the random breeding of the next seed. It has to fail.
+            var random = of.apply(ModeledWorld.Heredity.NEUTRAL);
+            var others = new ArrayList<>(random);
+            java.util.Collections.rotate(others, -1);
+            report.add("");
+            report.add("Random breeding against random breeding passes: " + OpenEndedness.judge(random, others, of.apply(ModeledWorld.Heredity.REDRAWN), !world.equals("steady")).stream()
+                    .filter(OpenEndedness.Verdict::passed).map(OpenEndedness.Verdict::criterion).toList());
+            report.add("");
+        }
+        List<String> numbers = new ArrayList<>(List.of(Row.HEAD));
+        rows.forEach(row -> numbers.add(row.toString()));
         Path out = Files.createDirectories(Path.of("target", "open-ended-evolution"));
-        Files.write(out.resolve(name + "-" + turns + ".csv"), numbers);
-        Files.write(out.resolve(name + "-" + turns + "-abilities.tsv"), abilities);
-        Files.write(out.resolve(name + "-" + turns + ".md"), report);
+        String file = String.join("-", worlds) + "-" + turns + "-turns-seeds-from-" + first;
+        Files.write(out.resolve(file + ".csv"), numbers);
+        Files.write(out.resolve(file + ".md"), report);
         report.forEach(System.out::println);
     }
 }
