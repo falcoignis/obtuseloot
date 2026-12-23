@@ -1,0 +1,112 @@
+package obtuseloot.abilities.effects;
+
+import obtuseloot.abilities.AbilityDefinition;
+import obtuseloot.abilities.AbilityEventContext;
+import obtuseloot.abilities.AbilityOutcomeType;
+import obtuseloot.abilities.LiveAbilityEffect;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/** Abilities that answer what is about to happen to the holder. None of them is armor: each meets one kind of mishap. */
+public final class Wards {
+    private Wards() { }
+    /** Three hearts: below this a holder is in trouble. */
+    static final double WEAK = 6;
+
+    /** Takes up to its output in points off damage of these causes, and may put right what caused it. */
+    public static LiveAbilityEffect against(DeedServer server, String key, double points, long recovery, boolean quiet, String told,
+                                            Consumer<Player> also, DamageCause... causes) {
+        var from = EnumSet.copyOf(List.of(causes));
+        return new Deed(server, key, points, recovery, quiet) {
+            @Override public boolean applicable(AbilityEventContext context) {
+                return context.liveEvent() instanceof EntityDamageEvent event && from.contains(event.getCause());
+            }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var event = (EntityDamageEvent) context.liveEvent();
+                double spared = Math.min(event.getDamage(), output);
+                if (!(spared > 0)) return null;
+                // What recurs every few ticks, like a hot floor, is one observation while it lasts.
+                return did(definition, told, quiet ? event.getCause().name() : String.valueOf(context.gameTick()), AbilityOutcomeType.WORLD_INTERACTION, () -> {
+                    if (spared >= event.getDamage()) event.setCancelled(true); else event.setDamage(event.getDamage() - spared);
+                    also.accept(player);
+                });
+            }
+        };
+    }
+
+    private static boolean leavesWeak(AbilityEventContext context) {
+        if (!(context.liveEvent() instanceof EntityDamageEvent event) || !(event.getEntity() instanceof Player player)) return false;
+        double left = player.getHealth() - event.getFinalDamage();
+        return left > 0 && left <= WEAK;
+    }
+
+    /** A blow that leaves the holder weak lets them run. */
+    public static LiveAbilityEffect secondWind(DeedServer server) {
+        return new Deed(server, "second-wind", 5, 400) {
+            @Override public boolean applicable(AbilityEventContext context) { return leavesWeak(context); }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                return did(definition, context, "you run for your life", () -> server.effect(player, "speed", (int) (output * 20), 1));
+            }
+        };
+    }
+
+    /** A blow that leaves the holder weak makes the creatures hunting them lose sight of them. */
+    public static LiveAbilityEffect smokeVeil(DeedServer server) {
+        return new Deed(server, "smoke-veil", 3, 400) {
+            @Override public boolean applicable(AbilityEventContext context) { return leavesWeak(context); }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var hunters = player.getNearbyEntities(12, 6, 12).stream().filter(near -> near instanceof Mob mob && player.equals(mob.getTarget())).map(Mob.class::cast).toList();
+                if (hunters.isEmpty()) return null;
+                return did(definition, context, count(hunters.size(), "creature loses", "creatures lose") + " sight of you", () -> {
+                    hunters.forEach(mob -> mob.setTarget(null));
+                    server.effect(player, "invisibility", (int) (output * 20), 0);
+                });
+            }
+        };
+    }
+
+    private static final Set<String> HARMFUL = Set.of("poison", "wither", "hunger", "weakness", "slowness", "mining_fatigue", "nausea", "blindness", "darkness");
+    private static final Set<EntityPotionEffectEvent.Cause> NOT_AN_ATTACK = EnumSet.of(EntityPotionEffectEvent.Cause.COMMAND, EntityPotionEffectEvent.Cause.PLUGIN, EntityPotionEffectEvent.Cause.UNKNOWN);
+
+    /** Refuses a harmful effect as it sets in. What a command or another plugin gives is left alone. */
+    public static LiveAbilityEffect cleanBlood(DeedServer server) {
+        return new Deed(server, "clean-blood", 1, 300) {
+            @Override public boolean applicable(AbilityEventContext context) {
+                return context.liveEvent() instanceof EntityPotionEffectEvent event && event.getNewEffect() != null && !NOT_AN_ATTACK.contains(event.getCause())
+                        && HARMFUL.contains(event.getNewEffect().getType().getKey().getKey());
+            }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var event = (EntityPotionEffectEvent) context.liveEvent();
+                return did(definition, context, "shook off " + words(event.getNewEffect().getType().getKey().getKey()), () -> event.setCancelled(true));
+            }
+        };
+    }
+
+    /** Whoever strikes the holder's raised shield is thrown back. */
+    public static LiveAbilityEffect shieldShove(DeedServer server) {
+        return new Deed(server, "shield-shove", 1.5, 60) {
+            @Override public boolean applicable(AbilityEventContext context) {
+                return context.liveEvent() instanceof EntityDamageByEntityEvent event && event.getEntity() instanceof Player player && player.isBlocking()
+                        && event.getFinalDamage() <= 0 && event.getDamager() instanceof LivingEntity;
+            }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var attacker = (LivingEntity) ((EntityDamageByEntityEvent) context.liveEvent()).getDamager();
+                var away = attacker.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
+                if (away.lengthSquared() < 1.0E-6) away = player.getLocation().getDirection().setY(0);
+                if (away.lengthSquared() < 1.0E-6) return null;
+                var push = away.normalize().multiply(0.5 * output).setY(0.35);
+                return did(definition, context, "shoved " + named(attacker) + " back", () -> server.later(() -> { if (attacker.isValid()) attacker.setVelocity(push); }));
+            }
+        };
+    }
+}

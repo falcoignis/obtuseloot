@@ -194,6 +194,14 @@ public final class EquipmentAbilityService {
         combat.remove(id);
         if (next != null) { manager.activateItem(id, next); reputations.bindItem(id, next); }
     }
+    /** Whether anything the player has on answers this input, as of the last look at their equipment. Cheap enough for every hit. */
+    public boolean listens(Player player, AbilityTrigger trigger) {
+        var worn = equipped(player.getUniqueId());
+        if (worn == null || worn.isEmpty() || !abilities.registry().hasLiveEffect(trigger)) return false;
+        for (var binding : worn.values())
+            for (var definition : definitions(player.getUniqueId(), binding.artifact())) if (definition.trigger() == trigger) return true;
+        return false;
+    }
     public Token capture(Player player, AbilityInput input) {
         reconcile(player);
         return new Token(player.getUniqueId(), equipped(player.getUniqueId()), input, player.getWorld().getUID(), ticks);

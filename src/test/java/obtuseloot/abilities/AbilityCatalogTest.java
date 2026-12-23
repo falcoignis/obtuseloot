@@ -48,7 +48,8 @@ class AbilityCatalogTest {
         var needClick = catalog.registrations().stream()
                 .filter(entry -> entry.activation().mode() == AbilityActivationPolicy.Mode.ACTION).map(entry -> entry.template().id()).toList();
         assertEquals(java.util.Set.of("precision.material_insight", "mobility.footprint_memory", "survival.herd_instinct",
-                "engineering.redstone_sympathy"), java.util.Set.copyOf(needClick));
+                "engineering.redstone_sympathy", "social.shepherds_call", "social.soothing_hand", "support.menders_touch", "social.open_hand", "social.pack_order",
+                "survival.kindle", "survival.nurture", "engineering.twin_doors", "social.town_crier", "engineering.stoke"), java.util.Set.copyOf(needClick));
         var generator = new ProceduralAbilityGenerator(catalog);
         for (String type : List.of("diamond_chestplate", "leather_boots", "turtle_helmet", "netherite_leggings", "elytra")) {
             assertEquals(catalog.templates().stream().filter(t -> !needClick.contains(t.id())).toList(), catalog.templatesFor(item(type, 1)), type);
@@ -134,7 +135,7 @@ class AbilityCatalogTest {
 
     private Artifact artifact() { return item("wooden_sword", 1); }
 
-    private Artifact item(String type, long seed) {
+    static Artifact item(String type, long seed) {
         var artifact = new Artifact(new UUID(0, 1), type);
         artifact.setArtifactSeed(seed);
         return artifact;

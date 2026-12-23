@@ -211,7 +211,9 @@ choices for review, not a new owner-confirmed balance policy. Read
 
 - "We need to have at least 50 possible base abilities with more through emergent open ended evolution" (owner). A base ability
   is one that works on a server, not a catalog entry without an effect. On that day 10 worked.
-- "Keep in mind we want to avoid combat abilities as much as possible" (owner, same day). This repeats the focus of 2026-10-20.
+- "Keep in mind we want to avoid combat abilities as much as possible" (owner, same day), then corrected: **"combat abilities
+  are fine as long as they're not just bonus armor or damage etc"**. So no plain stat bonuses; a combat ability has to do
+  something of its own.
 - Which abilities, and how they are built, are implementation choices. The registered open-endedness run waits for them.
 
 ## 2026-12-23: no alpha until open-ended evolution works

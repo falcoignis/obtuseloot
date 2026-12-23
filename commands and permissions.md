@@ -62,9 +62,67 @@ These act on the artifact in your own hand, so the console can't use them:
 
 Denying an ability also works on operators. A change takes effect within a second.
 
-Ability ids: `mobility.fleetfoot`, `mobility.double_jump`, `precision.material_insight`, `mobility.footprint_memory`,
-`survival.gentle_harvest`, `survival.weather_omen`, `survival.herd_instinct`, `social.witness_imprint`,
-`engineering.redstone_sympathy`, `perception.sense` (every sense, such as Wheat Sense).
+Ability ids:
+
+| Ability | Id | What it does |
+| --- | --- | --- |
+| Fleetfoot | `mobility.fleetfoot` | Walk faster while it is equipped. |
+| Double Jump | `mobility.double_jump` | Press jump in mid-air to jump again. Off unless the server turns it on. |
+| Material Insight | `precision.material_insight` | Hold it and right-click a block to read its details. |
+| Footprint Memory | `mobility.footprint_memory` | Hold it, sneak and right-click: the top of a block marks a return point, the side points the way back. |
+| Gentle Harvest | `survival.gentle_harvest` | Harvest a fully grown crop and it replants itself with one of its seeds. |
+| Weather Omen | `survival.weather_omen` | Tells the weather and how long it lasts as you travel. |
+| Herd Instinct | `survival.herd_instinct` | Hold it and right-click an animal to read its condition. |
+| Witness Imprint | `social.witness_imprint` | Tells you who shares your chunk. |
+| Redstone Sympathy | `engineering.redstone_sympathy` | Hold it and right-click a redstone part to read its state. |
+| Sense | `perception.sense` | Every sense, such as Wheat Sense. These are the abilities that evolution invents. |
+| Feather Landing | `survival.feather_landing` | A hard fall hurts less. |
+| Soft Wings | `mobility.soft_wings` | Flying into a wall hurts less. |
+| Hardy Skin | `survival.hardy_skin` | Cactus, berry bushes, hot floors and frost do not hurt you. |
+| Deep Breath | `survival.deep_breath` | When you start to drown, you get one more breath. |
+| Quench | `survival.quench` | Fire on you goes out once you are out of the flames. |
+| Second Wind | `survival.second_wind` | A blow that leaves you weak lets you run faster for a moment. |
+| Smoke Veil | `stealth.smoke_veil` | A blow that leaves you weak makes the creatures hunting you lose sight of you. |
+| Clean Blood | `survival.clean_blood` | Now and then you shake off poison, wither and other afflictions as they set in. |
+| Shield Shove | `combat.shield_shove` | Whoever strikes your raised shield is thrown back. |
+| Marking Strike | `combat.marking_strike` | A creature you strike glows through walls for a while. |
+| Staggering Blow | `combat.staggering_blow` | Your first blow slows a creature that was not after you. |
+| Grapple Strike | `combat.grapple_strike` | Strike while sneaking to pull a creature toward you. |
+| Guardian Strike | `support.guardian_strike` | Strike a creature that is after another player and it turns on you instead. |
+| Reaper's Reach | `gathering.reapers_reach` | What you slay from afar drops its loot at your feet. |
+| Arrow Recall | `precision.arrow_recall` | An arrow that hits nothing but a block comes back to you. |
+| Magnet Hands | `gathering.magnet_hands` | What a block drops when you break it comes to you. |
+| Smelter's Touch | `engineering.smelters_touch` | Raw iron, gold and copper drop smelted. |
+| Sapling Promise | `survival.sapling_promise` | Fell the foot of a tree and one of your saplings is planted in its place. |
+| Shared Meal | `social.shared_meal` | When you eat, a hungry player beside you is fed as well. |
+| Nursery | `survival.nursery` | Animals you breed grow up sooner. |
+| Shepherd's Call | `social.shepherds_call` | Hold it and right-click a farm animal to call the others of its kind to you. |
+| Soothing Hand | `social.soothing_hand` | Hold it and right-click an angry wolf, bee, golem or other animal to calm it. |
+| Mender's Touch | `support.menders_touch` | Hold it and right-click a hurt player or your own pet to give them some of your health. |
+| Open Hand | `social.open_hand` | Hold it, sneak and right-click a player to hand them one of what your other hand holds. |
+| Pack Order | `social.pack_order` | Hold it and tell one of your pets to sit or stand: your others nearby do the same. |
+| Kindle | `survival.kindle` | Hold it and right-click an unlit campfire or candle to light it. |
+| Nurture | `survival.nurture` | Hold it, sneak and right-click a growing crop: it grows one stage and you grow a little hungrier. |
+| Twin Doors | `engineering.twin_doors` | Hold it and open or close one wing of a double door: the other wing follows. |
+| Town Crier | `social.town_crier` | Hold it and ring a bell: players around are told who rang it and where. |
+| Stoke | `engineering.stoke` | Hold it and right-click a burning furnace to hurry what is cooking. |
+| Glide Burst | `mobility.glide_burst` | Sneak while gliding to be thrown forward. |
+| Slide | `mobility.slide` | Sneak while sprinting to slide forward. |
+| Night Eyes | `sensing.night_eyes` | Sneak in the dark to see for a while. |
+| Light Step | `survival.light_step` | You do not trample farmland. |
+| Averted Gaze | `stealth.averted_gaze` | Endermen do not mind you looking at them. |
+| Unhaunted | `survival.unhaunted` | Phantoms leave you alone. |
+| Hive Friend | `social.hive_friend` | Bees do not turn on you for being near their hive. |
+| Companion's Pace | `support.companions_pace` | Players who come near you walk faster for a while. |
+| Sure Step | `mobility.sure_step` | Walk up full blocks without jumping while it is equipped. |
+| Tide Runner | `mobility.tide_runner` | Move faster through water while it is equipped. |
+| Long Reach | `engineering.long_reach` | Reach blocks one block farther away while it is equipped. |
+| Soft Tread | `stealth.soft_tread` | Sneak faster while it is equipped. |
+| Deep Lungs | `survival.deep_lungs` | Hold your breath longer while it is equipped. |
+| Diver's Pick | `gathering.divers_pick` | Mine faster under water while it is equipped. |
+| Mire Walker | `mobility.mire_walker` | Soul sand, honey and other clinging ground slow you less while it is equipped. |
+
+None of them adds armor or damage. An ability counts as used only when it changed something or the holder acted on what it told.
 
 ## Debug commands
 

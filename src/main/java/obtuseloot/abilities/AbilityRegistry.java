@@ -3,6 +3,14 @@ package obtuseloot.abilities;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import obtuseloot.abilities.effects.AttributeBonus;
+import obtuseloot.abilities.effects.Gestures;
+import obtuseloot.abilities.effects.Harvests;
+import obtuseloot.abilities.effects.Moves;
+import obtuseloot.abilities.effects.Strikes;
+import obtuseloot.abilities.effects.Wards;
+import obtuseloot.abilities.genome.GenomeTrait;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import obtuseloot.abilities.effects.GentleHarvestEffect;
@@ -14,8 +22,11 @@ public class AbilityRegistry {
     private final List<AbilityRegistration> registrations;
     private final Map<String, AbilityRegistration> byId;
 
-    public AbilityRegistry() {
-        this.registrations = List.of(
+    public AbilityRegistry() { this(obtuseloot.abilities.effects.DeedServer.LIVE); }
+
+    /** {@code server} is what the abilities that act on the world reach the game through. */
+    public AbilityRegistry(obtuseloot.abilities.effects.DeedServer server) {
+        var telling = List.of(
                 template("mobility.double_jump", "Double Jump", AbilityCategory.TRAVERSAL_MOBILITY, AbilityFamily.MOBILITY,
                         AbilityTrigger.ON_AIR_JUMP, AbilityMechanic.MOVEMENT_ECHO,
                         "Equipped gear permits one additional airborne jump", "steady airborne footing", "varied airborne footing", "steady second step", "shared route memory", "remembers traveled paths",
@@ -346,8 +357,129 @@ public class AbilityRegistry {
                         "Reading a surface before passing through it can fold your freshest trace into older disturbance, making pursuit forensics lose the correct timestamp", "deepens trace-fold confidence", "drift can bury the route in unrelated clutter", "awakening separates usable cover from noisy history", "convergence lets crews stagger their traces into one older story", "memory records which materials hid passage best",
                         metadata(Set.of("stealth", "forensic-evasion", "trace-folding"), Set.of("intentional-interact", "surface-read", "timestamp-blur"), Set.of("stealth", "builder", "trader"), 0.82D, 0.67D, 0.94D, 0.14D, 0.32D, 0.59D))
         );
+        var all = new ArrayList<>(telling);
+        all.addAll(deeds(server));
+        this.registrations = List.copyOf(all);
         this.templates = registrations.stream().map(AbilityRegistration::template).toList();
         this.byId = index(registrations);
+    }
+
+    /**
+     * The abilities that do something in the world. Each acts only when there is something to do, and counts as used only
+     * then. None adds armor or damage.
+     */
+    private List<AbilityRegistration> deeds(obtuseloot.abilities.effects.DeedServer server) {
+        var hurt = AbilityTrigger.ON_HURT; var strike = AbilityTrigger.ON_STRIKE; var broke = AbilityTrigger.ON_BLOCK_BREAK;
+        var creature = AbilityTrigger.ON_ENTITY_INSPECT; var block = AbilityTrigger.ON_BLOCK_INSPECT; var sneak = AbilityTrigger.ON_SNEAK;
+        var survival = AbilityCategory.SURVIVAL_ADAPTATION; var travel = AbilityCategory.TRAVERSAL_MOBILITY; var combat = AbilityCategory.COMBAT_TACTICAL_CONTROL;
+        var social = AbilityCategory.SOCIAL_SUPPORT_COORDINATION; var farming = AbilityCategory.RESOURCE_FARMING_LOGISTICS;
+        var craft = AbilityCategory.CRAFTING_ENGINEERING_AUTOMATION; var stealth = AbilityCategory.STEALTH_TRICKERY_DISRUPTION;
+        var instinct = GenomeTrait.SURVIVAL_INSTINCT; var kinetic = GenomeTrait.KINETIC_BIAS; var precise = GenomeTrait.PRECISION_AFFINITY;
+        var resonance = GenomeTrait.RESONANCE; var steady = GenomeTrait.STABILITY; var chaos = GenomeTrait.CHAOS_AFFINITY;
+        return List.of(
+                deed("survival.feather_landing", "Feather Landing", survival, AbilityFamily.MOBILITY, hurt, AbilityMechanic.RECOVERY_WINDOW, kinetic,
+                        "A hard fall hurts less.", Wards.against(server, "feather-landing", 6, 200, false, "softened your fall", holder -> { }, DamageCause.FALL)),
+                deed("mobility.soft_wings", "Soft Wings", travel, AbilityFamily.MOBILITY, hurt, AbilityMechanic.RECOVERY_WINDOW, kinetic,
+                        "Flying into a wall hurts less.", Wards.against(server, "soft-wings", 8, 200, false, "softened the crash", holder -> { }, DamageCause.FLY_INTO_WALL)),
+                deed("survival.hardy_skin", "Hardy Skin", survival, AbilityFamily.SURVIVAL, hurt, AbilityMechanic.DEFENSIVE_THRESHOLD, instinct,
+                        "Cactus, berry bushes, hot floors and frost do not hurt you.", Wards.against(server, "hardy-skin", 2, 0, true, "shrugged it off",
+                                holder -> holder.setFreezeTicks(0), DamageCause.CONTACT, DamageCause.HOT_FLOOR, DamageCause.CAMPFIRE, DamageCause.FREEZE)),
+                deed("survival.deep_breath", "Deep Breath", survival, AbilityFamily.SURVIVAL, hurt, AbilityMechanic.RECOVERY_WINDOW, instinct,
+                        "When you start to drown, you get one more breath.", Wards.against(server, "deep-breath", 4, 300, false, "one more breath",
+                                holder -> holder.setRemainingAir(holder.getMaximumAir()), DamageCause.DROWNING)),
+                deed("survival.quench", "Quench", survival, AbilityFamily.SURVIVAL, hurt, AbilityMechanic.RECOVERY_WINDOW, instinct,
+                        "Fire on you goes out once you are out of the flames.", Wards.against(server, "quench", 2, 200, false, "the fire on you went out",
+                                holder -> holder.setFireTicks(0), DamageCause.FIRE_TICK)),
+                deed("survival.second_wind", "Second Wind", survival, AbilityFamily.MOBILITY, hurt, AbilityMechanic.BURST_STATE, kinetic,
+                        "A blow that leaves you weak lets you run faster for a moment.", Wards.secondWind(server)),
+                deed("stealth.smoke_veil", "Smoke Veil", stealth, AbilityFamily.CHAOS, hurt, AbilityMechanic.PULSE, chaos,
+                        "A blow that leaves you weak makes the creatures hunting you lose sight of you.", Wards.smokeVeil(server)),
+                deed("survival.clean_blood", "Clean Blood", survival, AbilityFamily.SURVIVAL, hurt, AbilityMechanic.DEFENSIVE_THRESHOLD, steady,
+                        "Now and then you shake off poison, wither and other afflictions as they set in.", Wards.cleanBlood(server)),
+                deed("combat.shield_shove", "Shield Shove", combat, AbilityFamily.BRUTALITY, hurt, AbilityMechanic.RETALIATION, kinetic,
+                        "Whoever strikes your raised shield is thrown back.", Wards.shieldShove(server)),
+                deed("combat.marking_strike", "Marking Strike", combat, AbilityFamily.PRECISION, strike, AbilityMechanic.MARK, precise,
+                        "A creature you strike glows through walls for a while.", Strikes.marking(server)),
+                deed("combat.staggering_blow", "Staggering Blow", combat, AbilityFamily.BRUTALITY, strike, AbilityMechanic.CHAIN_ESCALATION, kinetic,
+                        "Your first blow slows a creature that was not after you.", Strikes.stagger(server)),
+                deed("combat.grapple_strike", "Grapple Strike", combat, AbilityFamily.BRUTALITY, strike, AbilityMechanic.RETALIATION, kinetic,
+                        "Strike while sneaking to pull a creature toward you.", Strikes.grapple(server)),
+                deed("support.guardian_strike", "Guardian Strike", social, AbilityFamily.SURVIVAL, strike, AbilityMechanic.GUARDIAN_PULSE, resonance,
+                        "Strike a creature that is after another player and it turns on you instead.", Strikes.guardian(server)),
+                deed("gathering.reapers_reach", "Reaper's Reach", farming, AbilityFamily.CONSISTENCY, AbilityTrigger.ON_SLAY, AbilityMechanic.HARVEST_RELAY, null,
+                        "What you slay from afar drops its loot at your feet.", Strikes.reapersReach(server)),
+                deed("precision.arrow_recall", "Arrow Recall", combat, AbilityFamily.PRECISION, AbilityTrigger.ON_PROJECTILE_LAND, AbilityMechanic.MEMORY_ECHO, precise,
+                        "An arrow that hits nothing but a block comes back to you.", Strikes.arrowRecall(server)),
+                deed("gathering.magnet_hands", "Magnet Hands", farming, AbilityFamily.CONSISTENCY, broke, AbilityMechanic.HARVEST_RELAY, null,
+                        "What a block drops when you break it comes to you.", Harvests.magnetHands(server)),
+                deed("engineering.smelters_touch", "Smelter's Touch", craft, AbilityFamily.CONSISTENCY, broke, AbilityMechanic.HARVEST_RELAY, precise,
+                        "Raw iron, gold and copper drop smelted.", Harvests.smeltersTouch(server)),
+                deed("survival.sapling_promise", "Sapling Promise", farming, AbilityFamily.SURVIVAL, broke, AbilityMechanic.HARVEST_RELAY, instinct,
+                        "Fell the foot of a tree and one of your saplings is planted in its place.", Harvests.saplingPromise(server)),
+                deed("social.shared_meal", "Shared Meal", social, AbilityFamily.SURVIVAL, AbilityTrigger.ON_EAT, AbilityMechanic.COLLECTIVE_RELAY, resonance,
+                        "When you eat, a hungry player beside you is fed as well.", Harvests.sharedMeal(server)),
+                deed("survival.nursery", "Nursery", farming, AbilityFamily.SURVIVAL, AbilityTrigger.ON_BREED, AbilityMechanic.HARVEST_RELAY, instinct,
+                        "Animals you breed grow up sooner.", Harvests.nursery(server)),
+                deed("social.shepherds_call", "Shepherd's Call", farming, AbilityFamily.SURVIVAL, creature, AbilityMechanic.SOCIAL_ATTUNEMENT, resonance,
+                        "Hold it and right-click a farm animal to call the others of its kind to you.", Gestures.shepherdsCall(server)),
+                deed("social.soothing_hand", "Soothing Hand", social, AbilityFamily.SURVIVAL, creature, AbilityMechanic.SOCIAL_ATTUNEMENT, resonance,
+                        "Hold it and right-click an angry wolf, bee, golem or other animal to calm it.", Gestures.soothingHand(server)),
+                deed("support.menders_touch", "Mender's Touch", social, AbilityFamily.SURVIVAL, creature, AbilityMechanic.RECOVERY_WINDOW, resonance,
+                        "Hold it and right-click a hurt player or your own pet to give them some of your health.", Gestures.mendersTouch(server)),
+                deed("social.open_hand", "Open Hand", social, AbilityFamily.CONSISTENCY, creature, AbilityMechanic.COLLECTIVE_RELAY, null,
+                        "Hold it, sneak and right-click a player to hand them one of what your other hand holds.", Gestures.openHand(server)),
+                deed("social.pack_order", "Pack Order", social, AbilityFamily.CONSISTENCY, creature, AbilityMechanic.COLLECTIVE_RELAY, resonance,
+                        "Hold it and tell one of your pets to sit or stand: your others nearby do the same.", Gestures.packOrder(server)),
+                deed("survival.kindle", "Kindle", survival, AbilityFamily.SURVIVAL, block, AbilityMechanic.RITUAL_CHANNEL, steady,
+                        "Hold it and right-click an unlit campfire or candle to light it.", Gestures.kindle(server)),
+                deed("survival.nurture", "Nurture", farming, AbilityFamily.SURVIVAL, block, AbilityMechanic.HARVEST_RELAY, instinct,
+                        "Hold it, sneak and right-click a growing crop: it grows one stage and you grow a little hungrier.", Gestures.nurture(server)),
+                deed("engineering.twin_doors", "Twin Doors", craft, AbilityFamily.CONSISTENCY, block, AbilityMechanic.STRUCTURE_ATTUNEMENT, null,
+                        "Hold it and open or close one wing of a double door: the other wing follows.", Gestures.twinDoors(server)),
+                deed("social.town_crier", "Town Crier", social, AbilityFamily.CHAOS, block, AbilityMechanic.COLLECTIVE_RELAY, resonance,
+                        "Hold it and ring a bell: players around are told who rang it and where.", Gestures.townCrier(server)),
+                deed("engineering.stoke", "Stoke", craft, AbilityFamily.CONSISTENCY, block, AbilityMechanic.STRUCTURE_ATTUNEMENT, steady,
+                        "Hold it and right-click a burning furnace to hurry what is cooking.", Gestures.stoke(server)),
+                deed("mobility.glide_burst", "Glide Burst", travel, AbilityFamily.MOBILITY, sneak, AbilityMechanic.MOVEMENT_ECHO, kinetic,
+                        "Sneak while gliding to be thrown forward.", Moves.glideBurst(server)),
+                deed("mobility.slide", "Slide", travel, AbilityFamily.MOBILITY, sneak, AbilityMechanic.MOVEMENT_ECHO, kinetic,
+                        "Sneak while sprinting to slide forward.", Moves.slide(server)),
+                deed("sensing.night_eyes", "Night Eyes", AbilityCategory.SENSING_INFORMATION, AbilityFamily.PRECISION, sneak, AbilityMechanic.SENSE_PING, precise,
+                        "Sneak in the dark to see for a while.", Moves.nightEyes(server)),
+                deed("survival.light_step", "Light Step", farming, AbilityFamily.MOBILITY, AbilityTrigger.ON_TREAD, AbilityMechanic.TERRAIN_ADAPTATION, null,
+                        "You do not trample farmland.", Moves.lightStep(server)),
+                deed("stealth.averted_gaze", "Averted Gaze", stealth, AbilityFamily.CHAOS, AbilityTrigger.ON_NOTICED, AbilityMechanic.DEFENSIVE_THRESHOLD, null,
+                        "Endermen do not mind you looking at them.", Moves.unnoticed(server, "averted-gaze", org.bukkit.entity.EntityType.ENDERMAN)),
+                deed("survival.unhaunted", "Unhaunted", survival, AbilityFamily.SURVIVAL, AbilityTrigger.ON_NOTICED, AbilityMechanic.DEFENSIVE_THRESHOLD, null,
+                        "Phantoms leave you alone.", Moves.unnoticed(server, "unhaunted", org.bukkit.entity.EntityType.PHANTOM)),
+                deed("social.hive_friend", "Hive Friend", social, AbilityFamily.SURVIVAL, AbilityTrigger.ON_NOTICED, AbilityMechanic.SOCIAL_ATTUNEMENT, null,
+                        "Bees do not turn on you for being near their hive.", Moves.unnoticed(server, "hive-friend", org.bukkit.entity.EntityType.BEE)),
+                deed("support.companions_pace", "Companion's Pace", social, AbilityFamily.MOBILITY, AbilityTrigger.ON_PLAYER_WITNESS, AbilityMechanic.COLLECTIVE_RELAY, resonance,
+                        "Players who come near you walk faster for a while.", Moves.companionsPace(server)),
+                worn("mobility.sure_step", "Sure Step", travel, "Walk up full blocks without jumping while it is equipped.", new AttributeBonus(server, "sure-step", "step_height", 0.5)),
+                worn("mobility.tide_runner", "Tide Runner", travel, "Move faster through water while it is equipped.", new AttributeBonus(server, "tide-runner", "water_movement_efficiency", 0.33)),
+                worn("engineering.long_reach", "Long Reach", craft, "Reach blocks one block farther away while it is equipped.", new AttributeBonus(server, "long-reach", "block_interaction_range", 1)),
+                worn("stealth.soft_tread", "Soft Tread", stealth, "Sneak faster while it is equipped.", new AttributeBonus(server, "soft-tread", "sneaking_speed", 0.15)),
+                worn("survival.deep_lungs", "Deep Lungs", survival, "Hold your breath longer while it is equipped.", new AttributeBonus(server, "deep-lungs", "oxygen_bonus", 1)),
+                worn("gathering.divers_pick", "Diver's Pick", farming, "Mine faster under water while it is equipped.", new AttributeBonus(server, "divers-pick", "submerged_mining_speed", 0.4)),
+                worn("mobility.mire_walker", "Mire Walker", travel, "Soul sand, honey and other clinging ground slow you less while it is equipped.", new AttributeBonus(server, "mire-walker", "movement_efficiency", 0.5)));
+    }
+
+    /** {@code trait} is the gene that trades more effect for longer recovery, or null where there is nothing to trade. */
+    private AbilityRegistration deed(String id, String name, AbilityCategory category, AbilityFamily family, AbilityTrigger trigger, AbilityMechanic mechanic,
+                                     GenomeTrait trait, String hint, LiveAbilityEffect effect) {
+        var entry = described(id, name, category, family, trigger, mechanic).withLiveEffect(effect).withPlayerHint(hint);
+        return trait == null ? entry : entry.withPerformanceModel(AbilityPerformanceModel.tradeoff(trait, 0.5D, 0.5D));
+    }
+    private AbilityRegistration worn(String id, String name, AbilityCategory category, String hint, PassiveAbilityEffect effect) {
+        return described(id, name, category, AbilityFamily.MOBILITY, AbilityTrigger.ON_MOVEMENT, AbilityMechanic.TERRAIN_ADAPTATION)
+                .withPassiveEffect(AbilityActivationPolicy.EQUIPMENT, effect).withPlayerHint(hint);
+    }
+    /** These abilities are what they do; the catalog's other texts and numbers say nothing more about them, so every one gets the same. */
+    private AbilityRegistration described(String id, String name, AbilityCategory category, AbilityFamily family, AbilityTrigger trigger, AbilityMechanic mechanic) {
+        // The first text is an input to diversity scoring and stays apart from what players read, as for the older entries.
+        return template(id, name, category, family, trigger, mechanic, id + " " + mechanic.name().toLowerCase(java.util.Locale.ROOT), "its genes decide how much and how often", "differs from item to item", "unchanged", "unchanged", "none",
+                metadata(Set.of(category.name().toLowerCase(java.util.Locale.ROOT)), Set.of(trigger.name().toLowerCase(java.util.Locale.ROOT)), category.motifs(), 0.5D, 0.5D, 0.5D, 0.5D, 0.5D, 0.5D));
     }
 
     /** Catalog replacement is immutable: removing an entry also removes its live implementation. */

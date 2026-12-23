@@ -12,6 +12,8 @@ public enum AbilitySource {
     WITNESS_EVENT("witness-event"),
     PLAYER_PRESENCE("player-presence"),
     MEMORY_EVENT("memory-event"),
+    REACTION("reaction"),
+    DEED("deed"),
     OTHER("other");
 
     private final String id;

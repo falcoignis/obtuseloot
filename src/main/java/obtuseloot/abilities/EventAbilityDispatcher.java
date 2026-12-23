@@ -64,7 +64,7 @@ public final class EventAbilityDispatcher {
                                                      int stage,
                                                      ItemAbilityManager manager) {
         // Every harvest is another crop that was really broken and costs its own seed: refusing one leaves a bare spot.
-        if (context.trigger() == AbilityTrigger.ON_BLOCK_HARVEST) return executor.execute(definition, context, stage);
+        if (context.trigger() == AbilityTrigger.ON_BLOCK_HARVEST || context.trigger().reaction()) return executor.execute(definition, context, stage);
         TriggerBudgetProfile profile = budgetResolver.resolve(definition, context);
         TriggerBudgetDecision precheck = manager.triggerBudgetManager().preCheck(context, definition, profile);
         if (!precheck.allowed()) {
