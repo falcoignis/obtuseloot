@@ -51,7 +51,8 @@ public final class Harvests {
     public static LiveAbilityEffect smeltersTouch(DeedServer server) {
         return new Deed(server, "smelters-touch", 1, 20, true) {
             private List<Item> ore(AbilityEventContext context) {
-                return context.liveEvent() instanceof BlockDropItemEvent event ? event.getItems().stream()
+                // Only what the ore itself gives: a broken chest drops what was in it through the same event.
+                return context.liveEvent() instanceof BlockDropItemEvent event && event.getBlockState().getType().name().endsWith("_ORE") ? event.getItems().stream()
                         .filter(item -> SMELTED.containsKey(item.getItemStack().getType()) && !item.getItemStack().hasItemMeta()).toList() : List.of();
             }
             @Override public boolean applicable(AbilityEventContext context) { return !ore(context).isEmpty(); }
@@ -74,6 +75,13 @@ public final class Harvests {
         return Material.getMaterial(tree.equals("MANGROVE") ? "MANGROVE_PROPAGULE" : tree + "_SAPLING");
     }
 
+    /** Where the player carries this, either hand included, or -1. The game's own search leaves out the other hand. */
+    private static int holding(Player player, Material type) {
+        var carried = player.getInventory().getContents();
+        for (int slot = 0; slot < carried.length; slot++) if (carried[slot] != null && carried[slot].getType() == type && !carried[slot].hasItemMeta()) return slot;
+        return -1;
+    }
+
     /** Felling the foot of a tree plants one of the holder's saplings of that tree where it stood. */
     public static LiveAbilityEffect saplingPromise(DeedServer server) {
         return new Deed(server, "sapling-promise", 1, 20) {
@@ -85,7 +93,7 @@ public final class Harvests {
                 var event = (BlockDropItemEvent) context.liveEvent();
                 var block = event.getBlock();
                 Material sapling = sapling(event.getBlockState().getType());
-                int slot = player.getInventory().first(sapling);
+                int slot = holding(player, sapling);
                 if (slot < 0 || !block.getType().isAir() || player.getGameMode() != GameMode.SURVIVAL || GentleHarvestEffect.spawnProtected(player, block)) return null;
                 var held = player.getInventory().getItem(slot);
                 var empty = block.getState();
@@ -110,7 +118,7 @@ public final class Harvests {
                 return context.liveEvent() instanceof PlayerItemConsumeEvent event && event.getItem().getType().isEdible();
             }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
-                var hungry = player.getNearbyEntities(6, 3, 6).stream().filter(near -> near instanceof Player other && !other.isDead() && other.getFoodLevel() < 20
+                var hungry = player.getNearbyEntities(6, 3, 6).stream().filter(near -> near instanceof Player other && seen(player, other) && other.getFoodLevel() < 20
                                 && (other.getGameMode() == GameMode.SURVIVAL || other.getGameMode() == GameMode.ADVENTURE)).map(Player.class::cast)
                         .min(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(player.getLocation()))).orElse(null);
                 if (hungry == null) return null;

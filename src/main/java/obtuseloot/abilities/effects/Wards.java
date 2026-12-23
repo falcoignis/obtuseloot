@@ -55,9 +55,25 @@ public final class Wards {
         return new Deed(server, "second-wind", 5, 400) {
             @Override public boolean applicable(AbilityEventContext context) { return leavesWeak(context); }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                if (server.has(player, "speed")) return null;
                 return did(definition, context, "you run for your life", () -> server.effect(player, "speed", (int) (output * 20), 1));
             }
         };
+    }
+
+    private static final java.util.Map<java.util.UUID, Long> VEILED = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Whether creatures cannot pick this player out just now. Without this they would find the player again within a second. */
+    public static boolean veiled(java.util.UUID player) {
+        Long until = VEILED.get(player);
+        if (until == null) return false;
+        if (until - System.nanoTime() > 0) return true;
+        VEILED.remove(player);
+        return false;
+    }
+    private static void veil(java.util.UUID player, double seconds) {
+        long now = System.nanoTime();
+        if (VEILED.size() > 256) VEILED.values().removeIf(until -> until - now <= 0);
+        VEILED.put(player, now + (long) (seconds * 1.0E9));
     }
 
     /** A blow that leaves the holder weak makes the creatures hunting them lose sight of them. */
@@ -68,8 +84,8 @@ public final class Wards {
                 var hunters = player.getNearbyEntities(12, 6, 12).stream().filter(near -> near instanceof Mob mob && player.equals(mob.getTarget())).map(Mob.class::cast).toList();
                 if (hunters.isEmpty()) return null;
                 return did(definition, context, count(hunters.size(), "creature loses", "creatures lose") + " sight of you", () -> {
+                    veil(player.getUniqueId(), output);
                     hunters.forEach(mob -> mob.setTarget(null));
-                    server.effect(player, "invisibility", (int) (output * 20), 0);
                 });
             }
         };

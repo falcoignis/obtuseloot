@@ -17,6 +17,12 @@ public interface DeedServer {
     boolean effect(LivingEntity on, String name, int ticks, int level);
     /** Once the game has finished with the event at hand: the push of a blow, for one, is applied after it. */
     void later(Runnable task);
+    /** After this many ticks. */
+    default void later(int ticks, Runnable task) { if (ticks <= 1) later(task); else later(() -> later(ticks - 1, task)); }
+    /** Whether the creature has the effect with that game name already. */
+    default boolean has(LivingEntity on, String name) { return false; }
+    /** Throws a gliding player forward as a rocket would; false when it could not. */
+    default boolean boost(Player player) { return false; }
     /** Lets other plugins refuse what is about to be done; false when one did. */
     boolean allowed(Event event);
     /** The player's attribute with that game name, or null. */
@@ -31,6 +37,13 @@ public interface DeedServer {
             var held = on.getPotionEffect(type);
             if (held != null && held.getAmplifier() >= level && (held.isInfinite() || held.getDuration() >= ticks)) return false;
             return on.addPotionEffect(new PotionEffect(type, ticks, level, true, false, true));
+        }
+        @Override public boolean has(LivingEntity on, String name) {
+            var type = Registry.MOB_EFFECT.get(NamespacedKey.minecraft(name));
+            return type != null && on.hasPotionEffect(type);
+        }
+        @Override public boolean boost(Player player) {
+            return player.isGliding() && player.fireworkBoost(new org.bukkit.inventory.ItemStack(org.bukkit.Material.FIREWORK_ROCKET)) != null;
         }
         @Override public void later(Runnable task) { Bukkit.getScheduler().runTask(ObtuseLoot.get(), task); }
         @Override public boolean allowed(Event event) {

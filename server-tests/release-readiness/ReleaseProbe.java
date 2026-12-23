@@ -241,16 +241,48 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "case" -> { // clean slate: both players empty-handed in chunk 0, survival, visible, not OP
                 role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000);
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
+                mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
+                    if (!online.isDead()) { online.setHealth(20); online.setFoodLevel(20); online.setFireTicks(0); }
                     online.closeInventory(); online.getInventory().clear(); online.setGameMode(GameMode.SURVIVAL); online.setOp(false);
                     online.getActivePotionEffects().forEach(e -> online.removePotionEffect(e.getType()));
                     for (var other : Bukkit.getOnlinePlayers()) online.showPlayer(this, other);
                     core().getEquipmentAbilities().reconcile(online);
                 }
             }
-            case "goto" -> player.teleport(new Location(world, Double.parseDouble(request.getProperty("x")), 64, Double.parseDouble(request.getProperty("z", "0.5")),
+            case "goto" -> player.teleport(new Location(world, Double.parseDouble(request.getProperty("x")), Double.parseDouble(request.getProperty("y", "64")), Double.parseDouble(request.getProperty("z", "0.5")),
                     Float.parseFloat(request.getProperty("yaw", "-90")), 0));
             case "fixture" -> put(player, slot(request), stack(fixture(player, request)));
+            case "deed" -> put(player, slot(request), stack(deed(player, request)));
+            case "stock" -> player.getInventory().setItem(slot(request), new ItemStack(Material.valueOf(request.getProperty("type")), Integer.parseInt(request.getProperty("amount", "1"))));
+            case "state" -> { // what a scenario starts from; health no longer mends by itself, so that a blow can be read afterwards
+                world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, false);
+                if (request.getProperty("health") != null) player.setHealth(Double.parseDouble(request.getProperty("health")));
+                if (request.getProperty("food") != null) { player.setFoodLevel(Integer.parseInt(request.getProperty("food"))); player.setSaturation(0); }
+                if (request.getProperty("air") != null) player.setRemainingAir(Integer.parseInt(request.getProperty("air")));
+                if (request.getProperty("fire") != null) player.setFireTicks(Integer.parseInt(request.getProperty("fire")));
+                if (request.getProperty("rest") != null) player.setStatistic(Statistic.TIME_SINCE_REST, Integer.parseInt(request.getProperty("rest"))); // phantoms come for those who have not slept
+            }
+            case "hurt" -> { // through the server's own damage path, with the game's own kind of damage
+                var kind = (org.bukkit.damage.DamageType) org.bukkit.damage.DamageType.class.getField(request.getProperty("type").toUpperCase(Locale.ROOT)).get(null);
+                for (int i = 0; i < Integer.parseInt(request.getProperty("times", "1")); i++) { player.setNoDamageTicks(0);
+                    player.damage(Double.parseDouble(request.getProperty("amount")), org.bukkit.damage.DamageSource.builder(kind).build()); }
+            }
+            case "mob" -> { // aware=false keeps its body in the world's physics and stops it deciding anything for itself
+                var type = EntityType.valueOf(request.getProperty("type")); String name = request.getProperty("name", type.name());
+                var at = new Location(world, Double.parseDouble(request.getProperty("x", "2.5")), Double.parseDouble(request.getProperty("y", "64")), Double.parseDouble(request.getProperty("z", "0.5")));
+                if (Monster.class.isAssignableFrom(type.getEntityClass()) || type == EntityType.PHANTOM || request.getProperty("difficulty") != null) world.setDifficulty(Difficulty.EASY); // nothing is after a player in peaceful
+                var mob = (Mob) world.spawnEntity(at, type); mob.setAware(Boolean.parseBoolean(request.getProperty("aware", "false"))); mob.setRemoveWhenFarAway(false);
+                if (request.getProperty("health") != null) { mob.getAttribute(Attribute.MAX_HEALTH).setBaseValue(Double.parseDouble(request.getProperty("health"))); mob.setHealth(Double.parseDouble(request.getProperty("health"))); }
+                if (Boolean.parseBoolean(request.getProperty("owned")) && mob instanceof Tameable pet) pet.setOwner(player);
+                if (Boolean.parseBoolean(request.getProperty("angry")) && mob instanceof Wolf wolf) wolf.setAngry(true);
+                if (request.getProperty("target") != null) mob.setTarget(Bukkit.getPlayerExact(request.getProperty("target")));
+                mobs.put(name, mob); notes.put("mob:" + name, mob.getEntityId());
+            }
+            case "look" -> { var block = world.getBlockAt(Integer.parseInt(request.getProperty("x")), Integer.parseInt(request.getProperty("y", "64")), Integer.parseInt(request.getProperty("z", "0")));
+                notes.put("look", block.getBlockData().getAsString()); notes.put("cook", block.getState() instanceof org.bukkit.block.Furnace furnace ? (int) furnace.getCookTime() : -1); }
+            case "furnace" -> { var block = world.getBlockAt(2, 64, 0); block.setType(Material.FURNACE); var furnace = (org.bukkit.block.Furnace) block.getState();
+                furnace.getSnapshotInventory().setSmelting(new ItemStack(Material.RAW_IRON, 4)); furnace.getSnapshotInventory().setFuel(new ItemStack(Material.COAL, 4)); furnace.update(); }
             case "give" -> put(player, slot(request), stack(items.get(request.getProperty("item"))));
             case "clear" -> put(player, slot(request), null);
             case "chest" -> {
@@ -391,6 +423,22 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         }
         throw new AssertionError("No fixture with " + abilities + " after " + tries);
     }
+    /** An item with exactly these abilities and middling genes, so that each does what the catalog says by default. */
+    private Artifact deed(Player player, Properties request) throws Exception {
+        var item = new Artifact(player.getUniqueId(), EquipmentArchetype.fromId(request.getProperty("type", "iron_pickaxe")));
+        item.setArtifactStorageKey(ArtifactStorageKeys.create()); new ArtifactSeedFactory().applySeedProfile(item, seed--);
+        item.setLatentLineage("lineage-" + ArtifactStorageKeys.itemId(item.getArtifactStorageKey()));
+        var traits = new EnumMap<GenomeTrait, Double>(GenomeTrait.class); for (var trait : GenomeTrait.values()) traits.put(trait, .5);
+        item.setGenome(new ArtifactGenome(item.getArtifactSeed(), traits));
+        var entry = StoredAbilities.class.getDeclaredMethod("entry", AbilityTemplate.class); entry.setAccessible(true);
+        var entries = new ArrayList<StoredAbilities.Entry>(); var catalog = core().getItemAbilityManager().registry();
+        for (var id : request.getProperty("abilities").split(",")) entries.add((StoredAbilities.Entry) entry.invoke(null, Objects.requireNonNull(catalog.templateById(id), id)));
+        item.setAbilities(new StoredAbilities("probe", entries)); item.setNaming(obtuseloot.names.ArtifactNameResolver.initialize(item));
+        core().getArtifactManager().registerItem(item); items.put(request.getProperty("item", role), item); return item;
+    }
+    private final Map<String, Mob> mobs = new LinkedHashMap<>();
+    private static final List<String> READ = List.of("step_height", "water_movement_efficiency", "block_interaction_range", "sneaking_speed", "oxygen_bonus",
+            "submerged_mining_speed", "movement_efficiency");
     private Artifact sensing(Player player, String name, EquipmentSlot slot, String... programs) throws Exception {
         var item = new Artifact(player.getUniqueId(), slot == EquipmentSlot.HAND ? EquipmentArchetype.IRON_PICKAXE : EquipmentArchetype.fromId(GEAR.get(slot).getKey().getKey()));
         item.setArtifactStorageKey(ArtifactStorageKeys.create()); new ArtifactSeedFactory().applySeedProfile(item, seed--);
@@ -453,12 +501,22 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                     "survival", rep.getSurvival(), "mobility", rep.getMobility(), "chaos", rep.getChaos(), "consistency", rep.getConsistency(), "memories", artifact.getMemory().snapshot().toString(), "archetype", artifact.getArchetypePath())); }
             row.put("equipped", core().getEquipmentAbilities().equipped(player.getUniqueId()).keySet().toString());
             row.put("fleetfootAllowed", player.hasPermission("obtuseloot.ability.mobility.fleetfoot")); row.put("speed", player.getAttribute(Attribute.MOVEMENT_SPEED).getValue()); row.put("chunkPlayers",
-                    obtuseloot.abilities.effects.WitnessImprintEffect.playersInSameChunk(player).size()); players.put(player.getName(), row);
+                    obtuseloot.abilities.effects.WitnessImprintEffect.playersInSameChunk(player).size());
+            row.put("health", player.getHealth()); row.put("food", player.getFoodLevel()); row.put("air", player.getRemainingAir()); row.put("fire", player.getFireTicks());
+            row.put("effects", player.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
+            var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);
+            players.put(player.getName(), row);
         }
         var result = new LinkedHashMap<String, Object>(); result.put("id", id); result.put("role", role); result.put("tick", core().getLocalEcosystem().pool().gameTick());
         var visible = new ArrayList<Map<String, Object>>(); for (var item : world.getEntitiesByClass(Item.class)) visible.add(shown("ground", item.getItemStack()));
         for (var player : Bukkit.getOnlinePlayers()) for (var item : player.getInventory().getContents()) if (item != null) visible.add(shown(player.getName(), item)); result.put("visible", visible); result.put("dispensed", dispensed);
         result.put("players", players); result.put("loot", loot); result.put("notes", notes);
+        var seen = new LinkedHashMap<String, Object>();
+        for (var entry : mobs.entrySet()) { var mob = entry.getValue(); var row = new LinkedHashMap<String, Object>(); row.put("valid", mob.isValid()); row.put("x", mob.getLocation().getX()); row.put("z", mob.getLocation().getZ());
+            row.put("glowing", mob.isGlowing()); row.put("effects", mob.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
+            row.put("target", mob.getTarget() == null ? null : mob.getTarget().getName()); row.put("sitting", mob instanceof Sittable sits && sits.isSitting());
+            row.put("angry", mob instanceof Wolf wolf && wolf.isAngry()); seen.put(entry.getKey(), row); }
+        result.put("mobs", seen); result.put("young", world.getEntitiesByClass(Animals.class).stream().filter(a -> !a.isAdult()).map(Animals::getAge).toList());
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());
         result.put("drops", world.getEntitiesByClass(Item.class).stream().map(i -> List.of(i.getItemStack().getType().name(), i.getItemStack().getAmount(), i.getLocation().getX())).toList());

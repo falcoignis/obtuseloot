@@ -22,7 +22,7 @@ public final class Strikes {
     /** Whoever was struck and is still standing afterwards, or null. */
     private static LivingEntity struck(AbilityEventContext context) {
         return context.liveEvent() instanceof EntityDamageByEntityEvent event && event.getEntity() instanceof LivingEntity target
-                && target.getHealth() - event.getFinalDamage() > 0 ? target : null;
+                && !(target instanceof org.bukkit.entity.ArmorStand) && target.getHealth() - event.getFinalDamage() > 0 ? target : null;
     }
 
     private abstract static class Strike extends Deed {
@@ -70,33 +70,43 @@ public final class Strikes {
         };
     }
 
-    /** Striking a creature that is after another player turns it on the holder. */
+    /**
+     * Striking a creature that is after another player turns every creature hunting that player on the holder. The one
+     * struck would turn anyway, so this counts only when there are others.
+     */
     public static LiveAbilityEffect guardian(DeedServer server) {
-        return new Strike(server, "guardian-strike", 1, 40) {
+        return new Strike(server, "guardian-strike", 1, 100) {
             @Override Report strike(AbilityDefinition definition, Player player, LivingEntity target, double output) {
                 if (!(target instanceof Mob mob) || !(mob.getTarget() instanceof Player other) || other.equals(player)) return null;
-                return did(definition, "drew " + named(mob) + " away from " + other.getName(), mob.getUniqueId().toString(), AbilityOutcomeType.SOCIAL_SIGNAL,
-                        () -> mob.setTarget(player));
+                double reach = 10 * output;
+                var pack = other.getNearbyEntities(reach, reach / 2, reach).stream().filter(near -> near instanceof Mob hunter && !near.equals(mob) && other.equals(hunter.getTarget()))
+                        .map(Mob.class::cast).toList();
+                if (pack.isEmpty()) return null;
+                return did(definition, "drew " + count(pack.size() + 1, "creature", "creatures") + " away from " + other.getName(), other.getUniqueId().toString(), AbilityOutcomeType.SOCIAL_SIGNAL,
+                        () -> { mob.setTarget(player); pack.forEach(hunter -> hunter.setTarget(player)); });
             }
         };
     }
 
-    /** What a slain creature drops lies at the holder's feet instead of where it fell, and is picked up like anything else. */
+    /**
+     * What a slain creature drops comes to the holder, who picks it up like anything else. The drops themselves are left
+     * as the game and other plugins made them: only where they lie changes, once they lie there.
+     */
     public static LiveAbilityEffect reapersReach(DeedServer server) {
         return new Deed(server, "reapers-reach", 1, 0, true) {
             @Override public boolean applicable(AbilityEventContext context) { return context.liveEvent() instanceof EntityDeathEvent event && !event.getDrops().isEmpty(); }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
                 var event = (EntityDeathEvent) context.liveEvent();
-                if (event.getEntity().getLocation().distanceSquared(player.getLocation()) < 4) return null; // it lies at their feet already
-                return did(definition, context, "took what " + named(event.getEntity()) + " dropped", () -> {
-                    var drops = List.copyOf(event.getDrops());
-                    var fell = event.getEntity().getLocation();
-                    event.getDrops().clear();
-                    server.later(() -> {
-                        var at = player.isOnline() && player.getWorld().equals(fell.getWorld()) ? player.getLocation() : fell;
-                        for (var stack : drops) at.getWorld().dropItem(at, stack, item -> item.setPickupDelay(0));
-                    });
-                });
+                var fell = event.getEntity().getLocation();
+                if (!player.getWorld().equals(fell.getWorld()) || fell.distanceSquared(player.getLocation()) < 4) return null; // it lies at their feet already
+                var dropped = List.copyOf(event.getDrops());
+                return did(definition, context, "took what " + named(event.getEntity()) + " dropped", () -> server.later(() -> {
+                    if (event.isCancelled() || !player.isOnline() || !player.getWorld().equals(fell.getWorld())) return;
+                    for (var near : fell.getWorld().getNearbyEntities(fell, 2, 2, 2))
+                        if (near instanceof org.bukkit.entity.Item item && item.isValid() && item.getTicksLived() <= 3 && dropped.stream().anyMatch(stack -> stack.isSimilar(item.getItemStack()))) {
+                            item.teleport(player.getLocation()); item.setPickupDelay(0);
+                        }
+                }));
             }
         };
     }
@@ -111,7 +121,9 @@ public final class Strikes {
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
                 var arrow = (AbstractArrow) ((ProjectileHitEvent) context.liveEvent()).getEntity();
                 double reach = 8 * output;
-                if (!arrow.getWorld().equals(player.getWorld()) || arrow.getLocation().distanceSquared(player.getLocation()) > reach * reach) return null;
+                if (!arrow.getWorld().equals(player.getWorld())) return null;
+                double away = arrow.getLocation().distanceSquared(player.getLocation());
+                if (away > reach * reach || away < 9) return null; // an arrow at the holder's feet has not gone anywhere
                 return did(definition, context, "the arrow came back", () -> server.later(() -> {
                     // Somebody may have taken it in the meantime, and then it is not there to give twice.
                     if (!arrow.isValid() || !player.isOnline() || !arrow.getWorld().equals(player.getWorld())) return;

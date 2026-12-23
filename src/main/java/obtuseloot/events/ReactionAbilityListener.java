@@ -53,7 +53,10 @@ public final class ReactionAbilityListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onNoticed(EntityTargetLivingEntityEvent event) {
-        if (event.getTarget() instanceof Player player) react(player, AbilityTrigger.ON_NOTICED, false, 1, event);
+        if (!(event.getTarget() instanceof Player player)) return;
+        // Smoke Veil lasts longer than the blow that raised it, and this is where a creature would find the player again.
+        if (FINDING.contains(event.getReason()) && obtuseloot.abilities.effects.Wards.veiled(player.getUniqueId())) { event.setCancelled(true); return; }
+        react(player, AbilityTrigger.ON_NOTICED, false, 1, event);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -62,7 +65,12 @@ public final class ReactionAbilityListener implements Listener {
             react(player, AbilityTrigger.ON_STRIKE, true, event.getFinalDamage(), event);
     }
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    private static final java.util.Set<org.bukkit.event.entity.EntityTargetEvent.TargetReason> FINDING = java.util.EnumSet.of(
+            org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_ENTITY,
+            org.bukkit.event.entity.EntityTargetEvent.TargetReason.RANDOM_TARGET, org.bukkit.event.entity.EntityTargetEvent.TargetReason.REINFORCEMENT_TARGET);
+
+    /** Watched only: the drops stay as the game and other plugins made them. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onSlay(EntityDeathEvent event) {
         var killer = event.getEntity().getKiller();
         if (killer != null && !(event.getEntity() instanceof Player)) react(killer, AbilityTrigger.ON_SLAY, true, 1, event);

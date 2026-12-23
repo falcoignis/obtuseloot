@@ -109,7 +109,10 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
         var artifact = context.artifact();
         if (context.gameTick() < 0 || !Objects.equals(context.genomeRevision(), GenomeRevision.capture(artifact)))
             return suppressed(definition, context, "stale-or-unclocked-context");
-        if (context.gameTick() < artifact.abilitiesReadyAt()) return suppressed(definition, context, "ability-recovering");
+        // An ability that needs no recovery neither makes the item's others wait nor waits for them: "phantoms leave you
+        // alone" has to hold while another ability of the item recovers.
+        if (RuntimeSettings.get().utilityRecovery(tuningKey, defaultRecovery) > 0 && context.gameTick() < artifact.abilitiesReadyAt())
+            return suppressed(definition, context, "ability-recovering");
         if (!artifact.beginAbilityExecution(definition.id())) return suppressed(definition, context, "ability-in-progress");
         try {
             var settings = RuntimeSettings.get();

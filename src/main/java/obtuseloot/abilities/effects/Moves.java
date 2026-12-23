@@ -32,8 +32,8 @@ public final class Moves {
         return new OnSneak(server, "glide-burst", 1.5, 100) {
             @Override boolean fits(Player player) { return player.isGliding(); }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
-                var push = player.getLocation().getDirection().multiply(0.5 * output);
-                return did(definition, context, "the wind takes you", () -> player.setVelocity(player.getVelocity().add(push)));
+                // The server does not know how fast a gliding player flies, so a speed set from here could as well slow them.
+                return did(definition, context, "the wind takes you", () -> server.boost(player));
             }
         };
     }
@@ -56,6 +56,7 @@ public final class Moves {
         return new OnSneak(server, "night-eyes", 45, 200) {
             @Override boolean fits(Player player) { return player.getEyeLocation().getBlock().getLightLevel() <= 4; }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                if (server.has(player, "night_vision")) return null;
                 return did(definition, context, "your eyes open to the dark", () -> server.effect(player, "night_vision", (int) (output * 20), 0));
             }
         };
@@ -97,7 +98,7 @@ public final class Moves {
     static LiveAbilityEffect companionsPace(DeedServer server, Function<Player, List<Player>> present) {
         return new Deed(server, "companions-pace", 30, 200) {
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
-                var company = present.apply(player).stream().filter(other -> !other.getUniqueId().equals(player.getUniqueId()) && other.isOnline() && !other.isDead()).toList();
+                var company = present.apply(player).stream().filter(other -> !other.getUniqueId().equals(player.getUniqueId()) && seen(player, other) && !server.has(other, "speed")).toList();
                 if (company.isEmpty()) return null;
                 return did(definition, "your company walks faster", company.getFirst().getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.SOCIAL_SIGNAL,
                         () -> company.forEach(other -> server.effect(other, "speed", (int) (output * 20), 0)));

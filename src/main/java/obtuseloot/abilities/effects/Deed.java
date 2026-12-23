@@ -33,6 +33,20 @@ abstract class Deed extends MeasuredUtilityEffect {
     /** What happens to the holder goes above the hotbar, not into the chat. */
     @Override protected void tell(Player player, String text, AbilityEventContext context) { if (!quiet) player.sendActionBar(text); }
 
+    /** Whether {@code by} may know that {@code other} is there. Nobody learns of a hidden player through an ability. */
+    static boolean seen(Player by, Player other) {
+        return other.isOnline() && !other.isDead() && other.getGameMode() != org.bukkit.GameMode.SPECTATOR && !other.isInvisible() && by.canSee(other);
+    }
+    /**
+     * Asks whatever guards this ground whether the player may change the block, in the way such plugins all understand:
+     * as a block put where it already is.
+     */
+    protected boolean mayBuild(Player player, org.bukkit.block.Block block) {
+        var asked = new org.bukkit.event.block.BlockPlaceEvent(block, block.getState(), block.getRelative(org.bukkit.block.BlockFace.DOWN),
+                player.getInventory().getItemInMainHand(), player, true, org.bukkit.inventory.EquipmentSlot.HAND);
+        return server.allowed(asked) && asked.canBuild();
+    }
+
     static String named(Entity entity) { return entity instanceof Player player ? player.getName() : "the " + words(entity.getType().name()); }
     static String words(String name) { return name.toLowerCase(Locale.ROOT).replace('_', ' '); }
     static String count(int number, String one, String many) { return number + " " + (number == 1 ? one : many); }

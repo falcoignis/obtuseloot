@@ -8,7 +8,7 @@ const plain = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(plain).j
 const text = tag => plain(tag && typeof tag === 'object' && 'type' in tag && 'value' in tag ? nbt.simplify(tag) : tag);
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], particles: 0, gone: new Set(), struck: new Set(), deaths: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], particles: 0, pushes: 0, gone: new Set(), struck: new Set(), deaths: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     const c = this.client = mc.createClient({ host: '127.0.0.1', port: 25598, username: this.name, auth: 'offline', version: '26.1' });
     c.on('position', p => { this.x = p.x; this.y = p.y; this.z = p.z; c.write('teleport_confirm', { teleportId: p.teleportId }); });
@@ -22,6 +22,7 @@ class Player {
     c.on('set_slot', p => { if (this.window && p.windowId === this.window.id) { this.window.items[p.slot] = slotText(p.item); this.window.stateId = p.stateId; } });
     c.on('entity_update_attributes', p => { if (p.entityId === this.entityId) for (const a of p.properties) this.attributes[a.key] = a; });
     c.on('damage_event', p => { this.struck.add(p.entityId); });
+    c.on('entity_velocity', p => { if (p.entityId === this.entityId) this.pushes++; });
     c.on('entity_status', p => { if (p.entityStatus === 3) this.gone.add(p.entityId); });
     c.on('entity_destroy', p => p.entityIds.forEach(id => this.gone.add(id)));
     c.on('update_health', p => { if (p.health <= 0) { this.fallen = true; this.deaths++; c.write('client_command', { actionId: 'perform_respawn' }); } });
@@ -47,7 +48,13 @@ class Player {
   async take(slot) { this.client.write('window_click', { windowId: this.window.id, stateId: this.window.stateId, slot, mouseButton: 0, mode: 1, changedSlots: [], cursorItem: undefined }); await sleep(500); }
   async hold(slotId) { this.client.write('held_item_slot', { slotId }); await sleep(400); }
   async sneak(on) { this.client.write('player_input', { inputs: { shift: on } }); await sleep(300); }
-  async touch(target) { this.client.write('use_entity', { target, hand: 'main_hand', location: { x: 0, y: .7, z: 0 }, sneaking: false }); await sleep(500); }
+  // The server takes whether a player sneaks from this click as well, so a sneaking player has to say so here.
+  async touch(target, sneaking = false) { this.client.write('use_entity', { target, hand: 'main_hand', location: { x: 0, y: .7, z: 0 }, sneaking }); await sleep(500); }
+  async attack(target) { this.client.write('attack', { entityId: target }); this.client.write('arm_animation', { hand: 'main_hand' }); await sleep(600); }
+  async sprint() { this.client.write('entity_action', { entityId: this.entityId, actionId: 'start_sprinting', jumpBoost: 0 }); await sleep(300); }
+  async eat() { this.client.write('use_item', { hand: 'main_hand', sequence: ++this.sequence, rotation: { x: 0, y: 0 } }); await sleep(2400); }
+  // The server takes a player's word for where they are, so a fall is a run of lower and lower places and then ground.
+  async fall(to) { this.jumping = true; while (this.y - .5 > to) { this.y -= .5; await sleep(50); } this.y = to; this.jumping = false; await sleep(500); }
   async close() { this.client.write('close_window', { windowId: this.window.id }); this.window = null; await sleep(300); }
   async complete(typed) { this.offers = null; this.client.write('tab_complete', { transactionId: ++this.sequence, text: typed }); for (let i = 0; i < 40 && !this.offers; i++) await sleep(50); return this.offers; }
   async command(command) { const from = this.chat.length; this.client.write('chat_command', { command }); await sleep(900); return this.chat.slice(from); }
@@ -310,6 +317,104 @@ async function play() {
     expect('E9:credit', !early.includes(true) && !late.includes(false), { early, late, mined }); expect('E9:gone', gone.length === 0, gone);
   });
   await scenario('sense-cost', async () => { await place(15.5, 60.5); await request('crossings'); await sleep(9500); const s = await request('snapshot'); console.log('COST', JSON.stringify({ crossing: s.notes.crossings })); results.push({ id: 'sense-cost', passed: !!s.notes.crossings, detail: s.notes.crossings }); });
+  // ---- abilities that act: one ability on one item with middling genes, see README D1 to D31 ----
+  const me = s => s.players.OLAlpha, deed = (abilities, extra = {}) => request('deed', { abilities, ...extra }), near = (v, w) => Math.abs(v - w) < 1e-6;
+  const has = (s, who, type) => pieces(s.visible.filter(v => v.place === who && v.type === type), v => v.amount);
+  await scenario('wards', async () => {
+    await place(.5, 30.5); await request('state', { health: 20 }); const bare = me(await request('hurt', { type: 'fall', amount: 7 })).health;
+    await deed('survival.feather_landing'); await request('state', { health: 20 }); const bar = A.bar.length; const first = me(await request('hurt', { type: 'fall', amount: 7 })).health; await sleep(300);
+    const second = me(await request('hurt', { type: 'fall', amount: 7 })).health; expect('D1:feather-landing', bare === 13 && first === 19 && second === 12 && A.bar.slice(bar).map(strip).includes('Feather Landing: softened your fall'), { bare, first, second, bar: A.bar.slice(bar).map(strip) });
+    await request('clear'); await request('state', { health: 20, fire: 200 }); await sleep(1500); const burnt = me(await request('snapshot')).health;
+    await deed('survival.quench'); await request('state', { health: 20, fire: 200 }); await sleep(1500); let s = me(await request('snapshot')); expect('D2:quench', burnt < 20 && s.health === 20 && s.fire <= 0, { burnt, health: s.health, fire: s.fire });
+    await deed('survival.deep_breath'); await request('state', { health: 20, air: 0 }); s = me(await request('hurt', { type: 'drown', amount: 2 })); expect('D3:deep-breath', s.health === 20 && s.air === 100, { health: s.health, air: s.air });
+    // A cactus the player leans on: the server only calls damage "contact" when a block did it.
+    const lean = async () => { await request('at', { x: 1, z: 0, data: 'minecraft:cactus' }); await request('state', { health: 20 }); await request('goto', { player: A.name, x: .72 }); await sleep(1600); const got = me(await request('snapshot')).health;
+      await request('at', { x: 1, z: 0, data: 'minecraft:air' }); await request('goto', { player: A.name, x: .5 }); await sleep(300); return got; };
+    await request('clear'); const pricked = await lean(); await deed('survival.hardy_skin'); const quiet = [A.bar.length, A.chat.length], unhurt = await lean();
+    expect('D4:hardy-skin', pricked < 20 && unhurt === 20 && A.bar.length === quiet[0] && A.chat.length === quiet[1], { pricked, unhurt, said: [A.bar.slice(quiet[0]), A.chat.slice(quiet[1])] });
+    await deed('mobility.soft_wings'); await request('state', { health: 20 }); s = me(await request('hurt', { type: 'fly_into_wall', amount: 10 })); expect('D5:soft-wings', s.health === 18, { health: s.health });
+    await deed('survival.second_wind'); await request('state', { health: 20 }); const light = me(await request('hurt', { type: 'generic', amount: 8 })); await sleep(200); const heavy = me(await request('hurt', { type: 'generic', amount: 7 })); await sleep(200); s = me(await request('snapshot'));
+    expect('D6:second-wind', light.health === 12 && !light.effects.includes('speed') && heavy.health === 5 && s.effects.includes('speed'), { light: [light.health, light.effects], heavy: [heavy.health, s.effects] });
+  });
+  await scenario('strikes', async () => {
+    await place(.5, 30.5); const cow = async extra => (await request('mob', { type: 'COW', health: 100, ...extra })).notes;
+    await deed('combat.marking_strike', { type: 'iron_sword' }); let n = await cow({ name: 'marked' }); await sleep(700); let bar = A.bar.length; await A.attack(n['mob:marked']); let s = await request('snapshot');
+    expect('D7:marking-strike', s.mobs.marked.glowing && A.bar.slice(bar).map(strip).includes('Marking Strike: marked the cow'), { mob: s.mobs.marked, bar: A.bar.slice(bar).map(strip) });
+    await request('case', { role: 'strikes' }); await deed('combat.staggering_blow', { type: 'iron_sword' }); n = await cow({ name: 'slowed' }); await sleep(700); await A.attack(n['mob:slowed']); s = await request('snapshot');
+    expect('D8:staggering-blow', s.mobs.slowed.effects.includes('slowness'), s.mobs.slowed);
+    await request('case', { role: 'strikes' }); await deed('combat.grapple_strike', { type: 'iron_sword' }); n = await cow({ name: 'pushed', x: .5, z: -2.5 }); await sleep(700); await A.attack(n['mob:pushed']); await sleep(600);
+    n = await cow({ name: 'pulled', x: 3.5 }); await sleep(300); await A.sneak(true); await A.attack(n['mob:pulled']); await sleep(600); await A.sneak(false); s = await request('snapshot');
+    expect('D9:grapple-strike', s.mobs.pushed.z <= -2.5 && s.mobs.pulled.x < 3.2, { pushedZ: s.mobs.pushed.z, pulledX: s.mobs.pulled.x });
+    await request('case', { role: 'strikes' }); await place(.5, 5.5); await deed('support.guardian_strike', { type: 'iron_sword' }); n = (await request('mob', { type: 'HUSK', target: 'OLBeta' })).notes; await request('mob', { type: 'HUSK', name: 'second', target: 'OLBeta', x: 4.5, z: 2.5 }); await sleep(700);
+    const before = (await request('snapshot')).mobs; await A.attack(n['mob:HUSK']); s = await request('snapshot');
+    expect('D10:guardian-strike', before.HUSK.target === 'OLBeta' && before.second.target === 'OLBeta' && s.mobs.HUSK.target === 'OLAlpha' && s.mobs.second.target === 'OLAlpha', { before: [before.HUSK.target, before.second.target], after: [s.mobs.HUSK.target, s.mobs.second.target] });
+  });
+  await scenario('harvests', async () => {
+    await place(.5, 30.5); await request('stock', { type: 'IRON_PICKAXE' }); await request('at', { x: 4, z: 0, data: 'minecraft:stone' }); await sleep(400); await A.mine(4, 64, 0); await sleep(600); let s = await request('snapshot');
+    const left = [has(s, 'ground', 'COBBLESTONE'), has(s, 'OLAlpha', 'COBBLESTONE')]; await request('case', { role: 'harvests' }); await place(.5, 30.5);
+    await deed('gathering.magnet_hands'); await request('at', { x: 4, z: 0, data: 'minecraft:stone' }); await sleep(400); await A.mine(4, 64, 0); await sleep(600); s = await request('snapshot');
+    expect('D11:magnet-hands', left[0] === 1 && left[1] === 0 && has(s, 'ground', 'COBBLESTONE') === 0 && has(s, 'OLAlpha', 'COBBLESTONE') === 1, { without: left, with: [has(s, 'ground', 'COBBLESTONE'), has(s, 'OLAlpha', 'COBBLESTONE')] });
+    await request('case', { role: 'harvests' }); await place(.5, 30.5); await deed('engineering.smelters_touch'); await request('block', { data: 'minecraft:iron_ore' }); await sleep(400); await A.mine(2, 64, 0); await sleep(600); s = await request('snapshot');
+    const got = s.visible.map(v => v.type).filter(t => /IRON/.test(t) && t !== 'IRON_PICKAXE'); expect('D12:smelters-touch', got.length === 1 && got[0] === 'IRON_INGOT', got);
+    await request('case', { role: 'harvests' }); await place(.5, 30.5); await deed('survival.sapling_promise', { type: 'iron_axe' }); await request('stock', { type: 'OAK_SAPLING', amount: 2, slot: 'OFF_HAND' });
+    await request('at', { x: 2, y: 63, z: 0, data: 'minecraft:dirt' }); await request('block', { data: 'minecraft:oak_log' }); await sleep(400); await A.mine(2, 64, 0); await sleep(600); s = await request('snapshot');
+    expect('D13:sapling-promise', s.block.startsWith('minecraft:oak_sapling') && has(s, 'OLAlpha', 'OAK_SAPLING') === 1, { block: s.block, saplings: has(s, 'OLAlpha', 'OAK_SAPLING') });
+  });
+  await scenario('gestures', async () => {
+    await place(.5, 5.5); await deed('survival.kindle'); await request('block', { data: 'minecraft:campfire[lit=false]' }); await sleep(400); await A.click(2, 64, 0); await sleep(400); let s = await request('snapshot');
+    expect('D14:kindle', s.block.includes('lit=true'), s.block);
+    await request('case', { role: 'gestures' }); await place(.5, 5.5); await deed('survival.nurture'); await request('state', { food: 20 }); await request('block', { data: 'minecraft:farmland[moisture=7]' }); await request('block', { y: 65, data: 'minecraft:wheat[age=3]' }); await sleep(400);
+    await A.click(2, 65, 0); await sleep(400); const upright = (await request('snapshot')).crop; await A.sneak(true); await A.click(2, 65, 0); await sleep(400); await A.sneak(false); s = await request('snapshot');
+    expect('D15:nurture', upright === 'minecraft:wheat[age=3]' && s.crop === 'minecraft:wheat[age=4]' && me(s).food === 19, { upright, crop: s.crop, food: me(s).food });
+    await request('case', { role: 'gestures' }); await place(.5, 5.5); await deed('engineering.twin_doors');
+    for (const [z, hinge] of [[0, 'left'], [1, 'right']]) for (const [y, half] of [[64, 'lower'], [65, 'upper']]) await request('at', { x: 2, y, z, data: `minecraft:oak_door[facing=east,half=${half},hinge=${hinge},open=false]` });
+    await sleep(400); await A.click(2, 64, 0); await sleep(400); const clicked = (await request('look', { x: 2, z: 0 })).notes.look, other = (await request('look', { x: 2, z: 1 })).notes.look;
+    expect('D16:twin-doors', clicked.includes('open=true') && other.includes('open=true'), { clicked, other });
+    await request('case', { role: 'gestures' }); await place(.5, 5.5); await deed('social.town_crier'); await request('block', { data: 'minecraft:bell[attachment=floor,facing=north,powered=false]' }); await sleep(400); const heard = [B.bar.length, B.chat.length]; await A.click(2, 64, 0); await sleep(500);
+    const lines = B.bar.slice(heard[0]).map(strip).concat(B.chat.slice(heard[1]).map(strip)); expect('D17:town-crier', lines.length === 1 && lines[0].startsWith('Town Crier: OLAlpha rings the bell'), lines);
+    await request('case', { role: 'gestures' }); await place(.5, 5.5); await deed('engineering.stoke'); await request('furnace'); await sleep(1200); const cold = (await request('look', { x: 2 })).notes.cook; await A.click(2, 64, 0); await sleep(300);
+    const stoked = (await request('look', { x: 2 })).notes.cook; if (A.window) await A.close(); expect('D18:stoke', cold > 0 && stoked - cold >= 55, { cold, stoked });
+  });
+  await scenario('company', async () => {
+    await place(.5, 2.5); await deed('support.menders_touch'); await request('state', { player: 'OLBeta', health: 10 }); await sleep(400); let bar = B.bar.length; await A.touch(B.entityId); await sleep(300); let s = await request('snapshot');
+    expect('D19:menders-touch', s.players.OLBeta.health === 14 && me(s).health === 16 && B.bar.slice(bar).map(strip).includes('Mender\'s Touch: OLAlpha gave you some of their health'), { given: s.players.OLBeta.health, kept: me(s).health, bar: B.bar.slice(bar).map(strip) });
+    await request('case', { role: 'company' }); await place(.5, 2.5); await deed('social.open_hand'); await request('stock', { type: 'BREAD', amount: 3, slot: 'OFF_HAND' }); await sleep(400); await A.sneak(true); await A.touch(B.entityId, true); await sleep(300); s = await request('snapshot');
+    const bread = [has(s, 'OLAlpha', 'BREAD'), has(s, 'OLBeta', 'BREAD')]; await deed('survival.kindle', { type: 'shield', slot: 'OFF_HAND', item: 'gift' }); await sleep(1500); await A.touch(B.entityId, true); await sleep(300); await A.sneak(false); s = await request('snapshot');
+    expect('D20:open-hand', bread[0] === 2 && bread[1] === 1 && has(s, 'OLAlpha', 'SHIELD') === 1 && has(s, 'OLBeta', 'SHIELD') === 0, { bread, shields: [has(s, 'OLAlpha', 'SHIELD'), has(s, 'OLBeta', 'SHIELD')] });
+    await request('case', { role: 'company' }); await place(.5, 30.5); await deed('social.pack_order'); let n = (await request('mob', { type: 'WOLF', name: 'told', owned: true, aware: true })).notes; await request('mob', { type: 'WOLF', name: 'other', owned: true, aware: true, z: 2.5 }); await sleep(700);
+    bar = A.bar.length; await A.touch(n['mob:told']); await sleep(900); s = await request('snapshot'); expect('D21:pack-order', s.mobs.told.sitting && s.mobs.other.sitting, { told: s.mobs.told.sitting, other: s.mobs.other.sitting, bar: A.bar.slice(bar).map(strip), chat: A.chat.slice(-3).map(strip) });
+    await request('case', { role: 'company' }); await place(.5, 30.5); await deed('social.soothing_hand'); n = (await request('mob', { type: 'WOLF', angry: true, target: 'OLAlpha', difficulty: 'EASY' })).notes; await sleep(700); const was = (await request('snapshot')).mobs.WOLF;
+    await A.touch(n['mob:WOLF']); await sleep(300); s = await request('snapshot'); expect('D22:soothing-hand', was.angry && was.target === 'OLAlpha' && !s.mobs.WOLF.angry && s.mobs.WOLF.target === null, { was: [was.angry, was.target], now: [s.mobs.WOLF.angry, s.mobs.WOLF.target] });
+    await request('case', { role: 'company' }); await place(.5, 30.5); await deed('social.shepherds_call'); n = (await request('mob', { type: 'COW', name: 'near', aware: true })).notes; await request('mob', { type: 'COW', name: 'far', aware: true, x: 9.5 }); await request('mob', { type: 'COW', name: 'aside', aware: true, x: 7.5, z: 2.5 });
+    await sleep(700); await A.touch(n['mob:near']); await sleep(4000); s = await request('snapshot'); expect('D23:shepherds-call', s.mobs.far.x < 4.5 && s.mobs.aside.x < 4.5, { far: s.mobs.far.x, aside: s.mobs.aside.x });
+    await request('case', { role: 'company' }); await place(30.5, .5); await deed('support.companions_pace', { player: 'OLBeta', type: 'iron_boots', slot: 'FEET' }); await sleep(600); await request('goto', { player: A.name, x: 1.5 }); await sleep(1200); s = await request('snapshot');
+    expect('D24:companions-pace', me(s).effects.includes('speed') && !s.players.OLBeta.effects.includes('speed'), { arriving: me(s).effects, wearer: s.players.OLBeta.effects });
+    await request('case', { role: 'company' }); await place(.5, 2.5); await deed('social.shared_meal', { type: 'iron_boots', slot: 'FEET' }); await request('stock', { type: 'BREAD', amount: 2 }); await request('state', { food: 10 }); await request('state', { player: 'OLBeta', food: 10 }); await sleep(400);
+    await A.eat(); s = await request('snapshot'); expect('D29:shared-meal', me(s).food === 15 && s.players.OLBeta.food === 12, { eater: me(s).food, other: s.players.OLBeta.food });
+    await request('case', { role: 'company' }); await place(.5, 30.5); await deed('survival.nursery', { type: 'iron_boots', slot: 'FEET' }); await request('stock', { type: 'WHEAT', amount: 2 });
+    n = (await request('mob', { type: 'COW', name: 'one', aware: true })).notes; n = (await request('mob', { type: 'COW', name: 'two', aware: true, z: 1.5 })).notes; await sleep(700); await A.touch(n['mob:one']); await A.touch(n['mob:two']);
+    let young = []; for (let i = 0; i < 40 && !young.length; i++) { await sleep(500); young = (await request('snapshot')).young; } await sleep(300); young = (await request('snapshot')).young;
+    expect('D30:nursery', young.length === 1 && young[0] > -17500 && young[0] < -16000, young);
+  });
+  await scenario('moves', async () => {
+    await place(.5, 30.5); await deed('sensing.night_eyes'); await sleep(400); await A.sneak(true); await A.sneak(false); const day = me(await request('snapshot')).effects; await request('console', { command: 'time set 18000' }); await sleep(600);
+    await A.sneak(true); await A.sneak(false); let s = await request('snapshot'); expect('D25:night-eyes', !day.includes('night_vision') && me(s).effects.includes('night_vision'), { day, night: me(s).effects });
+    await request('case', { role: 'moves' }); await place(.5, 30.5); const hunted = async () => { await request('state', { rest: 100000 }); await request('mob', { type: 'PHANTOM', aware: true, x: .5, y: 74 }); let target = null; for (let i = 0; i < 16 && !target; i++) { await sleep(500); target = (await request('snapshot')).mobs.PHANTOM.target; } return target; };
+    const bare = await hunted(); await request('case', { role: 'moves' }); await place(.5, 30.5); await deed('survival.unhaunted', { type: 'iron_helmet', slot: 'HEAD' }); await sleep(400); const worn = await hunted();
+    expect('D26:unhaunted', bare === 'OLAlpha' && worn === null, { bare, worn });
+    const landing = async () => { await request('at', { x: 2, y: 63, z: 0, data: 'minecraft:farmland[moisture=7]' }); await request('goto', { player: A.name, x: 2.5, y: 67 }); await sleep(500); await A.fall(63.9375); const block = (await request('look', { x: 2, y: 63 })).notes.look; await request('goto', { player: A.name, x: .5 }); await sleep(400); return block; };
+    await request('case', { role: 'moves' }); await place(.5, 30.5); const trampled = await landing(); await deed('survival.light_step', { type: 'iron_boots', slot: 'FEET' }); await sleep(400); const kept = await landing();
+    expect('D27:light-step', trampled === 'minecraft:dirt' && kept.startsWith('minecraft:farmland'), { trampled, kept });
+    await request('case', { role: 'moves' }); await place(.5, 30.5); await deed('mobility.slide'); await sleep(400); let pushes = A.pushes; await A.sneak(true); await A.sneak(false); const walking = A.pushes - pushes; await A.sprint(); pushes = A.pushes; await A.sneak(true); await sleep(300); await A.sneak(false);
+    expect('D31:slide', walking === 0 && A.pushes - pushes === 1, { walking, sprinting: A.pushes - pushes });
+    await request('case', { role: 'moves' }); await place(.5, 30.5); const seen = [];
+    for (const [id, attribute, amount] of [['mobility.sure_step', 'step_height', .5], ['mobility.tide_runner', 'water_movement_efficiency', .33], ['engineering.long_reach', 'block_interaction_range', 1], ['stealth.soft_tread', 'sneaking_speed', .15],
+      ['survival.deep_lungs', 'oxygen_bonus', 1], ['gathering.divers_pick', 'submerged_mining_speed', .4], ['mobility.mire_walker', 'movement_efficiency', .5]]) {
+      const read = async () => me(await request('snapshot')).attributes[attribute], before = await read(); await deed(id, { type: 'iron_boots', slot: 'FEET', item: id }); await sleep(400); const worn = await read(); await request('clear', { slot: 'FEET' }); await sleep(400);
+      const after = await read(); seen.push({ id, before, worn, after, ok: near(worn, before + amount) && near(after, before) });
+    }
+    expect('D28:worn', seen.every(row => row.ok), seen);
+  });
   await scenario('commands', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'command' }); const help = (await B.command('ol help')).join('\n'), usage = u => help.includes('/ol ' + u + ' ');
     expect('C1:help', usage('help') && usage('info') && !['give', 'reload', 'debug'].some(u => help.includes('/ol ' + u)), help.split('\n')); const refused = await B.command('ol ecosystem map'); expect('C3:refused', refused.length === 1 && /permission/i.test(refused[0]), refused);

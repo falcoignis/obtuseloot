@@ -163,6 +163,70 @@ a known program; everything after that is ordinary play.
   player only began to dig, so the ore was never broken; the player now finishes. The expectations are unchanged.)
 - E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
 
+Abilities that act (`play`, scenarios `wards`, `strikes`, `harvests`, `gestures`, `company` and `moves`; added 2026-12-23,
+before their first run). The probe gives an item exactly one ability and middling genes, so each does what the catalog says
+by default. Blows in D1, D3, D5 and D6 come from the server's own damage call with the game's kind of damage, and the probe sets
+health, food and blocks; everything else is done by the two players. Health does not mend by itself in these scenarios.
+
+- D1. Feather Landing: a fall worth 7 points leaves 13 of 20 health without it and 19 with it, and the action bar says
+  `Feather Landing: softened your fall`. A second fall right after costs the full 7.
+- D2. Quench: a player set on fire loses health within a second and a half; with it they have lost none and no longer burn.
+- D3. Deep Breath: drowning damage with no air left costs nothing, and a third of the air is back. (Changed before the third
+  run because the ability changed: full air and a short recovery made it water breathing for good.)
+- D4. Hardy Skin: leaning on a cactus for a second and a half costs health without it and none with it, and neither the
+  action bar nor chat says anything. (Script mistake found in the first run and changed before the second: the probe dealt
+  cactus damage itself, and the server calls damage "contact" only when a block did it, so the ability rightly did not
+  answer. The player now leans on a real cactus. What is expected of the ability is unchanged.)
+- D5. Soft Wings: a crash worth 10 points leaves 18.
+- D6. Second Wind: a blow that leaves 12 health gives nothing; the next, which leaves 5, gives speed.
+- D7. Marking Strike: a cow that the holder strikes glows, and the action bar says `Marking Strike: marked the cow`.
+- D8. Staggering Blow: a cow that the holder strikes is slowed.
+- D9. Grapple Strike: a cow struck while standing is no nearer afterwards; a cow three blocks away struck while sneaking is.
+- D10. Guardian Strike: two husks are after the other player; once the holder strikes one, both are after the holder.
+  (Changed before the third run because the ability changed: a monster turns on whoever strikes it anyway, so the ability
+  now turns the others that hunt that player, and counts only then.)
+- D11. Magnet Hands: the cobblestone from stone broken four blocks away lies on the ground without it and is in the
+  breaker's inventory with it.
+- D12. Smelter's Touch: iron ore drops one iron ingot and no raw iron.
+- D13. Sapling Promise: an oak log on dirt, felled by a holder with two oak saplings, leaves an oak sapling standing there
+  and one sapling in the inventory.
+- D14. Kindle: an unlit campfire is lit after a right-click.
+- D15. Nurture: wheat of age 3 stays as it is after a click, and has age 4 after a click while sneaking, which costs one
+  point of food.
+- D16. Twin Doors: opening one wing of a double door leaves both wings open.
+- D17. Town Crier: when the holder clicks a bell, the other player, three blocks away, gets one line above the hotbar that
+  begins `Town Crier: OLAlpha rings the bell`, and nothing in chat. (Changed before the third run because the ability
+  changed: a chat line every ten seconds from a stranger was too loud.)
+- D18. Stoke: a furnace that is cooking is at least 55 ticks further on a third of a second after the click.
+- D19. Mender's Touch: the other player goes from 10 to 14 health and the holder from 20 to 16, and the other player is
+  told who gave it.
+- D20. Open Hand: sneaking and clicking the other player with three bread in the other hand leaves two and gives one. An
+  artifact shield in the other hand stays where it is.
+- D21. Pack Order: telling one of two own wolves to sit makes both sit.
+- D22. Soothing Hand: an angry wolf that is after the holder is neither afterwards.
+- D23. Shepherd's Call: two cows seven and nine blocks away are within four blocks four seconds after the holder clicks a
+  third.
+- D24. Companion's Pace: a player who arrives in the chunk of a player wearing it has speed, and the wearer does not.
+- D25. Night Eyes: sneaking by day gives nothing; at midnight it gives night vision.
+- D26. Unhaunted: a phantom above a player is after them within eight seconds; above a wearer it is after nobody in that
+  time.
+- D27. Light Step: a three-block fall onto farmland leaves dirt without it and farmland with it.
+- D28. Each of the seven worn abilities raises its attribute by the catalog's amount while worn, and the attribute is back
+  where it was once the item is off.
+- D29. Shared Meal: when the holder, at 10 food, eats bread, they have 15 and the other player beside them goes from 10 to 12.
+- D30. Nursery: the calf of two cows that the holder fed is between 16,000 and 17,500 ticks from grown instead of 24,000.
+- D31. Slide: sneaking while standing gives no push; sneaking while sprinting gives one.
+
+Script mistakes found in the second run and changed before the third; what is expected of the abilities is unchanged. D20:
+the click packet itself says whether the player sneaks, and the script's said no, so the server stood the player up. D22: the
+server was in peaceful, where nothing stays after a player, so the wolf was angry at nobody. D26: Paper lets phantoms come
+only for players who have not slept for three days, so no phantom came for the bare-headed player either; the probe now sets
+that time.
+
+Not run on the server, because the test players cannot yet shoot, fly or block: Reaper's Reach, Arrow Recall, Glide Burst,
+Smoke Veil, Clean Blood, Shield Shove, and Averted Gaze and Hive Friend, which are the same code as Unhaunted with another
+creature. These eight are covered by unit tests only.
+
 Measured without a pass mark: main-thread time per chunk crossing with six items of three senses each that search ten
 blocks in vain, two of them through 4,000 blocks of the right type in the wrong state, main-thread time per melee hit with an artifact and with an empty hand, and per item switch.
 

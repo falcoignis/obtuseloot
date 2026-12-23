@@ -192,6 +192,7 @@ public class NonCombatAbilityListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onEntityInspect(PlayerInteractEntityEvent event) {
+        obtuseloot.abilities.effects.Gestures.clicked(event.getRightClicked());
         var plugin = ObtuseLoot.get(); var service = plugin.getEquipmentAbilities(); var player = event.getPlayer();
         var token = service.capture(player, obtuseloot.abilities.AbilityInput.secondary(event.getHand(), null));
         Bukkit.getScheduler().runTask(plugin, () -> {

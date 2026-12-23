@@ -25,7 +25,6 @@ import org.bukkit.entity.Sittable;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.block.BlockGrowEvent;
 import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -67,6 +66,7 @@ public final class Gestures {
                 double reach = 4 + 2 * output;
                 var flock = new ArrayList<Mob>(List.of((Mob) clicked));
                 for (Entity near : clicked.getNearbyEntities(reach, 4, reach)) if (near instanceof Mob mob && near.getType() == clicked.getType() && !mob.isLeashed()) flock.add(mob);
+                if (flock.size() < 2) return null; // nobody else to call
                 return did(definition, count(flock.size(), words(clicked.getType().name()) + " comes", words(clicked.getType().name()) + " come") + " to you",
                         clicked.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.WORLD_INTERACTION,
                         () -> flock.forEach(mob -> mob.getPathfinder().moveTo(player, 1.2)));
@@ -78,9 +78,10 @@ public final class Gestures {
         return entity instanceof Mob mob && (mob.getTarget() != null || mob instanceof Wolf wolf && wolf.isAngry() || mob instanceof Bee bee && bee.getAnger() > 0
                 || mob instanceof PigZombie piglin && piglin.isAngry());
     }
-    private static final Set<String> TEMPERED = Set.of("WOLF", "BEE", "ZOMBIFIED_PIGLIN", "IRON_GOLEM", "POLAR_BEAR", "LLAMA", "TRADER_LLAMA", "PANDA", "DOLPHIN", "GOAT");
+    /** The creatures whose anger the game lets a plugin take away for good. A golem or a bear would be angry again at once. */
+    private static final Set<String> TEMPERED = Set.of("WOLF", "BEE", "ZOMBIFIED_PIGLIN");
 
-    /** Clicking an angry animal that is not a monster calms it. */
+    /** Clicking an angry wolf, bee or zombified piglin calms it. */
     public static LiveAbilityEffect soothingHand(DeedServer server) {
         return new OnCreature(server, "soothing-hand", 1, 200) {
             @Override boolean fits(Entity clicked, AbilityEventContext context) { return TEMPERED.contains(clicked.getType().name()) && angry(clicked); }
@@ -124,29 +125,41 @@ public final class Gestures {
                 var other = (Player) clicked;
                 var from = ((PlayerInteractEntityEvent) context.liveEvent()).getHand() == EquipmentSlot.HAND ? EquipmentSlot.OFF_HAND : EquipmentSlot.HAND;
                 var held = player.getInventory().getItem(from);
-                if (held == null || held.getType().isAir() || held.getAmount() < 1 || server.artifact(held) || other.getInventory().firstEmpty() < 0) return null;
+                // Somebody a plugin plays is nobody to give to.
+                if (held == null || held.getType().isAir() || held.getAmount() < 1 || server.artifact(held) || other.hasMetadata("NPC")) return null;
                 String what = words(held.getType().name());
                 return did(definition, "gave " + what + " to " + other.getName(), other.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.SOCIAL_SIGNAL, () -> {
-                    if (!other.getInventory().addItem(held.asOne()).isEmpty()) return;
+                    // Laid at their feet for them alone, so that they take it up as they take up anything, and whatever
+                    // decides what a player may pick up decides this too.
+                    var gift = held.asOne();
                     held.setAmount(held.getAmount() - 1);
                     player.getInventory().setItem(from, held.getAmount() > 0 ? held : null);
+                    other.getWorld().dropItem(other.getLocation(), gift, item -> { item.setOwner(other.getUniqueId()); item.setPickupDelay(0); });
                     other.sendActionBar(chat(definition.name() + ": " + player.getName() + " gave you " + what));
                 });
             }
         };
     }
 
-    /** Telling one of the holder's animals to sit or stand tells all of them nearby. The game has done the clicked one's part already. */
+    private static final java.util.Map<Entity, Boolean> SAT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /**
+     * To be told of a click on a creature before the game acts on it. The game takes an order to sit at once, but the
+     * animal sits down some ticks later, so afterwards nothing says what it was told except what it did before.
+     */
+    public static void clicked(Entity entity) { if (entity instanceof Sittable pet) SAT.put(entity, pet.isSitting()); }
+
+    /** Telling one of the holder's animals to sit or stand tells all of them nearby. */
     public static LiveAbilityEffect packOrder(DeedServer server) {
         return new OnCreature(server, "pack-order", 2, 40) {
             @Override boolean fits(Entity clicked, AbilityEventContext context) { return clicked instanceof Sittable && clicked instanceof Tameable pet && pet.isTamed(); }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Entity clicked, double output) {
                 if (!ownPet(clicked, player)) return null;
-                boolean sit = ((Sittable) clicked).isSitting();
+                Boolean before = SAT.remove(clicked);
+                boolean sit = before == null ? ((Sittable) clicked).isSitting() : !before;
                 double reach = 8 + 2 * output;
                 var pack = clicked.getNearbyEntities(reach, 4, reach).stream().filter(near -> near instanceof Sittable other && other.isSitting() != sit && ownPet(near, player)).toList();
                 if (pack.isEmpty()) return null;
-                return did(definition, count(pack.size(), "more companion", "more companions") + (sit ? " sit down" : " stand up"), clicked.getUniqueId() + ":" + context.gameTick(),
+                return did(definition, (sit ? count(pack.size(), "more companion sits down", "more companions sit down") : count(pack.size(), "more companion stands up", "more companions stand up")), clicked.getUniqueId() + ":" + context.gameTick(),
                         AbilityOutcomeType.WORLD_INTERACTION, () -> pack.forEach(pet -> ((Sittable) pet).setSitting(sit)));
             }
         };
@@ -177,7 +190,7 @@ public final class Gestures {
                         && !(block.getBlockData() instanceof Waterlogged wet && wet.isWaterlogged());
             }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Block block, double output) {
-                if (!server.allowed(new BlockIgniteEvent(block, BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player))) return null;
+                if (!mayBuild(player, block) || !server.allowed(new BlockIgniteEvent(block, BlockIgniteEvent.IgniteCause.FLINT_AND_STEEL, player))) return null;
                 return did(definition, context, "lit the " + words(block.getType().name()), () -> {
                     if (block.getBlockData() instanceof Lightable flame) { flame.setLit(true); block.setBlockData(flame); }
                 });
@@ -201,7 +214,8 @@ public final class Gestures {
                 grown.setAge(grown.getAge() + 1);
                 var state = block.getState();
                 state.setBlockData(grown);
-                if (!server.allowed(new BlockGrowEvent(block, state))) return null;
+                // As bone meal: that event names the player, so whatever guards the field can refuse them.
+                if (!mayBuild(player, block) || !server.allowed(new org.bukkit.event.block.BlockFertilizeEvent(block, player, List.of(state)))) return null;
                 return did(definition, context, "the " + words(block.getType().name()) + " grows", () -> {
                     state.update(true);
                     if (!fed) player.setFoodLevel(player.getFoodLevel() - 1);
@@ -226,7 +240,7 @@ public final class Gestures {
                 if (beside.getType() == Material.IRON_DOOR || !(beside.getBlockData() instanceof Door other) || other.getFacing() != wing.getFacing()
                         || other.getHinge() == wing.getHinge() || other.isOpen() == wing.isOpen()) return null;
                 boolean open = wing.isOpen();
-                return did(definition, "both wings " + (open ? "open" : "close"), foot.getX() + "," + foot.getY() + "," + foot.getZ() + ":" + context.gameTick(),
+                return did(definition, "both wings " + (open ? "open" : "close"), foot.getX() + "," + foot.getY() + "," + foot.getZ(),
                         AbilityOutcomeType.WORLD_INTERACTION, () -> { other.setOpen(open); beside.setBlockData(other); });
             }
         };
@@ -237,16 +251,18 @@ public final class Gestures {
         return new OnBlock(server, "town-crier", 3, 200, false) {
             @Override boolean fits(Block block, Player player) { return block.getType() == Material.BELL; }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Block block, double output) {
-                double reach = 16 * output;
-                var hearers = block.getWorld().getPlayers().stream().filter(other -> !other.equals(player) && other.isOnline()
+                double reach = 8 * output;
+                var hearers = block.getWorld().getPlayers().stream().filter(other -> !other.equals(player) && seen(player, other)
                         && other.getLocation().distanceSquared(block.getLocation()) <= reach * reach).toList();
                 if (hearers.isEmpty()) return null;
-                return did(definition, count(hearers.size(), "player", "players") + " heard the bell", block.getX() + "," + block.getY() + "," + block.getZ() + ":" + context.gameTick(),
+                return did(definition, "the bell is heard", block.getX() + "," + block.getY() + "," + block.getZ() + ":" + context.gameTick(),
                         AbilityOutcomeType.SOCIAL_SIGNAL, () -> {
+                            // A click on the wrong part of a bell does not ring it. The message says it rang, so it does.
+                            if (block.getState() instanceof org.bukkit.block.Bell bell && !bell.isShaking()) bell.ring(player);
                             for (Player hearer : hearers) {
                                 var at = hearer.getLocation();
                                 String way = Thing.way(block.getX() + .5 - at.getX(), block.getY() - at.getY(), block.getZ() + .5 - at.getZ());
-                                hearer.sendMessage(chat(String.format(Locale.ROOT, "%s: %s rings the bell%s", definition.name(), player.getName(), way.isEmpty() ? " beside you" : " " + way)));
+                                hearer.sendActionBar(chat(String.format(Locale.ROOT, "%s: %s rings the bell%s", definition.name(), player.getName(), way.isEmpty() ? " beside you" : " " + way)));
                             }
                         });
             }
