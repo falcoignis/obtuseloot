@@ -193,7 +193,7 @@ first run. D1 and C3 were made stricter after their findings.
 
 ## Findings of the sense runs (2026-12-22)
 
-Both were faults in the plugin and were fixed there. After the fixes E1 to E8 held on YAML.
+Both were faults in the plugin and were fixed there. After the fixes E1 to E8 held on YAML when run by themselves.
 
 - **Flowers and vines were never seen** (E1). The sight line ended in the middle of the block, where such a plant is not.
 - **Travel right after a teleport went unnoticed** (E1). Walking back into the last chunk counted before the teleport was
@@ -201,6 +201,16 @@ Both were faults in the plugin and were fixed there. After the fixes E1 to E8 he
 
 A code review of the same change found eight more faults, among them senses that read through walls and credit without use.
 E7 and E8 were added for those. Failed preparation, corrected in the client: E1 expected another compass direction.
+
+**One expectation fails in the full run, on YAML, SQLite and MySQL alike: E5.** It held when only the sense checks ran.
+After the farming checks on the same ground, none to three of the twenty items keep the sense of the item that earned credit
+with it, and most descend from Gentle Harvest items instead, which earn credit for every crop. This is the finding of
+`docs/open-ended-evolution.md` on a real server. It is open; the expectation stays. All other checks passed: 80 of 81 with
+two players, 6 of 6 after the restart, and the storage restart checks.
+
+V3 failed once on MySQL because that reward held no equipment, which happens in one of eleven. The client now asks for
+another reward. It passed on all three storage types afterwards. R1 failed once because the game's "player joined" line counted
+as item text; the client now leaves such lines out.
 
 Measured: the worst chunk crossing, with 18 senses that search ten blocks in vain, took 0.47 ms of main-thread time in the
 median, 0.94 ms at the 95th percentile and 2.7 ms at most (100 crossings).

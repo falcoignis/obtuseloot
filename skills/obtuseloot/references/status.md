@@ -11,6 +11,9 @@
   no abilities.
 - **Main obstacle found:** Gentle Harvest earns credit without its holder choosing anything and crowds out the senses.
 - Quick tier 805 tests, slow tier 56 tests, no failures.
+- **Purpur 26.2 build 2633, YAML, SQLite and MySQL:** 80 of 81 checks with two players, 6 of 6 after the restart, storage
+  checks passed. The failing one, E5, shows the Gentle Harvest obstacle on a server and stays open. An earlier
+  repeat of the `fights` mode had 7 of 8 artifacts awaken.
 
 ## 2026-12-22: awakening seen on a real server (0.10.0-alpha, not tagged)
 

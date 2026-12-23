@@ -124,9 +124,13 @@ async function play() {
     if (mine) { await request('hold', { key: mine.key }); await sleep(500); const info = await A.command('ol info'); expect('V2:info', JSON.stringify(readable(info)) === JSON.stringify(readable([mine.name, ...mine.lore])), { info, mine }); }
   });
   await scenario('spawner', async () => {
-    await place(.5, 30.5); const from = (await request('snapshot')).dispensed.length; await request('spawner'); let s;
-    for (let i = 0; i < 200; i++) { s = await request('snapshot'); if (s.entities.includes('ZOMBIE')) await request('spawner-kill'); if (s.dispensed.length > from) break; await sleep(250); }
-    await sleep(1500); s = await request('snapshot'); await request('peaceful'); const gear = s.dispensed.slice(from).filter(r => r.equipment && r.amount === 1);
+    await place(.5, 30.5); const from = (await request('snapshot')).dispensed.length; let s, gear = [];
+    for (let n = 0; n < 5 && !gear.length; n++) { // one reward in eleven holds no equipment
+      const before = (await request('snapshot')).dispensed.length; await request('spawner');
+      for (let i = 0; i < 200; i++) { s = await request('snapshot'); if (s.entities.includes('ZOMBIE')) await request('spawner-kill'); if (s.dispensed.length > before) break; await sleep(250); }
+      await sleep(1500); s = await request('snapshot'); gear = s.dispensed.slice(from).filter(r => r.equipment && r.amount === 1);
+    }
+    await request('peaceful');
     expect('V3:spawner', gear.length > 0 && gear.every(r => r.key && r.block === 'TRIAL_SPAWNER' && r.player === null && r.before === r.after && artifactText(s.visible.find(v => v.key === r.key)?.lore)), { block: s.block, gear, holders: gear.map(r => s.items[r.item]?.holder) });
   });
   await scenario('reports', async () => {
@@ -361,14 +365,14 @@ async function fights() {
   expect('N1:awakened', FIGHTERS.filter(f => f.awakened).length >= 2, FIGHTERS.map(f => [f.p.name, f.awakened?.path, f.awakened?.minutes])); expect('N2:converged', FIGHTERS.some(f => f.converged), FIGHTERS.map(f => [f.p.name, f.converged?.path]));
   const info = {}; for (const f of FIGHTERS) info[f.p.name] = await f.p.command('ol info'); fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify(info)); const s = await ask('snapshot'); expect('N5:warnings', s.warnings.length === 0, s.warnings); await ask('finish');
 }
+const own = lines => lines.filter(l => !l.startsWith('<')); // without the game's own messages, such as a player joining
 async function afterFights() {
-  const own = lines => lines.filter(l => !l.startsWith('<')); // without the game's own messages, such as a player joining
   const kept = JSON.parse(fs.readFileSync(path.join(root, 'kept.json'))); for (const f of FIGHTERS) { await f.p.join(); const info = await f.p.command('ol info'); expect('N4:' + f.p.name, JSON.stringify(own(info)) === JSON.stringify(own(kept[f.p.name])) && own(info).length > 5, { before: kept[f.p.name], after: info }); }
   const s = await request('snapshot'); expect('N5:restart-warnings', s.warnings.length === 0, s.warnings); await request('finish');
 }
 async function restart() {
   await A.join(); const kept = JSON.parse(fs.readFileSync(path.join(root, 'kept.json'))); const info = await A.command('ol info'); let s = await request('snapshot');
-  expect('R1:same-item', s.players.OLAlpha.key === kept.key && JSON.stringify(info) === JSON.stringify(kept.info), { before: kept.info, after: info }); expect('R1:boots', Math.abs(kept.speed - .105) < 1e-6 && Math.abs(s.players.OLAlpha.speed - .105) < 1e-6, [kept.speed, s.players.OLAlpha.speed]);
+  expect('R1:same-item', s.players.OLAlpha.key === kept.key && JSON.stringify(own(info)) === JSON.stringify(own(kept.info)), { before: kept.info, after: info }); expect('R1:boots', Math.abs(kept.speed - .105) < 1e-6 && Math.abs(s.players.OLAlpha.speed - .105) < 1e-6, [kept.speed, s.players.OLAlpha.speed]);
   await request('clear', { slot: 'FEET' }); await sleep(300); s = await request('snapshot'); expect('R1:speed', Math.abs(s.players.OLAlpha.speed - .1) < 1e-6, s.players.OLAlpha.speed);
   await request('goto', { player: A.name, x: .5 }); await request('block', { data: 'minecraft:stone' }); await sleep(400); const from = A.chat.length; await A.click(2, 64, 0); expect('R1:works', told(A, from, 'Material Insight: ').length === 1, told(A, from, 'Material Insight: '));
   await request('give', { item: 'kept-sense' }); await sleep(500); const senseInfo = await A.command('ol info'); s = await request('snapshot');
