@@ -1,7 +1,6 @@
 # ObtuseLoot 0.10.0 (draft, not released)
 
-These notes wait for the first alpha. It comes when open-ended evolution works; see `docs/open-ended-evolution.md`. They
-describe the plugin before abilities were inherited and have to be brought up to date first.
+These notes wait for the first alpha. It comes when open-ended evolution works; see `docs/open-ended-evolution.md`.
 
 Weapons, tools and armor that become artifacts and evolve from how you use them.
 
@@ -22,7 +21,10 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
   - *Weather Omen*: hear about the weather as you travel.
   - *Material Insight*, *Herd Instinct* and *Redstone Sympathy*: read the details of a block, an animal or a redstone part.
   - *Witness Imprint*: hear who shares your chunk.
-- **Evolving through use.** An artifact keeps its abilities until its genes change through use. Looking at it or restarting the server never changes it.
+  - *Senses*, such as "Wheat Sense: wheat 5 blocks north, age 7". Each line of artifacts looks for things in its own way. A sense tells only what you could see yourself.
+- **Artifacts have offspring.** New equipment found near where artifacts were of use inherits the abilities of one of them, with small changes. Of use means that you went to what an ability told you about and did something with it, or that a crop you harvested was replanted.
+- **Artifacts leave marks for each other.** Some senses mark a block, and some look for marks, from up to 60 blocks away: "Diamond Ore Mark Sense: mark of diamond ore 22 blocks west". So an artifact can lead you to something another player's artifact marked. A mark never tells who left it or when, players and animals are never marked, and marks fade after 20 minutes.
+- **Growing through use.** An artifact keeps its abilities. What you do with it changes its genes, and with them how well its abilities work. Looking at it or restarting the server never changes it.
 - **Awakening and convergence.** An artifact you fight with awakens after enough hard-won fights, and a boss kill can then make it converge. A message tells you what it became. The item stays the same item: its name, story and abilities change.
 - **Your own touches stay.** Names you give an item on an anvil and text from other plugins are kept.
 
@@ -48,7 +50,8 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 - An artifact used up as the second item in an anvil or grindstone is gone, like any other item. Combining it in a crafting grid is blocked.
 - A duplicated artifact is noticed only while both copies are equipped.
 - Arriving in a chunk on a vehicle doesn't count as meeting someone.
-- Which abilities an artifact gets still depends partly on hand-set weights, not only on how players use artifacts. Later versions will remove those step by step.
+- An artifact without a parent, found where none was of use lately, still gets its abilities partly by hand-set weights. Later versions will remove those step by step.
+- Clicking a block to read it and then breaking it counts as use, although you might have broken it anyway.
 - Tested on small servers and in simulation, with test clients instead of people. Claim and anticheat plugins are untested, and balance may still change.
 
 ## Corrections to the 0.9.50-beta notes

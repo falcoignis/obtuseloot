@@ -40,6 +40,8 @@ class Player {
   async click(x, y, z, direction = 1) {
     this.client.write('block_place', { hand: 'main_hand', location: { x, y, z }, direction, cursorX: .5, cursorY: direction === 1 ? 1 : .5, cursorZ: .5, insideBlock: false, worldBorderHit: false, sequence: ++this.sequence }); await sleep(500);
   }
+  // Starting to dig breaks only what breaks at once, like a flower. Harder blocks need the end of the dig too.
+  async mine(x, y, z) { await this.dig(x, y, z); await sleep(1500); this.client.write('block_dig', { status: 2, location: { x, y, z }, face: 1, sequence: ++this.sequence }); await sleep(500); }
   async dig(x, y, z) { this.client.write('block_dig', { status: 0, location: { x, y, z }, face: 1, sequence: ++this.sequence }); await sleep(500); }
   async drop() { this.client.write('block_dig', { status: 3, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 }); await sleep(300); }
   async take(slot) { this.client.write('window_click', { windowId: this.window.id, stateId: this.window.stateId, slot, mouseButton: 0, mode: 1, changedSlots: [], cursorItem: undefined }); await sleep(500); }
@@ -294,9 +296,9 @@ async function play() {
     await request('sense', { item: 'marker', program: 'on_block_inspect tell target.remember' }); await request('sense', { player: B.name, item: 'reader', program: 'on_block_inspect tell target/near:mark_of_diamond_ore[]:6.where' }); await sleep(400);
     const unmarked = await ask(), start = A.chat.length; await A.click(2, 64, 0); await settle('marker'); const left = A.chat.slice(start).map(strip), marked = await ask(), early = [await parent('marker'), await parent('reader')];
     expect('E9:told', unmarked.length === 0 && left.join() === 'Path Sense: diamond ore marked' && marked.length === 1 && /^Diamond Ore Mark Sense: mark of diamond ore 2[1-3] blocks west$/.test(marked[0]), { unmarked, left, marked });
-    await request('goto', { player: B.name, x: .5 }); await sleep(700); await B.dig(2, 64, 0); const late = [await parent('marker'), await parent('reader')];
+    await request('goto', { player: B.name, x: .5 }); await sleep(700); await B.mine(2, 64, 0); const mined = (await request('snapshot')).drops, late = [await parent('marker'), await parent('reader')];
     await request('goto', { player: B.name, x: 24.5 }); await sleep(700); const gone = await ask();
-    expect('E9:credit', !early.includes(true) && !late.includes(false), { early, late }); expect('E9:gone', gone.length === 0, gone);
+    expect('E9:credit', !early.includes(true) && !late.includes(false), { early, late, mined }); expect('E9:gone', gone.length === 0, gone);
   });
   await scenario('sense-cost', async () => { await place(15.5, 60.5); await request('crossings'); await sleep(9500); const s = await request('snapshot'); console.log('COST', JSON.stringify({ crossing: s.notes.crossings })); results.push({ id: 'sense-cost', passed: !!s.notes.crossings, detail: s.notes.crossings }); });
   await scenario('commands', async () => {

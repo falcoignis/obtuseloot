@@ -267,6 +267,16 @@ used two parts on average, from beginning to end.
 
 Nothing here rewards new designs, diversity or marks as such.
 
+### On a real server
+
+Purpur 26.2 build 2633 with YAML, SQLite and MySQL, two test players: 81 of 84 checks passed on each. Two of the three failures
+were a test player who never finished digging; repeated with the ore really broken, both pass on all three. One player's item
+marked a diamond ore, the other's led its holder there from 22 blocks away, and both items became possible parents.
+
+**E5 still fails in the full kit** (6, 7 and 8 of 20 offspring keep the sense, more than 10 expected; it was 0 to 3). There
+players also harvested wheat nearby within the window, and that artifact fathers the others. In the runs of the sense
+scenarios alone, without that harvest, E5 passes on all three.
+
 ### What changes in the model
 
 - Marks work through the plugin's own code. A player who is told of a mark on what they want goes there, and may find it gone
