@@ -8,7 +8,9 @@ import obtuseloot.abilities.AbilityTrigger;
 import obtuseloot.abilities.sense.Sense;
 import obtuseloot.abilities.sense.SenseMutation;
 import obtuseloot.abilities.sense.Thing;
+import obtuseloot.artifacts.ArtifactStorageKeys;
 import obtuseloot.artifacts.ArtifactWaypoint;
+import obtuseloot.ecology.Marks;
 import org.bukkit.entity.Player;
 
 import java.util.Objects;
@@ -37,7 +39,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         return new Report(text, text, 1, subjects.isEmpty() ? AbilityOutcomeType.MEMORY_MARK : AbilityOutcomeType.INFORMATION,
                 () -> {
                     item.setAbilityWaypoint(ID, point);
-                    if (marks != null) marks.leave(player.getWorld().getUID(), report.remember(), definition, context, (long) sense.size() * Sense.TICKS_PER_PART, context.gameTick());
+                    if (marks != null && ArtifactStorageKeys.isItem(item.getArtifactStorageKey())) marks.leave(player.getWorld().getUID(), report.remember(), new Marks.Maker(item.getArtifactStorageKey(), context.genomeRevision(), definition.id()));
                 },
                 () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects);
     }

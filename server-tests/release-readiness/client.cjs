@@ -135,6 +135,12 @@ async function play() {
     await request('peaceful');
     expect('V3:spawner', gear.length > 0 && gear.every(r => r.key && r.block === 'TRIAL_SPAWNER' && r.player === null && r.before === r.after && artifactText(s.visible.find(v => v.key === r.key)?.lore)), { block: s.block, gear, holders: gear.map(r => s.items[r.item]?.holder) });
   });
+  await scenario('monster', async () => {
+    await place(.5, 30.5); await request('clear'); await request('monster'); let s; for (let i = 0; i < 40; i++) { s = await request('monster-gear'); if (s.notes.monster.includes('IRON_BOOTS')) break; await sleep(100); }
+    const carried = s.notes.monster; await request('monster-kill'); await sleep(300); s = await request('monster-drops'); await request('peaceful'); const got = s.notes.monsterDrops, of = type => got.filter(d => d.type === type), sword = of('IRON_SWORD');
+    expect('M1:sword', sword.length === 1 && sword[0].key && sword[0].name && artifactText(sword[0].lore) && loreFaults(sword[0].lore).length === 0 && s.items[sword[0].item].holder === s.notes.killer, { carried, sword, holder: s.items[sword[0]?.item]?.holder });
+    expect('M1:ordinary', of('IRON_BOOTS').length === 1 && of('IRON_BOOTS')[0].key === null && of('GOLDEN_AXE').length === 1 && of('GOLDEN_AXE')[0].key === null, got);
+  });
   await scenario('reports', async () => {
     const report = async (item, title, act) => { const from = A.chat.length, bar = A.bar.length; await act(); const got = [...A.chat.slice(from), ...A.bar.slice(bar)].map(strip).filter(l => l.startsWith(title + ': ')); await settle(item); return got; };
     const good = l => !/[_{}\[\]]|null|true|false/.test(l);
@@ -317,8 +323,9 @@ async function play() {
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
-    await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('give', { item: 'kept' }); await sleep(400); const info = await A.command('ol info'), s = await request('snapshot');
-    fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify({ info, senseInfo, sense: s.items['kept-sense'].abilities, key: s.players.OLAlpha.key, speed: s.players.OLAlpha.speed }));
+    await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);
+    await request('give', { item: 'kept' }); await sleep(400); const info = await A.command('ol info'), s = await request('snapshot');
+    fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify({ marker: s.items['kept-marker'].key, info, senseInfo, sense: s.items['kept-sense'].abilities, key: s.players.OLAlpha.key, speed: s.players.OLAlpha.speed }));
     const odd = s.warnings.filter(w => !w.text.startsWith("Duplicated artifact '")); expect('R2:warnings', odd.length === 0 && (process.env.ONLY ? s.warnings.length <= 2 : s.warnings.length === 2), s.warnings);
   });
   await request('finish');
@@ -389,6 +396,9 @@ async function restart() {
   await request('goto', { player: A.name, x: .5 }); await request('block', { data: 'minecraft:stone' }); await sleep(400); const from = A.chat.length; await A.click(2, 64, 0); expect('R1:works', told(A, from, 'Material Insight: ').length === 1, told(A, from, 'Material Insight: '));
   await request('give', { item: 'kept-sense' }); await sleep(500); const senseInfo = await A.command('ol info'); s = await request('snapshot');
   expect('E6:kept', s.items['kept-sense'].abilities === kept.sense && JSON.stringify(senseInfo) === JSON.stringify(kept.senseInfo) && kept.sense.includes('perception.sense#'), { before: kept.senseInfo, after: senseInfo, sense: kept.sense });
+  await request('sense', { item: 'finder', program: 'on_block_inspect tell target/near:mark_of_diamond_ore[]:6.where' }); await sleep(400); const asked = A.chat.length; await A.click(2, 64, 0); await sleep(300); const way = A.chat.slice(asked).map(strip);
+  await request('goto', { player: A.name, x: 22.5 }); await sleep(700); await A.mine(24, 64, 0); s = await request('parents');
+  expect('R3:mark', way.length === 1 && /^Diamond Ore Mark Sense: mark of diamond ore 24 blocks east$/.test(way[0]) && s.notes.parents.includes(kept.marker) && s.notes.parents.includes(s.items.finder.key), { way, parents: s.notes.parents, marker: kept.marker, finder: s.items.finder.key });
   s = await request('snapshot'); expect('R2:restart-warnings', s.warnings.length === 0, s.warnings); await request('finish');
 }
 (process.env.FIGHTS ? (phase === 'restart' ? afterFights() : fights()) : phase === 'restart' ? restart() : play()).catch(e => { console.error(e.stack); results.push({ id: 'client', passed: false, detail: e.stack.slice(0, 600) }); })

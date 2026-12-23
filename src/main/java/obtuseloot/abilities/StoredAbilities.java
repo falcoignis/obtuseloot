@@ -63,6 +63,11 @@ public record StoredAbilities(String profileId, List<Entry> entries) {
         return new AbilityProfile(profileId, List.copyOf(abilities));
     }
 
+    /** The ability with that id, or null when the item or the catalog no longer has it. */
+    public AbilityDefinition ability(String id, AbilityRegistry registry) {
+        return entries.stream().filter(entry -> entry.id().equals(id)).findFirst().map(entry -> definition(entry, registry)).orElse(null);
+    }
+
     static AbilityDefinition definition(Entry entry, AbilityRegistry registry) {
         AbilityTemplate template = registry.templateById(entry.id());
         if (template == null) return null;

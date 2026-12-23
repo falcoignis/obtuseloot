@@ -3,11 +3,16 @@ package obtuseloot.events;
 import obtuseloot.ObtuseLoot;
 import obtuseloot.artifacts.*;
 import obtuseloot.ecology.WorldPosition;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.block.BlockDispenseLootEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.world.LootGenerateEvent;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import java.util.Locale;
 import java.util.UUID;
@@ -45,6 +50,25 @@ public final class LootInsertionListener implements Listener {
         for (ItemStack item : loot) stampIfEligible(item, holder, position);
         event.setDispensedLoot(loot);
     }
+    /**
+     * What a monster came with. Animals and helpers only carry what somebody gave them, and are left out. So is what a monster
+     * picked up: it always drops that unharmed, and its slots, which are emptied after this event, tell the two apart.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+    public void onMonsterDrops(EntityDeathEvent event) {
+        if (event.isCancelled() || !(event.getEntity() instanceof Enemy) || !(event.getEntity() instanceof Mob monster)) return;
+        Player killer = monster.getKiller();
+        UUID holder = killer == null ? UNCLAIMED : killer.getUniqueId();
+        for (ItemStack item : event.getDrops())
+            if (item != null && cameWith(monster.getEquipment(), item)) stampIfEligible(item, holder, WorldPosition.from(monster.getLocation()));
+    }
+    private static boolean cameWith(EntityEquipment worn, ItemStack drop) {
+        for (EquipmentSlot slot : CARRIED)
+            if (worn.getDropChance(slot) <= 1 && drop.isSimilar(worn.getItem(slot))) return true;
+        return false;
+    }
+    private static final java.util.List<EquipmentSlot> CARRIED = java.util.List.of(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND,
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     public void onEnchant(EnchantItemEvent event) {
         if (event.isCancelled()) return;

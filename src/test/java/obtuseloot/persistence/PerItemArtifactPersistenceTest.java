@@ -170,6 +170,10 @@ class PerItemArtifactPersistenceTest {
         assertEquals("niches: 2 \u00e9", store.loadNicheState());
         assertEquals("first again", store.loadLineageState("line/../a"));
         assertEquals("second", store.loadLineageState("line/../b"));
+        assertNull(store.loadMarks(), "nothing saved yet");
+        store.saveMarks("marks 1 0\n"); store.saveMarks("marks 1 1\nwheat");
+        assertEquals("marks 1 1\nwheat", store.loadMarks());
+        assertEquals("niches: 2 \u00e9", store.loadNicheState());
         assertNull(store.loadEcologyState(), "niches and the inheritance pool are separate records");
         var first = item(1, -12);
         var second = item(2, Long.MIN_VALUE);

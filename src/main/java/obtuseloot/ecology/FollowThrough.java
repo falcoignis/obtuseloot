@@ -6,7 +6,11 @@ import obtuseloot.abilities.AbilityExecutionResult;
 import obtuseloot.abilities.AbilityOutcomeObservation;
 import obtuseloot.abilities.AbilityOutcomeType;
 import obtuseloot.abilities.AbilityPerformanceMeasurement;
+import obtuseloot.abilities.AbilityRuntimeContext;
+import obtuseloot.abilities.AbilitySource;
+import obtuseloot.abilities.sense.Sense;
 import obtuseloot.abilities.sense.Thing;
+import obtuseloot.artifacts.Artifact;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -89,8 +93,9 @@ public final class FollowThrough {
                 Objects.toString(told.outputText(), ""), "acted:" + subject, where);
     }
     /** The one who left a mark did something for whoever found the thing by it. */
-    static AbilityOutcomeObservation outcome(Marks.Mark mark, WorldPosition where) {
-        return outcome(mark.context(), mark.definition(), mark.recovery(), "", Thing.MARKED + mark.thing().id(), where);
+    static AbilityOutcomeObservation outcome(Artifact item, AbilityDefinition ability, String key, WorldPosition where) {
+        var context = new AbilityEventContext(ability.trigger(), item, item.getItemReputation(), 1, "mark", AbilityRuntimeContext.passive(AbilitySource.OTHER), null, true, where);
+        return outcome(context, ability, ability.sense() == null ? 0 : (long) ability.sense().size() * Sense.TICKS_PER_PART, "", key, where);
     }
     private static AbilityOutcomeObservation outcome(AbilityEventContext at, AbilityDefinition definition, long recovery, String text, String key, WorldPosition where) {
         var context = new AbilityEventContext(at.trigger(), at.artifact(), at.reputation(), at.value(), at.source(), at.runtimeContext(),

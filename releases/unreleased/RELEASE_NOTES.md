@@ -12,7 +12,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 ## For players
 
-- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact, and so is equipment you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents and armor. Shields come from trial vaults only.
+- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact. So is what monsters come with and drop, and what you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents and armor. Shields come from trial vaults only.
 - **Reading artifacts.** The item shows its name, what it has become, a line or two of story, and each ability with how to use it. `/ol info` shows the same in chat.
 - **Abilities that do something.** An artifact has some of these:
   - *Fleetfoot*: walk faster while it is equipped.
@@ -23,7 +23,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
   - *Witness Imprint*: hear who shares your chunk.
   - *Senses*, such as "Wheat Sense: wheat 5 blocks north, age 7". Each line of artifacts looks for things in its own way. A sense tells only what you could see yourself.
 - **Artifacts have offspring.** New equipment found near where artifacts were of use inherits the abilities of one of them, with small changes. Of use means that you went to what an ability told you about and did something with it, or that a crop you harvested was replanted.
-- **Artifacts leave marks for each other.** Some senses mark a block, and some look for marks, from up to 60 blocks away: "Diamond Ore Mark Sense: mark of diamond ore 22 blocks west". So an artifact can lead you to something another player's artifact marked. A mark never tells who left it or when, players and animals are never marked, and marks fade after 20 minutes.
+- **Artifacts leave marks for each other.** Some senses mark a block, and some look for marks, from up to 60 blocks away: "Diamond Ore Mark Sense: mark of diamond ore 22 blocks west". So an artifact can lead you to something another player's artifact marked. A mark stays as long as its block does. It never tells who left it or when, and players and animals are never marked.
 - **Growing through use.** An artifact keeps its abilities. What you do with it changes its genes, and with them how well its abilities work. Looking at it or restarting the server never changes it.
 - **Awakening and convergence.** An artifact you fight with awakens after enough hard-won fights, and a boss kill can then make it converge. A message tells you what it became. The item stays the same item: its name, story and abilities change.
 - **Your own touches stay.** Names you give an item on an anvil and text from other plugins are kept.
@@ -42,7 +42,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 ## Known limits
 
-- Equipment from mobs, fishing, trading and crafting is ordinary until you enchant it at a table. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
+- Equipment from fishing, trading and crafting is ordinary until you enchant it at a table. So is equipment a monster picked up before you killed it. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
 - Every server needs a storage of its own. Two servers that share one database overwrite each other's artifacts.
 - Only the item in your main hand earns anything from a fight, so worn armor doesn't awaken. An arrow counts for its bow while you still hold it; a thrown trident has left your hand and doesn't count.
 - How you fight decides how an artifact awakens. In our tests strong blows mostly led to Executioner's Oath, critical hits to Stormblade, and fighting on while badly hurt to Bulwark Ascendant. The other three are rare.

@@ -119,6 +119,49 @@ class LootInheritanceIntegrationTest {
         assertTrue(stamped.isEmpty());
     }
 
+    /** The owner, 2026-12-23: equipment from mobs too, but not from villagers or fishing. */
+    @Test void whatAMonsterCameWithBecomesAnArtifactOfItsKillerAndNothingElseDoes() throws Exception {
+        var listener = new LootInsertionListener(ecosystem(store()), item -> false, stamped::put, Logger.getLogger("loot-test"));
+        var killer = new UUID(0, 77);
+        var sword = stack(Material.IRON_SWORD, 1); var pickedUp = stack(Material.DIAMOND_HELMET, 1); var custom = stack(Material.IRON_AXE, 1); var flesh = stack(Material.ROTTEN_FLESH, 2);
+        var carried = Map.of(org.bukkit.inventory.EquipmentSlot.HAND, sword, org.bukkit.inventory.EquipmentSlot.HEAD, pickedUp);
+        var drops = new ArrayList<>(List.of(sword, pickedUp, custom, flesh));
+        var event = death(org.bukkit.entity.Zombie.class, killer, carried, drops);
+        listener.onMonsterDrops(event);
+        assertEquals(1, stamped.size(), "not what it picked up, and not what it never carried");
+        assertEquals(killer, stamped.get(sword).getOwnerId()); assertEquals("iron_sword", stamped.get(sword).getItemCategory());
+        assertEquals(4, drops.size()); assertSame(sword, drops.getFirst());
+
+        stamped.clear();
+        listener.onMonsterDrops(death(org.bukkit.entity.Allay.class, killer, carried, List.of(sword)));
+        listener.onMonsterDrops(death(org.bukkit.entity.Player.class, killer, carried, List.of(sword)));
+        listener.onMonsterDrops(death(org.bukkit.entity.ArmorStand.class, killer, carried, List.of(sword)));
+        var cancelled = death(org.bukkit.entity.Zombie.class, killer, carried, List.of(sword));
+        cancelled.setCancelled(true); listener.onMonsterDrops(cancelled);
+        assertTrue(stamped.isEmpty(), "what an allay, a player or an armor stand held belongs to somebody");
+        listener.onMonsterDrops(death(org.bukkit.entity.Zombie.class, null, carried, List.of(sword)));
+        assertEquals(1, stamped.size(), "a monster that nobody killed");
+    }
+
+    private org.bukkit.event.entity.EntityDeathEvent death(Class<? extends org.bukkit.entity.LivingEntity> type, UUID killer,
+                                                           Map<org.bukkit.inventory.EquipmentSlot, ItemStack> carried, List<ItemStack> drops) {
+        World world = api(World.class);
+        var player = killer == null ? null : Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.entity.Player.class},
+                (proxy, method, args) -> { assertEquals("getUniqueId", method.getName()); return killer; });
+        var worn = Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.inventory.EntityEquipment.class}, (proxy, method, args) -> switch (method.getName()) {
+            case "getItem" -> carried.getOrDefault((org.bukkit.inventory.EquipmentSlot) args[0], stack(Material.AIR, 1));
+            case "getDropChance" -> args[0] == org.bukkit.inventory.EquipmentSlot.HEAD ? 2f : 0.085f;
+            default -> throw new AssertionError("Unexpected API call " + method.getName());
+        });
+        var dead = Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> switch (method.getName()) {
+            case "getKiller" -> player;
+            case "getEquipment" -> worn;
+            case "getLocation" -> new Location(world, 0, 64, 0);
+            default -> throw new AssertionError("Unexpected API call " + method.getName());
+        });
+        return new org.bukkit.event.entity.EntityDeathEvent((org.bukkit.entity.LivingEntity) dead, api(org.bukkit.damage.DamageSource.class), drops);
+    }
+
     private org.bukkit.event.block.BlockDispenseLootEvent dispensed(UUID player, List<ItemStack> items) {
         World world = api(World.class);
         var block = (org.bukkit.block.Block) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.block.Block.class},
@@ -142,6 +185,7 @@ class LootInheritanceIntegrationTest {
             @Override public int getAmount() { return amount; }
             @Override public void setAmount(int value) { amount = value; }
             @Override public boolean hasItemMeta() { return false; }
+            @Override public boolean isSimilar(ItemStack other) { return other.getType() == material; }
             @Override public ItemStack clone() { return stack(material, amount); }
         };
     }

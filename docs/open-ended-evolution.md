@@ -261,7 +261,8 @@ used two parts on average, from beginning to end.
    a kind of block as it looks for the block itself, from up to 60 blocks away. When somebody finds a thing by a mark, both
    items did something for them and both can father new ones. So there are niches that the world does not contain and
    evolution makes: leaving marks is of use only where others read them, and the other way round. A mark says what it is on
-   and where, never who left it. It fades after the evidence window and is not saved.
+   and where, never who left it. It stays as long as its block, also over a restart. (In the first trials it faded after 20
+   minutes; the owner rejected that.)
 3. **Moving and returning to places are kinds of thing everybody deals with,** and being of use for one thing many times
    within the window counts once.
 

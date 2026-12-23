@@ -143,11 +143,13 @@ class LocalEcosystemHealthTest {
         assertEquals(0, activity.performanceSamples());
     }
     static final class Store implements PlayerStateStore {
-        final Map<String, String> profiles = new HashMap<>(); String ecology; int saves;
+        final Map<String, String> profiles = new HashMap<>(); String ecology, marks; int saves, markSaves;
         public void saveArtifactProfile(Artifact item) { profiles.put(item.getArtifactStorageKey(), ArtifactProfileCodec.encode(item)); saves++; }
         public Artifact loadArtifactProfile(String key) { return profiles.containsKey(key) ? ArtifactProfileCodec.decode(key, profiles.get(key)) : null; }
         public void saveEcologyState(String value) { ecology = value; }
         public String loadEcologyState() { return ecology; }
+        public void saveMarks(String value) { marks = value; markSaves++; }
+        public String loadMarks() { return marks; }
         public void saveArtifact(UUID id, Artifact item) { throw new UnsupportedOperationException(); }
         public Artifact loadArtifact(UUID id) { return null; }
         public void saveReputation(UUID id, ArtifactReputation reputation) { throw new UnsupportedOperationException(); }

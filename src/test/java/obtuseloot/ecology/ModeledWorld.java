@@ -11,6 +11,7 @@ import obtuseloot.abilities.AbilityRuntimeContext;
 import obtuseloot.abilities.AbilitySource;
 import obtuseloot.abilities.AbilityTrigger;
 import obtuseloot.abilities.SeededAbilityResolver;
+import obtuseloot.abilities.genome.GenomeRevision;
 import obtuseloot.abilities.sense.Sense;
 import obtuseloot.abilities.sense.Surroundings;
 import obtuseloot.abilities.sense.Thing;
@@ -379,7 +380,7 @@ final class ModeledWorld implements AutoCloseable {
             }
             if (remembered != null && MARKS && !creature(player, remembered)) {
                 marking.put(remembered.id(), marking(sense, new Around(player, item, target), remembered.id(), doubted.getOrDefault(ability.id(), Set.of())));
-                ecosystem.marks().leave(WORLD, inWorld(player.site, remembered), ability, observation(item, ability, here, AbilityOutcomeType.INFORMATION, 1, List.of(), recovery, deliberate).context(), recovery, tick);
+                ecosystem.marks().leave(WORLD, inWorld(player.site, remembered), new Marks.Maker(item.getArtifactStorageKey(), GenomeRevision.capture(item), ability.id()));
             }
             if (remembered != null) item.setAbilityWaypoint("perception.sense", new obtuseloot.artifacts.ArtifactWaypoint(WORLD, remembered.x(), 64, remembered.z()));
             item.setAbilityReadyAt(ability.id(), tick + recovery);

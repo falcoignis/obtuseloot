@@ -217,7 +217,10 @@ and dated validation status; this is not proof of natural niche formation.
   key, only the first counts, so one thing is one use.
 - **Marks (`ecology/Marks`, since 2026-12-23):** a block that a sense remembers bears a mark. `near:mark_of_<block>` finds marks
   from six times the range, without reading blocks except the marked one. A find by a mark credits the reader and the item that
-  left it. In memory only; fades after the evidence window. A mark tells the block and the place, never who left it.
+  left it, unless that item's genes or abilities have changed since. A mark stays until its block is gone (seen when somebody
+  looks for it) or newer ones push it out. Saved by `LocalEcosystem.save` when changed: `marks.txt`, or record `marks` in
+  `ecology_state`. Damaged marks stop the start. A mark tells the block and the place, never who left it.
+- **Births** come from `LootInsertionListener`: chest loot, dispensed loot, enchanting, and since 2026-12-23 `onMonsterDrops`.
 - **The ecosystem's clock stands still while nobody is online** (`EngineScheduler.startEvolutionTask`), so evidence does not
   expire on an empty server.
 

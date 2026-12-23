@@ -25,17 +25,24 @@ public final class LocalEcosystem {
     private final Supplier<String> storageKeys;
     private final GenomeMutationEngine mutation = new GenomeMutationEngine();
     private final obtuseloot.abilities.AbilityInheritance abilities;
+    private final obtuseloot.abilities.AbilityRegistry catalog;
+    private final Marks marks;
     private final FollowThrough followThrough = new FollowThrough();
     private final java.util.Set<String> unreadableParents = new java.util.HashSet<>();
     public LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts) {
-        this(store, artifacts, LocalInheritancePool.decode(store.loadEcologyState()));
+        this(store, artifacts, LocalInheritancePool.decode(store.loadEcologyState()), Marks.decode(store.loadMarks()),
+                new obtuseloot.abilities.AbilityRegistry().implementedOnly(), ArtifactStorageKeys::create);
     }
     public LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool) {
         this(store, artifacts, pool, ArtifactStorageKeys::create);
     }
     public LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool,
                           obtuseloot.abilities.AbilityRegistry catalog) {
-        this(store, artifacts, pool, catalog, ArtifactStorageKeys::create);
+        this(store, artifacts, pool, new Marks(), catalog, ArtifactStorageKeys::create);
+    }
+    public LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool, Marks marks,
+                          obtuseloot.abilities.AbilityRegistry catalog) {
+        this(store, artifacts, pool, marks, catalog, ArtifactStorageKeys::create);
     }
     LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool, Supplier<String> storageKeys) {
         this(store, artifacts, pool, new obtuseloot.abilities.AbilityRegistry().implementedOnly(), storageKeys);
@@ -43,6 +50,11 @@ public final class LocalEcosystem {
     /** Tests can replay item identities independently of the birth/parent-choice RNG. */
     LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool,
                    obtuseloot.abilities.AbilityRegistry catalog, Supplier<String> storageKeys) {
+        this(store, artifacts, pool, new Marks(), catalog, storageKeys);
+    }
+    private LocalEcosystem(PlayerStateStore store, ArtifactManager artifacts, LocalInheritancePool pool, Marks marks,
+                           obtuseloot.abilities.AbilityRegistry catalog, Supplier<String> storageKeys) {
+        this.catalog = Objects.requireNonNull(catalog); this.marks = Objects.requireNonNull(marks);
         this.abilities = new obtuseloot.abilities.AbilityInheritance(catalog);
         this.store = Objects.requireNonNull(store); this.artifacts = Objects.requireNonNull(artifacts);
         this.pool = Objects.requireNonNull(pool);
@@ -81,12 +93,7 @@ public final class LocalEcosystem {
     private static Logger logger() {
         return ObtuseLoot.get() != null ? ObtuseLoot.get().getLogger() : Logger.getLogger("ObtuseLoot");
     }
-    public void advanceTick() {
-        long window = RuntimeSettings.get().inheritanceOutcomeWindowTicks();
-        pool.advanceTick(window);
-        if (pool.gameTick() % 100 == 0) marks.fade(pool.gameTick() - window);
-    }
-    private final Marks marks = new Marks();
+    public void advanceTick() { pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks()); }
     public Marks marks() { return marks; }
     /** A physical effect counts at once. A report counts when its holder acts on what it named. */
     public void observe(AbilityOutcomeObservation observation) {
@@ -112,13 +119,24 @@ public final class LocalEcosystem {
         outcomes.addAll(found);
         var mark = marks.on(thing.id());
         if (mark == null) return outcomes;
-        String maker = mark.context().artifact().getArtifactStorageKey();
-        if (found.stream().anyMatch(outcome -> !outcome.context().artifact().getArtifactStorageKey().equals(maker))) {
-            var thanks = FollowThrough.outcome(mark, where);
-            pool.record(thanks, thing.kind(), RuntimeSettings.get().inheritanceOutcomeWindowTicks());
-            outcomes.add(thanks);
+        if (found.stream().anyMatch(outcome -> !outcome.context().artifact().getArtifactStorageKey().equals(mark.maker().item()))) {
+            var thanks = thanks(mark, where);
+            if (thanks != null) {
+                pool.record(thanks, thing.kind(), RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+                outcomes.add(thanks);
+            }
         }
         return outcomes;
+    }
+    /** What the item that left a mark did for whoever found the thing by it; null when that item's genes or abilities have changed since. */
+    private AbilityOutcomeObservation thanks(Marks.Mark mark, WorldPosition where) {
+        var maker = mark.maker();
+        Artifact item;
+        try { item = artifacts.resolveByStorageKey(maker.item()); }
+        catch (PlayerStateLoadException exception) { return null; } // the mark stays, for when the record loads again
+        if (!maker.genome().matches(item) || item.getAbilities() == null) return null;
+        var ability = item.getAbilities().ability(maker.ability(), catalog);
+        return ability == null ? null : FollowThrough.outcome(item, ability, Thing.MARKED + mark.thing().id(), where);
     }
     /** A holder reached a remembered place. */
     public void arrived(UUID holder, String place, WorldPosition where) { settle(holder, place, ActionTarget.PLACE, false, where); }
@@ -132,7 +150,12 @@ public final class LocalEcosystem {
     /** What holders everywhere did lately. A founder has no parent to learn from, so it learns from those near its birthplace. */
     private final java.util.ArrayDeque<Act> lately = new java.util.ArrayDeque<>();
     public FollowThrough followThrough() { return followThrough; }
-    public void save() { store.saveEcologyState(pool.encode()); }
+    public void save() {
+        store.saveEcologyState(pool.encode());
+        if (!marks.changed()) return;
+        store.saveMarks(marks.encode());
+        marks.saved();
+    }
     public Artifact createEquipment(UUID initialHolder, EquipmentArchetype archetype, WorldPosition origin) {
         return createEquipment(initialHolder, archetype, origin, ThreadLocalRandom.current());
     }

@@ -55,6 +55,8 @@ class MySqlBackendRoundTripTest {
         store.saveEcologyState("ecology-payload");
         assertEquals("ecology-payload", store.loadEcologyState());
 
+        store.saveMarks("marks 1 0\n");
+        assertEquals("marks 1 0\n", store.loadMarks());
         store.saveNicheState("first");
         store.saveNicheState("niche-payload");
         assertEquals("niche-payload", store.loadNicheState());

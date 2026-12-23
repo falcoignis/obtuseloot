@@ -101,12 +101,12 @@ class PlayerStateStoreFailureTest {
     /** The log said only that some state was unreadable: not which file to restore, nor what is wrong with it. */
     @Test
     void anAbortedStartNamesTheDamagedFileAndLogsTheCause() throws Exception {
-        for (String name : java.util.List.of("ecology-state.yml", "niche-state.yml", "species-registry.yml")) {
+        for (String name : java.util.List.of("ecology-state.yml", "marks.txt", "niche-state.yml", "species-registry.yml")) {
             Path file = tempDir.resolve(name);
             Files.writeString(file, "parents: [unterminated\n", StandardCharsets.UTF_8);
             var logged = abortedStart("yaml");
             assertTrue(logged.getMessage().contains(name), logged.getMessage());
-            assertInstanceOf(org.bukkit.configuration.InvalidConfigurationException.class, logged.getThrown().getCause());
+            assertEquals(name.endsWith(".txt") ? IllegalArgumentException.class : org.bukkit.configuration.InvalidConfigurationException.class, logged.getThrown().getCause().getClass());
             assertEquals("parents: [unterminated\n", Files.readString(file, StandardCharsets.UTF_8));
             Files.delete(file);
         }

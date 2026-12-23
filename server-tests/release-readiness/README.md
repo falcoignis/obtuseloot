@@ -59,6 +59,8 @@ Trial vaults and spawners (added for 0.10.0, before their first run):
 
 What players read (added for 0.10.0, before the first run):
 
+- M1. A zombie that came with an iron sword drops it as an artifact of the player who killed it, with readable text. The iron
+  boots it picked up stay ordinary boots, and so does the golden axe an allay held. (Added 2026-12-23, before its first run.)
 - T1. No line on an item is longer than 40 visible characters, and none holds an internal id, a `[` tag or an underscore.
 - T2. An awakening and a convergence tell the player `Your <kind> awakened: <name>` or `converged`, then one or two whole
   sentences on a line of their own.
@@ -121,6 +123,8 @@ Restart with a player:
   working ability; movement speed is 0.1 without the boots.
 - R2. The only ObtuseLoot warnings in the whole session are the two duplicate reports of D1 and D2, and there is no
   exception.
+- R3. A mark left before the stop is still there: another item tells the way to it, and breaking the ore makes both items
+  possible parents. (Added 2026-12-23, before its first run. That run expected 21 to 23 blocks where the player stood 24 away.)
 
 With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.sh ... play ...`):
 
