@@ -115,8 +115,8 @@ public final class Harvests {
     public static LiveAbilityEffect sharedMeal(DeedServer server) {
         return new Deed(server, "shared-meal", 2, 100) {
             @Override public boolean applicable(AbilityEventContext context) {
-                // Eating, not drinking: the game reports both alike.
-                return context.liveEvent() instanceof PlayerItemConsumeEvent event && event.getItem().getType() != Material.POTION && event.getItem().getType() != Material.MILK_BUCKET;
+                // Eating, not drinking: the game reports a potion, milk or an ominous bottle alike.
+                return context.liveEvent() instanceof PlayerItemConsumeEvent event && server.food(event.getItem());
             }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
                 var hungry = player.getNearbyEntities(6, 3, 6).stream().filter(near -> near instanceof Player other && seen(player, other) && other.getFoodLevel() < 20

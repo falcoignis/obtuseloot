@@ -80,11 +80,14 @@ public final class SenseMutation {
         return new Sense(input, distinct(when), distinct(tell));
     }
 
-    /** An act stays only where it can happen: at a place its ability reaches, and for a thing only when the holder asks by a click. */
+    /**
+     * An act stays only where it can happen: at a place its ability reaches, for a thing only when the holder asks by a
+     * click, and only while the ability exists.
+     */
     private Reading settled(Reading reading, AbilityTrigger input) {
         if (reading.act() == null) return reading;
         var skill = skills.stream().filter(known -> known.name().equals(reading.act())).findFirst().orElse(null);
-        return skill == null || skill.reach().at(reading.of()) && skill.reach().on(input) ? reading : plain(reading);
+        return skill != null && skill.reach().can(reading.of(), input) ? reading : plain(reading);
     }
     private Reading plain(Reading reading) { return reading.act() == null ? reading : new Reading(reading.of(), property(reading.of(), false)); }
 

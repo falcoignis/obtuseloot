@@ -29,6 +29,8 @@ public interface DeedServer {
     AttributeInstance attribute(Player player, String name);
     /** Whether this stack is an artifact, which never changes hands by an ability. */
     boolean artifact(org.bukkit.inventory.ItemStack stack);
+    /** Whether consuming this is eating: a potion, milk or an ominous bottle is consumed just the same. */
+    boolean food(org.bukkit.inventory.ItemStack stack);
     /** Has the creature walk to the player for that many ticks, until it is within three blocks. */
     default void summon(org.bukkit.entity.Mob mob, Player to, double speed, int ticks) { mob.getPathfinder().moveTo(to, speed); }
 
@@ -52,7 +54,8 @@ public interface DeedServer {
         @Override public void later(int ticks, Runnable task) { Bukkit.getScheduler().runTaskLater(ObtuseLoot.get(), task, ticks); }
         /**
          * A path alone does not hold: an animal that begins to stroll on the way takes its own path instead. So for these
-         * ticks coming to the player is one of its goals, ahead of wandering and behind panic. A pet told to sit keeps sitting, because that goal is as high and was first.
+         * ticks coming to the player is one of its goals, ahead of wandering. It ranks below sitting, breeding and, for most
+         * animals, panic, so a pet can be told to sit at once and a frightened cow still runs.
          */
         @Override public void summon(org.bukkit.entity.Mob mob, Player to, double speed, int ticks) {
             var goals = Bukkit.getMobGoals();
@@ -77,7 +80,7 @@ public interface DeedServer {
                 }
             };
             goals.removeGoal(mob, key);
-            goals.addGoal(mob, 2, coming);
+            goals.addGoal(mob, 3, coming);
             later(ticks + 1, () -> { if (mob.isValid() && goals.getGoal(mob, key) == coming) goals.removeGoal(mob, key); });
         }
         @Override public boolean allowed(Event event) {
@@ -88,6 +91,7 @@ public interface DeedServer {
             var attribute = Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name));
             return attribute == null ? null : player.getAttribute(attribute);
         }
+        @Override public boolean food(org.bukkit.inventory.ItemStack stack) { return stack.hasData(io.papermc.paper.datacomponent.DataComponentTypes.FOOD); }
         @Override public boolean artifact(org.bukkit.inventory.ItemStack stack) {
             return ObtuseLoot.get() != null && ObtuseLoot.get().getArtifactItemStorage().readStorageKey(stack) != null;
         }

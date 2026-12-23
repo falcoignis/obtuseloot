@@ -230,6 +230,7 @@ choices for review, not a new owner-confirmed balance policy. Read
   asked for by a click counts at once. **By itself an item does nothing to the world, only to its holder:** otherwise a
   holder who merely walks past would have other plugins asked for leave to build, and be told no, over and over.
   Nothing favours such parts: no added weight, no reserved share of births. Seven abilities lend what they do so far.
+  **A spectator's items do nothing** (implementation choice, 2026-12-23): they tell nothing, do nothing and earn nothing.
 
 ## 2026-12-23: no alpha until open-ended evolution works
 

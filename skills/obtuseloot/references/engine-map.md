@@ -213,7 +213,9 @@ and dated validation status; this is not proof of natural niche formation.
   `AbilityRegistry` keeps one `Lender` per name and gives its `SenseEffect` the lookup, so a catalog without the ability
   lends nothing. `SenseMutation` is offered only the skills of the parent's abilities (`AbilityRegistry.skills`).
   `ServerSurroundings.act` asks for the base ability's permission and keeps to its reach (`Sense.Reach`): by itself an item
-  acts only on its holder; a creature must be the one clicked; a block may be one found, on a click input only. One firing
+  acts only on its holder; a creature must be the one clicked (creature-click senses only); a block may be one found, on
+  a click input only, never a mark, the remembered place or the clicked creature (`Reach.can`). A spectator's items do
+  nothing (`MeasuredUtilityEffect.execute`). One firing
   does one act, and its ticks are added to the recovery (`Report.plus`). An act asked for by a click counts at once as
   `WORLD_INTERACTION`. See `docs/abilities-that-act.md`.
 - **`FollowThrough`** holds each report for 600 ticks. It becomes a measured outcome when the holder clicks, breaks, hits or

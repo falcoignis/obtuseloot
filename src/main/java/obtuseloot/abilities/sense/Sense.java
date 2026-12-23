@@ -40,10 +40,18 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
             return switch (this) {
                 case HOLDER -> bare && place.origin() == Origin.HOLDER;
                 case CLICKED -> bare && place.origin() == Origin.TARGET;
-                case FOUND -> !(bare && place.origin() == Origin.HOLDER);
+                // A mark or a remembered place is nothing one can do something to, nor is what is found from one.
+                case FOUND -> !(bare && place.origin() == Origin.HOLDER) && place.origin() != Origin.MARK
+                        && place.steps().stream().noneMatch(step -> step instanceof Nearest near && near.kind().name().startsWith(Thing.MARK_OF));
             };
         }
-        public boolean on(AbilityTrigger input) { return this == HOLDER || click(input); }
+        public boolean on(AbilityTrigger input) {
+            return switch (this) { case HOLDER -> true; case CLICKED -> input == AbilityTrigger.ON_ENTITY_INSPECT; case FOUND -> click(input); };
+        }
+        /** Whether a sense with this input can ever do it there. What is done to a block is never done to the creature that was clicked. */
+        public boolean can(Place place, AbilityTrigger input) {
+            return at(place) && on(input) && !(this == FOUND && input == AbilityTrigger.ON_ENTITY_INSPECT && place.steps().isEmpty());
+        }
     }
     /** The inputs by which a holder asks for something. */
     public static boolean click(AbilityTrigger input) { return input == AbilityTrigger.ON_BLOCK_INSPECT || input == AbilityTrigger.ON_ENTITY_INSPECT; }
@@ -231,13 +239,15 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
 
     /** One line telling a player when it works and what it tells. */
     public String describe() { return describe(act -> title(act, "").trim()); }
-    /** {@code named} gives the name players know a base ability by. */
+    /** {@code named} gives the name players know a base ability by, or null for one that is gone. */
     public String describe(java.util.function.UnaryOperator<String> named) {
         var places = new LinkedHashMap<Place, List<String>>();
         for (var reading : tell) {
             var asked = places.computeIfAbsent(reading.of(), ignored -> new ArrayList<>());
             if (found(reading.of()) && !reading.property().equals(REMEMBER) && !asked.contains("where it is")) asked.add("where it is");
-            String what = reading.act() != null ? "uses " + named.apply(reading.act()) + (found(reading.of()) || reading.of().origin() != Origin.HOLDER ? " on it" : "") : switch (reading.property()) { case KIND -> "what it is"; case WHERE -> "where it is"; case REMEMBER -> reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "remembers the place" : "marks it for other artifacts"; default -> label(reading.property()); };
+            String borrowed = reading.act() == null ? null : named.apply(reading.act());
+            String what = reading.act() != null ? borrowed == null ? "an ability this server no longer has"
+                    : "uses " + borrowed + (found(reading.of()) || reading.of().origin() != Origin.HOLDER ? " on it" : "") + " if it can" : switch (reading.property()) { case KIND -> "what it is"; case WHERE -> "where it is"; case REMEMBER -> reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "remembers the place" : "marks it for other artifacts"; default -> label(reading.property()); };
             if (!asked.contains(what)) asked.add(what);
         }
         String told = places.entrySet().stream().map(entry -> describe(entry.getKey()) + " (" + String.join(", ", entry.getValue()) + ")").collect(Collectors.joining("; "));

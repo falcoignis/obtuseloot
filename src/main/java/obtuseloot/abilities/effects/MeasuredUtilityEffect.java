@@ -106,7 +106,8 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             return suppressed(definition, context, "input-hand-mismatch");
         Player player = event instanceof PlayerEvent playerEvent ? playerEvent.getPlayer()
                 : Bukkit.getPlayer(context.artifact().getOwnerId());
-        if (player == null || !player.isOnline() || player.isDead()
+        // A spectator is not there for anyone: their items tell nothing, do nothing and earn nothing.
+        if (player == null || !player.isOnline() || player.isDead() || player.getGameMode() == org.bukkit.GameMode.SPECTATOR
                 || !player.getUniqueId().equals(context.artifact().getOwnerId()))
             return suppressed(definition, context, "holder-unavailable");
         if (context.position() != null && !context.position().worldId().equals(player.getWorld().getUID()))

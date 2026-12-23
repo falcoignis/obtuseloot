@@ -74,10 +74,12 @@ public final class Gestures {
                 var flock = new ArrayList<Mob>(List.of((Mob) clicked));
                 for (Entity near : clicked.getNearbyEntities(reach, 4, reach)) if (near instanceof Mob mob && near.getType() == clicked.getType() && !mob.isLeashed()) flock.add(mob);
                 if (flock.size() < 2) return null; // nobody else to call
-                if (flock.stream().noneMatch(mob -> away(mob, player))) return null; // they are all here already
-                return did(definition, count(flock.size(), words(clicked.getType().name()) + " comes", words(clicked.getType().name()) + " come") + " to you",
+                // A pet that was told to sit stays, and whoever is here already has nowhere to come to.
+                int coming = (int) flock.stream().filter(mob -> away(mob, player) && !(mob instanceof org.bukkit.entity.Sittable pet && pet.isSitting())).count();
+                if (coming == 0) return null;
+                return did(definition, count(coming, words(clicked.getType().name()) + " comes", words(clicked.getType().name()) + " come") + " to you",
                         clicked.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.WORLD_INTERACTION,
-                        () -> { for (Mob mob : flock) if (mob.isValid() && away(mob, player)) server.summon(mob, player, 1.2, 60); });
+                        () -> { for (Mob mob : flock) if (mob.isValid() && away(mob, player) && !(mob instanceof org.bukkit.entity.Sittable pet && pet.isSitting())) server.summon(mob, player, 1.2, 60); });
             }
             private static boolean away(Mob mob, Player player) { return mob.getWorld().equals(player.getWorld()) && mob.getLocation().distanceSquared(player.getLocation()) > 9; }
         };

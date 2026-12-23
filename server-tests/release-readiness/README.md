@@ -265,7 +265,16 @@ animal's goals for three seconds, ahead of wandering, in place of the repeated c
 also expects the cow to hold that goal at the first look, half a second after the click (added with this fix, before the
 run that first passed it); without that, D36 passed with the old plugin too, because a goal that already runs does not
 stop the first call. The logs of the failed runs are kept. E8 failed once in those runs, on SQLite (no credit after walking back to the remembered place);
-it passed in every other run, and the cause is not known.
+it passed in every other run, and the cause is not known. A3 failed once
+in them, on MySQL (the comparator changed, the message was not received); it passed in every other run, cause not known. D32
+failed once in an earlier run on YAML (no effect was spared) and passed in every run since; cause not known either.
+
+**The whole kit with both fixes (2026-12-23):** 126 of 127 with two players on YAML, on SQLite and on MySQL, and 7 of 7
+after the restart on each. The one failure is E5 on all three (3, 4 and 5 of 20 offspring keep the parent's sense), the
+open finding above. After that run a second review changed where a sense may carry a borrowed act, what Shepherd's Call
+counts and which rank its goal has, what Shared Meal takes for eating, and that a spectator's items do nothing. The sense,
+ability and company scenarios were run again on YAML with that plugin: 46 of 46, and 7 of 7 after the restart. The other
+scenarios and the other two storage types were not run again with it.
 
 Script mistake in their first run (2026-12-23): the test player was left sprinting after the Slide check, so R1, which
 reads the walking speed before the restart, saw 0.1365 instead of 0.105 when the abilities were run without the scenarios

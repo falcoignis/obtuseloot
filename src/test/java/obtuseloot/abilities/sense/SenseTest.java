@@ -126,8 +126,8 @@ class SenseTest {
         var sense = Sense.parse("on_block_inspect tell holder/near:campfire[lit=false]:6.do-kindle");
         assertEquals(sense, Sense.parse(sense.encode()));
         assertEquals("Campfire Kindle Reflex", sense.name());
-        assertEquals("Hold it and right-click a block: the nearest campfire with not lit within 6 blocks of you (where it is, uses Kindle on it).", sense.describe());
-        assertEquals("Hold it and right-click a block: the nearest campfire with not lit within 6 blocks of you (where it is, uses Hearth Call on it).", sense.describe(act -> "Hearth Call"));
+        assertEquals("Hold it and right-click a block: the nearest campfire with not lit within 6 blocks of you (where it is, uses Kindle on it if it can).", sense.describe());
+        assertEquals("Hold it and right-click a block: the nearest campfire with not lit within 6 blocks of you (where it is, uses Hearth Call on it if it can).", sense.describe(act -> "Hearth Call"));
         var field = new Field(Map.of());
         field.put(0, 4, "campfire[lit=false]");
         field.does("kindle", "campfire", 60);
@@ -159,7 +159,7 @@ class SenseTest {
         assertEquals(List.of("kindle"), one.acts().stream().map(Sense.Act::name).toList());
         assertEquals(60, one.extraTicks());
         assertEquals("Night Eyes Reflex", Sense.parse("on_world_scan when holder.light below 5 tell holder.do-night_eyes").name());
-        assertEquals("As you travel: you (uses Night Eyes). Only if you: light below 5.", Sense.parse("on_world_scan when holder.light below 5 tell holder.do-night_eyes").describe());
+        assertEquals("As you travel: you (uses Night Eyes if it can). Only if you: light below 5.", Sense.parse("on_world_scan when holder.light below 5 tell holder.do-night_eyes").describe());
     }
 
     /** What is done to the holder is done to the holder, what is done to a thing needs a thing, and nothing comes from nowhere. */
@@ -181,12 +181,22 @@ class SenseTest {
                 boolean bare = reading.of().steps().isEmpty(), holder = bare && reading.of().origin() == Sense.Origin.HOLDER;
                 switch (reading.act()) {
                     case "night_eyes" -> assertTrue(holder, sense.encode());
-                    case "soothing_hand" -> assertTrue(bare && reading.of().origin() == Sense.Origin.TARGET && Sense.click(sense.input()), sense.encode());
-                    default -> assertTrue(!holder && Sense.click(sense.input()), sense.encode());
+                    case "soothing_hand" -> assertTrue(bare && reading.of().origin() == Sense.Origin.TARGET && sense.input() == AbilityTrigger.ON_ENTITY_INSPECT, sense.encode());
+                    // What is done to a block is never asked of the clicked creature, of a mark or of the remembered place.
+                    default -> assertTrue(!holder && Sense.click(sense.input()) && !(bare && sense.input() == AbilityTrigger.ON_ENTITY_INSPECT)
+                            && reading.of().origin() != Sense.Origin.MARK && reading.of().steps().stream().noneMatch(step ->
+                                    step instanceof Sense.Nearest near && near.kind().name().startsWith(Thing.MARK_OF)), sense.encode());
                 }
             }
         }
         assertEquals(Set.of("kindle", "night_eyes", "soothing_hand"), seen);
+        // An act whose ability the catalog has lost is dropped at the next birth, and until then nothing promises it.
+        var orphan = Sense.parse("on_block_inspect tell target.do-kindle");
+        assertEquals("Hold it and right-click a block: that block (an ability this server no longer has).", orphan.describe(act -> null));
+        assertFalse(new SenseMutation(new Random(3), 0, LIVED, SenseMutation.INPUTS).mutate(orphan).encode().contains(Sense.DO));
+        assertTrue(new SenseMutation(new Random(3), 0, LIVED, SenseMutation.INPUTS, SKILLS).mutate(orphan).encode().contains(Sense.DO));
+        assertFalse(new SenseMutation(new Random(3), 0, LIVED, SenseMutation.INPUTS, SKILLS).mutate(Sense.parse("on_entity_inspect tell target.do-kindle")).encode().contains(Sense.DO));
+        assertFalse(new SenseMutation(new Random(3), 0, LIVED, SenseMutation.INPUTS, SKILLS).mutate(Sense.parse("on_block_inspect tell target.do-soothing_hand")).encode().contains(Sense.DO));
     }
 
     /** A flat field at height 64, seen from its middle. */

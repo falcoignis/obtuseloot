@@ -548,7 +548,7 @@ public class AbilityRegistry {
     public String playerHint(AbilityDefinition ability) {
         var sense = ability.sense();
         AbilityRegistration registration = registrationById(ability.id());
-        return sense != null ? sense.describe(act -> lenders.containsKey(act) ? lenders.get(act).own().name() : act.replace('_', ' ')) : registration == null ? null : registration.playerHint();
+        return sense != null ? sense.describe(act -> lenders.containsKey(act) ? lenders.get(act).own().name() : null) : registration == null ? null : registration.playerHint();
     }
     public AbilityTemplate templateById(String id) {
         AbilityRegistration registration = registrationById(id);

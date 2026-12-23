@@ -1,6 +1,29 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-23: growth pays for senses; open-ended evolution not shown; 10 of 50 base abilities (branch, not merged)
+## 2026-12-23 (later): 55 working abilities; senses can borrow an act; open-ended evolution still not shown
+
+- **Not released, no tag.** The owner's two conditions for an alpha: at least 50 working base abilities (met, see below) and
+  open-ended evolution that holds up when measured (**not met, and the registered run has not been made**).
+- **55 abilities work on a server, 54 by default** (Double Jump is off until switched on): the 10 from before and 45 that act
+  on the world (`docs/abilities-that-act.md`). None only adds to armor or damage; `AbilityCatalogTest` fails if one does or
+  if fewer than 50 work. Seven are plain additions to another attribute (walking speed and the like); whether the owner's
+  rule covers those is the owner's call, and without them 48 remain.
+- **A sense can use what a base ability does** (`engine-map.md` 3a, `Sense.Reach`): by itself only on its holder, on a
+  creature only when clicked, on a block only on a click and with leave to build. Two independent reviews; what they found
+  is fixed. **In trials evolution did not take it up:** no sense used a borrowed act in any run (changing world, 24,000
+  turns, seeds 301 to 303), rows 1 to 4 passed with and without the aids and row 5 (growth goes on) failed.
+  **Do not cite anything here as open-ended or emergent evolution.**
+- **Shepherd's Call was broken by a timer fault:** `DeedServer.later(ticks, …)` ran everything on the next tick. Fixed; it was
+  the only user of that delay.
+- Quick tier 1,041 tests, slow tier 56 tests, no failures.
+- **Purpur 26.2 build 2633, two players:** 126 of 127 checks on YAML, on SQLite and on MySQL, 7 of 7 after the restart on
+  each. The failing one is E5, open since before: other artifacts that were of use nearby father part of the offspring.
+  After the second review's fixes only the sense, ability and company scenarios were rerun, on YAML: 46 of 46. Three checks
+  each failed once in earlier runs and never again, cause unknown (D32, E8, A3): `server-tests/release-readiness/README.md`.
+- **Next:** the one registered run (96,000 turns, seeds 501 to 512, three worlds) on the merged commit, then the owner
+  decides about the alpha.
+
+## 2026-12-23: growth pays for senses; open-ended evolution not shown; 10 of 50 base abilities (superseded above)
 
 - **Not released, no tag.** The owner requires open-ended evolution that holds up when measured, and at least 50 base abilities
   with hardly any for combat (`decisions.md`). 10 abilities work; the catalog's other 80 entries have no effect.

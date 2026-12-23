@@ -29,13 +29,15 @@ a player is in `commands and permissions.md`; this page is for whoever changes o
 "At least 50 possible base abilities with more through emergent open ended evolution" (owner). A sense, the one kind of
 ability that mutation rewrites, could until now only tell its holder of things. Now a part of a sense may also **do** what
 a base ability does. Players read such an ability as, for example, "Campfire Kindle Reflex", with the line "Hold it and
-right-click a block: the nearest campfire with not lit within 6 blocks of you (where it is, uses Kindle on it)."
+right-click a block: the nearest campfire with not lit within 6 blocks of you (where it is, uses Kindle on it if it can)."
 
 - Seven abilities lend what they do (`Lendable`), each with a reach (`Sense.Reach`):
   - **to the holder:** Night Eyes. This is the only kind an item does by itself, for example while its holder travels.
-  - **to the creature that was clicked:** Shepherd's Call, Soothing Hand, Mender's Touch.
+  - **to the creature that was clicked:** Shepherd's Call, Soothing Hand, Mender's Touch. Only a sense that answers a
+    right-click on a creature can carry one.
   - **to a block the sense finds when its holder clicks something:** Kindle, Nurture, Stoke. The block must be in a loaded
-    chunk and in the holder's sight.
+    chunk and in the holder's sight. A mark, the remembered place and what is found from them are nothing one can do
+    something to.
   The others either answer one moment of the game (a fall, a blow, a kill), which a sense has no part in, or are worn.
 - **By itself an item does nothing to the world.** Whatever changes a block or a creature needs the holder's click. Other
   plugins are asked as for the base ability: the click itself for what was clicked, and for any other block a block placed
@@ -45,7 +47,10 @@ right-click a block: the nearest campfire with not lit within 6 blocks of you (w
   (`AbilityRegistry.skills`), and only at a place and for an input where it can happen. Nothing is added to a draw, no act
   is preferred, and whether such a part stays is up to who gets to be a parent.
 - The same permission as the base ability (`obtuseloot.ability.<its id>`) is needed. A catalog without the ability lends it
-  no longer; the part then does nothing and costs nothing.
+  no longer; the part then does nothing, costs nothing, reads "an ability this server no longer has" and is dropped at the
+  next birth.
+- The line says "if it can" because the base ability decides: Kindle does nothing to a cow or to a fire that burns.
+- **A spectator's items do nothing at all:** they tell nothing, do nothing and earn nothing (`MeasuredUtilityEffect`).
 - **One firing does one thing:** the first part that has something to do. Each act is weighed against the world as it is,
   and two at once could spend the same health or food twice.
 - **Cost:** the base ability's recovery in ticks is added to the sense's, on the item's one shared recovery, whatever a
@@ -121,12 +126,17 @@ test would need the game's registry of effects, so only the server checks it.
 - A new ability is still drawn evenly from everything an item can use, so with 54 entries to draw from a sense, the one kind
   that evolution can rewrite, is drawn about one time in 54 instead of one in 10.
 - Only seven abilities lend what they do. A sense cannot yet take over what answers a blow, a fall or a kill.
-- A sense that uses a borrowed act on a block reaches as far as the sense finds things (8 blocks, or 60 by a mark), where
-  the base ability needs the holder's own reach. It still needs sight of the block and leave to build there.
+- A sense that uses a borrowed act on a block reaches as far as the sense finds things (up to 10 blocks for each step of
+  its search, never by a mark), where the base ability needs the holder's own reach. It still needs sight of the block and
+  leave to build there.
+- A hidden player who is not a spectator (a vanish plugin) and uses an item on someone is named to them, as with the base
+  ability: Mender's Touch tells the one it heals who did it.
 - Hardy Skin answers every tick while its holder stands on a hot floor, because damage that was refused gives no moment of
   safety. Each answer is cheap, but it is twenty a second.
 - Shepherd's Call needs no permission from whoever guards the animals. It does what wheat in the hand does.
 - Shepherd's Call makes coming to the caller one of the animal's goals for three seconds (`DeedServer.summon`), ahead of
-  wandering and behind panic. Before, it set a path and was meant to set it again every half second; a mistake in the
+  wandering and behind sitting, breeding and, for most animals, panic. A pet that sits is not called. Checked with cows
+  only; animals whose behaviour the game does not build from goals (goats, camels, frogs) are given the same path every
+  half second and were not tried. Before, it set a path and was meant to set it again every half second; a mistake in the
   plugin's tick delay made all of those happen at once, so in 4 of 8 runs of the whole server kit a cow that began to
   stroll on the way did not come. The delay is fixed as well.

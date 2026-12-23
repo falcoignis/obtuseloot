@@ -514,6 +514,7 @@ class UtilityAbilityEffectsTest {
             });
             player = api(Player.class, (name, args) -> switch (name) {
                 case "getUniqueId" -> holder; case "isOnline" -> true; case "isDead" -> false; case "getWorld" -> world;
+                case "getGameMode" -> org.bukkit.GameMode.SURVIVAL;
                 case "getLocation" -> new Location(world, x, y, z); case "isSneaking" -> sneaking;
                 case "hasPermission" -> permitted; case "isOp" -> true;
                 case "canSee" -> visible && !(args[0] instanceof Player seen && "Hidden".equals(seen.getName()));

@@ -314,7 +314,10 @@ class DeedsTest {
 
     static Stream<Arguments> idlesOfWhatIsCarried() {
         return Stream.of(
+                idle("social.shared_meal", "a spectator's items do nothing", f -> { f.mode = GameMode.SPECTATOR; f.around(f.player("Friend", 2, 0, "getFoodLevel", 10)); return f.meal(); }),
                 idle("social.shared_meal", "nobody beside you", Fixture::meal),
+                idle("social.shared_meal", "drinking is not eating", f -> { f.around(f.player("Friend", 2, 0, "getFoodLevel", 10));
+                    return new PlayerItemConsumeEvent(f.holder, new Stack(Material.OMINOUS_BOTTLE, 1), EquipmentSlot.HAND); }),
                 idle("social.shared_meal", "the one beside you is full", f -> { f.around(f.player("Friend", 2, 0)); return f.meal(); }),
                 idle("social.shared_meal", "the one beside you does not eat", f -> { f.around(f.player("Friend", 2, 0, "getFoodLevel", 10, "getGameMode", GameMode.CREATIVE)); return f.meal(); }),
                 idle("social.shared_meal", "refused", f -> { f.allow = false; f.around(f.player("Friend", 2, 0, "getFoodLevel", 10)); return f.meal(); }),
@@ -873,6 +876,7 @@ class DeedsTest {
                 @Override public boolean allowed(Event about) { asked.add(about.getClass().getSimpleName()); return allow; }
                 @Override public AttributeInstance attribute(Player player, String name) { attributeAsked = name; return attribute; }
                 @Override public boolean artifact(ItemStack stack) { return artifact; }
+                @Override public boolean food(ItemStack stack) { return stack.getType() == Material.BREAD; }
             });
             executor = new AbilityExecutor(registry);
             world = fake("world", World.class, "getUID", WORLD, "getPlayers", players, "getEnvironment", World.Environment.NORMAL,
