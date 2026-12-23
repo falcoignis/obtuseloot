@@ -379,7 +379,17 @@ remembered place, a creature's act only in a sense that answers a click on a cre
 **Started on the plugin at `f1dc499`**, with the criteria, seeds, length and worlds above. A background command on the
 machine that runs it may take two hours at most, so the run is made in six pieces, each world with seeds 501 to 506 and
 with seeds 507 to 512, and the twelve seeds of the three worlds are judged together from the numbers the pieces wrote
-(`ROWS=`). Every seed is run once. The result is written here when all six pieces are done, whatever it is.
+(`ROWS=`). The result is written here when all six pieces are done, whatever it is.
+
+**The first piece stopped with an error and was started again.** In the changing world, seed 504, a sense used a borrowed
+act and that led its holder somewhere, for the first time in any run. The model carried out the act and only then worked
+out how the sense had led there; by then the fire burned, the sense no longer found it as unlit, and the model had no
+answer (`ModeledWorld.form`). A mistake in the measuring model, not in the plugin and not in a criterion. It now carries
+out the act last, after everything the sense told has been read. Runs in which no borrowed act leads anywhere come out
+the same. The stopped piece wrote no numbers and no verdict; what its other five seeds printed beside the judged
+numbers (how often abilities were used) was seen and is not used. The plugin measured is still the one at `f1dc499`; the
+corrected model is in the commit after `3e157d7`. So seeds 501 to 506 of the changing world are run twice, and only the
+second counts.
 
 ### On a real server
 

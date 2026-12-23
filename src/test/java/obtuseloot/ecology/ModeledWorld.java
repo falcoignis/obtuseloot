@@ -438,6 +438,7 @@ final class ModeledWorld implements AutoCloseable {
             boolean did = false;
             List<String> subjects;
             Thing remembered = null;
+            List<Sense.Act> acted = List.of();
             var base = sense != null ? null : catalog.registrationById(ability.id());
             if (base != null && base.liveEffect() instanceof obtuseloot.abilities.effects.Lendable) {
                 // One of the abilities that act. Here it has something to do only where the world has what it acts on, and when clicked on that.
@@ -461,7 +462,7 @@ final class ModeledWorld implements AutoCloseable {
                 if (report == null) continue;
                 recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
                 remembered = report.remember();
-                for (var act : report.acts()) { act.commit().run(); borrowed.add(new Credit(turn, worn.number, ability.id(), act.at().kind(), null)); }
+                acted = report.acts();
                 did = !report.acts().isEmpty() && Sense.click(trigger);
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
                 boolean quiet = trigger != AbilityTrigger.ON_BLOCK_INSPECT && trigger != AbilityTrigger.ON_ENTITY_INSPECT
@@ -482,6 +483,8 @@ final class ModeledWorld implements AutoCloseable {
                 ecosystem.marks().leave(WORLD, inWorld(player.site, remembered), new Marks.Maker(item.getArtifactStorageKey(), GenomeRevision.capture(item), ability.id()));
             }
             if (remembered != null) item.setAbilityWaypoint("perception.sense", new obtuseloot.artifacts.ArtifactWaypoint(WORLD, remembered.x(), 64, remembered.z()));
+            // Done last: how the sense led here is read from the world as the sense saw it, and a fire that burns is no longer found as unlit.
+            if (sense != null) for (var act : acted) { act.commit().run(); borrowed.add(new Credit(turn, worn.number, ability.id(), act.at().kind(), null)); }
             item.setAbilityReadyAt(ability.id(), tick + recovery);
             // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with it.
             if (did) ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
