@@ -599,3 +599,11 @@ separate commit and is not merged until the owner has decided.
 Everybody leads a third to a half less often, the kit as well. Nine messages in ten now tell of one thing, the rest of two.
 Senses still hold 8 to 10 readings, of which the later speak when the earlier find nothing, and items wear 1.7 to 1.8
 senses that listen to different things. In the changing world the plugin and the kit are level within the noise of one run.
+
+### On a real server, fourth round
+
+Purpur 26.2 build 2633 with YAML, two test players, on the state with the one line (`947859f`): **126 of 127 checks, and 7
+of 7 after the restart.** The one failure is E5 as before: not all of the twenty offspring descend from the item in
+question, because a harvest nearby made another artifact a parent too. 6 of the 20 keep the parent's sense, about the third
+that the new way of varying gives for a sense of one reading. SQLite and MySQL were not run on this state, and the server's
+time per tick was not measured.

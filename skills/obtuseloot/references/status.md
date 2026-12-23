@@ -20,7 +20,10 @@
 - **Not shown yet:** anything on registered seeds. Rows 1 to 5 with the controls on the development seeds were being run
   when this was written; the numbers above are single runs of a tool that is not the experiment. Length now drifts upward
   without selection, so length is no evidence of growth. The shared reading of blocks was tested as code, not timed on a
-  server; the server kit was not run on this state.
+  server.
+- **Tests on the state with both commits (`947859f`):** quick tier 1,049, slow tier 56, no failures. Server kit on YAML:
+  126 of 127 play checks and 7 of 7 after the restart; the one failure is the open finding E5, unchanged. SQLite and MySQL
+  were not run on this state.
 - **Next:** the owner's word on the one line. Then the experiment on the development seeds for the state decided, merge,
   and the fourth registered run on unused seeds (not 101 to 106, 221 to 226, 301 to 306, 501 to 512), same five rows.
 
