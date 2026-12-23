@@ -15,8 +15,10 @@ New artifacts inherit from the ones that did well nearby.
 
 1. **Find one.** Equipment from generated chests and trial vaults, or enchanted at a table, is an artifact. Its text says
    what it can do.
-2. **Use it.** Its abilities replant crops, read blocks and animals, point the way back, or notice who is near.
-3. **It changes.** Fighting, exploring and surviving shape its reputation and genes, and with them its abilities.
+2. **Use it.** Its abilities replant crops, read blocks and animals, point the way back, notice who is near, or look for
+   things its lineage learned to look for.
+3. **It changes.** Fighting, exploring and surviving shape its reputation and genes, and with them how well its abilities
+   work. New loot nearby can inherit the abilities people really used, with small changes.
 4. **It becomes something.** With enough history an artifact awakens, and later converges with a second theme. The item
    itself stays the same item.
 
@@ -69,8 +71,9 @@ flowchart TD
 ```
 
 - **Identity.** Every artifact has its own seed, genome, reputation and history, saved with the item's key.
-- **Measured results.** What an ability really did (crops replanted, facts delivered) counts when a new artifact picks a
-  parent. The choice of abilities still depends partly on hand-set weights.
+- **Measured results.** What an ability really did (crops replanted, reports someone acted on) counts when a new artifact
+  picks a parent. Abilities pass on with small changes. The first abilities of an item without a parent still depend on
+  hand-set weights. This is not proven open-ended evolution; see [the measurements](docs/open-ended-evolution.md).
 - **Ecology.** Artifacts used in similar ways share a niche and compete, and related artifacts form lineages.
 
 The code starts in `obtuseloot.ObtuseLoot`; `src/main/java/obtuseloot/bootstrap/` puts the parts together. The same engine

@@ -82,9 +82,85 @@ Added before the registered run:
   by `OpenEndedness.judge`, not written by hand.
 - Runs of 12,000 turns (about 40 item lifetimes) in all three worlds, and of 24,000 turns in the steady and changing ones.
 
-    ./scripts/run-open-endedness-test.sh            # every world, about 25 minutes on four cores
+    ./scripts/run-open-endedness-test.sh            # every world, well over half an hour on four cores
     ./scripts/run-open-endedness-test.sh changing   # one world
 
 ## Results
 
-Not run yet.
+Registered run of 2026-12-22 on the code of `c50b818`, seeds 101 to 106, once. A cell says in how many of six seeds the
+criterion held; bold means failed.
+
+| Arm | World, turns | 1. Diversity | 2. Lineages | 3. Niches | 4. Outcomes | Open-ended |
+| --- | --- | --- | --- | --- | --- | --- |
+| selection | steady, 12,000 | 6 | 5 | 6 | 6 | 6 |
+| selection | steady, 24,000 | 6 | 6 | 6 | 6 | 6 |
+| selection | changing, 12,000 | 6 | 5 | 6 | **4** | 6 |
+| selection | changing, 24,000 | **4** | 6 | 6 | 6 | 6 |
+| selection | sparse, 12,000 | 6 | 6 | 6 | **4** | 6 |
+| unaided | steady, 12,000 | 6 | 6 | 6 | 5 | 6 |
+| unaided | steady, 24,000 | 6 | 6 | 6 | 6 | 6 |
+| unaided | changing, 12,000 | 6 | **4** | 5 | 5 | 6 |
+| unaided | changing, 24,000 | **4** | 6 | 6 | 5 | 6 |
+| unaided | sparse, 12,000 | 6 | 6 | 6 | 6 | 6 |
+| redrawn (before this change) | steady, 24,000 | 6 | **0** | **1** | **0** | **1** |
+| redrawn (before this change) | changing, 24,000 | 6 | **0** | **3** | **0** | **4** |
+
+By the registered rule the steady world passed and the changing and sparse worlds did not. I expected the opposite: the
+changing world to pass and the steady one to slow down.
+
+**This does not show open-ended evolution, not even in the steady world.** The registered rows turned out to be weaker than
+they look; see the next section. What the data supports: selection on acted-on reports keeps producing new abilities that
+work, far more than chance does, mostly new ways to find the few things players want most. That is continuing adaptation in
+a bounded space.
+
+Last third of the longest runs, mean of six seeds:
+
+| | selection | unaided | neutral | redrawn |
+| --- | --- | --- | --- | --- |
+| Acted-on reports in an item's life (300 turns), steady | 0.64 | 0.50 | 0.01 | 0.00 |
+| The same, changing | 0.27 | 0.25 | 0.00 | 0.00 |
+| Niches occupied at a time, steady | 5.3 | 5.2 | 0.9 | 0.1 |
+| The same, changing | 3.9 | 4.2 | 0.2 | 0.1 |
+| Different abilities in even use, steady | 45.3 | 36.1 | 20.1 | 6.6 |
+| The same, changing | 29.6 | 42.6 | 24.3 | 8.3 |
+
+### What a review of the result found (2026-12-23)
+
+Three independent reviews reran the frozen build. Their extra runs used other seeds or continued the registered ones, were
+not registered, and serve as explanations only.
+
+**The measurement**
+
+- Random breeding also passes criteria 1, 2 and "Open-ended" in every world, and 3 in the steady one. Only criterion 4
+  separates selection from chance. "Open-ended" cannot fail for random breeding, because the threshold is that arm's own
+  95th percentile.
+- "Useful" means carried a lot, not acted on. In the long steady runs 48% of selection's useful abilities never earned a
+  report. Counting only those with at least five acted-on reports, selection makes 9.25 per 1,000 turns and chance 0.25.
+- Many new abilities differ without telling a player anything different; raw counts overstate novelty about 2.4 times. The
+  lead over chance remains in all six seeds.
+- Niches run out. The steady world has 64 kinds of thing. Continued to 96,000 turns, three seeds had filled 48 to 53 of them
+  and new ones came ever more slowly. Program size levels off at 8 to 10 parts with and without selection.
+- Success converges: four kinds, about one per site, take 95 to 98% of all credit.
+- The arms do not have the same births, as written above. Random breeding starts from 4 founders, selection from hundreds.
+
+**Why the other worlds failed**
+
+- **Gentle Harvest crowds out the senses.** It earns credit for every crop without its holder choosing anything, while a
+  sense must be acted on. On six other seeds, taking that credit away nearly tripled the acted-on reports in the changing
+  world. The model makes it worse than it is: up to six worn copies are paid for one crop, a server pays one. This is the
+  likely reason in one failed seed and part of it in a second.
+- The other failures are, as far as the records tell: a niche lost when a need was replaced, one near tie, a new family
+  taking over, and one fall from an unusual peak that missed the line by 0.744 to 0.75.
+
+**What a real server does differently**
+
+- Far fewer births. Only generated chests, vaults, trial spawners and enchanting tables make artifacts. At an assumed two
+  per player and hour, the births of the short run take five players about 1,160 hours.
+- Players choose what to wear, and old items stay. The model puts every newborn item on at once.
+- Evidence runs out after 24,000 ticks even while nobody is online, so a quiet server forgets every parent.
+- Only one of several identical worn abilities acts, and at most two travel abilities per chunk crossing.
+- Evidence under open sky never serves a chest under a roof.
+
+**Next.** A second round has to give every ability the same standard of use, pay only for telling something new, keep evidence
+while nobody plays, correct the model, and count only abilities that were acted on, always against chance. It needs a new
+registration and new seeds.

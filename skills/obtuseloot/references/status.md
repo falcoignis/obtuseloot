@@ -1,5 +1,17 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-23: abilities are inherited; open-ended evolution not shown (branch, not merged)
+
+- Owner request 2026-12-22, see `decisions.md`. Mechanism: `engine-map.md` section 3a. Everything measured, the registered
+  expectations and the reviews: `docs/open-ended-evolution.md`.
+- **Registered run (seeds 101 to 106, once, code of `c50b818`):** steady world passed; the changing world failed one criterion
+  in each run and the sparse one failed one. **Do not cite this as open-ended or emergent evolution:** random breeding passes
+  most rows too, niches run out, and success converges on about one kind of thing per site.
+- **Holds:** in the long steady run items earn about 60 times as many acted-on reports as with random breeding. Before the change children inherited
+  no abilities.
+- **Main obstacle found:** Gentle Harvest earns credit without its holder choosing anything and crowds out the senses.
+- Quick tier 805 tests, slow tier 56 tests, no failures.
+
 ## 2026-12-22: awakening seen on a real server (0.10.0-alpha, not tagged)
 
 - **Purpur 26.2 build 2633, plugin built from `5084a71` (#445).** New `fights` mode of `server-tests/release-readiness`: four
