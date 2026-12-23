@@ -200,14 +200,24 @@ and dated validation status; this is not proof of natural niche formation.
 ## 3a. Inherited abilities, senses and credit (2026-12-22)
 
 - **`AbilityInheritance.grow`** gives a child its parent's abilities. Each may be replaced, dropped or duplicated, or a new one
-  added. Since 2026-12-23 `AbilityInheritance.rate` spreads one change per birth (`CHANGES`) over all parts, more or less by
-  the parent's `GenomeMutationEngine.amplitude`; a fixed chance per part kept anything complex from lasting. The generator
+  added, with the chance `AbilityInheritance.rate`: one such change per birth (`CHANGES`) shared over everything the item
+  holds, so the more its senses hold, the more rarely a whole ability changes. Each sense changes in one thing per birth on
+  average (`SENSE_CHANGES`, fourth round, 2026-12-23), however long it is. Both follow the parent's
+  `GenomeMutationEngine.amplitude`. The generator
   above only serves items without a parent, so its diversity aids act on founders alone.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
-  input can answer. Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
+  input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by a fresh
+  one; the fourth time it is finer (a detail of one reading, the input, or a condition that comes, goes or is
+  altered). A sense of two or more readings is as likely to grow as to shrink; one of a single reading can only grow, so
+  length drifts upward even without selection, and nothing in the rule bounds it. Until the fourth round every part had the
+  same chance to change: most changes were small edits that broke a reading, and a longer sense lost readings faster than it
+  gained them (see `docs/open-ended-evolution.md`, fourth round). Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
   Founders get words from recent acts near their birthplace. `SenseEffect` and `ServerSurroundings` read the server and only
-  report what the holder can see. Ids are `perception.sense#<hash>`; recovery is 20 ticks for every
-  part that had something to tell (`Sense.Report.parts`), so a silent part costs nothing. Whatever is found is told with the way to it.
+  report what the holder can see. All readings of all items that ask about the blocks around one spot in one tick share one
+  reading of those blocks (`abilities/effects/Look`, `Look.Shared`); each reading still goes through what was read and
+  looks along rays to what it found, and creatures and marks are searched anew each time. What is found is checked against
+  the world again before it is told; a block that became the kind looked for later in the same tick is found a tick later. On an item a sense that looks at more than three places is
+  told in short (`Sense.brief`, `AbilityRegistry.itemHint`); `/ol info` prints it in full.
 - **A sense may act (since 2026-12-23):** a reading with property `do-<name>` does to what it found what the base ability
   of that name does (`Sense.Act`, `Surroundings.act`). Effects that can be borrowed implement `abilities/effects/Lendable`;
   `AbilityRegistry` keeps one `Lender` per name and gives its `SenseEffect` the lookup, so a catalog without the ability

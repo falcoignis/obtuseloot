@@ -46,6 +46,15 @@ class SenseTest {
         assertEquals("wheat 5 blocks north", Sense.parse("on_world_scan tell holder/near:wheat[]:8.kind + holder/near:wheat[]:8.where").sense(field).text());
     }
 
+    @Test void aHolderIsNotToldWhatTheyAre() {
+        var field = new Field(Map.of("food", "12"));
+        field.put(0, -5, "wheat[age=7]");
+        assertNull(Sense.parse("on_world_scan tell holder.kind").sense(field), "nothing to say is nothing said, and costs nothing");
+        var sense = Sense.parse("on_world_scan tell holder.kind + holder/near:wheat[]:8.where");
+        assertEquals("wheat 5 blocks north", sense.sense(field).text());
+        assertEquals(Sense.parse("on_world_scan tell holder/near:wheat[]:8.where").size(), sense.sense(field).parts());
+    }
+
     /** Otherwise every new part would slow down those that already work. */
     @Test void onlyWhatIsToldCostsRecovery() {
         var field = new Field(Map.of());
@@ -68,6 +77,24 @@ class SenseTest {
         }
     }
 
+    /** A tooltip has room for a few lines, and a sense that has grown looks for a dozen things. */
+    @Test void aLongSenseIsToldInShortOnItsItem() {
+        var few = Sense.parse("on_world_scan tell holder/near:wheat[age=7]:8.where + holder/near:wheat[age=7]:8.age + holder/near:cow[]:5.where + holder.time");
+        assertEquals(few.describe(), few.brief(act -> act, "MORE"), "three places are told in full");
+        var many = Sense.parse("on_block_inspect when holder.time is day & holder.food below 15 tell holder/near:wheat[age=7]:8.where + holder/near:cow[]:5.where"
+                + " + holder/near:wheat[]:3.kind + holder/near:mark_of_stone[]:9.where + target.light + holder/near:lever[powered=true]:4.where"
+                + " + holder/near:cow[]:9/near:campfire[lit=false]:6.do-kindle + target/up.kind");
+        assertEquals("Hold it and right-click a block: looks for wheat, cow, mark of stone and 4 more, and can use Kindle, under 2 conditions. MORE",
+                many.brief(act -> "Kindle", "MORE"), "wheat is looked for twice and counts once; lever, campfire and the two places that are not searched are the four");
+        assertEquals("Hold it and right-click a block: looks for wheat, cow, mark of stone and 4 more, under 2 conditions. MORE", many.brief(act -> null, "MORE"),
+                "an ability the server no longer has is not promised");
+        assertTrue(many.describe().length() > 3 * many.brief(act -> "Kindle", "MORE").length());
+        var plain = Sense.parse("on_world_scan tell holder/near:wheat[]:8.where + holder/near:cow[]:5.where + holder/near:stone[]:3.where + holder/near:wheat[]:2.where");
+        assertEquals("As you travel: looks for wheat, cow, stone. MORE", plain.brief(act -> act, "MORE"));
+        var searching = Sense.parse("on_block_inspect tell target.kind + target/up.kind + target/down.light + holder.food");
+        assertEquals("Hold it and right-click a block: tells of 4 places. MORE", searching.brief(act -> act, "MORE"), "a sense that searches for nothing has no kinds to name");
+    }
+
     @Test void anOrderBetweenWordsNeverHolds() {
         var world = new Field(Map.of("weather", "rain"));
         assertNull(Sense.parse("on_world_scan when holder.weather above clear tell holder.weather").sense(world));
@@ -81,25 +108,64 @@ class SenseTest {
             assertThrows(RuntimeException.class, () -> Sense.parse(text), text);
     }
 
-    /** Thousands of generations without selection: every program stays readable, and none grows without end. */
-    @Test void everyDescendantCanBeSavedAndReadBackAndStaysSmallWithoutSelection() {
-        long parts = 0, senses = 0;
+    /**
+     * Thousands of generations without selection: every program stays readable. A sense of two or more readings is as likely
+     * to grow as to shrink. One of a single reading can only grow, so with nothing selecting, length drifts upward, slowly,
+     * and less the fewer kinds of thing a line has lived through.
+     */
+    @Test void everyDescendantCanBeSavedAndReadBackAndLengthOnlyDriftsWithoutSelection() {
+        long grew = 0, shrank = 0, lengths = 0;
         var inputs = EnumSet.noneOf(AbilityTrigger.class);
         for (long line = 0; line < 60; line++) {
             var random = new Random(line);
-            var mutation = new SenseMutation(random, 0.16, LIVED, SenseMutation.INPUTS);
+            var mutation = new SenseMutation(random, 1, LIVED, SenseMutation.INPUTS);
             var sense = mutation.begin();
             for (int birth = 0; birth < 500; birth++) {
+                int before = sense.tell().size();
                 sense = mutation.mutate(sense);
                 assertEquals(sense, Sense.parse(sense.encode()));
                 assertFalse(sense.name().isBlank()); assertTrue(sense.describe().endsWith("."));
                 assertFalse(sense.input() == AbilityTrigger.ON_WORLD_SCAN && sense.encode().contains("target"), sense.encode());
-                parts += sense.size(); senses++;
+                // More than one can go at once only when a change leaves two readings the same, which then count as one.
+                assertTrue(sense.tell().size() - before <= 1, "one change brings one reading at most");
+                // With a single reading there is nothing to lose, so only longer senses are counted.
+                if (before > 1 && sense.tell().size() > before) grew++;
+                if (before > 1 && sense.tell().size() < before) shrank++;
                 inputs.add(sense.input());
             }
+            lengths += sense.tell().size();
         }
-        assertTrue(parts / (double) senses < 25, "mean parts " + parts / (double) senses);
+        assertEquals(1, grew / (double) shrank, .1, grew + " grew, " + shrank + " shrank");
+        // A walk that cannot go below one would stand at about fourteen readings after 500 births. Here it stands lower,
+        // because these lines have lived through little, and a new reading that repeats an old one is no new reading.
+        double mean = lengths / 60.0;
+        assertTrue(mean > 4 && mean < 14, mean + " readings after 500 births, on average");
         assertEquals(EnumSet.copyOf(SenseMutation.INPUTS), inputs);
+    }
+
+    /** Small changes inside a reading mostly break it, so they are the rarer kind of change. */
+    @Test void aChangeIsMostlyAWholeReadingThatComesGoesOrIsReplaced() {
+        var parent = Sense.parse("on_world_scan when holder.time is day tell holder/near:wheat[age=7]:8.where + holder/near:cow[]:5.where"
+                + " + holder/near:lever[powered=true]:9.kind + holder/near:stone[]:4.light + holder/near:mark_of_wheat[]:7.where + holder/near:cow[baby=false]:3.kind");
+        var mutation = new SenseMutation(new Random(7), 1, LIVED, SenseMutation.INPUTS);
+        int came = 0, went = 0, replaced = 0, other = 0, births = 20000;
+        for (int birth = 0; birth < births; birth++) {
+            var child = mutation.mutate(parent);
+            int kept = (int) parent.tell().stream().filter(child.tell()::contains).count(), size = child.tell().size();
+            assertTrue(kept >= 5, "one change touches one reading: " + child.encode());
+            if (kept == 6 && size == 7) came++;
+            else if (kept == 5 && size == 5) went++;
+            else if (kept == 5 && size == 6) replaced++;
+            else other++;
+        }
+        // One in four each for coming, going and being replaced. A detail of one reading, one change in twenty, also looks like a replacement.
+        assertEquals(.25, came / (double) births, .02);
+        assertEquals(.25, went / (double) births, .02);
+        assertEquals(.30, replaced / (double) births, .02);
+        assertEquals(.20, other / (double) births, .02);
+        assertEquals(parent, new SenseMutation(new Random(7), 0, LIVED, SenseMutation.INPUTS).mutate(parent), "no change, no difference");
+        var twice = new SenseMutation(new Random(7), 2, LIVED, SenseMutation.INPUTS);
+        for (int birth = 0; birth < 200; birth++) assertTrue(parent.tell().stream().filter(twice.mutate(parent).tell()::contains).count() >= 4);
     }
 
     @Test void wordsComeOnlyFromWhatWasLivedThrough() {
@@ -165,12 +231,12 @@ class SenseTest {
     /** What is done to the holder is done to the holder, what is done to a thing needs a thing, and nothing comes from nowhere. */
     @Test void aLineOnlyLearnsToDoWhatItsParentsAbilitiesDo() {
         var random = new Random(11);
-        var without = new SenseMutation(random, 0.3, LIVED, SenseMutation.INPUTS);
+        var without = new SenseMutation(random, 1, LIVED, SenseMutation.INPUTS);
         var sense = without.begin();
         for (int birth = 0; birth < 500; birth++) { sense = without.mutate(sense); assertFalse(sense.encode().contains(Sense.DO), sense.encode()); }
-        var with = new SenseMutation(random, 0.3, LIVED, SenseMutation.INPUTS, SKILLS);
+        var with = new SenseMutation(random, 1, LIVED, SenseMutation.INPUTS, SKILLS);
         var seen = new TreeSet<String>();
-        for (int birth = 0; birth < 3000; birth++) {
+        for (int birth = 0; birth < 6000; birth++) {
             sense = with.mutate(sense);
             assertEquals(sense, Sense.parse(sense.encode()));
             assertFalse(sense.name().isBlank()); assertTrue(sense.describe().endsWith("."));

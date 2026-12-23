@@ -153,7 +153,10 @@ a known program; everything after that is ordinary play.
 - E5. Of twenty items found beside a parent all descend from it, some but not all have its sense unchanged, and all have at
   least one ability. (Changed 2026-12-23 before the run, because the rule changed: a birth now changes one thing on average
   instead of half a thing, so about 8 of 20 keep a sense like this one. It was "more than half". That all descend from it is
-  unchanged, and so is the open finding below.)
+  unchanged, and so is the open finding below.) (The rule changed again in the fourth round, before the run of that round: every sense
+  now changes in one thing per birth on average. A sense with a single reading and no condition, as here, stays as it is
+  when the change drawn is one it cannot take, so about a third of twenty keep it. The check itself is unchanged: some but
+  not all.)
 - E7. A sense that asks for the block two below the one clicked says nothing while solid ground hides it, and names it once
   the clicked column is open to view, with the way to it. (The way was added 2026-12-23 before the run: whatever a sense finds
   is now told with the way to it.)

@@ -124,26 +124,55 @@ public final class ServerSurroundings implements Surroundings {
     private Thing nearestBlock(Thing from, Sense.Kind wanted, Material material, int range) {
         World world = player.getWorld();
         int x = (int) Math.floor(from.x()), y = (int) Math.floor(from.y()), z = (int) Math.floor(from.z());
-        record Spot(int x, int y, int z, int far) { }
-        var spots = new ArrayList<Spot>();
+        record Found(int x, int y, int z, int far) { }
+        var spots = new ArrayList<Found>();
         var fitting = new HashMap<BlockData, Boolean>(); // a block type has few states, however many blocks there are
-        for (int bx = x - range; bx <= x + range; bx++) for (int bz = z - range; bz <= z + range; bz++) {
-            if (!world.isChunkLoaded(bx >> 4, bz >> 4)) continue;
-            for (int by = Math.max(world.getMinHeight(), y - range); by <= Math.min(world.getMaxHeight() - 1, y + range); by++) {
+        var look = look(world, x, y, z).widen(range);
+        for (int bx = x - range; bx <= x + range; bx++) for (int bz = z - range; bz <= z + range; bz++)
+            for (int by = y - range; by <= y + range; by++) {
                 int far = (bx - x) * (bx - x) + (by - y) * (by - y) + (bz - z) * (bz - z);
-                if (far > 0 && world.getType(bx, by, bz) == material
+                if (far > 0 && look.at(bx, by, bz) == material
                         && (wanted.state().isEmpty() || fitting.computeIfAbsent(world.getBlockData(bx, by, bz), data -> wanted.fits(state(data)))))
-                    spots.add(new Spot(bx, by, bz, far));
+                    spots.add(new Found(bx, by, bz, far));
             }
-        }
-        spots.sort(Comparator.comparingInt(Spot::far));
+        spots.sort(Comparator.comparingInt(Found::far));
         int rays = RAYS;
         for (var spot : spots) {
-            if (rays-- == 0) return null;
             var block = world.getBlockAt(spot.x, spot.y, spot.z);
+            // The look may be from earlier in this tick, and something may have been broken or used up since.
+            if (block.getType() != material) continue;
+            if (rays-- == 0) return null;
             if (visible(block)) return thing(block, block.getBlockData());
         }
         return null;
+    }
+
+    /**
+     * Everything that asks about the blocks around one spot within one tick reads them once: all the readings of a sense,
+     * and all the items that answer the same moment. So a sense that looks for ten kinds of block reads the world once,
+     * as one that looks for a single kind does. Each reading still goes through what was read and looks along the rays to
+     * what it found, and creatures and marks are searched for anew each time.
+     * What is found is checked against the world again before it is told, so nothing is told that was broken or used up
+     * since. A block that became the kind looked for later in the same tick is found from the next tick on.
+     */
+    private static final Look.Shared<Spot, Material> LOOKS = new Look.Shared<>(32);
+    private record Spot(java.util.UUID world, int x, int y, int z) { }
+    private static Look<Material> look(World world, int x, int y, int z) {
+        return LOOKS.at(org.bukkit.Bukkit.getCurrentTick(), new Spot(world.getUID(), x, y, z), () -> {
+            int low = world.getMinHeight(), high = world.getMaxHeight();
+            // A look outlives the call by up to a tick, and longer on a quiet server; it must not keep a world that was unloaded.
+            var held = new java.lang.ref.WeakReference<>(world);
+            return new Look<>(x, y, z, Sense.MAX_RANGE, new Look.Reader<>() {
+                private int chunkX = Integer.MIN_VALUE, chunkZ;
+                private boolean loaded;
+                @Override public Material at(int bx, int by, int bz) {
+                    World here = held.get();
+                    if (here == null || by < low || by >= high) return null;
+                    if (bx >> 4 != chunkX || bz >> 4 != chunkZ) { chunkX = bx >> 4; chunkZ = bz >> 4; loaded = here.isChunkLoaded(chunkX, chunkZ); }
+                    return loaded ? here.getType(bx, by, bz) : null;
+                }
+            });
+        });
     }
 
     private Thing nearestCreature(Thing from, Sense.Kind wanted, int range) {

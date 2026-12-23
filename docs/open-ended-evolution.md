@@ -461,3 +461,103 @@ became possible parents.
 **E5 still fails in the full kit** (6, 7 and 8 of 20 offspring keep the sense, more than 10 expected; it was 0 to 3). There
 players also harvested wheat nearby within the window, and that artifact fathers the others. In the runs of the sense
 scenarios alone, without that harvest, E5 passes on all three.
+
+## Fourth round
+
+### What the owner asked for
+
+After the registered run the owner was asked whether that was enough for an alpha. The answer (2026-12-23, `decisions.md`):
+no. Both growth (row 5) and the gap to the hand-made kit are to be worked on first. So this round asks two things: why
+evolution led players less often than the kit, and why growth stopped.
+
+### What was not the cause
+
+All numbers in this section are trips led per 1,000 player turns in the last third of 48,000 turns on development seed 221,
+one run each, so differences of about one trip are noise. They were measured with a tool that also counts what happens in a
+run (`ModeledWorldLook`). Its counting reads every worn sense once more, and such a reading can clear a mark whose block is
+gone, so a run of the tool is not to the digit the run the experiment makes. The trials were compared with each other under
+the same tool; what counts for the plugin is the experiment below. The plugin as registered led 8.8 (changing), 17.4 (steady) and 2.0
+(living); the kit 14.8 and 23.0 in the first two.
+
+| Tried on the plugin | changing | steady | living |
+| --- | --- | --- | --- |
+| Only trips an item really led count for breeding (the model knows; no server could) | 8.8 | 20.3 | 0.4 |
+| A birth changes 0.3, 2 or 4 things instead of one | 5.5, 8.5, 8.0 | –, 17.8, 15.9 | |
+| Changes fall on the readings no holder followed | 8.8 | 17.8 | 2.5 |
+| A reading is as likely gained as lost, with the kinds of change as they were | 6.6 | | |
+| A new reading reaches as far as its parent's readings | 6.0 | | |
+| Every search reaches the full ten blocks (set by hand, to see what reach is worth) | 10.5 | | |
+| Abilities that are no senses never answer, so they never make the item recover | 8.6 | | |
+| A sense with nothing to tell does not use up one of the two answers to a scan | 7.4 | | |
+
+Credit by coincidence looked like the cause at first: in the plugin's arm 76% (changing), 54% (steady) and 94% (living) of all
+credit went to an item that had named something its holder used anyway. But when only real leading counted, evolution got no
+better where wants change, and in the living world it collapsed, because so few items ever lead there that almost none could
+father anything. The credit rule stays as it is.
+
+| Tried on the kit | changing | steady |
+| --- | --- | --- |
+| Parents drawn evenly | 4.7 | |
+| Reach drawn between 2 and 10 as the plugin draws it, not always 10 | 11.6 | 20.2 |
+| Listening to any input, not only to travelling | 14.3 | |
+| Up to twelve ways, not four | 19.7 | |
+
+So the kit needs selection as much as the plugin does, its full reach is worth about three trips, and it would do better still
+if it could grow.
+
+### The cause: how a sense varied
+
+What sets the kit apart is how it varies. A child of a kit item gains a whole way, loses one or has one replaced. A child of a
+plugin item had every part changed with the same small chance: the input, every condition, every reading, and inside each
+reading its origin, its property and every step. Two things followed.
+
+- **Most changes were small edits inside a reading, and those mostly break it.** A reading that leads players names the
+  right kind of thing, from the holder, far enough. Almost any edit to one of those makes it name something else.
+- **The longer a sense, the surer it shrank.** Every reading could be lost, but only the sense as a whole could gain one.
+  With one change per birth shared among all parts, a sense of eight readings gained one a third as often as a sense of two
+  and lost one a little more often. Without selection a sense settled at about two readings, and selection had to hold every
+  further one against that pull.
+
+With the kit's way of varying, at 0.6 changes per sense and birth and with nothing else changed (new readings are still
+drawn as the plugin draws them, reach included), the plugin led 16.8 (changing), 29.3 (steady) and 6.5 (living): about twice
+as often as before and more often than the kit. How often such a change happens matters little once it is about one per
+sense and birth: 12.8, 16.8, 18.3, 19.3 and 19.8 trips in the changing world for 0.3, 0.6, 1, 2 and 4 changes.
+
+### What changes in the plugin
+
+1. **A change to a sense is first of all a whole reading.** One time in four a reading comes, one time in four one goes, one
+   time in four one is replaced by a fresh one. The fourth time the change is finer, each of these as likely as the others: a
+   detail of one reading (where it starts, what it asks, one step of the way), what the sense listens to, or a condition that
+   comes, goes or is altered. One kind of change is gone: asking something else about a place already looked at. Some
+   draws cannot be taken and change nothing: a sense with one reading cannot lose it, and one without conditions has none
+   to lose or alter (for a sense of one reading and no condition that is nearly two draws in five).
+2. **A sense of two or more readings is as likely to grow as to shrink. One of a single reading can only grow.** So there
+   is no pull back to short senses any more, and no cap, floor or size to aim at. It also means that length drifts upward
+   even with nothing selecting: at most by about the square root of the number of births (about 14 readings after 500), and
+   less where new readings repeat old ones. A reading that is never told costs nothing, so nothing opposes that drift.
+   Length alone is therefore no sign of growth that is of use. Row 5 does not count length: it asks for parts that work and
+   for the frozen arm to be beaten.
+3. **One change is drawn for each sense at a birth,** however long the sense is, more or less by the parent's genes as
+   before (between 0.22 and 1.78 changes). It was one change per birth for the whole item. The dice for a whole ability
+   (lost, drawn anew, copied, added) are unchanged. One thing follows all the same: a copied sense is varied before it is
+   kept, and a copy that came out the same as its original was dropped. Copies now nearly always differ, so items gain a
+   sense by copying more often than before.
+4. **The server reads the blocks once.** Senses now hold ten and more readings, and each used to read the blocks around its
+   holder for itself. Now everything that asks about the blocks around one spot within one tick shares one reading of
+   them, and what is found is checked against the world again before it is told. A longer sense still costs more than a
+   short one: each reading goes through what was read and looks along rays to what it found, and creatures and marks are
+   searched anew each time. This was not measured on a server.
+5. **A long sense is told in short on its item.** An item's text has room for a few lines. A sense that looks at more than
+   three places names the first three kinds of thing and says how many more there are; `/ol info` lists them all.
+
+Not changed: what earns credit, how parents are chosen, what a told part costs, and the model. (The model gained code that
+counts what happens in a run and three switches for the kit. With the switches off a run writes the same file byte for byte
+as before; checked on one short run.) Nothing here rewards size, new designs or diversity.
+
+**Tried and left out:** everything in the two tables above.
+
+**What came of it.** With finer changes one time in four the plugin led about as often as with none (16.2 and 29.0 against
+16.8 and 29.3). As built, with the parent's genes deciding how many changes a birth brings, it led 14.4 (changing), 28.6
+(steady) and 7.1 (living) on seed 221, and 14.9 in the changing world on seed 223, where it had led 7.3. That is level
+with the kit in the changing world and more often than the kit in the other two, on these seeds and with this tool. A sense
+then held 10 to 13 readings, was 4.

@@ -237,6 +237,12 @@ choices for review, not a new owner-confirmed balance policy. Read
 - "We don't qualify as alpha until we get open endedness working right" (owner). This withdraws the approval of the tag
   `v0.10.0-alpha`, which was never pushed. **Nothing is released until open-ended evolution holds up, and then the tag needs a
   new approval.** "Works" is measured as `docs/open-ended-evolution.md` registers it.
+- **After the registered run** (2026-12-23, rows 1 to 4 passed everywhere, row 5 failed in the changing and the living
+  world) the owner was asked: is this enough to call it an alpha and push the tag, or should growth (row 5) and the gap to
+  the hand-made kit be worked on first? Answer: "I want both", and asked which of the two readings was meant: "The
+  latter" (owner), that is, both growth and the gap to the kit, before any alpha. **No tag now. The alpha waits until
+  growth goes on and evolution is no longer behind the hand-made kit, measured in a registered run, and then the tag
+  needs a new approval.**
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 
@@ -247,9 +253,15 @@ choices for review, not a new owner-confirmed balance policy. Read
 - **Marks don't fade with time.** "20 minute fade is dumb" (owner, 2026-12-23). A mark stays as long as its block, is saved, and
   goes only when the block is gone or broken, a newer mark takes its place, or more than 1,024 newer marks on that kind of block exist
   (65,536 in all, to bound memory; implementation choice).
-- **A birth changes one thing on average, not every part with its own chance** (implementation choice, 2026-12-23; half a
-  thing in the first trials of that day). Rates and costs are judged by how often items lead players, never by diversity. This is
-  ordinary mutation; wild mutation stays held.
+- **How abilities vary at a birth** (implementation choices, 2026-12-23; edited the same day in the fourth round, after the
+  owner asked for growth and the gap to the hand-made kit to be worked on). One change to the list of abilities per birth,
+  shared over everything the item holds, and one change drawn for each sense, however long it is; both more or less by the
+  parent's genes. A change to a sense is first of all a whole reading that comes, goes or is replaced, each one time in
+  four; the fourth time it is finer. Earlier that day: one change per birth for the whole item, every part with the same
+  chance (and half a change in the first trials). Rates and kinds of change are judged by how often items lead players on
+  the development seeds, never by diversity. No cap, floor or target size exists; a sense of one reading can only grow, so
+  length drifts upward even without selection, and that drift is not counted as growth. This is ordinary mutation; wild
+  mutation stays held.
 
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
