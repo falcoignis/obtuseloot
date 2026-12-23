@@ -30,7 +30,7 @@ existing operator prefix/suffix pools and complete-entry length checks. Read
 for the measured collision rates and limitations. Exact hidden identity and
 distinct visible names/abilities are different measurements.
 
-**2026-10-24 holder target context:** ecology samples (storage version 6) record
+**2026-10-24 holder target context (weighting changed on 2026-12-23, see section 3a):** ecology samples (storage version 6) record
 holder and exact action-target material. `LocalInheritancePool.selectionCandidates`
 weights each competing parent's per-target fitness by the receiving holder's recent
 target mix, after the unchanged nearest-column filter; no holder or no overlap keeps
@@ -139,7 +139,8 @@ and dated validation status; this is not proof of natural niche formation.
   - `LineageRegistry`, which owns `LineageSpeciationEngine`. Species snapshots are restored from the store.
 - **The niche ecology runs live, not only in simulation.** Live feed: `ItemAbilityManager` -> `ArtifactUsageTracker.trackAbilityExecution` -> `NichePopulationTracker.recordTelemetry` -> throttled `evaluateBifurcations`. The simulation harness (`WorldSimulationHarness`) calls the same entry point.
 - **Kill path.** `ArtifactProcessor` handles kills: reputation, evolution, ability dispatch, drift, awakening, convergence, subscription rebuild, history, action bar. It is the highest-coupling class.
-- **Nine abilities have real effects:** eight by default, plus Double Jump when enabled. Artifacts are only offered these (`AbilityRegistry.implementedOnly`). The rest of the catalog has metadata only. An implemented ability carries `withPlayerHint`, the sentence on the item; a test fails without it.
+- **55 abilities have real effects (since 2026-12-23):** 54 by default, plus Double Jump when enabled. Artifacts are only offered these (`AbilityRegistry.implementedOnly`). The catalog's other 80 entries have metadata only. An implemented ability carries `withPlayerHint`, the sentence on the item; a test fails without it, and `AbilityCatalogTest` fails below 50.
+- **The 45 added that day** (`abilities/effects`: `Wards`, `Strikes`, `Harvests`, `Gestures`, `Moves`, `AttributeBonus`; registered in `AbilityRegistry.deeds`) are each one `Deed` on `MeasuredUtilityEffect`: it does something, or returns null and costs nothing. Everything they ask of the server goes through `DeedServer`, so tests need no server. `ReactionAbilityListener` hands them what happens to the holder (ten `AbilityTrigger` reactions: hurt, strike, slay, shot, harvest, eat, breed, tread, noticed, each second), with no trigger budget and in every equipment slot; clicks and sneaking come from `NonCombatAbilityListener` as before. Settings, limits and what was checked where: `docs/abilities-that-act.md`.
 - **Known listener bugs:**
   - `NonCombatAbilityListener` movement sensing checks a single move-event displacement against a squared distance of 16. It does not accumulate small steps.
   - The HARVEST_RELAY replant callback reads the block after it has been broken. The expected replant failure is inferred from the code, not reproduced.
@@ -170,7 +171,7 @@ and dated validation status; this is not proof of natural niche formation.
 
 ## 3. Ability generation pipeline
 
-**An item chooses its abilities once per genome revision (2026-12-21).** `SeededAbilityResolver.resolve` returns the set stored with the item (`StoredAbilities`, saved in its profile) and only generates when the item has none: a new item, one whose genes, seed or evolution state changed, or `/ol debug ability refresh`. Catalog and config changes, inspection, equipping and restarts leave the set alone; an ability missing from the catalog is left out until it returns. Measured outcomes steer the next revision's choice. The offline harness still generates per encounter.
+**An item chooses its abilities once per genome revision (2026-12-21).** `SeededAbilityResolver.resolve` returns the set stored with the item (`StoredAbilities`, saved in its profile) and only generates when the item has none: a new item without a parent, one given a new identity by staff, or `/ol debug ability refresh`. Since 2026-12-22 changed genes no longer replace the set, and a child receives its abilities from its parent (section 3a). Catalog and config changes, inspection, equipping and restarts leave the set alone; an ability missing from the catalog is left out until it returns. The offline harness still generates per encounter.
 
 `ProceduralAbilityGenerator.generate(artifact, stage, memoryProfile)` runs these steps:
 
@@ -195,6 +196,48 @@ and dated validation status; this is not proof of natural niche formation.
 - `ColdCompletionDeepValidationTest` asserts only that its report file exists. Its strict criteria hard-code defense == 8 and ritual == 13, which the registry can never meet.
 
 **Forced-probe results.** **inference:** these are explained by correlated `java.util.Random` first rolls across 500 sequential seeds, not by the scoring. Agent C reproduced the bands with `ingest-2026-10-19-fab9f2b/scripts/jrand*.py`. What confirms it: a JVM rerun with decorrelated seeds. This is separate from the `IntraCategoryNormalizationProbeTest` sensing flake (16 vs 27 hits on identical code, cause not isolated).
+
+## 3a. Inherited abilities, senses and credit (2026-12-22)
+
+- **`AbilityInheritance.grow`** gives a child its parent's abilities. Each may be replaced, dropped or duplicated, or a new one
+  added. Since 2026-12-23 `AbilityInheritance.rate` spreads one change per birth (`CHANGES`) over all parts, more or less by
+  the parent's `GenomeMutationEngine.amplitude`; a fixed chance per part kept anything complex from lasting. The generator
+  above only serves items without a parent, so its diversity aids act on founders alone.
+- **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
+  input can answer. Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
+  Founders get words from recent acts near their birthplace. `SenseEffect` and `ServerSurroundings` read the server and only
+  report what the holder can see. Ids are `perception.sense#<hash>`; recovery is 20 ticks for every
+  part that had something to tell (`Sense.Report.parts`), so a silent part costs nothing. Whatever is found is told with the way to it.
+- **A sense may act (since 2026-12-23):** a reading with property `do-<name>` does to what it found what the base ability
+  of that name does (`Sense.Act`, `Surroundings.act`). Effects that can be borrowed implement `abilities/effects/Lendable`;
+  `AbilityRegistry` keeps one `Lender` per name and gives its `SenseEffect` the lookup, so a catalog without the ability
+  lends nothing. `SenseMutation` is offered only the skills of the parent's abilities (`AbilityRegistry.skills`).
+  `ServerSurroundings.act` asks for the base ability's permission and keeps to its reach (`Sense.Reach`): by itself an item
+  acts only on its holder; a creature must be the one clicked (creature-click senses only); a block may be one found, on
+  a click input only, never a mark, the remembered place or the clicked creature (`Reach.can`). A spectator's items do
+  nothing (`MeasuredUtilityEffect.execute`). One firing
+  does one act, and its ticks are added to the recovery (`Report.plus`). An act asked for by a click counts at once as
+  `WORLD_INTERACTION`. See `docs/abilities-that-act.md`.
+- **`FollowThrough`** holds each report for 600 ticks. It becomes a measured outcome when the holder clicks, breaks, hits or
+  reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). Not credited: clicking the asked thing again,
+  a punch that breaks nothing, a remembered place the holder already stands on, an item that changed hands.
+- **Parent choice (since 2026-12-23):** `LocalInheritancePool.selectionCandidates` gives each kind of thing the holder deals with
+  the same chance (`did` and `kindsOf`: acts within the evidence window, not saved) and shares it among the parents by the
+  benefit measured on that kind. `ValidatedOutcomeClassifier` and its hand-written weights still feed the health census, usage
+  profiles and reputation, not births.
+  Moving (`none`) and returning to a place (`place`) are kinds everybody deals with. Of several outcomes with one observation
+  key, only the first counts, so one thing is one use.
+- **Marks (`ecology/Marks`, since 2026-12-23):** a block that a sense remembers bears a mark. `near:mark_of_<block>` finds marks
+  from six times the range, without reading blocks except the marked one, and only in loaded chunks. A find by a mark credits
+  the reader and the item whose mark was told (even if somebody marked the block anew since), unless that item's genes or
+  abilities have changed. A mark stays until its block is broken, is found gone when somebody looks for it, or newer ones push
+  it out. Saved by `LocalEcosystem.save` when changed: `marks.txt`, or record `marks` in
+  `ecology_state`. Damaged marks stop the start. A mark tells the block and the place, never who left it.
+- **Births** come from `LootInsertionListener`: chest loot, dispensed loot, enchanting, and since 2026-12-23 what
+  monsters came with: `onMonsterDrops` only tags the drop (`monster-drop`), and the artifact is created and stored when a player
+  picks it up or closes an inventory with it (`onPickup`, `onInventoryClosed`, for what a hopper collected).
+- **The ecosystem's clock stands still while nobody is online** (`EngineScheduler.startEvolutionTask`), so evidence does not
+  expire on an empty server.
 
 ## 4. Ecology: niches, bifurcation, lineage, pressure
 
@@ -226,9 +269,8 @@ These come from `telemetry/ScheduledEcosystemRollups` and the aggregation buffer
 - Child share is a share of 29-32 artifacts in the current harness runs, so one artifact is about 3.4%. Before 2026-03-18 it was computed over cumulative counts, so values across the docs are not comparable.
 - `dynamicNichePopulation` holds event counts, not artifact counts.
 - END and TNT are never defined in the docs. **inference:** from method names, `effectiveNicheDiversity` and `temporalNicheTurnover` in `EcosystemHealthGaugeAnalyzer`.
-- The open-endedness verdict and its confidence lines are **string literals** in `OpenEndednessTestRunner`.
 
-All of these are to be redefined, and the verdict computed from data (decisions.md).
+All of these are to be redefined (decisions.md). The open-endedness verdict is computed since 2026-12-22 (section 3a).
 
 ## 6. Scaffolding inventory (the removal list)
 
@@ -265,7 +307,7 @@ These are the hooks to build on. Note that the acceptance probes never wire the 
 | Tool | Runs Java engine? |
 |---|---|
 | `WorldSimulationRunner` / `WorldSimulationHarness` (world-lab) | Yes |
-| `OpenEndednessTestRunner` | Yes, but the verdict text is hard-coded |
+| `OpenEndedEvolutionTest` (`scripts/run-open-endedness-test.sh`) | Yes: production senses, mutation, inheritance pool and births in a modeled world. Replaced `OpenEndednessTestRunner` 2026-12-22 |
 | `AnalyticsCliMain` (analyze / run-spec) | Reads Java telemetry datasets; reports only, never proposes tuning |
 | `TraitScoringBenchmarkMain` (`benchmark.yml`) | Yes |
 

@@ -43,8 +43,15 @@ public record AbilityRegistration(AbilityTemplate template, LiveAbilityEffect li
     public String permission() { return "obtuseloot.ability." + template.id(); }
 
     public boolean supports(AbilityDefinition definition) {
-        return implemented() && template.id().equals(definition.id())
-                && template.trigger() == definition.trigger() && template.mechanic() == definition.mechanic()
+        return implemented() && template.id().equals(definition.catalogId())
+                && answers(definition.trigger()) && template.mechanic() == definition.mechanic()
                 && template.family() == definition.family();
+    }
+    public boolean answers(AbilityTrigger trigger) {
+        return template.trigger() == trigger || liveEffect != null && liveEffect.otherTriggers().contains(trigger);
+    }
+    /** Where and how this ability acts; one that answers another trigger follows that trigger's rules. */
+    public AbilityActivationPolicy activationFor(AbilityDefinition definition) {
+        return template.trigger() == definition.trigger() ? activation : AbilityActivationPolicy.defaults(definition.trigger());
     }
 }

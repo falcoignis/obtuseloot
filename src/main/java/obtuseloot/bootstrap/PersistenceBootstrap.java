@@ -22,6 +22,7 @@ public final class PersistenceBootstrap {
         FileConfiguration config = context.require(FileConfiguration.class);
         PersistenceManager persistenceManager = new PersistenceManager(plugin, PersistenceConfig.from(config, plugin.getDataFolder()));
         obtuseloot.ecology.LocalInheritancePool inheritancePool;
+        obtuseloot.ecology.Marks marks;
         obtuseloot.species.SpeciesRegistrySnapshot speciesRegistry;
         NichePopulationTracker niches;
         String state = null;
@@ -30,6 +31,8 @@ public final class PersistenceBootstrap {
             boolean files = "yaml".equals(persistenceManager.backendName());
             state = files ? "ecology-state.yml" : "table ecology_state, record local-inheritance";
             inheritancePool = obtuseloot.ecology.LocalInheritancePool.decode(persistenceManager.stateStore().loadEcologyState());
+            state = files ? "marks.txt" : "table ecology_state, record marks";
+            marks = obtuseloot.ecology.Marks.decode(persistenceManager.stateStore().loadMarks());
             // The ecology runs on the pool's saved game time, so the time a server spends switched off does not count.
             niches = new NichePopulationTracker(new EcosystemRoleClassifier(), new EcosystemSaturationModel(),
                     new NicheBifurcationRegistry(inheritancePool::gameTimeMs));
@@ -50,6 +53,7 @@ public final class PersistenceBootstrap {
         ReputationManager reputationManager = new ReputationManager(playerStateStore);
 
         context.register(obtuseloot.ecology.LocalInheritancePool.class, inheritancePool);
+        context.register(obtuseloot.ecology.Marks.class, marks);
         context.register(NichePopulationTracker.class, niches);
         context.register(obtuseloot.species.SpeciesRegistrySnapshot.class, speciesRegistry != null ? speciesRegistry
                 : new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of(), java.util.Map.of()));

@@ -21,7 +21,7 @@
 
     <groupId>com.falcoignis</groupId>
     <artifactId>obtuseloot</artifactId>
-    <version>0.10.0-alpha</version>
+    <version>0.10.0-dev</version>
     <packaging>jar</packaging>
 
     <name>ObtuseLoot</name>

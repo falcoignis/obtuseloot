@@ -1,4 +1,6 @@
-# ObtuseLoot 0.10.0-alpha
+# ObtuseLoot 0.10.0 (draft, not released)
+
+These notes wait for the first alpha. It comes when open-ended evolution works; see `docs/open-ended-evolution.md`.
 
 Weapons, tools and armor that become artifacts and evolve from how you use them.
 
@@ -10,7 +12,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 ## For players
 
-- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact, and so is equipment you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents and armor. Shields come from trial vaults only.
+- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact. So is what you enchant at a table, and what monsters come with and drop when they die, as soon as you pick it up: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents and armor. Shields come from trial vaults only.
 - **Reading artifacts.** The item shows its name, what it has become, a line or two of story, and each ability with how to use it. `/ol info` shows the same in chat.
 - **Abilities that do something.** An artifact has some of these:
   - *Fleetfoot*: walk faster while it is equipped.
@@ -19,7 +21,12 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
   - *Weather Omen*: hear about the weather as you travel.
   - *Material Insight*, *Herd Instinct* and *Redstone Sympathy*: read the details of a block, an animal or a redstone part.
   - *Witness Imprint*: hear who shares your chunk.
-- **Evolving through use.** An artifact keeps its abilities until its genes change through use. Looking at it or restarting the server never changes it.
+  - *Senses*, such as "Wheat Sense: wheat 5 blocks north, age 7". Each line of artifacts looks for things in its own way. A sense tells only what you could see yourself.
+  - *45 more that act*, among them: a hard fall hurts less (Feather Landing), a creature you strike glows through walls (Marking Strike), what you slay from afar drops its loot at your feet (Reaper's Reach), raw iron, gold and copper drop smelted (Smelter's Touch), a right-click calls the other farm animals of that kind (Shepherd's Call), lights a campfire (Kindle) or brings a crop on one stage (Nurture), sneaking in the dark lets you see (Night Eyes). None is a plain bonus to armor or damage. `commands and permissions.md` lists them all with their permissions.
+  - *Senses that act.* A line of artifacts can come to use one of its other abilities through its sense, such as "Campfire Kindle Reflex": right-click any block and the nearest unlit campfire within its reach lights. It learns this only from abilities its parents had, it needs the same permission as the ability itself, and nothing in the world is changed without your click.
+- **Artifacts have offspring.** New equipment found near where artifacts were of use inherits the abilities of one of them, with small changes. Of use means that you went to what an ability told you about and did something with it, or that a crop you harvested was replanted.
+- **Artifacts leave marks for each other.** Some senses mark a block, and some look for marks, from up to 60 blocks away: "Diamond Ore Mark Sense: mark of diamond ore 22 blocks west". So an artifact can lead you to something another player's artifact marked. A mark stays as long as its block does. It never tells who left it or when, and players and animals are never marked.
+- **Growing through use.** An artifact keeps its abilities. What you do with it changes its genes, and with them how well its abilities work. Looking at it or restarting the server never changes it.
 - **Awakening and convergence.** An artifact you fight with awakens after enough hard-won fights, and a boss kill can then make it converge. A message tells you what it became. The item stays the same item: its name, story and abilities change.
 - **Your own touches stay.** Names you give an item on an anvil and text from other plugins are kept.
 
@@ -33,11 +40,11 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 - **Artifact names.** Changing the name pools affects new artifacts only.
 - **Duplicated items.** Copies of one artifact are reported in the server log with both players' names. One copy works at a time and nothing is deleted.
 - **Other plugins.** PlaceholderAPI placeholders and LuckPerms permissions work, and AuraSkills XP is left alone. None of them is required.
-- **Double Jump** is a ninth ability and off by default. Test it with your movement and protection plugins before you turn it on in `config.yml`.
+- **Double Jump** is one more ability and off by default. Test it with your movement and protection plugins before you turn it on in `config.yml`.
 
 ## Known limits
 
-- Equipment from mobs, fishing, trading and crafting is ordinary until you enchant it at a table. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
+- Equipment from fishing, trading and crafting is ordinary until you enchant it at a table. So is equipment a monster picked up before you killed it, and what it throws away for something better while it lives. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
 - Every server needs a storage of its own. Two servers that share one database overwrite each other's artifacts.
 - Only the item in your main hand earns anything from a fight, so worn armor doesn't awaken. An arrow counts for its bow while you still hold it; a thrown trident has left your hand and doesn't count.
 - How you fight decides how an artifact awakens. In our tests strong blows mostly led to Executioner's Oath, critical hits to Stormblade, and fighting on while badly hurt to Bulwark Ascendant. The other three are rare.
@@ -45,7 +52,8 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 - An artifact used up as the second item in an anvil or grindstone is gone, like any other item. Combining it in a crafting grid is blocked.
 - A duplicated artifact is noticed only while both copies are equipped.
 - Arriving in a chunk on a vehicle doesn't count as meeting someone.
-- Which abilities an artifact gets still depends partly on hand-set weights, not only on how players use artifacts. Later versions will remove those step by step.
+- An artifact without a parent, found where none was of use lately, still gets its abilities partly by hand-set weights. Later versions will remove those step by step.
+- Clicking a block to read it and then breaking it counts as use, although you might have broken it anyway.
 - Tested on small servers and in simulation, with test clients instead of people. Claim and anticheat plugins are untested, and balance may still change.
 
 ## Corrections to the 0.9.50-beta notes

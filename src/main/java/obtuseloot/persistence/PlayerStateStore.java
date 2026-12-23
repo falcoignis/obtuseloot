@@ -17,6 +17,14 @@ public interface PlayerStateStore extends ArtifactStore, ReputationStore, Lineag
         throw new UnsupportedOperationException("Ecology persistence is not implemented");
     }
 
+    /** The marks items left in the world. A store that keeps nothing starts without any. */
+    default void saveMarks(String state) {
+    }
+
+    default String loadMarks() {
+        return null;
+    }
+
     default void saveNicheState(String state) {
         throw new UnsupportedOperationException("Niche persistence is not implemented");
     }

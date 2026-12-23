@@ -56,6 +56,8 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
     @Override public void saveEcologyState(String state) { savePayload("ecology_state", "state_key", "local-inheritance", state); }
     @Override public String loadEcologyState() { return loadPayload("ecology_state", "state_key", "local-inheritance"); }
 
+    @Override public void saveMarks(String state) { savePayload("ecology_state", "state_key", "marks", state); }
+    @Override public String loadMarks() { return loadPayload("ecology_state", "state_key", "marks"); }
     @Override public void saveNicheState(String state) { savePayload("ecology_state", "state_key", "niches", state); }
     @Override public String loadNicheState() { return loadPayload("ecology_state", "state_key", "niches"); }
     @Override public void saveLineageState(String lineageId, String state) { savePayload("lineage_state", "lineage_id", lineageId, state); }

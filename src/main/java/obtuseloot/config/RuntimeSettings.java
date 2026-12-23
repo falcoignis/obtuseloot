@@ -58,7 +58,7 @@ public final class RuntimeSettings {
                 config.getLong("runtime.activeArtifactCacheIdleExpireMs", 300000L),
                 config.getLong("evolution.noncombat-update-interval-ticks", 100L),
                 config.getInt("ecology.inheritance-radius-chunks", 20),
-                config.getLong("ecology.inheritance-outcome-window-ticks", 6000L),
+                config.getLong("ecology.inheritance-outcome-window-ticks", 24000L),
                 config.getDouble("abilities.passive-speed.bonus", 0.05D),
                 obtuseloot.abilities.PassiveAbilityEffect.Stacking.valueOf(config.getString("abilities.passive-speed.stacking", "strongest").toUpperCase(java.util.Locale.ROOT)),
                 config.getBoolean("abilities.double-jump.enabled", false),
@@ -184,7 +184,7 @@ public final class RuntimeSettings {
             return new Snapshot(10000L, 6.0D, 12.0D, 8000L, 3, List.of("ENDER_DRAGON", "WITHER", "WARDEN"),
                     300, 0.96D, 120, 10.0D, 10, 25, 45, 70, 4.0D, 2.0D, 0.05D, 0.40D, 0.01D, 0.005D, 600, 300,
                     ArtifactLexemeRegistry.defaultPools(),
-                    4, 18, 16, 18, 16, 16, 16, 16, true, true, 2048, 300000L, 100L, 20, 6000L, 0.05D, obtuseloot.abilities.PassiveAbilityEffect.Stacking.STRONGEST, false, 0.42D, 60L, 4, 60L, Map.of());
+                    4, 18, 16, 18, 16, 16, 16, 16, true, true, 2048, 300000L, 100L, 20, 24000L, 0.05D, obtuseloot.abilities.PassiveAbilityEffect.Stacking.STRONGEST, false, 0.42D, 60L, 4, 60L, Map.of());
         }
     }
 }

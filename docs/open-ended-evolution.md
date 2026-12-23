@@ -1,0 +1,407 @@
+# Open-ended evolution
+
+Owner request, 2026-12-22: "work on making sure we have a true proper open ended evolution going on".
+
+## What was wrong
+
+Measured on `73702fb` with the generated-utility experiment (4,352 births per arm) and by reading the live path:
+
+- **Abilities were not inherited.** A child copied its parent's genes, but its abilities were drawn again from its own
+  seed. Parent and child shared abilities as often as two unrelated items (0.234 against 0.232).
+- **The space was closed.** Eight selectable abilities give 28 pairs and 56 triples. Every pair that could appear had
+  appeared after two generations. Trigger and mechanic mutations were rolled and then discarded.
+- **Reports counted as successes whether or not anyone used them.** Telling a player four facts scored four, so
+  selection could not tell a useful report from an ignored one.
+- **The open-endedness test could not fail.** `OpenEndednessTestRunner` printed fixed sentences, and its world has no
+  births, so nothing in it could be selected.
+
+## What changes
+
+1. **Abilities are inherited.** A child starts with its parent's abilities. Each may be replaced, dropped or
+   duplicated, and a new one may appear. The chance per part is the parent's own mutation amplitude
+   (`GenomeMutationEngine.amplitude`), so the mutation rate is itself inherited. Changing genes during an item's life no
+   longer re-draws its abilities.
+2. **Senses.** A new catalog entry, `perception.sense`, is not one ability but a small inherited program: an input, any
+   number of conditions and any number of readings. A reading names a place through a chain of steps ("the nearest fully
+   grown wheat", "the block under the one clicked") and one of its properties. Lists and chains grow and shrink by
+   mutation and have no fixed length. Longer programs need longer recovery: one second per part.
+3. **Words come from play.** Block and creature names, their states and the values in conditions are taken from what the
+   holder of the parent item really acted on, not from a list in the plugin.
+4. **Being acted on is what counts.** A report earns reproductive credit only when its holder then clicks, breaks, hits
+   or walks to something it named, within 30 seconds. Physical effects such as replanting count as before.
+5. **No diversity aid takes part.** Descendants never go through the procedural generator. Nothing is boosted, capped
+   or balanced by variety.
+
+A sense only reports what its holder can see. It never edits the world.
+
+## Expectations registered before the first run
+
+The closed-loop world in `OpenEndedEvolutionTest` uses the production senses, mutation, inheritance pool and birth code.
+Only the terrain, the players and item loss are modeled. Items are lost at random, never because of a score.
+
+Arms, with the same seeds: **selection** (production), **neutral** (same births and mutations, parent drawn evenly from
+the living items in reach) and **redrawn** (abilities drawn again at birth, as before this change). Worlds: **steady**
+(players' needs never change from outside) and **changing** (one need is replaced at intervals).
+
+| Criterion | Measured as | Passes when |
+| --- | --- | --- |
+| 1. Survives without aids | Effective number of distinct abilities in use (exponential of Shannon entropy) | The last third keeps at least 75% of the middle third |
+| 2. Lineages are born and die | Families founded by a changed ability that reach five members, and their extinctions | Both occur in every third of the run |
+| 3. Niches beyond the fixed list | Kinds of thing that senses were acted on for, held by two or more living items | Kinds never occupied before still appear in the last third |
+| 4. Driven by outcomes | Acted-on reports per item, and abilities whose accumulated use exceeds the neutral arm's 95th percentile | Both higher than neutral in the last third |
+| Open-ended | New abilities passing that threshold per unit of time | The last third keeps at least half of the middle third's rate, also when the run is twice as long |
+
+I expect the redrawn arm to fail 1 to 4, the changing world to pass, and the steady world to slow down once its needs are
+served. A steady world that slows down is a property of that world and will be reported, not tuned away.
+
+### Settled after trial runs, before the registered run
+
+The table above is unchanged since it was written. Trial runs on seeds 1 to 3 (up to 12,000 turns) exposed faults, which
+were fixed before the registered run. Those seeds are not used again; the registered seeds are 101 to 106.
+
+- **Many new senses could never speak.** They read a clicked block while travelling, a remembered place that nothing
+  had remembered, or put words in order. New parts now ask only about what their input can offer.
+- **A repeated click earned credit.** Naming the block just clicked would have been the easiest way to breed. Clicking a
+  thing again no longer counts for a report asked for on that same thing; breaking or hitting it does.
+- **Founders had no words.** They now learn from what players near their birthplace did lately.
+- **The modeled items died after about three uses.** A hand-written good sense earned half a credit in its life, so there
+  was nothing to select on. Items now live 300 turns (ten minutes) on average, and each player wears the six slots the
+  plugin reads. The harsher lifetimes and slower regrowth stay as a third world, **sparse**, and are reported as well.
+- **A code review and a real server found more faults.** Side steps and player targets saw through walls; a punch, or
+  standing on a remembered place, earned credit; an item that changed hands credited the wrong player; flowers were never
+  seen, because they stand off the middle of their block; travel right after a teleport was missed.
+- **Worlds measured side by side influenced each other** through a list the founder generator keeps for the whole process.
+  They now run one after another with a clean list, and the same seed replays the same history.
+
+Added before the registered run:
+
+- A fourth arm, **unaided**: as selection, but founders draw their two abilities evenly instead of through the generator
+  with its diversity aids. Criterion 1 asks for this ablation. Descendants use no aid in any arm.
+- Returning to a remembered place is not modeled and earns nothing there, though it does on a server.
+- "Passes" means: true for the mean of the six seeds and for at least five of the six single seeds. The verdict is computed
+  by `OpenEndedness.judge`, not written by hand.
+- Runs of 12,000 turns (about 40 item lifetimes) in all three worlds, and of 24,000 turns in the steady and changing ones.
+
+    ./scripts/run-open-endedness-test.sh            # every world, well over half an hour on four cores
+    ./scripts/run-open-endedness-test.sh changing   # one world
+
+## Results
+
+Registered run of 2026-12-22 on the code of `c50b818`, seeds 101 to 106, once. A cell says in how many of six seeds the
+criterion held; bold means failed.
+
+| Arm | World, turns | 1. Diversity | 2. Lineages | 3. Niches | 4. Outcomes | Open-ended |
+| --- | --- | --- | --- | --- | --- | --- |
+| selection | steady, 12,000 | 6 | 5 | 6 | 6 | 6 |
+| selection | steady, 24,000 | 6 | 6 | 6 | 6 | 6 |
+| selection | changing, 12,000 | 6 | 5 | 6 | **4** | 6 |
+| selection | changing, 24,000 | **4** | 6 | 6 | 6 | 6 |
+| selection | sparse, 12,000 | 6 | 6 | 6 | **4** | 6 |
+| unaided | steady, 12,000 | 6 | 6 | 6 | 5 | 6 |
+| unaided | steady, 24,000 | 6 | 6 | 6 | 6 | 6 |
+| unaided | changing, 12,000 | 6 | **4** | 5 | 5 | 6 |
+| unaided | changing, 24,000 | **4** | 6 | 6 | 5 | 6 |
+| unaided | sparse, 12,000 | 6 | 6 | 6 | 6 | 6 |
+| redrawn (before this change) | steady, 24,000 | 6 | **0** | **1** | **0** | **1** |
+| redrawn (before this change) | changing, 24,000 | 6 | **0** | **3** | **0** | **4** |
+
+By the registered rule the steady world passed and the changing and sparse worlds did not. I expected the opposite: the
+changing world to pass and the steady one to slow down.
+
+**This does not show open-ended evolution, not even in the steady world.** The registered rows turned out to be weaker than
+they look; see the next section. What the data supports: selection on acted-on reports keeps producing new abilities that
+work, far more than chance does, mostly new ways to find the few things players want most. That is continuing adaptation in
+a bounded space.
+
+Last third of the longest runs, mean of six seeds:
+
+| | selection | unaided | neutral | redrawn |
+| --- | --- | --- | --- | --- |
+| Acted-on reports in an item's life (300 turns), steady | 0.64 | 0.50 | 0.01 | 0.00 |
+| The same, changing | 0.27 | 0.25 | 0.00 | 0.00 |
+| Niches occupied at a time, steady | 5.3 | 5.2 | 0.9 | 0.1 |
+| The same, changing | 3.9 | 4.2 | 0.2 | 0.1 |
+| Different abilities in even use, steady | 45.3 | 36.1 | 20.1 | 6.6 |
+| The same, changing | 29.6 | 42.6 | 24.3 | 8.3 |
+
+### What a review of the result found (2026-12-23)
+
+Three independent reviews reran the frozen build. Their extra runs used other seeds or continued the registered ones, were
+not registered, and serve as explanations only.
+
+**The measurement**
+
+- Random breeding also passes criteria 1, 2 and "Open-ended" in every world, and 3 in the steady one. Only criterion 4
+  separates selection from chance. "Open-ended" cannot fail for random breeding, because the threshold is that arm's own
+  95th percentile.
+- "Useful" means carried a lot, not acted on. In the long steady runs 48% of selection's useful abilities never earned a
+  report. Counting only those with at least five acted-on reports, selection makes 9.25 per 1,000 turns and chance 0.25.
+- Many new abilities differ without telling a player anything different; raw counts overstate novelty about 2.4 times. The
+  lead over chance remains in all six seeds.
+- Niches run out. The steady world has 64 kinds of thing. Continued to 96,000 turns, three seeds had filled 48 to 53 of them
+  and new ones came ever more slowly. Program size levels off at 8 to 10 parts with and without selection.
+- Success converges: four kinds, about one per site, take 95 to 98% of all credit.
+- The arms do not have the same births, as written above. Random breeding starts from 4 founders, selection from hundreds.
+
+**Why the other worlds failed**
+
+- **Gentle Harvest crowds out the senses.** It earns credit for every crop without its holder choosing anything, while a
+  sense must be acted on. On six other seeds, taking that credit away nearly tripled the acted-on reports in the changing
+  world. The model makes it worse than it is: up to six worn copies are paid for one crop, a server pays one. This is the
+  likely reason in one failed seed and part of it in a second.
+- The other failures are, as far as the records tell: a niche lost when a need was replaced, one near tie, a new family
+  taking over, and one fall from an unusual peak that missed the line by 0.744 to 0.75.
+
+**What a real server does differently**
+
+- Far fewer births. Generated chests, vaults, trial spawners, enchanting tables and, since 2026-12-23, monsters' own gear make
+  artifacts. At an assumed two per player and hour, the births of the short run take five players about 1,160 hours. The
+  assumption is older than the monster drops; near a mob farm, births depend on how much of its gear players pick up.
+- Players choose what to wear, and old items stay. The model puts every newborn item on at once.
+- Evidence runs out after 24,000 ticks even while nobody is online, so a quiet server forgets every parent.
+- Only one of several identical worn abilities acts, and at most two travel abilities per chunk crossing.
+- Evidence under open sky never serves a chest under a roof.
+
+## Second round
+
+### What changes in the plugin
+
+1. **A new item is meant for one kind of thing its holder deals with.** Each kind counts the same, however often it was
+   done, and the parent is one that was of use for that kind. Before, a holder's thousand broken stones decided nearly every
+   birth, and Gentle Harvest, which earns credit on every crop, crowded out everything else.
+2. **Only the measured benefit counts.** The hand-written weights (deliberate 1.2, automatic 0.9, outcome types 0.7 to 1.2,
+   penalties for repeats and failures) no longer take part in who becomes a parent.
+3. **Evidence does not grow old while nobody plays.** The game clock of the ecosystem stands still on an empty server.
+
+The three make no use of niches, quotas or targets. The pull request of the first round was not merged before this.
+
+### What changes in the model
+
+The first model was too kind to evolution. In the corrected one the first round's mechanism does little: over 6,000 turns
+(three seeds) items led their holders to 0 to 0.2 things per 1,000 player turns, the same as with random breeding. Over
+24,000 turns (one seed) it reached 1.4 against 0.2.
+
+- Players also break common blocks around them, whether or not an item names them, so reports earn credit by coincidence.
+- One crop pays one Gentle Harvest. One of several identical abilities acts. Two items answer a chunk crossing.
+- Random breeding starts with as many founders as the selection it is compared with.
+- The model knows why a player went somewhere. **Only trips that an item caused are counted below.** The plugin cannot know
+  that; it credits coincidences too, in the model as on a server.
+- Two new worlds have the size and pace of a small server: **village**, five players who each put two found items an hour to
+  use, and **village10**, the same with ten. A need is replaced every hour of play.
+
+### Expectations registered before the run (2026-12-23)
+
+Seeds 301 to 306, once. Steady, changing and sparse run for 48,000 turns, the villages for 200,000 (111 hours of play). Every
+run is judged at half its length and at its full length, on its middle and last third.
+
+| Criterion | Lasts, on the mean of the seeds | Beats random breeding and redrawn abilities, in the mean and in five of six seeds |
+| --- | --- | --- |
+| 1. Diversity lasts | Effective number of abilities that caused trips: last third at least 75% of the middle one | The same number |
+| 2. Lineages are born and die | | Families of abilities that work and reach five carriers are born and lost in both thirds, and more are born |
+| 3. New niches | Effective number of kinds of thing reached: at least 75% | The same number; where needs change, also kinds that arrived in the same third |
+| 4. Driven by outcomes | | Trips caused, and wants met |
+| 5. It does not run dry | New abilities that work, and those with a use no earlier one had, per 1,000 turns: at least 75% each | Both |
+
+An ability works once it caused five trips. Its use is the set of kinds it had led to by then.
+
+- **A kind of world counts as open-ended** when selection passes all five rows at both lengths, and row 1 also passes without
+  the diversity aids that act on founders (unaided).
+- **The table is tested on itself:** random breeding compared with the random breeding of another seed must fail it.
+- **I expect:** changing passes. Steady fails row 5 at full length, because its 64 kinds of thing run out. Sparse may fail
+  row 4, where items change what players get by about one percent. Village fails rows 2 and 3, because too few items are
+  born. Village10 passes row 4 and not all of the others.
+
+Tried on seeds 201 to 247 before this was written, and left out because it did not help or helped only sometimes: keeping
+some reports silent as a control, crediting only the first item that told of a thing, crediting only what lies beyond the
+holder's reach, and having an item forget an ability that was never acted on.
+
+### What happened to that run
+
+The villages were finished, and no village counts as open-ended. The other worlds were **stopped by us while the first four
+of their 18 jobs were running, with no result from any of them,** because a review showed that the table above cannot test what it
+is meant to test. They were not run again under these criteria.
+
+| 200,000 turns, seeds 301 to 306 | village | village10 |
+| --- | --- | --- |
+| Trips led, per 1,000 player turns (random breeding) | 0.43 (0.01), better in 3 of 6 seeds | 2.98 (0.08), better in 6 of 6 seeds |
+| Rows passed | 1 | 2, 3 and 4; diversity and new abilities did not last |
+
+**The review, the main points:**
+
+- **A system that never evolves passed all five rows.** It has one program, "the nearest X", and only X changes. The rows
+  asked for new abilities and new sets of kinds, and the world supplies those for ever.
+- An ability that names whatever stands beside the player found "a use no earlier one had" almost every time.
+- Diversity was compared between arms with a few trips and arms with thousands, and more trips alone show more of it.
+- The founders of random breeding were mostly bred by selection after all.
+- In the plugin, abilities about moving and returning to places could hardly spread, a holder could go back and forth to one
+  chest for unlimited credit, and `/ol debug ecosystem health` showed chances that births no longer use.
+
+## Third round
+
+### Two reviews, and what can be tested
+
+The first draft of this round's table counted new **designs** and had one closed system that must fail it, the **tracker**
+(every item tells where the nearest thing of one kind is, and only the kind changes). A second review built better closed
+systems, and those passed all five rows. It also found that 71% (steady) and 90% (changing) of all credit was coincidence,
+mostly for naming common blocks. The next draft asked whether a ceiling on size would cost the plugin anything. A third review
+showed that this proves only that growth was of use once: a system that grew and then stopped passes, and the checks that
+were to catch it failed by construction.
+
+So the table now keeps two questions apart:
+
+- **Rows 1 to 4 are the owner's four conditions,** the acceptance standard. Closed systems can meet them too. They say that
+  evolution is real, lasting and driven by use, not that it grows without end.
+- **Row 5 asks whether growth goes on.** The plugin is compared with itself: the arm **frozen** is the plugin for a third of
+  the run and may from then on never exceed the largest sizes that have worked until then. Only growth that goes on and is of
+  use beats it. And the abilities in use must gain working parts from the middle to the last third.
+
+A **way** is what an ability listens to and every step from there to the thing, without names, values and distances, which the
+world supplies, and without conditions and mixtures. New ways are reported, but no row depends on them: they come more and more
+slowly in every arm, and whether they "last" was close to a coin flip.
+
+For comparison there are the tracker, a **kit** (six good ways to find things made by hand, up to four in one ability; only the
+choice and the things change) and **small**, the plugin with at most two readings, two steps in each, one condition and three
+abilities in an item. A birth that exceeds a ceiling is repeated until it fits.
+
+### Why size did not pay, and what changes in the plugin
+
+With change 1 below alone, the plugin led no more often than with a ceiling (an earlier form of small): 11.3 trips against 10.3
+(steady) and 3.4 against 3.5 (changing). The kit led 17.9 and 12.2. Looking into evolved items showed why, and each change was measured by one number only, **how often items
+lead players**, never by diversity:
+
+| Trips led per 1,000 player turns, last third of 48,000 turns, seeds 221 to 226 | steady | changing |
+| --- | --- | --- |
+| Before | 8.1 | 3.2 |
+| 1. What a sense finds is always told with the way to it. "Wheat, age 7" helped nobody | 11.3 | 3.4 |
+| 2. A birth changes one thing on average, not half a thing, and no new sense tells its holder how they are doing | 12.0 | 5.2 |
+| 3. Only what is told costs recovery. A silent part used to slow down the working ones, so every new part did harm. And no new sense tells what is right beside its holder | **15.4** | **7.4** |
+
+In a trial that differed only in how parts are copied (15.2 and 7.2 trips) the plugin led more often than with a ceiling (small,
+12.2 and 5.6) in 6 of 6 seeds in both worlds: longer lists of things to tell pay, now that silent parts are free. The kit still
+leads more often than the plugin, also in the living world (4.4 against 1.4). Earlier in this round came:
+
+4. **A birth changes about as much, however much there is to change.** Every part had its own chance to change, about 9%. So
+   the more parts an ability had, the surer it was to break at birth, and nothing complex could last. Living things show the
+   same pattern (Drake's rule).
+5. **Items leave marks for each other.** A block that a sense remembers now bears a mark, and any sense can look for marks on
+   a kind of block as it looks for the block itself, from up to 60 blocks away. When somebody finds a thing by a mark, both
+   items did something for them and both can father new ones. So there are niches that the world does not contain and
+   evolution makes: leaving marks is of use only where others read them, and the other way round. A mark says what it is on
+   and where, never who left it. It stays as long as its block, also over a restart. (In the first trials it faded after 20
+   minutes; the owner rejected that.)
+6. **Moving and returning to places are kinds of thing everybody deals with,** and being of use for one thing many times
+   within the window counts once.
+
+Nothing here rewards new designs, diversity or marks as such.
+
+**Tried and left out, because items led players no more often:** crediting only what lay out of reach, only the first item that
+told of a thing or only the next thing of its kind (the changing world got worse); two parents; copies of a part that look for
+something else.
+
+### What changes in the model
+
+- Marks work through the plugin's own code. A player who is told of a mark on what they want goes there, and may find it gone
+  or not ripe.
+- The founders of random breeding are now true founders.
+- A new world, **living**: three times as wide, and what players want depends on the hour, the weather and their hunger, and on
+  what they just did. In the other worlds every want comes out of nowhere, so knowing the circumstances is worth nothing.
+
+### Criteria fixed on 2026-12-23; the run waits
+
+**One run** of 96,000 turns with seeds 501 to 512, which nobody has used, in three worlds: changing, living and steady.
+Nothing in the criteria is changed afterwards, and the run is not repeated to get another result.
+
+**It has not been run.** On the same day the owner required at least 50 base abilities (see `decisions.md`). With five times as
+many abilities to draw from, births change, so the run has to measure that plugin and not this one. Its commit is named here
+when it starts.
+
+Everything is measured per third of the run, on trips an item **led**: the player had not noticed the thing, was told where it
+is, went there and used it. "Lasts" means that the last third reaches 75% of the middle third, on the mean of the 12 seeds.
+"Beats" means that the difference in the last third, taken seed by seed, is on average more than twice its standard error.
+Random breeding and redrawing abilities at every birth are the two controls. The changes above were chosen by trips led on
+seeds 221 to 226; new seeds make this a fair confirmation of them.
+
+| Row | Passes when |
+| --- | --- |
+| 1. Diversity lasts | The effective number of abilities in 100 random trips lasts, is at least 2, and without the selection aids is at least 75% of what it is with them |
+| 2. Lineages are born and die | Families (five carriers of a working ability) are born and lost in the middle and last third, and more are born than in both controls |
+| 3. New niches | The effective number of kinds in 100 trips lasts and more kinds are served than in both controls. Where wants change, also more of the kinds that arrived in the same third |
+| 4. Driven by outcomes | Trips led and wants met beat both controls |
+| 5. Growth goes on | The working parts per ability in the last third beat those in the middle third, and trips led beat the frozen arm |
+
+**What follows from it:**
+
+- The owner's four conditions **hold in the model** when rows 1 to 4 pass with the aids, and row 1 passes without them, in both
+  worlds where wants change (changing and living). Steady is reported; a world without change may run dry.
+- The plugin may be called **growing without end** in a world only if row 5 passes there too, and none of small, tracker and kit
+  still grows there. Otherwise the text says: it keeps adapting and does not keep growing.
+
+**I expect:** rows 1 to 4 pass in changing and steady. Living may fail row 3 or 4, because items lead players rarely there.
+Row 5 fails in all three worlds: what players can want is limited, so at some size more parts stop being of use. No finite run
+can prove evolution without end; this one can only fail to see it stop.
+
+    FIRST_SEED=501 SEEDS=12 ./scripts/run-open-endedness-test.sh             # the registered run, some hours
+    TURNS=3000 ./scripts/run-open-endedness-test.sh changing                 # a quick look, about a minute
+    TURNS=200000 ./scripts/run-open-endedness-test.sh village,village10      # small servers
+
+### What changed before the run, with the criteria untouched (2026-12-23)
+
+The rows, the seeds, the length and the worlds above stay as they were fixed. What is measured changed, as announced:
+
+- **The plugin has 55 working abilities, 54 by default** (`docs/abilities-that-act.md`). A new ability is still drawn evenly
+  from all an item can use, so a sense is drawn about one time in 54 where it was one in 10.
+- **A sense may do what a base ability does**, if a parent carried that ability, and only where that ability could act
+  itself: by itself only on its holder, on a creature only when the holder clicked it, on a block only on a click. One
+  firing does one thing and costs what the base ability costs on top. Nothing favours such parts.
+- **The model world knows two of those abilities**, because it has something they act on: Nurture brings a crop one stage
+  on, Kindle lights what is unlit. A player who holds one of them goes to a thing they want that is not ready and uses it
+  there; that counts like any other use. Every other ability that acts finds nothing to act on in the model, so it does
+  nothing, costs nothing and earns nothing. Before, any ability answered by a click was counted as if it had told something.
+- A sense that acts counts at once, as in the plugin, because the holder's click asked for it.
+- Beside the judged numbers each run now prints how often base abilities were used on purpose, how often a sense used a
+  borrowed one, and how many births carried a sense that acts. None of that is judged.
+
+**Trial run with this plugin** (at `2ad83ba`; changing world, 24,000 turns, seeds 301 to 303; none of the registered seeds): rows 1 to 4
+passed with and without the aids, row 5 failed in both. Trips led 5.31 with the aids and 7.15 without, against 0.10 with
+random breeding and 6.97 for the plugin that may not grow further. Of the last 500 births 482 to 493 carried a sense. Base
+abilities were used on purpose 10 to 1,097 times in a run. **No sense used a borrowed act in any run**, and none of the
+last 500 births under selection carried a sense that acts (of all 23,000 births in a run, 0 to 88 did). So in this model
+evolution makes new senses all the time and no new acts. A likely reason, not tested: a borrowed act needs the holder's
+click, costs the base ability's recovery on top of the sense's own, and the modeled players click only on what they
+already stand at, where the base ability does the same for less. Whether players on a server use such items differently
+the model cannot say.
+
+After that trial a second review narrowed where a sense may carry a borrowed act (`f1dc499`): never at a mark or the
+remembered place, a creature's act only in a sense that answers a click on a creature. No trial was run with that.
+
+### The registered run (started 2026-12-23)
+
+**Started on the plugin at `f1dc499`**, with the criteria, seeds, length and worlds above. A background command on the
+machine that runs it may take two hours at most, so the run is made in six pieces, each world with seeds 501 to 506 and
+with seeds 507 to 512, and the twelve seeds of the three worlds are judged together from the numbers the pieces wrote
+(`ROWS=`). The result is written here when all six pieces are done, whatever it is.
+
+**The first piece stopped with an error and was started again.** In the changing world, seed 504, a sense used a borrowed
+act and that led its holder somewhere, for the first time in any run. The model carried out the act and only then worked
+out how the sense had led there; by then the fire burned, the sense no longer found it as unlit, and the model had no
+answer (`ModeledWorld.form`). A mistake in the measuring model, not in the plugin and not in a criterion. It now carries
+out the act last, after everything the sense told has been read. Runs in which no borrowed act leads anywhere come out
+the same. The stopped piece wrote no numbers and no verdict; what its other five seeds printed beside the judged
+numbers (how often abilities were used) was seen and is not used. The plugin measured is still the one at `f1dc499`; the
+corrected model is in the commit after `3e157d7`. So seeds 501 to 506 of the changing world are run twice, and only the
+second counts.
+
+### On a real server
+
+Purpur 26.2 build 2633 with YAML, SQLite and MySQL, two test players, with the changes 1 to 3 above: **86 of 87 checks on each,
+and 7 of 7 after the restart.** (On YAML two more failed because the script counted a carrot that a zombie dropped; with that
+corrected they pass.) The one failure is E5 on all three, see below: 8, 5 and 2 of 20 offspring keep the parent's sense, and not
+all of the twenty descend from that item.
+
+Before those changes: 81 of 84 checks passed on each. Two of the three failures were a test player who never finished digging; repeated with the ore really broken, both
+pass on all three. One player's item marked a diamond ore, the other's led its holder there from 22 blocks away, and both items
+became possible parents.
+
+**E5 still fails in the full kit** (6, 7 and 8 of 20 offspring keep the sense, more than 10 expected; it was 0 to 3). There
+players also harvested wheat nearby within the window, and that artifact fathers the others. In the runs of the sense
+scenarios alone, without that harvest, E5 passes on all three.

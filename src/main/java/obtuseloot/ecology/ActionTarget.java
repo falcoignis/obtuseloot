@@ -8,7 +8,12 @@ import java.util.Locale;
 
 /** The exact block material an action was measured on; no grouping or adjacency between materials. */
 public final class ActionTarget {
+    /** A movement effect, such as a jump in the air. */
     public static final String NONE = "none";
+    /** Reaching a remembered place. */
+    public static final String PLACE = "place";
+    /** Kinds that need no act on a thing: everybody moves and goes back to places. */
+    static final java.util.Set<String> EVERYONES = java.util.Set.of(NONE, PLACE);
     private ActionTarget() { }
 
     /** Read when the observation is recorded, after the effect ran; a broken block is read from its captured state. */

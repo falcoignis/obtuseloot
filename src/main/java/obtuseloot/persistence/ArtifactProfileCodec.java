@@ -24,6 +24,7 @@ public final class ArtifactProfileCodec {
             yaml.set("abilities.profile", artifact.getAbilities().profileId());
             yaml.set("abilities.entries", artifact.getAbilities().toRows());
         }
+        yaml.set("experience", artifact.getExperience());
         yaml.set("ability-waypoints.count", artifact.abilityWaypointsSnapshot().size());
         int waypointIndex = 0;
         for (var entry : artifact.abilityWaypointsSnapshot().entrySet()) {
@@ -135,7 +136,9 @@ public final class ArtifactProfileCodec {
                         yaml.getDouble(path + "x"), yaml.getDouble(path + "y"), yaml.getDouble(path + "z")));
             }
             if (!yaml.isBoolean("abilities.chosen")) throw new IllegalArgumentException("Missing ability set");
-            // Last: setting the genome or its revision discards the abilities chosen for the previous one.
+            // Absent in records from before 2026-12-22, when items had no use for it.
+            if (yaml.contains("experience") && !yaml.isList("experience")) throw new IllegalArgumentException("Invalid experience");
+            for (String thing : yaml.getStringList("experience")) artifact.addExperience(obtuseloot.abilities.sense.Thing.parse(thing).words());
             if (yaml.getBoolean("abilities.chosen")) {
                 artifact.setAbilities(obtuseloot.abilities.StoredAbilities.fromRows(yaml.getString("abilities.profile"),
                         yaml.getConfigurationSection("abilities").getValues(false), "entries"));

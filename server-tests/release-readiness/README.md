@@ -35,7 +35,7 @@ Storage (`storage`, no optional plugin and no player):
 - S2. After a stop and start, 40 items keep their seed, genome revision, genes, name, abilities, holder, parent and
   recovery deadline.
 - S3. Local reproductive evidence, niches grown from splits, lineage identities, split species and each item's own species
-  are identical after the restart. The root species of a lineage nobody uses is forgotten on purpose since 0.10.0-alpha.
+  are identical after the restart. The root species of a lineage nobody uses is forgotten on purpose since 0.10.0.
 - S4. Neither start logs a warning, an error or an exception from ObtuseLoot, and both exit with status 0.
 
 Items (`play`):
@@ -49,7 +49,7 @@ Items (`play`):
   and after the restart, the item is still awakened and converged, and its text names no other equipment and no internal id.
 - I6. An ordinary melee kill by an item with enough history awakens and converges it, with the same guarantees.
 
-Trial vaults and spawners (added for 0.10.0-alpha, before their first run):
+Trial vaults and spawners (added for 0.10.0, before their first run):
 
 - V1. Ordinary and ominous vaults opened with their key: every single equipment item is an artifact of the player who opened
   the vault, and lies in the world or in their inventory with an artifact name and the text of I1. Other loot has no
@@ -57,8 +57,16 @@ Trial vaults and spawners (added for 0.10.0-alpha, before their first run):
 - V2. After the player picks such an item up and holds it, `/ol info` prints the same name and lines as the item shows.
 - V3. A trial spawner whose reward holds equipment gives artifacts too, held by nobody until someone uses them.
 
-What players read (added for 0.10.0-alpha, before the first run):
+What players read (added for 0.10.0, before the first run):
 
+- M1. A zombie that came with an iron helmet drops it. It has no artifact identity on the ground, and becomes an artifact of
+  the player who picks it up, with readable text. A new iron helmet and the iron boots that the zombie had picked up stay
+  ordinary, and so does the golden axe that an allay was given. (Changed on 2026-12-23 with the code: before, a monster's sword
+  became an artifact when it dropped, and an identical new piece that it had picked up could become one too. The first run of the new check also counted the
+  zombie's rotten flesh, and a later one a carrot that a zombie drops now and then. Both were mistakes of the script; it now
+  counts the three kinds of equipment only. A third, on 2026-12-23: an allay always drops what it holds, and about one death
+  in twelve the game's general rule for a mob's hand drops it once more, so two ordinary axes lay there. The probe now
+  sets that chance to zero.)
 - T1. No line on an item is longer than 40 visible characters, and none holds an internal id, a `[` tag or an underscore.
 - T2. An awakening and a convergence tell the player `Your <kind> awakened: <name>` or `converged`, then one or two whole
   sentences on a line of their own.
@@ -104,7 +112,7 @@ Commands:
   stops them.
 - C4. `/ol reload` succeeds and abilities still work afterwards.
 
-Real fights (`fights`, added for 0.10.0-alpha, before the first run). Four players each turn an ordinary weapon into an
+Real fights (`fights`, added for 0.10.0, before the first run). Four players each turn an ordinary weapon into an
 artifact with `/ol convert` and fight waves of zombies with attack and bow packets, each with their own habits. The probe
 only spawns enemies, and heals and arms the player between waves. It never touches an artifact's progress.
 
@@ -121,6 +129,8 @@ Restart with a player:
   working ability; movement speed is 0.1 without the boots.
 - R2. The only ObtuseLoot warnings in the whole session are the two duplicate reports of D1 and D2, and there is no
   exception.
+- R3. A mark left before the stop is still there: another item tells the way to it, and breaking the ore makes both items
+  possible parents. (Added 2026-12-23, before its first run. That run expected 21 to 23 blocks where the player stood 24 away.)
 
 With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.sh ... play ...`):
 
@@ -131,7 +141,151 @@ With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.s
 - X4. AuraSkills leaves the walking speed alone: 0.1 without the boots, 0.105 with them, 0.1 again afterwards.
 - X5. Every other expectation above still holds.
 
-Measured without a pass mark: main-thread time per melee hit with an artifact and with an empty hand, and per item switch.
+Senses and inheritance (`play`, added with inherited abilities, before their first run). The probe gives an item a sense with
+a known program; everything after that is ordinary play.
+
+- E1. After a chunk crossing, an item that looks for poppies names the nearest one in the action bar with its distance and
+  compass direction. Nothing appears in chat.
+- E2. The same poppy behind a wall is not told.
+- E3. The item becomes a possible parent when its holder breaks that poppy, not when told, and not when they click another
+  block.
+- E4. A sense that names the clicked block answers two clicks on it and earns nothing from them. Breaking the block does.
+- E5. Of twenty items found beside a parent all descend from it, some but not all have its sense unchanged, and all have at
+  least one ability. (Changed 2026-12-23 before the run, because the rule changed: a birth now changes one thing on average
+  instead of half a thing, so about 8 of 20 keep a sense like this one. It was "more than half". That all descend from it is
+  unchanged, and so is the open finding below.)
+- E7. A sense that asks for the block two below the one clicked says nothing while solid ground hides it, and names it once
+  the clicked column is open to view, with the way to it. (The way was added 2026-12-23 before the run: whatever a sense finds
+  is now told with the way to it.)
+- E8. A sense that remembers where its holder stands and tells the way back earns nothing while they stay there. Walking
+  seven blocks away, asking, and walking back earns credit.
+- E9. A sense that remembers a diamond ore marks it. The other player's item, which looks for marks on diamond ore, says
+  nothing before that and gives distance and direction from 22 blocks away afterwards. When that player breaks the ore, both
+  items become possible parents, and the mark is gone. (Added 2026-12-23, before its first run. In that run the test
+  player only began to dig, so the ore was never broken; the player now finishes. The expectations are unchanged.)
+- E10. A sense that has taken over Kindle. The travelling form (`on_world_scan … near:campfire[lit=false]:8.do-kindle`) says
+  nothing and leaves an unlit campfire cold: by itself an item does nothing to the world. The click form
+  (`on_block_inspect tell target/near:campfire[lit=false]:8.do-kindle`) does nothing while its holder is denied
+  `obtuseloot.ability.survival.kindle`. With the permission, a right-click on another block lights the campfire, says
+  "Campfire Kindle Reflex: campfire … blocks …, lit the campfire", and the item is a possible parent at once. (Added
+  2026-12-23. Its first form expected the travelling sense to light the campfire, and that passed on YAML; a review then
+  showed that such an act asks protection plugins for leave while its holder only walks past, so the rule and this
+  expectation were changed before the next run.)
+- E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
+
+Abilities that act (`play`, scenarios `wards`, `strikes`, `harvests`, `gestures`, `company` and `moves`; added 2026-12-23,
+before their first run). The probe gives an item exactly one ability and middling genes, so each does what the catalog says
+by default. Blows in D1, D3, D5 and D6 come from the server's own damage call with the game's kind of damage, and the probe sets
+health, food and blocks; everything else is done by the two players. Health does not mend by itself in these scenarios.
+
+- D1. Feather Landing: a fall worth 7 points leaves 13 of 20 health without it and 19 with it, and the action bar says
+  `Feather Landing: softened your fall`. A second fall right after costs the full 7.
+- D2. Quench: a player set on fire loses health within a second and a half; with it they have lost none and no longer burn.
+- D3. Deep Breath: drowning damage with no air left costs nothing, and a third of the air is back. (Changed before the third
+  run because the ability changed: full air and a short recovery made it water breathing for good.)
+- D4. Hardy Skin: leaning on a cactus for a second and a half costs health without it and none with it, and neither the
+  action bar nor chat says anything. (Script mistake found in the first run and changed before the second: the probe dealt
+  cactus damage itself, and the server calls damage "contact" only when a block did it, so the ability rightly did not
+  answer. The player now leans on a real cactus. What is expected of the ability is unchanged.)
+- D5. Soft Wings: a crash worth 10 points leaves 18.
+- D6. Second Wind: a blow that leaves 12 health gives nothing; the next, which leaves 5, gives speed.
+- D7. Marking Strike: a cow that the holder strikes glows, and the action bar says `Marking Strike: marked the cow`.
+- D8. Staggering Blow: a cow that the holder strikes is slowed.
+- D9. Grapple Strike: a cow struck while standing is no nearer afterwards; a cow three blocks away struck while sneaking is.
+- D10. Guardian Strike: two husks are after the other player; once the holder strikes one, both are after the holder.
+  (Changed before the third run because the ability changed: a monster turns on whoever strikes it anyway, so the ability
+  now turns the others that hunt that player, and counts only then.)
+- D11. Magnet Hands: the cobblestone from stone broken four blocks away lies on the ground without it and is in the
+  breaker's inventory with it.
+- D12. Smelter's Touch: iron ore drops one iron ingot and no raw iron.
+- D13. Sapling Promise: an oak log on dirt, felled by a holder with two oak saplings, leaves an oak sapling standing there
+  and one sapling in the inventory.
+- D14. Kindle: an unlit campfire is lit after a right-click.
+- D15. Nurture: wheat of age 3 stays as it is after a click, and has age 4 after a click while sneaking, which costs one
+  point of food.
+- D16. Twin Doors: opening one wing of a double door leaves both wings open.
+- D17. Town Crier: when the holder clicks a bell, the other player, three blocks away, gets one line above the hotbar that
+  begins `Town Crier: OLAlpha rings the bell`, and nothing in chat. (Changed before the third run because the ability
+  changed: a chat line every ten seconds from a stranger was too loud.)
+- D18. Stoke: a furnace that is cooking is at least 55 ticks further on a third of a second after the click.
+- D19. Mender's Touch: the other player goes from 10 to 14 health and the holder from 20 to 16, and the other player is
+  told who gave it.
+- D20. Open Hand: sneaking and clicking the other player with three bread in the other hand leaves two and gives one. An
+  artifact shield in the other hand stays where it is.
+- D21. Pack Order: telling one of two own wolves to sit makes both sit.
+- D22. Soothing Hand: an angry wolf that is after the holder is neither afterwards.
+- D23. Shepherd's Call: two cows seven and nine blocks away come within four blocks in the four seconds after the holder
+  clicks a third. (Until 2026-12-23 the check looked once, after four seconds. It failed in two of six runs with one cow some
+  blocks off again, which is what a cow does that has arrived: it strolls on. The check now reads where both are every 0.4
+  seconds and prints the whole way, so a cow that never came still fails it. What is expected of the ability is unchanged.)
+- D24. Companion's Pace: a player who arrives in the chunk of a player wearing it has speed, and the wearer does not.
+- D25. Night Eyes: sneaking by day gives nothing; at midnight it gives night vision.
+- D26. Unhaunted: a phantom above a player is after them within eight seconds; above a wearer it is after nobody in that
+  time.
+- D27. Light Step: a three-block fall onto farmland leaves dirt without it and farmland with it.
+- D28. Each of the seven worn abilities raises its attribute by the catalog's amount while worn, and the attribute is back
+  where it was once the item is off.
+- D29. Shared Meal: when the holder, at 10 food, eats bread, they have 15 and the other player beside them goes from 10 to 12.
+- D30. Nursery: the calf of two cows that the holder fed is between 16,000 and 17,500 ticks from grown instead of 24,000.
+- D31. Slide: sneaking while standing gives no push; sneaking while sprinting gives one.
+
+Script mistakes found in the second run and changed before the third; what is expected of the abilities is unchanged. D20:
+the click packet itself says whether the player sneaks, and the script's said no, so the server stood the player up. D22: the
+server was in peaceful, where nothing stays after a player, so the wolf was angry at nobody. D26: Paper lets phantoms come
+only for players who have not slept for three days, so no phantom came for the bare-headed player either; the probe now sets
+that time.
+
+Found when the three storage types first ran at once (2026-12-23). D30 on YAML: the probe counted every young animal in the
+world, and a wild one that had wandered near was taken for the calf before the cows had bred; it now counts calves on the
+platform. A script mistake. D23 on YAML: one of the two cows did not come. An animal told once to come can take up its own
+wandering on the way, so the ability now calls again every half second for three seconds. A product fault, fixed. The cost
+measurement of chunk crossings did not finish on MySQL with three servers on four processors; it is measured alone.
+
+Added 2026-12-23 after the first full runs and before their own first run:
+
+- D32. Clean Blood: a pufferfish gives hunger, nausea and poison; with the ability, two of the three.
+- D33. Reaper's Reach: what a cow slain three blocks away drops lies on the ground without it and is in the slayer's
+  inventory with it, and nothing is left on the ground.
+- D34. Smoke Veil: after a husk's blow that leaves the player weak, the husk is after nobody for the next second and a half.
+  After a blow to a healthy player without the ability it stays after them.
+- D35. Glide Burst: sneaking while gliding with it launches a rocket and says `Glide Burst: the wind takes you`.
+- D36. Shepherd's Call brings back an animal that is on its way elsewhere: a cow nine blocks off that the probe gave a
+  standing wish to walk away (a goal as low as wandering) has left its place when the holder clicks another cow, and comes
+  within four blocks in the four seconds after, and half a second after the click coming is one of the goals it runs.
+  (Added 2026-12-23 with the fix below.)
+
+D23 again (2026-12-23, later): with the half-second calls it still failed in 4 of 8 runs of the whole kit, and never in 7
+runs of its scenario alone. The check now also prints where each cow's path ends and which of its goals run. In the three
+failures that have that, one cow's path ended somewhere of its own (11,-1; 7,-2) from the second look on and stayed there.
+The cause, found by reading the animal's goals from the running server: the plugin's "after so many ticks" was a chain of
+next-tick tasks, and a task that a running task schedules for at once runs in the same tick. So every one of the half-second
+calls happened one tick after the click, and a cow that began to stroll later was never called again. Nothing else used
+that delay. A product fault, fixed twice over: the delay is now the server's own, and coming to the caller is one of the
+animal's goals for three seconds, ahead of wandering, in place of the repeated calls. What D23 expects is unchanged. D36
+also expects the cow to hold that goal at the first look, half a second after the click (added with this fix, before the
+run that first passed it); without that, D36 passed with the old plugin too, because a goal that already runs does not
+stop the first call. The logs of the failed runs are kept. E8 failed once in those runs, on SQLite (no credit after walking back to the remembered place);
+it passed in every other run, and the cause is not known. A3 failed once
+in them, on MySQL (the comparator changed, the message was not received); it passed in every other run, cause not known. D32
+failed once in an earlier run on YAML (no effect was spared) and passed in every run since; cause not known either.
+
+**The whole kit with both fixes (2026-12-23):** 126 of 127 with two players on YAML, on SQLite and on MySQL, and 7 of 7
+after the restart on each. The one failure is E5 on all three (3, 4 and 5 of 20 offspring keep the parent's sense), the
+open finding above. After that run a second review changed where a sense may carry a borrowed act, what Shepherd's Call
+counts and which rank its goal has, what Shared Meal takes for eating, and that a spectator's items do nothing. The sense,
+ability and company scenarios were run again on YAML with that plugin: 46 of 46, and 7 of 7 after the restart. The other
+scenarios and the other two storage types were not run again with it.
+
+Script mistake in their first run (2026-12-23): the test player was left sprinting after the Slide check, so R1, which
+reads the walking speed before the restart, saw 0.1365 instead of 0.105 when the abilities were run without the scenarios
+that normally come between. The player now stops sprinting. No expectation changed.
+
+Not run on the server, because the test players cannot yet shoot or raise a shield: Arrow Recall and Shield Shove, and
+Averted Gaze and Hive Friend, which are the same code as Unhaunted with another creature. These four are covered by unit
+tests only.
+
+Measured without a pass mark: main-thread time per chunk crossing with six items of three senses each that search ten
+blocks in vain, two of them through 4,000 blocks of the right type in the wrong state, main-thread time per melee hit with an artifact and with an empty hand, and per item switch.
 
 ## Findings of the first runs (2026-12-22)
 
@@ -158,7 +312,7 @@ a library, and one start used the wrong Java version. I5 was made stricter and I
 Measured on the three servers, all running at once on four cores: a hit with an artifact took 1.31 to 1.36 ms of main-thread
 time (median, vanilla damage included) against 0.69 to 0.75 ms with an empty hand; switching the held item took 2.5 ms.
 
-## Findings of the 0.10.0-alpha runs (2026-12-22)
+## Findings of the 0.10.0 runs (2026-12-22)
 
 Both were faults in what the plugin says, were fixed there and have a unit test. After the fixes every expectation held on
 YAML, SQLite and MySQL: 73 checks with two players and 5 after the restart, and the storage restart checks. LuckPerms,
@@ -172,6 +326,30 @@ Trial vaults and spawners needed no fix. Failed preparations, corrected in the c
 first line, an awakening was expected as one message although the game delivers its two lines separately, the client did not
 print the game's own messages, a block was out of reach, and a walk did not cross into another chunk. T4 was added after the
 first run. D1 and C3 were made stricter after their findings.
+
+## Findings of the sense runs (2026-12-22)
+
+Both were faults in the plugin and were fixed there. After the fixes E1 to E8 held on YAML when run by themselves.
+
+- **Flowers and vines were never seen** (E1). The sight line ended in the middle of the block, where such a plant is not.
+- **Travel right after a teleport went unnoticed** (E1). Walking back into the last chunk counted before the teleport was
+  ignored.
+
+A code review of the same change found eight more faults, among them senses that read through walls and credit without use.
+E7 and E8 were added for those. Failed preparation, corrected in the client: E1 expected another compass direction.
+
+**One expectation fails in the full run, on YAML, SQLite and MySQL alike: E5.** It held when only the sense checks ran.
+After the farming checks on the same ground, none to three of the twenty items keep the sense of the item that earned credit
+with it, and most descend from Gentle Harvest items instead, which earn credit for every crop. This is the finding of
+`docs/open-ended-evolution.md` on a real server. It is open; the expectation stays. All other checks passed: 80 of 81 with
+two players, 6 of 6 after the restart, and the storage restart checks.
+
+V3 failed once on MySQL because that reward held no equipment, which happens in one of eleven. The client now asks for
+another reward. It passed on all three storage types afterwards. R1 failed once because the game's "player joined" line counted
+as item text; the client now leaves such lines out.
+
+Measured: the worst chunk crossing, with 18 senses that search ten blocks in vain, took 0.47 ms of main-thread time in the
+median, 0.94 ms at the 95th percentile and 2.7 ms at most (100 crossings).
 
 This is a controlled server and protocol test. It does not certify a graphical client, claim or anticheat plugins, natural
 balance, or long-running ecology. It grants no live deployment authority.

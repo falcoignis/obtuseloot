@@ -50,6 +50,7 @@ public final class RedstoneSympathyEffect extends MeasuredUtilityEffect {
             facts.add(face.name().toLowerCase(Locale.ROOT) + switch (wire.getFace(face)) {
                 case UP -> " climbs"; case SIDE -> " connects"; case NONE -> " is not connected"; });
         return information("Redstone Sympathy", facts, output,
-                "block:" + block.getWorld().getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ());
+                "block:" + block.getWorld().getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ())
+                .about(java.util.List.of(ServerSurroundings.subject(block)));
     }
 }

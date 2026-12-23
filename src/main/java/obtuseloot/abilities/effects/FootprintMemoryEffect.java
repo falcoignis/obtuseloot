@@ -42,14 +42,9 @@ public final class FootprintMemoryEffect extends MeasuredUtilityEffect {
                     "Footprint Memory: the return point is too far away to sense (%.0f blocks, it reaches %.0f).", distance, output)));
             return null;
         }
-        String[] directions = {"east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"};
-        int index = Math.floorMod((int) Math.round(Math.atan2(dz, dx) / (Math.PI / 4)), 8);
-        long elevation = Math.round(previous.y() - location.getY());
-        String way = distance < 1 ? "" : blocks(Math.round(distance)) + directions[index];
-        String climb = elevation == 0 ? "" : blocks(Math.abs(elevation)) + (elevation < 0 ? "down" : "up");
-        String text = "Footprint Memory: " + (way.isEmpty() && climb.isEmpty() ? "you are standing on the return point"
-                : "the return point is " + way + (way.isEmpty() || climb.isEmpty() ? "" : " and ") + climb);
-        return new Report(text, "recall:" + previous, 1, AbilityOutcomeType.NAVIGATION_HINT);
+        String way = obtuseloot.abilities.sense.Thing.way(dx, previous.y() - location.getY(), dz);
+        String text = "Footprint Memory: " + (way.isEmpty() ? "you are standing on the return point" : "the return point is " + way);
+        return new Report(text, "recall:" + previous, 1, AbilityOutcomeType.NAVIGATION_HINT)
+                .about(java.util.List.of(ServerSurroundings.place(previous)));
     }
-    private static String blocks(long count) { return count + (count == 1 ? " block " : " blocks "); }
 }

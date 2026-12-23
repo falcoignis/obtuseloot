@@ -35,5 +35,32 @@ public enum AbilityTrigger {
     ON_WEATHER_CHANGE,
     ON_STRUCTURE_PROXIMITY,
     ON_ELEVATION_CHANGE,
-    ON_AIR_JUMP
+    ON_AIR_JUMP,
+    /** The holder is about to take damage or a harmful effect. */
+    ON_HURT,
+    /** A creature is about to turn on the holder. */
+    ON_NOTICED,
+    /** The holder's own blow landed on a creature. */
+    ON_STRIKE,
+    ON_SLAY,
+    /** A block the holder broke is about to drop its items. */
+    ON_BLOCK_BREAK,
+    /** An arrow of the holder hit a block. */
+    ON_PROJECTILE_LAND,
+    ON_EAT,
+    ON_BREED,
+    ON_SNEAK,
+    /** The holder stepped on something that gives way, such as farmland. */
+    ON_TREAD;
+
+    /**
+     * Each of these is one real event that the ability answers at once, and its own recovery paces it. A budget on top
+     * would let a fall through unsoftened now and then.
+     */
+    public boolean reaction() {
+        return switch (this) {
+            case ON_HURT, ON_NOTICED, ON_STRIKE, ON_SLAY, ON_BLOCK_BREAK, ON_PROJECTILE_LAND, ON_EAT, ON_BREED, ON_SNEAK, ON_TREAD -> true;
+            default -> false;
+        };
+    }
 }

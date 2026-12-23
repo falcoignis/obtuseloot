@@ -26,6 +26,7 @@ public final class HerdInstinctEffect extends MeasuredUtilityEffect {
         facts.add(love > 0 ? "in love for " + GameDurations.describeTicks(love) : "not in love");
         var identities = new ArrayList<>(facts);
         identities.set(2, adult ? "adult" : "young"); identities.set(4, "love mode " + (love > 0));
-        return information("Herd Instinct", facts, identities, output, "animal:" + animal.getUniqueId());
+        return information("Herd Instinct", facts, identities, output, "animal:" + animal.getUniqueId())
+                .about(java.util.List.of(ServerSurroundings.subject(animal)));
     }
 }

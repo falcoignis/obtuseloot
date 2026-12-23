@@ -19,6 +19,12 @@ The project owner (falcoignis) made these decisions on 2026-10-19 after an inges
 
 ## Evolution design
 
+**True open-ended evolution (owner, 2026-12-22):** "work on making sure we have a true proper open ended evolution going
+on". The four criteria above are the acceptance standard. Implementation choices made under this request, not owner-confirmed
+values: abilities pass from parent to child and mutate at the parent's own amplitude; senses are inherited programs without a
+fixed length that cost one second of recovery per part (since 2026-12-23 only per part that had something to tell); a report earns credit only when its holder acts on it within 600
+ticks; the evidence window is 24000 ticks. Wild mutation stays held. Read `docs/open-ended-evolution.md`.
+
 **Windowed membership pre-registration (owner, 2026-11-27).** The owner approved
 testing the one-interval membership rule against displacement on the repaired
 partition, using fresh seeds 16–31. Adopt only if all 16 revised seeds hold the
@@ -79,7 +85,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 | Habitat-aware competition | **Owner approved this next change** (2026-10-22, "do it") after the overlapping-habitat baseline. The implementation captures overhead-column context and conditions current-revision measured competition on the nearest supported depth inside the existing chunk radius. Descriptor and nearest-observation estimator are implementation choices, not owner-confirmed niche boundaries. No quotas, floors, distribution tuning, extra wild mutation or merge authorization. Read `docs/habitat-aware-competition.md` for model limits and validation. |
 | Native habitat validation | **Owner requested the next native-server step** (2026-10-23, "next"). Validation exposed actor-height aliasing in the first overhead descriptor. The implementation correction measures the column span between observed boundaries, preserving measured competition and ordinary mutation; version 5 rejects incompatible old units. This is a capture-frame correction, not a new owner-confirmed niche model, coefficient or merge authorization. Read `docs/native-habitat-validation.md`. |
 | Soft-cap ablation | **Owner approved** (2026-10-25, "do 1, 2, and 3") removing the mean-relative soft cap on within-category template scores, the scaffolding layer kept by the score-normalization ablation. A test-only control restores it; there is no live flag. See `docs/soft-cap-ablation.md`. No merge authorization. |
-| Local inheritance range | **Configure in chunks, default 20 chunks** (owner, 2026-10-20). Local means a range around the loot's actual generation position in the same world, not a whole map/server. Implementation uses a horizontal radius; only recent measured activity inside it qualifies. The 6000-game-tick evidence window is an implementation default, not a separately confirmed owner value. |
+| Local inheritance range | **Configure in chunks, default 20 chunks** (owner, 2026-10-20). Local means a range around the loot's actual generation position in the same world, not a whole map/server. Implementation uses a horizontal radius; only recent measured activity inside it qualifies. The evidence window (24000 game ticks since 2026-12-22, before that 6000) is an implementation default, not a separately confirmed owner value. |
 | Real in-world ability effects | **Top priority** within the engine work. Implement a small set of real, measurable effects and feed their outcomes back into selection. **Owner focus, 2026-10-20:** keep combat effects minimal; prioritize social, interaction and exploration effects. The owner approved **Gentle Harvest** (replant a mature crop using an existing planting item, respecting protection checks) and **Material Insight** (information about the inspected block) as the first slice. |
 | Noncombat evolution timing | **Effects and feedback first; noncombat timing next** (owner, 2026-10-20). Effects landed in #405. The owner then requested the timing follow-up. Its implementation uses a configurable 100-game-tick window, measured utility earning existing-family reputation with durable fractional credit/debt, and ordinary stage evaluation/subscription refresh. These defaults are implementation choices proposed during the follow-up, not separately confirmed owner values. Existing progression/awakening/convergence gates and designed drift remain unchanged. |
 | Ability extensibility | **Make abilities easy to add/remove** (owner, 2026-10-20). One catalog registration owns metadata and its optional live handler, shared by selection and execution. Timing consumes generic measured outcomes without ability IDs. Live selection includes implemented entries; the complete catalog remains available offline. Unsupported variants retain their executable base effect and record that fallback. Catalog code changes require restart. |
@@ -88,7 +94,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 | Environment pressure | **Co-evolve** with the artifact population, replacing the 4 fixed templates rotated by `Random(7331)`. |
 | Ecology timing | **Game time, not wall clock**, so simulation matches live. **Persist** ecology state (niches, child niches, registry) across restarts. |
 | Analytics PROPOSED -> ACCEPTED tuning loop | **Remove it.** No external tuning. The engine adapts from in-game outcomes. |
-| Open-endedness verdict (currently string literals in `OpenEndednessTestRunner`) | **Compute it from data,** using the four emergence criteria above. |
+| Open-endedness verdict | **Compute it from data,** using the four emergence criteria above. Done 2026-12-22: `OpenEndedness.judge` replaced the fixed sentences of `OpenEndednessTestRunner`. |
 | `diversityIndex`, `turnoverRate`, END, TNT | **Redefine** as bounded, per-window measures over live niches, defined in one place. Examples: Shannon/Simpson diversity over non-zero niches, per-window births and extinctions. |
 
 ## Correctness and operations
@@ -101,6 +107,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 | Reputation load failure | **Same treatment as artifacts** (2026-10-19): never treat a failure as "no record", never overwrite the real row. |
 | Save failures | **Report them** (2026-10-19). A failed save leaves the entry dirty so it retries on the next autosave. Included in the baseline PR. |
 | Loot stamping | **Equipment only:** weapons, tools, armor, elytra. **Shields are included** (owner, 2026-12-21). Shears, fishing rods and brushes are not (owner declined them, 2026-12-21); other utility items stay excluded too. Pickaxes, shovels, hoes, copper gear, spears and the mace count as tools/weapons/armor. |
+| Where artifacts come from | Generated chests, trial vaults and spawners, enchanting tables, and **monster drops** (owner, 2026-12-23: "allow mob drops to make equipment, but not villager trades or fishing"). **Villager trades and fishing stay ordinary.** Only what a monster came with counts: what it picked up, and what an animal, an allay or an armor stand held, belonged to somebody (implementation choice, so that crafted gear can't be turned into artifacts through a zombie). It becomes an artifact when a player takes it, so the drops of a farm that nobody picks up store nothing (implementation choice). |
 | Root `obtuseloot.command` (op) gate | **Not intended.** Everyone can reach `help` and `info`. Every privileged subcommand keeps its own permission check. |
 | `/ol reload` | **Full safe reload** of every section that can be reloaded safely. Merge `/ol debug reload` into it (confirmed). |
 | Debug permission | Console may bypass. **OPs may not.** OPs must hold `obtuseloot.debug` like anyone else, since the server uses LuckPerms. |
@@ -167,6 +174,9 @@ choices for review, not a new owner-confirmed balance policy. Read
 
 - After the #423 counterexample, the owner was offered three options: holder-activity context, per-target relative scoring, or recording the target only. The owner selected **holder-activity context** ("go with option 1"). An origin material descriptor was rejected first because birth origins (enchanting tables, loot locations) do not carry the targets evidence is measured on.
 - Each sample records holder and exact block-material action target. Births weight current local parents by the receiving holder's recent attempt mix over targets the competing parents were measured on. No holder, or no overlap, keeps pooled fitness. Parents stay inside the configured chunk radius.
+- **Changed on 2026-12-23 (implementation choice under the open-ended evolution request):** the holder's activity still decides,
+  but every kind of thing they deal with counts the same, however often, and a parent's fitness is the measured benefit alone,
+  without type weights or penalties. With no holder or no overlap every kind served nearby counts the same.
 - Implementation choices, not owner-confirmed niche boundaries: the holder mix comes from the whole pool inside the outcome window; materials are exact and ungrouped; unmeasured targets contribute zero; health diagnostics stay holder-blind.
 - No quotas, floors, boosts or distribution tuning. No merge or live-deployment authorization. Wild mutation remains held.
 
@@ -197,7 +207,51 @@ choices for review, not a new owner-confirmed balance policy. Read
 
 - The owner dropped four built-in name parts that could upset players: "Xenophobic", "Xenocide", "of Xenophobia" and "of the Killing Fields". The suggestive ones stay. Don't add hate- or genocide-related names back.
 
-## 2026-12-22: the next release is an alpha, 0.10.0-alpha
+## 2026-12-23: at least 50 base abilities, hardly any for combat
+
+- "We need to have at least 50 possible base abilities with more through emergent open ended evolution" (owner). A base ability
+  is one that works on a server, not a catalog entry without an effect. On that day 10 worked.
+- "Keep in mind we want to avoid combat abilities as much as possible" (owner, same day), then corrected: **"combat abilities
+  are fine as long as they're not just bonus armor or damage etc"**. So no plain stat bonuses; a combat ability has to do
+  something of its own.
+- Which abilities, and how they are built, are implementation choices. The registered open-endedness run waits for them.
+- **Since `docs/abilities-that-act.md` (same day) 55 work, 54 by default.** A test fails below 50. Not ruled, to bring up with
+  the owner: seven of them only add to a non-combat attribute (step height, reach, sneaking speed and the like), as the older
+  Fleetfoot does. Read strictly as "no plain bonuses" they would not count, which leaves 48.
+- **An ability without recovery of its own neither waits for the item's shared recovery nor starts it** (implementation
+  choice, 2026-12-23, an interpretation of the owner's shared-recovery choice of 2026-10-25, not an owner ruling). Shared
+  recovery is the cost of using an extra ability; "cactus does not hurt you" is not a use, and would stop holding whenever
+  another ability of the item rests.
+- **No ability hands an artifact to another player or shows a hidden player** (implementation choice, 2026-12-23): Open Hand
+  refuses artifacts, and abilities that reach other players skip the invisible, spectators and players the holder cannot see.
+- **"More through emergent open ended evolution" is built as: a sense may come to do what a base ability does**
+  (implementation choices, 2026-12-23, not owner rulings). A line learns an act only from the abilities its parent carried;
+  the act needs the base ability's own permission and passes its checks; its cost is added to the shared recovery; what was
+  asked for by a click counts at once. **By itself an item does nothing to the world, only to its holder:** otherwise a
+  holder who merely walks past would have other plugins asked for leave to build, and be told no, over and over.
+  Nothing favours such parts: no added weight, no reserved share of births. Seven abilities lend what they do so far.
+  **A spectator's items do nothing** (implementation choice, 2026-12-23): they tell nothing, do nothing and earn nothing.
+
+## 2026-12-23: no alpha until open-ended evolution works
+
+- "We don't qualify as alpha until we get open endedness working right" (owner). This withdraws the approval of the tag
+  `v0.10.0-alpha`, which was never pushed. **Nothing is released until open-ended evolution holds up, and then the tag needs a
+  new approval.** "Works" is measured as `docs/open-ended-evolution.md` registers it.
+- The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
+  refuses any other tag. Merging into `main` no longer waits for a tag.
+
+- **Items leave marks for each other** (implementation choice under "make your own decisions", 2026-12-23; not an owner ruling).
+  Without something that evolution itself brings into the world, it only follows what the world supplies. It fits the owner's
+  priority on social and exploration effects. Limits set on purpose: blocks only, never a creature or a player; the mark never
+  says who left it or when; it shows within 60 blocks at most.
+- **Marks don't fade with time.** "20 minute fade is dumb" (owner, 2026-12-23). A mark stays as long as its block, is saved, and
+  goes only when the block is gone or broken, a newer mark takes its place, or more than 1,024 newer marks on that kind of block exist
+  (65,536 in all, to bound memory; implementation choice).
+- **A birth changes one thing on average, not every part with its own chance** (implementation choice, 2026-12-23; half a
+  thing in the first trials of that day). Rates and costs are judged by how often items lead players, never by diversity. This is
+  ordinary mutation; wild mutation stays held.
+
+## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
 - The owner approved ("yes, do all that") one pull request with the fixes from the second server run, its merge (#444, `bb39495`), and the tag `v0.10.0-beta` after a passing build of `main`. Before that tag was pushed the owner decided: "should we be calling this beta yet? I think we should call it an alpha". **`v0.10.0-beta` was never tagged;** the version is `0.10.0-alpha`.
 - The alpha ships with the remaining selection aids on and says so in its notes. No live deployment is authorized.

@@ -53,18 +53,90 @@ class LocalInheritancePoolTest {
         assertEquals(first.candidates(origin, 20, 100), second.candidates(origin, 20, 100));
     }
 
-    @Test void failedUtilityCanRemoveEligibilityWithoutDeletingTheItem() {
+    @Test void failuresMakeNoParentAndTakeNothingFromWhatWorked() {
         var pool = new LocalInheritancePool();
         var parent = item(1);
-        pool.record(observation(parent, origin, true, 1, 1, "success"), 100);
-        assertNotNull(pool.choose(origin, 20, 100, new Random(1)));
         for (int i = 0; i < 16; i++) pool.record(observation(parent, origin, true, 0, -1, "failure"), 100);
         assertNull(pool.choose(origin, 20, 100, new Random(1)));
-        assertEquals(1, parent.getArtifactSeed());
-        assertEquals("artifact:" + new UUID(0, 1), parent.getArtifactStorageKey());
+        pool.record(observation(parent, origin, true, 1, 1, "success"), 100);
+        assertEquals(parent.getArtifactStorageKey(), pool.choose(origin, 20, 100, new Random(1)).storageKey());
+        assertEquals(1, pool.candidates(origin, 20, 100).getFirst().fitness());
     }
 
-    @Test void restartPreservesEvidenceClockAndConsecutiveRepeatPenalties() {
+    /** Neither the type of an ability nor how it was started is worth more than another. */
+    @Test void onlyTheMeasuredBenefitCounts() {
+        var pool = new LocalInheritancePool();
+        long id = 0;
+        for (var type : List.of(AbilityOutcomeType.INFORMATION, AbilityOutcomeType.WORLD_INTERACTION, AbilityOutcomeType.CROP_REPLANT))
+            for (var runtime : List.of(AbilityRuntimeContext.intentional(AbilitySource.OTHER), AbilityRuntimeContext.passive(AbilitySource.OTHER))) {
+                var measured = observation(item(++id), origin, true, 1, 0, "same");
+                var context = new AbilityEventContext(measured.context().trigger(), measured.context().artifact(), new ArtifactReputation(), 1,
+                        "test", runtime, null, true).withPosition(origin);
+                pool.record(new AbilityOutcomeObservation(context, AbilityExecutionResult.observed(measured.definition(), context, type, 1, null, "measured"),
+                        measured.definition(), 0), 100);
+            }
+        assertEquals(Collections.nCopies(6, 1.0), pool.candidates(origin, 20, 100).stream().map(LocalInheritancePool.ParentCandidate::fitness).toList());
+    }
+
+    /** What a holder does a thousand times is one kind of doing, so it cannot drown what they do once. */
+    @Test void everyKindOfThingTheHolderDealsWithCountsTheSame() {
+        var pool = new LocalInheritancePool();
+        UUID miner = new UUID(0, 1), stranger = new UUID(0, 2);
+        for (int i = 0; i < 90; i++) pool.record(observation(item(1), origin, true, 1, 0, "stone" + i), "stone", 100);
+        for (int i = 0; i < 30; i++) pool.record(observation(item(2), origin, true, 1, 0, "stone" + i), "stone", 100);
+        pool.record(observation(item(3), origin, true, 1, 0, "lever"), "lever", 100);
+        pool.record(observation(item(4), origin, true, 1, 0, "bell"), "bell", 100);
+        for (int i = 0; i < 1000; i++) pool.did(miner, "stone");
+        pool.did(miner, "lever"); pool.did(miner, "dirt");
+        assertEquals(Map.of(1L, .375, 2L, .125, 3L, .5), chances(pool, miner), "stone and lever half each, nothing served dirt");
+        assertEquals(Map.of(1L, .75 / 3, 2L, .25 / 3, 3L, 1 / 3.0, 4L, 1 / 3.0), chances(pool, stranger), "nothing known, so every kind served here");
+        assertEquals(chances(pool, stranger), chances(pool, null));
+        for (int i = 0; i < 100; i++) assertNotEquals(4, pool.choose(origin, miner, 20, 100, new Random(i), any -> true).seed());
+    }
+    private Map<Long, Double> chances(LocalInheritancePool pool, UUID holder) {
+        var chances = new HashMap<Long, Double>();
+        for (var parent : pool.candidates(origin, holder, 20, 100)) chances.put(parent.seed(), parent.fitness());
+        return chances;
+    }
+
+    /** Nobody clicks a jump or a remembered place, so acting on things must not shut those abilities out. */
+    @Test void movingAndReturningAreKindsEverybodyDealsWith() {
+        var pool = new LocalInheritancePool();
+        UUID farmer = new UUID(0, 1), newcomer = new UUID(0, 2);
+        pool.record(observation(item(1), origin, true, 1, 0, "jump"), ActionTarget.NONE, 100);
+        pool.record(observation(item(2), origin, true, 1, 0, "back"), ActionTarget.PLACE, 100);
+        pool.record(observation(item(3), origin, true, 1, 0, "wheat"), "wheat", 100);
+        pool.record(observation(item(4), origin, true, 1, 0, "bell"), "bell", 100);
+        pool.did(farmer, "wheat");
+        assertEquals(Map.of(1L, 1 / 3.0, 2L, 1 / 3.0, 3L, 1 / 3.0), chances(pool, farmer));
+        assertEquals(Map.of(1L, .25, 2L, .25, 3L, .25, 4L, .25), chances(pool, newcomer), "acted on nothing yet");
+    }
+
+    @Test void beingOfUseForOneThingAgainAndAgainIsOneUse() {
+        var pool = new LocalInheritancePool();
+        for (int i = 0; i < 100; i++) pool.record(observation(item(1), origin, true, 1, 0, "acted:one-chest"), "chest", 100);
+        for (int i = 0; i < 3; i++) pool.record(observation(item(2), origin, true, 1, 0, "acted:chest" + i), "chest", 100);
+        assertEquals(Map.of(1L, .25, 2L, .75), chances(pool, null));
+        assertEquals(chances(pool, null).keySet(), Set.of(1L, 2L));
+        pool.record(observation(item(1), origin, true, 1, 0, null), "chest", 100);
+        pool.record(observation(item(1), origin, true, 1, 0, null), "chest", 100);
+        assertEquals(Map.of(1L, .5, 2L, .5), chances(pool, null), "a use that names no thing counts each time");
+    }
+
+    @Test void whatAHolderDidIsForgottenAfterTheEvidenceWindow() {
+        var pool = new LocalInheritancePool();
+        var miner = new UUID(0, 1);
+        pool.did(miner, "stone");
+        for (int i = 0; i < 60; i++) pool.advanceTick(100);
+        pool.did(miner, "lever");
+        assertEquals(Set.of("lever", "stone"), pool.kindsOf(miner, 100));
+        for (int i = 0; i < 40; i++) pool.advanceTick(100);
+        assertEquals(Set.of("lever"), pool.kindsOf(miner, 100));
+        for (int i = 0; i < 100; i++) pool.advanceTick(100);
+        assertEquals(Set.of(), pool.kindsOf(miner, 1_000_000), "and takes no memory");
+    }
+
+    @Test void restartPreservesEvidenceAndClock() {
         var pool = new LocalInheritancePool();
         var parent = item(1);
         pool.record(observation(parent, origin, true, 1, 1, "same-target"), 10);
@@ -119,7 +191,7 @@ class LocalInheritancePoolTest {
                 List.of(), List.of(), t.metadata(), "1", "2", "3", "4", "5");
         var context = new AbilityEventContext(t.trigger(), artifact, new ArtifactReputation(), 1, "inspect",
                 AbilityRuntimeContext.intentional(AbilitySource.BLOCK_INSPECT), null, live).withPosition(position);
-        var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, amount, null, "measured")
+        var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.CROP_REPLANT, amount, null, "measured")
                 .withObservationKey(key);
         return new AbilityOutcomeObservation(context, result, definition, oldDelta);
     }

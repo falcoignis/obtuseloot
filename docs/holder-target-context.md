@@ -1,5 +1,9 @@
 # Holder target context for local parent selection
 
+> **Changed on 2026-12-23:** births no longer weight targets by how often the holder worked on them. Every kind counts the
+> same, and fitness is the measured benefit alone. See [open-ended evolution](open-ended-evolution.md). The text below
+> describes the rule as it was tested in 2026-10.
+
 > On this branch a parent's fitness on a target is its total validated utility
 > there, and recovery is counted once through fewer uses. The witness weights and
 > experiment tables below were measured on b90a6f4 under per-attempt fitness. For

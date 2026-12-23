@@ -39,6 +39,7 @@ class EngineSchedulerTimingTest {
     private ReputationManager reputations;
     private ItemAbilityManager abilities;
     private EngineScheduler scheduler;
+    private Plugin plugin;
     private Artifact artifact;
     private ArtifactReputation reputation;
     private Runnable tick;
@@ -46,6 +47,7 @@ class EngineSchedulerTimingTest {
     private AbilityTemplate evolved;
     private boolean cancelled;
     private boolean failNextRefresh;
+    private List<Player> online = List.of();
 
     @BeforeEach
     void setUp() throws Exception {
@@ -65,7 +67,7 @@ class EngineSchedulerTimingTest {
         reputations = new ReputationManager(store);
         artifact = artifacts.getOrCreate(owner);
         reputation = reputations.get(owner);
-        Plugin plugin = api(Plugin.class, (name, args) -> switch (name) {
+        plugin = api(Plugin.class, (name, args) -> switch (name) {
             case "getLogger" -> Logger.getLogger("EngineSchedulerTimingTest");
             default -> unexpected(name);
         });
@@ -85,6 +87,7 @@ class EngineSchedulerTimingTest {
         Server server = api(Server.class, (name, args) -> switch (name) {
             case "getScheduler" -> timer;
             case "getPlayer" -> player;
+            case "getOnlinePlayers" -> online;
             default -> unexpected(name);
         });
         Field field = Bukkit.class.getDeclaredField("server");
@@ -194,6 +197,20 @@ class EngineSchedulerTimingTest {
         assertEquals(1, artifact.getGenomeRevision());
         assertEquals(3, profileBuilds.get());
         assertEquals(evolved.id(), abilities.triggerMap(owner).bindingsFor(first.trigger()).getFirst().abilityId());
+    }
+
+    @Test void measuredUseDoesNotGrowOldWhileNobodyPlays() {
+        var ecosystem = new obtuseloot.ecology.LocalEcosystem(store, artifacts, new obtuseloot.ecology.LocalInheritancePool());
+        scheduler.stopAll();
+        scheduler = new EngineScheduler(plugin, artifacts, reputations, new CombatContextManager(),
+                new EvolutionEngine(new ArchetypeResolver(), new HybridEvolutionResolver()), abilities, ecosystem);
+        cancelled = false;
+        scheduler.startEvolutionTask();
+        advance(50);
+        assertEquals(0, ecosystem.pool().gameTick());
+        online = List.of(Bukkit.getPlayer(owner));
+        advance(50);
+        assertEquals(50, ecosystem.pool().gameTick());
     }
 
     private void advance(int ticks) { for (int i = 0; i < ticks; i++) tick.run(); }

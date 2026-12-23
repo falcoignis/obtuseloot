@@ -24,12 +24,15 @@ It adds no new settings, scheduler, plugin dependency or persistence format.
 - Excluded old seed/revision records, non-finite fitness and unassigned lineage counts.
 - Observed assigned-lineage richness and Gini-Simpson diversity. Unassigned items are
   reported separately and excluded from that diversity denominator.
-- Fitness-weighted effective parent count, `1 / sum(p_i^2)`, and largest individual parent
-  probability. These describe the current sampler's probabilities, not a desired count.
+- Effective parent count, `1 / sum(p_i^2)`, and largest individual parent probability, for the
+  next item the named player would find there. They come from the list births draw from
+  (`selectionCandidates`), where each kind of thing the player deals with counts the same. They
+  describe the current chances, not a desired count.
   A non-finite raw sampler total is flagged and its probability readout is unavailable.
 - Mean and population variance of every expressed and latent gene, without a variance
   target or any claim that every genetic difference changes gameplay.
-- Attempts, meaningful outcomes and mean validated utility by existing mechanic/trigger;
+- Attempts, meaningful outcomes and mean validated utility by existing mechanic/trigger (births
+  do not use this utility, only the measured benefit);
   observed benefit/recovery means and their sample count when performance was measured.
 
 Activities remain separate so incompatible benefit units are not averaged together.

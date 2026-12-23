@@ -1,0 +1,676 @@
+package obtuseloot.ecology;
+
+import obtuseloot.abilities.AbilityDefinition;
+import obtuseloot.abilities.AbilityEventContext;
+import obtuseloot.abilities.AbilityExecutionResult;
+import obtuseloot.abilities.AbilityOutcomeObservation;
+import obtuseloot.abilities.AbilityOutcomeType;
+import obtuseloot.abilities.AbilityPerformanceMeasurement;
+import obtuseloot.abilities.AbilityRegistry;
+import obtuseloot.abilities.AbilityRuntimeContext;
+import obtuseloot.abilities.AbilitySource;
+import obtuseloot.abilities.AbilityTrigger;
+import obtuseloot.abilities.SeededAbilityResolver;
+import obtuseloot.abilities.genome.GenomeRevision;
+import obtuseloot.abilities.sense.Sense;
+import obtuseloot.abilities.sense.Surroundings;
+import obtuseloot.abilities.sense.Thing;
+import obtuseloot.artifacts.Artifact;
+import obtuseloot.artifacts.ArtifactManager;
+import obtuseloot.artifacts.EquipmentArchetype;
+import obtuseloot.persistence.PlayerStateStore;
+import obtuseloot.reputation.ArtifactReputation;
+
+import java.util.*;
+
+/**
+ * A closed loop for {@link OpenEndedEvolutionTest}. Senses, their mutation, inheritance, follow-through and the parent
+ * choice are the plugin's own; the terrain, the players and the loss of items are modeled here.
+ *
+ * <p>Players want things, walk about, notice some on their own and go to others when their item names one and says where
+ * it is. What they take is gone for a while, for everybody. Items are lost at random, never because of a score, and the
+ * player then finds a new one, so the number of items stays the same. Between such trips they break common blocks, as
+ * miners do, whether or not an item names them.
+ *
+ * <p>One world at a time: founders depend on state that the whole process shares. The same terms replay the same history.
+ */
+final class ModeledWorld implements AutoCloseable {
+    /**
+     * SELECTION is the plugin. UNAIDED is the same, but founders draw evenly instead of through the generator and its
+     * diversity aids. NEUTRAL draws parents evenly and gets as many founders as the selection it is compared with.
+     * REDRAWN chooses abilities anew at every birth, as before 2026-12-22. TRACKER is selection on something that cannot
+     * evolve: every item says where the nearest thing of one kind is, and only that kind ever changes. KIT has six good
+     * ways to find things, up to four in one ability, and changes which and about what. SMALL is the plugin with a
+     * {@link Ceiling}, and FROZEN is the plugin for a third of the run and then keeps the largest sizes that worked until
+     * then as its ceiling.
+     */
+    enum Heredity { SELECTION, UNAIDED, NEUTRAL, REDRAWN, FROZEN, SMALL, TRACKER, KIT }
+    /** The most readings and conditions in a sense, steps in one reading and abilities in an item. A birth is repeated until it fits. */
+    record Ceiling(int tell, int when, int steps, int abilities) {
+        static final Ceiling SMALL = new Ceiling(2, 1, 2, 3);
+        boolean fits(Sense sense) { return sense == null || sense.tell().size() <= tell && sense.when().size() <= when && steps(sense) <= steps; }
+        boolean fits(obtuseloot.abilities.StoredAbilities all) { return all.entries().size() <= abilities && all.entries().stream().allMatch(entry -> fits(entry.sense())); }
+        static int steps(Sense sense) {
+            return java.util.stream.Stream.concat(sense.tell().stream(), sense.when().stream().map(Sense.Condition::of)).mapToInt(reading -> reading.of().steps().size()).max().orElse(0);
+        }
+    }
+    Ceiling ceiling;
+    /** Exploration can take the marks away to see what they do. */
+    private static final boolean MARKS = !Boolean.getBoolean("obtuseloot.withoutMarks");
+    /** Every assumption about the world, in one place. A turn is two seconds. */
+    record Terms(int sites, int players, int kindsPerSite, int size, double noticing, double routine, int regrowth, double loss, int needChangeTurns, boolean living, long seed) {
+        static Terms steady(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 0, false, seed); }
+        static Terms changing(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 150, false, seed); }
+        /** A small server: five players in one place who put that many found items an hour to use, and a new need every hour. */
+        static Terms village(long seed, int found) { return new Terms(1, 5, 16, 48, 0.05, 0.2, 60, found / 6.0 / 1800, 1800, false, seed); }
+        /** Three times as wide with as many things in it, so what players want is far away. */
+        static Terms wide(long seed, int needChange) { return new Terms(4, 12, 16, 144, 0.05, 0.2, 60, 1 / 300.0, needChange, false, seed); }
+        /**
+         * As wide, and what players want depends on the hour, the weather and their hunger, and on what they just did: beds at
+         * night, food when hungry, a furnace after ore. In the other worlds every want comes out of nowhere.
+         */
+        static Terms living(long seed) { return new Terms(4, 12, 16, 144, 0.05, 0.2, 60, 1 / 300.0, 150, true, seed); }
+        /** Items are lost after some three uses, so there is little to select on. */
+        static Terms sparse(long seed) { return new Terms(4, 12, 16, 48, 0.10, 0.2, 150, 1 / 120.0, 60, false, seed); }
+    }
+    record Birth(int item, int parent, int turn, List<String> abilities) { }
+    /**
+     * {@code form} is how this ability led the player there, or null when they went for another reason and the credit is
+     * coincidence.
+     */
+    record Credit(int turn, int item, String ability, String kind, Form form) { boolean led() { return form != null; } }
+    /** A want that was met, and whether an item led the player to it. */
+    record Met(int turn, String kind, boolean led) { }
+
+    static final int TICKS = 40;
+    /** When something is wanted; otherwise it is wanted a tenth as often. */
+    private static final List<String> CIRCUMSTANCES = List.of("time=day", "time=night", "weather=rain", "weather=clear", "food<15", "");
+    private static final List<String> STATES = List.of("age:0:3:7", "powered:false:true", "lit:false:true", "open:false:true", "level:0:1:3", "", "", "");
+
+    /** One sort of thing. Players want it in the last of its states, and it falls back to the first when used. */
+    private record Sort(String name, boolean creature, boolean crop, String property, List<String> values, String when, int next) {
+        boolean wanted(String value) { return property.isEmpty() || values.getLast().equals(value); }
+    }
+    private static final class Spot {
+        final int id; final Sort sort; final int x, z; int since = -1_000_000; boolean common;
+        Spot(int id, Sort sort, int x, int z) { this.id = id; this.sort = sort; this.x = x; this.z = z; }
+    }
+    private final class Site {
+        final int index; final List<Sort> sorts = new ArrayList<>(); final List<Spot> spots = new ArrayList<>(), common = new ArrayList<>();
+        final Map<String, List<Spot>> byName = new HashMap<>(); final Map<Integer, List<Spot>> byPlace = new HashMap<>();
+        void add(Spot spot) {
+            byName.computeIfAbsent(spot.sort.name, ignored -> new ArrayList<>()).add(spot);
+            byPlace.computeIfAbsent(spot.x * 1000 + spot.z, ignored -> new ArrayList<>()).add(spot);
+        }
+        void remove(Sort sort) {
+            spots.removeIf(spot -> spot.sort == sort); byName.remove(sort.name);
+            byPlace.values().forEach(here -> here.removeIf(spot -> spot.sort == sort));
+        }
+        Site(int index) { this.index = index; }
+        WorldPosition position(double x, double z) { return new WorldPosition(WORLD, index * 10_000 + x, z); }
+    }
+    private record Told(String text, int turn) { }
+    /** What a player has in one slot; {@code told} is what each of its senses said last, so it does not repeat itself. */
+    private record Worn(Artifact item, int number, List<AbilityDefinition> abilities, Map<String, Told> told) { }
+    /** The six slots the plugin reads: main hand, off hand and armor. */
+    private static final List<EquipmentArchetype> SLOTS = List.of(EquipmentArchetype.IRON_PICKAXE, EquipmentArchetype.SHIELD,
+            EquipmentArchetype.IRON_HELMET, EquipmentArchetype.IRON_CHESTPLATE, EquipmentArchetype.IRON_LEGGINGS, EquipmentArchetype.IRON_BOOTS);
+    private final class Player {
+        final UUID id; final Site site; double x, z; Sort need, last; Spot goal; String leader, marker; Form form, markForm; int patience;
+        final Worn[] worn = new Worn[SLOTS.size()];
+        Player(UUID id, Site site) { this.id = id; this.site = site; }
+    }
+    private static final UUID WORLD = new UUID(0, 77);
+
+    private final Runnable restoreFounders = obtuseloot.abilities.AbilityChoiceFixture.forgetEarlierFounders();
+    private final Terms terms;
+    private final Heredity heredity;
+    private final Random random, terrain;
+    private final AbilityRegistry catalog = new AbilityRegistry().implementedOnly();
+    private final SeededAbilityResolver resolver = new SeededAbilityResolver(catalog, new obtuseloot.memory.ArtifactMemoryEngine(),
+            new obtuseloot.ecosystem.ArtifactEcosystemSelfBalancingEngine(), new obtuseloot.lineage.LineageRegistry(),
+            new obtuseloot.lineage.LineageInfluenceResolver(), null);
+    private final Store store = new Store();
+    private final ArtifactManager artifacts = new ArtifactManager(store);
+    private final LocalEcosystem ecosystem;
+    /** Knows what players did and nothing about items, so whoever is born from it is a founder. */
+    private final LocalEcosystem founding;
+    private final List<Site> sites = new ArrayList<>();
+    private final List<Player> players = new ArrayList<>();
+    private final List<String> names;
+    private final Map<String, Integer> numbers = new HashMap<>();
+    /** Neutral parents: every item that was in use at a site within the evidence window. */
+    private final Map<Integer, List<int[]>> used = new HashMap<>();
+    private final List<Artifact> everyone = new ArrayList<>();
+    final List<Birth> births = new ArrayList<>();
+    final Map<Integer, Integer> deaths = new HashMap<>();
+    final List<Credit> credits = new ArrayList<>();
+    final List<Met> met = new ArrayList<>();
+    /** When each kind of thing that players can want came into the world. */
+    final Map<String, Integer> arrivals = new HashMap<>();
+    final List<Credit> replants = new ArrayList<>();
+    /** What a base ability did when its holder used it on purpose, and what a sense did with a borrowed one. */
+    final List<Credit> deeds = new ArrayList<>(), borrowed = new ArrayList<>();
+    /** Per 500 turns, the share of births without a parent in the selection this neutral world is compared with. */
+    private final double[] founders;
+    /** The programs of the senses that existed, by ability id, and how many parts each has. */
+    final Map<String, String> programs = new HashMap<>();
+    final Map<String, Integer> sizes = new HashMap<>();
+    int turn, nextName, nextSpot;
+    int population() { return players.size() * SLOTS.size(); }
+    int players() { return players.size(); }
+
+    ModeledWorld(Terms terms, Heredity heredity) { this(terms, heredity, new double[0]); }
+    ModeledWorld(Terms terms, Heredity heredity, double[] founders) {
+        this.terms = terms; this.heredity = heredity; this.founders = founders;
+        random = new Random(terms.seed); terrain = new Random(terms.seed ^ 0x5445525241494EL);
+        var identities = new Random(terms.seed ^ 0x4944454E54495459L);
+        ecosystem = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
+                () -> "artifact:" + new UUID(identities.nextLong(), identities.nextLong()));
+        founding = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
+                () -> "artifact:" + UUID.nameUUIDFromBytes(("founder" + everyone.size()).getBytes()));
+        names = new ArrayList<>(Arrays.stream(org.bukkit.Material.values()).map(Enum::name).filter(name -> !name.startsWith("LEGACY_"))
+                .map(name -> name.toLowerCase(Locale.ROOT)).toList());
+        Collections.shuffle(names, terrain);
+        for (int s = 0; s < terms.sites; s++) {
+            var site = new Site(s);
+            sites.add(site);
+            for (int k = 0; k < terms.kindsPerSite; k++) settle(site, k);
+            for (int k = 0; k < 2; k++) {
+                var sort = new Sort(names.get(nextName++), false, false, "", List.of(), "", -1);
+                for (int i = 0; i < 100 * terms.size / 48 * terms.size / 48; i++) { var spot = new Spot(nextSpot++, sort, terrain.nextInt(terms.size), terrain.nextInt(terms.size)); spot.common = true; site.common.add(spot); site.add(spot); }
+            }
+            for (int p = 0; p < terms.players; p++) {
+                var player = new Player(new UUID(1, players.size()), site);
+                player.x = random.nextInt(terms.size); player.z = random.nextInt(terms.size);
+                players.add(player);
+                for (int slot = 0; slot < SLOTS.size(); slot++) equip(player, slot);
+            }
+        }
+    }
+
+    /** A new sort of thing takes that place in what the site's players want, most wanted first. */
+    private void settle(Site site, int place) {
+        String[] state = STATES.get(terrain.nextInt(STATES.size())).split(":");
+        boolean creature = terrain.nextInt(4) == 0;
+        var values = List.of(state).subList(Math.min(1, state.length - 1), state.length);
+        var sort = new Sort(names.get(nextName++ % names.size()), creature, !creature && state[0].equals("age"), state[0], state[0].isEmpty() ? List.of() : values,
+                terms.living ? CIRCUMSTANCES.get(terrain.nextInt(CIRCUMSTANCES.size())) : "", terms.living ? terrain.nextInt(terms.kindsPerSite) : -1);
+        arrivals.put(sort.name, turn);
+        if (place < site.sorts.size()) {
+            var gone = site.sorts.set(place, sort);
+            site.remove(gone);
+            for (var player : players) if (player.site == site) { if (player.need == gone) player.need = null; if (player.goal != null && player.goal.sort == gone) player.goal = null; }
+        } else site.sorts.add(sort);
+        for (int i = 0; i < 8; i++) {
+            var spot = new Spot(nextSpot++, sort, terrain.nextInt(terms.size), terrain.nextInt(terms.size));
+            spot.since = turn - terrain.nextInt(terms.regrowth * 2);
+            site.spots.add(spot); site.add(spot);
+        }
+    }
+    /** The share of births without a parent, per 500 turns. */
+    double[] foundersByTime() {
+        double[] all = new double[turn / 500 + 1], without = new double[all.length];
+        for (var birth : births) if (birth.turn > 0) { all[birth.turn / 500]++; if (birth.parent < 0) without[birth.turn / 500]++; }
+        for (int i = 0; i < all.length; i++) without[i] /= Math.max(1, all[i]);
+        return without;
+    }
+
+    @Override public void close() { restoreFounders.run(); }
+
+    void run(int turns) {
+        if (heredity == Heredity.SMALL) ceiling = Ceiling.SMALL;
+        for (int end = turn + turns, freeze = turn + turns / 3; turn < end; turn++) {
+            if (heredity == Heredity.FROZEN && turn == freeze) ceiling = reached();
+            for (int t = 0; t < TICKS; t++) ecosystem.advanceTick();
+            if (terms.needChangeTurns > 0 && turn > 0 && turn % terms.needChangeTurns == 0)
+                settle(sites.get(terrain.nextInt(terms.sites)), terrain.nextInt(terms.kindsPerSite));
+            for (var player : players) {
+                for (int slot = 0; slot < SLOTS.size(); slot++)
+                    if (random.nextDouble() < terms.loss) { deaths.put(player.worn[slot].number, turn); equip(player, slot); }
+                act(player);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ items
+
+    private void equip(Player player, int slot) {
+        var here = player.site.position(player.x, player.z);
+        var from = heredity != Heredity.NEUTRAL ? ecosystem
+                : everyone.size() < population() || random.nextDouble() < founders[Math.min(founders.length - 1, turn / 500)] ? founding : evenly(player);
+        var item = from.createEquipment(player.id, SLOTS.get(slot), here, random);
+        int parent = item.getParentStorageKey() == null ? -1 : numbers.get(item.getParentStorageKey());
+        if (heredity == Heredity.REDRAWN) item.setAbilities(null);
+        if (heredity == Heredity.UNAIDED && parent < 0) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.evenly(catalog, item, random));
+        if (heredity == Heredity.TRACKER) item.setAbilities(tracker(item, parent < 0 ? null : everyone.get(parent)));
+        if (heredity == Heredity.KIT) item.setAbilities(kit(item, parent < 0 ? null : everyone.get(parent)));
+        if (parent >= 0 && ceiling != null) {
+            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, random));
+            if (!ceiling.fits(item.getAbilities())) { var limit = ceiling; item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.only(item.getAbilities(), entry -> limit.fits(entry.sense()))); }
+        }
+        var abilities = resolver.resolve(item, item.getItemReputation()).abilities();
+        int number = everyone.size();
+        player.worn[slot] = new Worn(item, number, abilities, new HashMap<>());
+        everyone.add(item);
+        numbers.put(item.getArtifactStorageKey(), number);
+        used.computeIfAbsent(player.site.index, ignored -> new ArrayList<>()).add(new int[]{number});
+        for (var ability : abilities) if (ability.sense() != null) { programs.put(ability.id(), ability.effectPattern()); sizes.put(ability.id(), ability.sense().size()); }
+        births.add(new Birth(number, parent, turn, abilities.stream().map(AbilityDefinition::id).toList()));
+    }
+
+    /** Three births in five change what the item looks for, as often as an ability of the plugin changes. */
+    private obtuseloot.abilities.StoredAbilities tracker(Artifact item, Artifact parent) {
+        if (parent != null && random.nextDouble() < .4) return parent.getAbilities();
+        var known = item.getExperience().stream().map(Thing::parse).map(Thing::kind).filter(kind -> !kind.equals(Thing.HOLDER)).toList();
+        if (parent != null) known = parent.getExperience().stream().map(Thing::parse).map(Thing::kind).filter(kind -> !kind.equals(Thing.HOLDER)).toList();
+        String kind = known.isEmpty() ? item.getArtifactSeed() % 2 == 0 ? "stone" : "dirt" : known.get(random.nextInt(known.size()));
+        return obtuseloot.abilities.AbilityChoiceFixture.sense(catalog, Sense.parse("on_world_scan tell holder/near:" + kind + "[]:" + Sense.MAX_RANGE + ".where"));
+    }
+
+    /** The largest sizes among the abilities that led to something at least five times, and among the items that had them. */
+    private Ceiling reached() {
+        var often = new HashMap<String, Integer>();
+        for (var credit : credits) if (credit.led()) often.merge(credit.ability(), 1, Integer::sum);
+        often.values().removeIf(times -> times < OpenEndedness.WORKS);
+        var senses = often.keySet().stream().map(programs::get).filter(Objects::nonNull).map(Sense::parse).toList();
+        return new Ceiling(senses.stream().mapToInt(sense -> sense.tell().size()).max().orElse(1), senses.stream().mapToInt(sense -> sense.when().size()).max().orElse(0),
+                senses.stream().mapToInt(Ceiling::steps).max().orElse(1), births.stream().filter(birth -> birth.abilities().stream().anyMatch(often::containsKey)).mapToInt(birth -> birth.abilities().size()).max().orElse(1));
+    }
+    private String known(Artifact from) {
+        var known = from.getExperience().stream().map(Thing::parse).filter(thing -> !thing.kind().equals(Thing.HOLDER)).toList();
+        return known.isEmpty() ? "dirt[]" : known.get(random.nextInt(known.size())).words();
+    }
+    private String way(Artifact from) {
+        String words = known(from), kind = words.substring(0, words.indexOf('[')), other = known(from);
+        other = other.substring(0, other.indexOf('['));
+        return "holder/near:" + switch (random.nextInt(6)) {
+            case 0 -> kind + "[]:10.where";
+            case 1 -> "mark_of_" + kind + "[]:10.where";
+            case 2 -> words + ":10.where";
+            case 3 -> kind + "[]:10.remember";
+            case 4 -> kind + "[]:10/near:" + other + "[]:10.where";
+            default -> "mark_of_" + kind + "[]:10/near:" + other + "[]:10.where";
+        };
+    }
+    private obtuseloot.abilities.StoredAbilities kit(Artifact item, Artifact parent) {
+        if (parent != null && random.nextDouble() < .4) return parent.getAbilities();
+        var tell = parent == null ? new ArrayList<String>() : new ArrayList<>(List.of(parent.getAbilities().entries().getFirst().sense().encode().split(" tell ")[1].split(" \\+ ")));
+        String fresh = way(parent == null ? item : parent);
+        int at = tell.isEmpty() ? 0 : random.nextInt(tell.size());
+        if (tell.isEmpty()) tell.add(fresh);
+        else switch (random.nextInt(3)) {
+            case 0 -> { if (tell.size() < 4 && !tell.contains(fresh)) tell.add(fresh); }
+            case 1 -> { if (tell.size() > 1) tell.remove(at); }
+            default -> { if (!tell.contains(fresh)) tell.set(at, fresh); }
+        }
+        return obtuseloot.abilities.AbilityChoiceFixture.sense(catalog, Sense.parse("on_world_scan tell " + String.join(" + ", tell)));
+    }
+
+    /** The same birth code, but every item in use here within the evidence window is equally likely to be the parent. */
+    private LocalEcosystem evenly(Player player) {
+        var pool = new LocalInheritancePool();
+        var candidates = used.computeIfAbsent(player.site.index, ignored -> new ArrayList<>());
+        int window = (int) (obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks() / TICKS);
+        candidates.removeIf(entry -> deaths.getOrDefault(entry[0], turn) < turn - window);
+        if (!candidates.isEmpty()) {
+            var item = everyone.get(candidates.get(random.nextInt(candidates.size()))[0]);
+            var any = resolver.resolve(item, item.getItemReputation()).abilities().getFirst();
+            pool.record(observation(item, any, player.site.position(player.x, player.z), AbilityOutcomeType.CROP_REPLANT, 1, List.of(), 0, false), 1);
+        }
+        return new LocalEcosystem(store, artifacts, pool, catalog, () -> "artifact:" + UUID.nameUUIDFromBytes(("neutral" + everyone.size()).getBytes()));
+    }
+    private AbilityOutcomeObservation observation(Artifact item, AbilityDefinition ability, WorldPosition where, AbilityOutcomeType type,
+                                                  double benefit, List<String> subjects, long recovery, boolean deliberate) {
+        var runtime = deliberate ? AbilityRuntimeContext.intentional(AbilitySource.OTHER) : AbilityRuntimeContext.passive(AbilitySource.OTHER);
+        var context = new AbilityEventContext(ability.trigger(), item, item.getItemReputation(), 1, "modeled", runtime, null, true, where)
+                .withGameTick(ecosystem.pool().gameTick());
+        var result = AbilityExecutionResult.observed(ability, context, type, benefit, null, "").withObservationKey(type + ":" + turn)
+                .withPerformance(new AbilityPerformanceMeasurement(benefit, recovery)).withSubjects(subjects);
+        return new AbilityOutcomeObservation(context, result, ability, 0);
+    }
+
+    // ------------------------------------------------------------------ players
+
+    private void want(Player player) {
+        // The first sort is wanted most, the next half as often, then a third as often, and so on.
+        double[] wanted = new double[player.site.sorts.size()];
+        double total = 0;
+        for (int k = 0; k < wanted.length; k++) total += wanted[k] = (suits(player, player.site.sorts.get(k)) ? 1 : .1) / (k + 1);
+        double roll = random.nextDouble() * total;
+        int place = 0;
+        while (place < wanted.length - 1 && (roll -= wanted[place]) > 0) place++;
+        if (terms.living && player.last != null && random.nextBoolean()) place = player.last.next;
+        player.last = null;
+        player.need = player.site.sorts.get(place); player.goal = null; player.leader = null; player.form = null; player.patience = 30;
+    }
+    private void act(Player player) {
+        if (player.need == null || --player.patience <= 0) want(player);
+        int chunkX = (int) player.x >> 4, chunkZ = (int) player.z >> 4;
+        if (player.goal == null && random.nextDouble() < terms.noticing) {
+            player.goal = player.site.spots.stream().filter(spot -> spot.sort == player.need && ripe(spot) && distance(player, spot) <= 12)
+                    .min(Comparator.comparingDouble(spot -> distance(player, spot))).orElse(null);
+            // Whoever holds something that brings on what they want goes to one that is not ready yet and uses it there.
+            if (player.goal == null) player.goal = player.site.spots.stream().filter(spot -> spot.sort == player.need && !ripe(spot) && distance(player, spot) <= 12 && tends(player, spot))
+                    .min(Comparator.comparingDouble(spot -> distance(player, spot))).orElse(null);
+        }
+        if (player.goal != null) {
+            double distance = distance(player, player.goal), step = Math.min(8, distance);
+            if (distance > 0) { player.x += (player.goal.x - player.x) / distance * step; player.z += (player.goal.z - player.z) / distance * step; }
+            if (distance <= 8) {
+                var goal = player.goal;
+                player.goal = null;
+                if (goal.sort == player.need && !ripe(goal) && there(goal) && tends(player, goal)) input(player, AbilityTrigger.ON_BLOCK_INSPECT, thing(goal));
+                if (goal.sort == player.need && ripe(goal)) { met.add(new Met(turn, goal.sort.name, player.leader != null)); player.last = goal.sort; use(player, goal); if (!terms.living) player.need = null; }
+                if (player.goal == null) { player.leader = null; player.form = null; }
+            }
+        } else {
+            player.x = Math.clamp(player.x + random.nextInt(-8, 9), 0, terms.size - 1);
+            player.z = Math.clamp(player.z + random.nextInt(-8, 9), 0, terms.size - 1);
+            if (random.nextDouble() < terms.routine) player.site.common.stream().filter(spot -> turn - spot.since >= 10 && distance(player, spot) <= 5)
+                    .min(Comparator.comparingDouble(spot -> distance(player, spot))).ifPresent(spot -> use(player, spot));
+        }
+        if ((int) player.x >> 4 != chunkX || (int) player.z >> 4 != chunkZ) {
+            input(player, AbilityTrigger.ON_WORLD_SCAN, null);
+            for (var other : players) if (other != player && other.site == player.site && (int) other.x >> 4 == (int) player.x >> 4 && (int) other.z >> 4 == (int) player.z >> 4) {
+                input(player, AbilityTrigger.ON_PLAYER_WITNESS, new Thing(other.id.toString(), "player", new TreeMap<>(), other.x, 64, other.z));
+                break;
+            }
+        }
+    }
+
+    private boolean suits(Player player, Sort sort) {
+        if (sort.when.isEmpty()) return true;
+        var state = holder(player).state();
+        return sort.when.equals("food<15") ? Integer.parseInt(state.get("food")) < 15 : sort.when.equals("time=" + state.get("time")) || sort.when.equals("weather=" + state.get("weather"));
+    }
+    private void use(Player player, Spot spot) {
+        var before = thing(spot);
+        String circumstances = holder(player).words(), words = new Thing("", before.kind(), own(spot), 0, 0, 0).words();
+        for (var worn : player.worn) { worn.item.addExperience(circumstances); worn.item.addExperience(words); }
+        // Animals and things with a switch are clicked; everything else is broken, and nobody clicks it first.
+        boolean click = spot.sort.creature || !spot.sort.property.isEmpty() && !spot.sort.crop;
+        var acted = new Thing(before.id(), before.kind(), own(spot), 0, 0, 0);
+        founding.acted(player.id, acted, click, player.site.position(player.x, player.z));
+        for (var outcome : ecosystem.acted(player.id, acted, click, player.site.position(player.x, player.z))) {
+            int item = numbers.get(outcome.context().artifact().getArtifactStorageKey());
+            boolean marked = outcome.result().observationKey().startsWith(Thing.MARKED);
+            boolean led = marked ? player.leader != null && outcome.context().artifact().getArtifactStorageKey().equals(player.marker) : (item + outcome.definition().id()).equals(player.leader);
+            credits.add(new Credit(turn, item, outcome.definition().id(), before.kind(), !led ? null : marked ? player.markForm : player.form));
+        }
+        spot.since = turn;
+        // They know what comes next while they are still at it, so what an item says about the thing in hand can help.
+        if (terms.living && spot.sort == player.need) want(player);
+        if (click) input(player, spot.sort.creature ? AbilityTrigger.ON_ENTITY_INSPECT : AbilityTrigger.ON_BLOCK_INSPECT, before);
+        if (spot.sort.crop) input(player, AbilityTrigger.ON_BLOCK_HARVEST, before);
+    }
+
+    /**
+     * Each worn item hears it, if its slot can: only what is in hand hears a click. As on a server, an ability that several
+     * worn items have acts once, and the trigger budget lets two items answer a chunk crossing, hands first.
+     */
+    private void input(Player player, AbilityTrigger trigger, Thing target) {
+        boolean click = trigger == AbilityTrigger.ON_BLOCK_INSPECT || trigger == AbilityTrigger.ON_ENTITY_INSPECT;
+        var claimed = new HashSet<String>();
+        int answers = trigger == AbilityTrigger.ON_WORLD_SCAN ? 2 : Integer.MAX_VALUE;
+        for (int slot = 0; slot < SLOTS.size() && answers > 0; slot++) if ((!click || slot == 0) && input(player, player.worn[slot], trigger, target, claimed)) answers--;
+    }
+
+    /** As the plugin's dispatcher does: the ability used longest ago goes first, and any use makes the whole item recover. */
+    private boolean input(Player player, Worn worn, AbilityTrigger trigger, Thing target, Set<String> claimed) {
+        boolean answered = false;
+        long tick = ecosystem.pool().gameTick();
+        var item = worn.item;
+        for (var ability : worn.abilities.stream().filter(ability -> ability.trigger() == trigger && !claimed.contains(ability.id()))
+                .sorted(Comparator.comparingLong(ability -> item.abilityReadyAt(ability.id()))).toList()) {
+            boolean harvest = ability.id().equals("survival.gentle_harvest");
+            if (tick < item.abilitiesReadyAt()) return answered;
+            answered = true; claimed.add(ability.id());
+            var here = player.site.position(player.x, player.z);
+            boolean deliberate = trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS;
+            if (harvest) {
+                ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.CROP_REPLANT, 1, List.of(), 0, deliberate), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+                replants.add(new Credit(turn, worn.number, ability.id(), target.kind(), null));
+                continue;
+            }
+            var sense = ability.sense();
+            long recovery;
+            boolean did = false;
+            List<String> subjects;
+            Thing remembered = null;
+            List<Sense.Act> acted = List.of();
+            var base = sense != null ? null : catalog.registrationById(ability.id());
+            if (base != null && base.liveEffect() instanceof obtuseloot.abilities.effects.Lendable) {
+                // One of the abilities that act. Here it has something to do only where the world has what it acts on, and when clicked on that.
+                var spot = target == null || !click(trigger) ? null : spot(player.site, target);
+                var doing = spot == null ? null : act(lent(ability.id()), spot, target);
+                if (doing == null) continue;
+                doing.commit().run();
+                item.setAbilityReadyAt(ability.id(), tick + doing.ticks());
+                ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), doing.ticks(), true), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+                deeds.add(new Credit(turn, worn.number, ability.id(), target.kind(), null));
+                return true;
+            }
+            if (sense == null) {
+                recovery = switch (ability.id()) { case "survival.weather_omen" -> 200; case "social.witness_imprint" -> 100; case "precision.material_insight" -> 60; default -> 80; };
+                if (ability.id().equals("engineering.redstone_sympathy") && !Set.of("powered", "lit").stream().anyMatch(target.state()::containsKey)) continue;
+                subjects = target == null ? List.of() : List.of(target.id());
+            } else {
+                var around = new Around(player, item, target, Sense.click(trigger));
+                for (var condition : sense.when()) if (fails(sense, condition, around)) doubted.computeIfAbsent(ability.id(), ignored -> new HashSet<>()).add(condition);
+                var report = sense.sense(around);
+                if (report == null) continue;
+                recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
+                remembered = report.remember();
+                acted = report.acts();
+                did = !report.acts().isEmpty() && Sense.click(trigger);
+                var last = worn.told.put(ability.id(), new Told(report.text(), turn));
+                boolean quiet = trigger != AbilityTrigger.ON_BLOCK_INSPECT && trigger != AbilityTrigger.ON_ENTITY_INSPECT
+                        && last != null && last.text().equals(report.text()) && turn - last.turn() <= 15;
+                subjects = quiet ? List.of() : report.about().stream().map(Thing::id).toList();
+                // A mark says what it is on, so a player who wants that goes there and may find it gone or not ripe.
+                if (!quiet) for (var thing : report.about()) if (player.need != null && player.goal == null
+                        && (thing.kind().equals(player.need.name()) || thing.kind().equals(Thing.MARK_OF + player.need.name()))) {
+                    boolean mark = thing.id().startsWith(Thing.MARKED);
+                    String spotted = mark ? thing.id().substring(Thing.MARKED.length()) : thing.id();
+                    String way = Thing.way(thing.x() - player.x, 0, thing.z() - player.z);
+                    if (way.isEmpty() || report.text().contains(way)) player.goal = player.site.byName.getOrDefault(player.need.name(), List.of()).stream().filter(spot -> id(spot).equals(spotted)).findFirst().orElse(null);
+                    if (player.goal != null) { player.leader = worn.number + ability.id(); player.marker = mark ? ecosystem.marks().on(spotted).maker().item() : null; player.markForm = marking.get(spotted); player.form = form(sense, around, thing.id(), doubted.getOrDefault(ability.id(), Set.of())); }
+                }
+            }
+            if (remembered != null && MARKS && !creature(player, remembered) && stands(player.site, remembered)) {
+                marking.put(remembered.id(), marking(sense, new Around(player, item, target, false), remembered.id(), doubted.getOrDefault(ability.id(), Set.of())));
+                ecosystem.marks().leave(WORLD, inWorld(player.site, remembered), new Marks.Maker(item.getArtifactStorageKey(), GenomeRevision.capture(item), ability.id()));
+            }
+            if (remembered != null) item.setAbilityWaypoint("perception.sense", new obtuseloot.artifacts.ArtifactWaypoint(WORLD, remembered.x(), 64, remembered.z()));
+            // Done last: how the sense led here is read from the world as the sense saw it, and a fire that burns is no longer found as unlit.
+            if (sense != null) for (var act : acted) { act.commit().run(); borrowed.add(new Credit(turn, worn.number, ability.id(), act.at().kind(), null)); }
+            item.setAbilityReadyAt(ability.id(), tick + recovery);
+            // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with it.
+            if (did) ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+            else ecosystem.observe(observation(item, ability, here, AbilityOutcomeType.INFORMATION, 1, subjects, recovery, deliberate), target == null ? null : target.id());
+            if (recovery > 0) return true;
+        }
+        return answered;
+    }
+
+    // ------------------------------------------------------------------ how an ability works
+
+    /**
+     * How a sense led to something: what it listens to, the way from there to the thing, and what it makes that depend on.
+     * Names, values and distances are left out, because the world supplies those: looking for another kind of thing in the
+     * same way is no new form. So is every part that did nothing here: other readings, a condition that never failed, a
+     * state everything has, steps that cancel out and steps that only move where a search begins. {@code place} is the
+     * place it looked at, with names and all, to tell two parts of one ability apart. {@code parts} counts what took part.
+     * {@code way} is the text without the conditions.
+     */
+    record Form(String text, String way, int parts, String place) { }
+    /** Conditions that were not met at least once, by ability id. Any other condition makes no difference. */
+    private final Map<String, Set<Sense.Condition>> doubted = new HashMap<>();
+    private static final Sense.Reading ALWAYS = new Sense.Reading(new Sense.Place(Sense.Origin.HOLDER, List.of()), "light");
+    private static final Set<String> SAME_EVERYWHERE = Set.of("light", "biome", "height");
+
+    private static boolean fails(Sense sense, Sense.Condition condition, Around around) {
+        return new Sense(sense.input(), List.of(condition), List.of(ALWAYS)).sense(around) == null;
+    }
+    /** How the last mark on each block came to be. */
+    private final Map<String, Form> marking = new HashMap<>();
+    private static Form marking(Sense sense, Around around, String marked, Set<Sense.Condition> doubted) {
+        var leaving = sense.tell().stream().filter(reading -> reading.property().equals(Sense.REMEMBER)).filter(reading -> {
+            var alone = new Sense(sense.input(), List.of(), List.of(reading)).sense(around);
+            return alone != null && alone.remember() != null && alone.remember().id().equals(marked);
+        }).findFirst().orElseThrow();
+        var form = form(sense, leaving, doubted);
+        return new Form(form.text() + " leaves a mark", form.way() + " leaves a mark", form.parts() + 1, form.place() + " leaves a mark");
+    }
+    private static Form form(Sense sense, Around around, String found, Set<Sense.Condition> doubted) {
+        var leading = sense.tell().stream().filter(reading -> !reading.property().equals(Sense.REMEMBER)).filter(reading -> {
+            var alone = new Sense(sense.input(), List.of(), List.of(reading)).sense(around);
+            return alone != null && alone.about().stream().anyMatch(thing -> thing.id().equals(found));
+        }).min(Comparator.comparing((Sense.Reading reading) -> reading.act() == null).thenComparing(reading -> !reading.property().equals(Sense.WHERE))).orElseThrow();
+        return form(sense, leading, doubted);
+    }
+    private static Form form(Sense sense, Sense.Reading leading, Set<Sense.Condition> doubted) {
+        var parts = new TreeSet<String>();
+        for (var condition : doubted) if (sense.when().contains(condition))
+            parts.add(way(condition.of().of()) + "." + condition.of().property() + " " + condition.test());
+        // Doing something to the thing is another way of leading to it than telling of it.
+        String way = way(leading.of()) + (leading.act() == null ? "" : " does " + leading.act());
+        return new Form(sense.input() + " " + way + (parts.isEmpty() ? "" : " if " + String.join(" and ", parts)), sense.input() + " " + way,
+                (int) way.chars().filter(letter -> letter == '/').count() + 1 + parts.size(), leading.of().toString());
+    }
+    private static String way(Sense.Place place) {
+        var text = new StringBuilder(place.origin().name().toLowerCase(Locale.ROOT));
+        int x = 0, y = 0, z = 0;
+        for (var step : place.steps()) switch (step) {
+            case Sense.Beside beside -> { switch (beside.side()) { case UP -> y++; case DOWN -> y--; case NORTH -> z--; case SOUTH -> z++; case EAST -> x++; case WEST -> x--; } }
+            case Sense.Nearest near -> {
+                x = y = z = 0;
+                text.append(near.kind().name().startsWith(Thing.MARK_OF) ? "/near mark" : near.kind().state().keySet().stream().allMatch(SAME_EVERYWHERE::contains) ? "/near" : "/near in a state");
+            }
+        }
+        return x == 0 && y == 0 && z == 0 ? text.toString() : text.append("/beside").toString();
+    }
+
+    // ------------------------------------------------------------------ what abilities do
+
+    private static boolean click(AbilityTrigger trigger) { return Sense.click(trigger); }
+    private static String lent(String ability) { return ability.substring(ability.indexOf('.') + 1); }
+    private static Spot spot(Site site, Thing thing) {
+        for (var spot : site.byName.getOrDefault(thing.kind(), List.of())) if (id(spot).equals(thing.id())) return spot;
+        return null;
+    }
+    private int stage(Spot spot) { int last = spot.sort.values.size() - 1; return last <= 0 ? 0 : Math.min(last, (turn - spot.since) * last / terms.regrowth); }
+    /**
+     * What a base ability does to a thing of this world, or null. Two have something here to act on: Nurture brings a crop one
+     * stage on, and Kindle lights what can be lit. Their cost is the plugin's. The other abilities that act find nothing here
+     * that they act on, so they do nothing, cost nothing and earn nothing.
+     */
+    private Sense.Act act(String name, Spot spot, Thing at) {
+        if (catalog.lender(name) == null || !there(spot)) return null;
+        int last = spot.sort.values.size() - 1;
+        var settings = obtuseloot.config.RuntimeSettings.get();
+        return switch (name) {
+            case "nurture" -> !spot.sort.crop || stage(spot) >= last ? null
+                    : new Sense.Act(name, at, "grows", settings.utilityRecovery("nurture", 40), () -> spot.since -= Math.ceilDiv(terms.regrowth, last));
+            case "kindle" -> spot.sort.creature || !spot.sort.property.equals("lit") || stage(spot) >= last ? null
+                    : new Sense.Act(name, at, "lit", settings.utilityRecovery("kindle", 60), () -> spot.since = turn - terms.regrowth);
+            default -> null;
+        };
+    }
+    /** Whether what the player holds in hand could bring this on: a base ability of theirs, or a sense that has borrowed one for what is clicked. */
+    private boolean tends(Player player, Spot spot) {
+        var at = thing(spot);
+        for (var ability : player.worn[0].abilities) {
+            if (ability.sense() == null ? ability.trigger() == AbilityTrigger.ON_BLOCK_INSPECT && act(lent(ability.id()), spot, at) != null
+                    : ability.trigger() == AbilityTrigger.ON_BLOCK_INSPECT && ability.sense().tell().stream().anyMatch(reading -> reading.act() != null
+                    && reading.of().origin() == Sense.Origin.TARGET && reading.of().steps().isEmpty() && act(reading.act(), spot, at) != null)) return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ terrain
+
+    private static double distance(Player player, Spot spot) { return Math.hypot(player.x - spot.x, player.z - spot.z); }
+    private boolean there(Spot spot) { return !spot.sort.property.isEmpty() || turn - spot.since >= (spot.common ? 10 : terms.regrowth); }
+    private String value(Spot spot) {
+        int last = spot.sort.values.size() - 1;
+        return spot.sort.values.get(Math.min(last, (turn - spot.since) * last / terms.regrowth));
+    }
+    private boolean ripe(Spot spot) { return there(spot) && (spot.sort.property.isEmpty() || spot.sort.wanted(value(spot))); }
+    private static String id(Spot spot) { return "block:" + spot.id; }
+    private SortedMap<String, String> own(Spot spot) {
+        var state = new TreeMap<String, String>();
+        if (!spot.sort.property.isEmpty()) state.put(spot.sort.property, value(spot));
+        return state;
+    }
+    private static boolean creature(Player player, Thing thing) {
+        return player.site.byName.getOrDefault(thing.kind(), List.of()).stream().anyMatch(spot -> spot.sort.creature);
+    }
+    /** All sites lie in one world, far apart. */
+    private static Thing inWorld(Site site, Thing thing) { return new Thing(thing.id(), thing.kind(), thing.state(), site.index * 10_000 + thing.x(), thing.y(), thing.z()); }
+    private Thing thing(Spot spot) {
+        var state = own(spot);
+        if (!spot.sort.creature) { state.put("light", "15"); state.put("biome", "plains"); state.put("height", "64"); }
+        return new Thing(id(spot), spot.sort.name, state, spot.x, 64, spot.z);
+    }
+    private boolean stands(Site site, Thing thing) { return site.byName.getOrDefault(thing.kind(), List.of()).stream().anyMatch(spot -> id(spot).equals(thing.id()) && there(spot)); }
+    private Thing holder(Player player) {
+        var state = new TreeMap<String, String>();
+        state.put("health", "20"); state.put("food", Integer.toString(10 + turn / 7 % 10)); state.put("light", "15"); state.put("height", "64");
+        state.put("biome", "biome_" + player.site.index); state.put("weather", turn / 300 % 4 == 0 ? "rain" : "clear"); state.put("time", turn / 300 % 2 == 0 ? "day" : "night");
+        return new Thing(Thing.HOLDER, Thing.HOLDER, state, player.x, 64, player.z);
+    }
+    private final class Around implements Surroundings {
+        final Player player; final Artifact item; final Thing target, holder;
+        /** Whether the holder asked by a click. */
+        final boolean asked;
+        Around(Player player, Artifact item, Thing target, boolean asked) { this.player = player; this.item = item; this.target = target; this.asked = asked; holder = ModeledWorld.this.holder(player); }
+        @Override public Thing holder() { return holder; }
+        @Override public Thing target() { return target; }
+        @Override public Thing mark() {
+            var mark = item.abilityWaypoint("perception.sense");
+            return mark == null ? null : new Thing("place:" + mark.x() + ":" + mark.z(), "remembered place", new TreeMap<>(), mark.x(), 64, mark.z());
+        }
+        @Override public Thing at(double x, double y, double z) {
+            if (y == 64) for (var spot : player.site.byPlace.getOrDefault((int) Math.floor(x) * 1000 + (int) Math.floor(z), List.of())) if (there(spot)) return ModeledWorld.this.thing(spot);
+            if (y < 63) return null; // the ground hides it
+            return new Thing("ground:" + x + ":" + y + ":" + z, y < 64 ? "grass_block" : "air", new TreeMap<>(Map.of("light", "15", "biome", "plains", "height", Long.toString((long) y))), x, y, z);
+        }
+        @Override public Sense.Act act(String name, Thing at) {
+            // As in the plugin: by itself an item does something only to its holder, and nothing here acts on a holder.
+            var spot = target == null || !asked ? null : spot(player.site, at);
+            return spot == null ? null : ModeledWorld.this.act(name, spot, at);
+        }
+        @Override public Thing nearest(Thing from, Sense.Nearest near) {
+            var wanted = near.kind();
+            int range = near.range();
+            if (wanted.name().startsWith(Thing.MARK_OF)) {
+                var found = ecosystem.marks().nearest(WORLD, inWorld(player.site, from), near, marked -> stands(player.site, marked));
+                return found == null ? null : new Thing(found.id(), found.kind(), found.state(), found.x() - player.site.index * 10_000, found.y(), found.z());
+            }
+            Thing best = null;
+            double closest = Double.MAX_VALUE;
+            for (var spot : player.site.byName.getOrDefault(wanted.name(), List.of())) {
+                double dx = Math.abs(spot.x - from.x()), dz = Math.abs(spot.z - from.z()), far = dx * dx + dz * dz;
+                if (dx > range || dz > range || far >= closest || !there(spot) || id(spot).equals(from.id())) continue;
+                var thing = ModeledWorld.this.thing(spot);
+                if (wanted.fits(thing)) { best = thing; closest = far; }
+            }
+            return best;
+        }
+    }
+
+    /** Items and nothing else; births happen in memory. */
+    private static final class Store implements PlayerStateStore {
+        final Map<String, Artifact> items = new HashMap<>();
+        @Override public void saveArtifact(UUID id, Artifact artifact) { throw new UnsupportedOperationException(); }
+        @Override public Artifact loadArtifact(UUID id) { return null; }
+        @Override public void saveArtifactProfile(Artifact artifact) { items.put(artifact.getArtifactStorageKey(), artifact); }
+        @Override public Artifact loadArtifactProfile(String key) { return items.get(key); }
+        @Override public void saveReputation(UUID id, ArtifactReputation reputation) { }
+        @Override public ArtifactReputation loadReputation(UUID id) { return null; }
+        @Override public void saveEcologyState(String state) { }
+        @Override public String loadEcologyState() { return null; }
+    }
+}

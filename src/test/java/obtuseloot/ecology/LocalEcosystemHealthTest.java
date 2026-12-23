@@ -81,7 +81,7 @@ class LocalEcosystemHealthTest {
     @Test void nonFiniteUtilityIsReportedAsUnavailableRatherThanZero() {
         var store = new Store(); var manager = new ArtifactManager(store); var ecology = new LocalEcosystem(store, manager);
         var artifact = item(manager, 1, .5);
-        ecology.observe(observation(artifact, origin, Double.MAX_VALUE, 0, "overflow"));
+        for (int i = 0; i < 2; i++) ecology.observe(observation(artifact, origin, Double.MAX_VALUE, 0, "overflow" + i));
         var result = ecology.healthSnapshot(origin);
         assertEquals(1, result.nonFiniteFitnessItems()); assertEquals(0, result.eligibleParents());
         assertNull(result.activities().values().iterator().next().meanUtility());
@@ -93,6 +93,18 @@ class LocalEcosystemHealthTest {
         artifact.setArtifactSeed(-99); artifact.setGenome(new GenomeResolver().resolve(-99)); manager.saveItem(artifact);
         var health = ecology.healthSnapshot(origin);
         assertEquals(1, health.oldRevisions()); assertEquals(0, health.observedItems()); assertTrue(health.traits().isEmpty());
+    }
+
+    @Test void parentChancesAreThoseBirthsUse() {
+        var store = new Store(); var manager = new ArtifactManager(store); var ecology = new LocalEcosystem(store, manager);
+        var busy = item(manager, 1, .5); var rare = item(manager, 2, .5); var holder = new UUID(0, 5);
+        for (int i = 0; i < 9; i++) ecology.pool().record(observation(busy, origin, 1, 0, "wheat" + i), "wheat", 6000);
+        ecology.pool().record(observation(rare, origin, 1, 0, "bell"), "bell", 6000);
+        var anybody = ecology.healthSnapshot(origin);
+        assertEquals(2, anybody.effectiveParents(), 1e-12); assertEquals(.5, anybody.maximumParentShare(), 1e-12);
+        ecology.pool().did(holder, "bell");
+        var ringer = ecology.healthSnapshot(origin, holder);
+        assertEquals(1, ringer.eligibleParents()); assertEquals(1, ringer.maximumParentShare(), 1e-12);
     }
 
     @Test void anEmptyWindowHasNoInventedGeneOrPerformanceStatistics() {
@@ -126,16 +138,18 @@ class LocalEcosystemHealthTest {
         var empty = new LocalInheritancePool.LocalEvidence(candidate,
                 Map.of("idle", new obtuseloot.evolution.MechanicUtilitySignal("idle", 0, 0, 0, 0, 0, 0, 0, 0, 0)),
                 Map.of("idle", new LocalInheritancePool.PerformanceSummary(0, 0, 0)), Map.of());
-        var activity = LocalEcosystemHealth.capture(1, 1, 1, List.of(empty), List.of(), key -> item).activities().get("idle");
+        var activity = LocalEcosystemHealth.capture(1, 1, 1, List.of(empty), List.of(), List.of(), key -> item).activities().get("idle");
         assertNull(activity.meanUtility()); assertNull(activity.meanBenefit()); assertNull(activity.meanRecoveryTicks());
         assertEquals(0, activity.performanceSamples());
     }
     static final class Store implements PlayerStateStore {
-        final Map<String, String> profiles = new HashMap<>(); String ecology; int saves;
+        final Map<String, String> profiles = new HashMap<>(); String ecology, marks; int saves, markSaves; boolean refusesEcology;
         public void saveArtifactProfile(Artifact item) { profiles.put(item.getArtifactStorageKey(), ArtifactProfileCodec.encode(item)); saves++; }
         public Artifact loadArtifactProfile(String key) { return profiles.containsKey(key) ? ArtifactProfileCodec.decode(key, profiles.get(key)) : null; }
-        public void saveEcologyState(String value) { ecology = value; }
+        public void saveEcologyState(String value) { if (refusesEcology) throw new IllegalStateException("test disk failure"); ecology = value; }
         public String loadEcologyState() { return ecology; }
+        public void saveMarks(String value) { marks = value; markSaves++; }
+        public String loadMarks() { return marks; }
         public void saveArtifact(UUID id, Artifact item) { throw new UnsupportedOperationException(); }
         public Artifact loadArtifact(UUID id) { return null; }
         public void saveReputation(UUID id, ArtifactReputation reputation) { throw new UnsupportedOperationException(); }

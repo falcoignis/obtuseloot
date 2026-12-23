@@ -19,6 +19,8 @@ public record ArtifactIdentityTransition(
             replacement.setGenome(new obtuseloot.abilities.genome.ArtifactGenome(replacement.getArtifactSeed(),
                     genome.traits(), genome.latentTraits(), genome.activatedLatentTraits()));
             replacement.restoreGenomeEvolution(discarded.getGenomeRevision(), discarded.getGenomeEvolutionState());
+            replacement.setAbilities(discarded.getAbilities());
+            discarded.getExperience().forEach(replacement::addExperience);
             replacement.setItemReputation(discarded.getItemReputation());
             replacement.setParentStorageKey(discarded.getParentStorageKey());
             replacement.setParentGenomeRevision(discarded.getParentGenomeRevision());
@@ -39,6 +41,7 @@ public record ArtifactIdentityTransition(
     public static ArtifactIdentityTransition baseline(Artifact discarded, Artifact replacement, String reason) {
         var transition = new ArtifactIdentityTransition(discarded, replacement, reason);
         replacement.restoreGenomeEvolution(replacement.getGenomeRevision(), replacement.evolutionStateKey());
+        replacement.setAbilities(null); // staff asked for another artifact, so it chooses again
         return transition;
     }
 

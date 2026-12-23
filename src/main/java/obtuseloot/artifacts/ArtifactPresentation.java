@@ -18,8 +18,8 @@ public final class ArtifactPresentation {
     private ArtifactPresentation() {
     }
 
-    /** {@code hints} gives the text telling a player how to use an ability, by ability id; it may return null. */
-    public static List<String> loreLines(List<String> narrative, List<AbilityDefinition> abilities, Function<String, String> hints) {
+    /** {@code hints} gives the text telling a player how to use an ability, by ability; it may return null. */
+    public static List<String> loreLines(List<String> narrative, List<AbilityDefinition> abilities, Function<AbilityDefinition, String> hints) {
         List<String> lines = new ArrayList<>();
         for (String line : narrative) {
             if (line != null && !line.isBlank()) {
@@ -38,7 +38,7 @@ public final class ArtifactPresentation {
                 continue;
             }
             lines.add("§b• " + ability.name());
-            String hint = hints.apply(ability.id());
+            String hint = hints.apply(ability);
             if (hint != null && !hint.isBlank()) {
                 lines.addAll(wrap("§7" + hint, "  "));
             }

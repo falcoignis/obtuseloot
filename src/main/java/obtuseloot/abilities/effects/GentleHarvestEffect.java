@@ -103,7 +103,7 @@ public final class GentleHarvestEffect implements LiveAbilityEffect {
                 && item.getItemStack().getAmount() > 0 && !item.getItemStack().hasItemMeta();
     }
 
-    private boolean spawnProtected(Player player, Block block) {
+    static boolean spawnProtected(Player player, Block block) {
         // Plugin-fired placement events do not run vanilla's spawn-protection check.
         // Conservatively protect spawn in normal worlds; claim plugins handle their own events below.
         int radius = Bukkit.getSpawnRadius();

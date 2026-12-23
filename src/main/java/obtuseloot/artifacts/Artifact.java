@@ -48,7 +48,6 @@ public class Artifact {
     public String getGenomeEvolutionState() { return genomeEvolutionState; }
     public void restoreGenomeEvolution(long revision, String state) {
         if (revision < 0 || state == null || state.isBlank()) throw new IllegalArgumentException("Invalid genome evolution receipt");
-        if (revision != genomeRevision || !state.equals(genomeEvolutionState)) abilities = null;
         genomeRevision = revision;
         genomeEvolutionState = state;
     }
@@ -93,14 +92,26 @@ public class Artifact {
         return inheritedGenome;
     }
     private obtuseloot.abilities.StoredAbilities abilities;
-    /** The abilities chosen for the current genes, or null while none were chosen since the genes last changed. */
+    /** The abilities this item inherited, chose or gained, or null while a founder has not chosen any. */
     public obtuseloot.abilities.StoredAbilities getAbilities() { return abilities; }
     public void setAbilities(obtuseloot.abilities.StoredAbilities abilities) { this.abilities = abilities; }
 
-    /** New genes choose new abilities. */
+    /** What this item's holders acted on, by kind and newest last; its descendants' senses learn their words here. */
+    private final java.util.LinkedHashMap<String, String> experience = new java.util.LinkedHashMap<>();
+    private static final int KINDS_REMEMBERED = 24;
+    public List<String> getExperience() { return List.copyOf(experience.values()); }
+    /** {@code thing} is a kind with its state, as in {@code wheat[age=7]}. True when that differs from the last one of its kind. */
+    public boolean addExperience(String thing) {
+        String kind = thing.substring(0, thing.indexOf('['));
+        String before = experience.remove(kind);
+        experience.put(kind, thing);
+        if (experience.size() > KINDS_REMEMBERED) experience.pollFirstEntry();
+        return !thing.equals(before);
+    }
+
+    /** Changed genes alter how well the item's abilities work, not which ones it has. */
     public void setGenome(ArtifactGenome genome) {
         if (genome.seed() != artifactSeed) throw new IllegalArgumentException("Genome identity does not match artifact");
-        abilities = null;
         this.inheritedGenome = java.util.Objects.requireNonNull(genome);
     }
     public String getParentStorageKey() { return parentStorageKey; }

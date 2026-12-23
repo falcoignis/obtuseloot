@@ -40,7 +40,7 @@ class ColdTemplateBootstrappingProbeTest {
         System.out.printf("COLD_BOOTSTRAP_NOVELTY avg_novelty=%.4f avg_similarity=%.4f intra_novelty=%.4f global_novelty=%.4f%n",
                 novelty.averageNovelty(), novelty.averageSimilarity(), novelty.averageIntraNicheNovelty(), novelty.averageGlobalNovelty());
 
-        assertEquals(9, templateCount(registry, AbilityCategory.STEALTH_TRICKERY_DISRUPTION));
+        assertEquals(12, templateCount(registry, AbilityCategory.STEALTH_TRICKERY_DISRUPTION)); // nine until three were added on 2026-12-23
         assertTrue(novelty.averageNovelty() >= 0.17D, "Novelty ordering should remain in the healthy band.");
         assertTrue(novelty.averageSimilarity() < 0.83D, "Similarity should remain below regression thresholds.");
         assertTrue(novelty.averageIntraNicheNovelty() > novelty.averageGlobalNovelty(), "Intra-niche novelty should remain stronger than global novelty.");

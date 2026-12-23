@@ -11,6 +11,17 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AbilityCatalogTest {
+    /** Owner, 2026-12-23: "at least 50 possible base abilities", and combat abilities "not just bonus armor or damage etc". */
+    @Test
+    void atLeastFiftyAbilitiesWorkAndNoneOnlyAddsToAFightingNumber() {
+        var working = new AbilityRegistry().implementedOnly().registrations();
+        assertTrue(working.size() >= 50, working.size() + " abilities work");
+        var fighting = java.util.Set.of("armor", "armor_toughness", "attack_damage", "attack_speed", "attack_knockback", "knockback_resistance",
+                "max_health", "max_absorption", "sweeping_damage_ratio", "entity_interaction_range", "explosion_knockback_resistance");
+        for (var entry : working) if (entry.passiveEffect() instanceof obtuseloot.abilities.effects.AttributeBonus bonus)
+            assertFalse(fighting.contains(bonus.attribute()), entry.template().id() + " only adds to " + bonus.attribute());
+    }
+
     @Test
     void livePoolContainsOnlyImplementedEntriesAndRejectsUnsupportedMutations() {
         var catalog = new AbilityRegistry().implementedOnly();
@@ -48,7 +59,8 @@ class AbilityCatalogTest {
         var needClick = catalog.registrations().stream()
                 .filter(entry -> entry.activation().mode() == AbilityActivationPolicy.Mode.ACTION).map(entry -> entry.template().id()).toList();
         assertEquals(java.util.Set.of("precision.material_insight", "mobility.footprint_memory", "survival.herd_instinct",
-                "engineering.redstone_sympathy"), java.util.Set.copyOf(needClick));
+                "engineering.redstone_sympathy", "social.shepherds_call", "social.soothing_hand", "support.menders_touch", "social.open_hand", "social.pack_order",
+                "survival.kindle", "survival.nurture", "engineering.twin_doors", "social.town_crier", "engineering.stoke"), java.util.Set.copyOf(needClick));
         var generator = new ProceduralAbilityGenerator(catalog);
         for (String type : List.of("diamond_chestplate", "leather_boots", "turtle_helmet", "netherite_leggings", "elytra")) {
             assertEquals(catalog.templates().stream().filter(t -> !needClick.contains(t.id())).toList(), catalog.templatesFor(item(type, 1)), type);
@@ -134,7 +146,7 @@ class AbilityCatalogTest {
 
     private Artifact artifact() { return item("wooden_sword", 1); }
 
-    private Artifact item(String type, long seed) {
+    static Artifact item(String type, long seed) {
         var artifact = new Artifact(new UUID(0, 1), type);
         artifact.setArtifactSeed(seed);
         return artifact;

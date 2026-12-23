@@ -71,6 +71,13 @@ public class YamlPlayerStateStore implements PlayerStateStore {
         return readStrictly(new File(playerDataDir.getParentFile(), "ecology-state.yml").toPath());
     }
 
+    @Override public void saveMarks(String state) {
+        writeAtomically(new File(playerDataDir.getParentFile(), "marks.txt").toPath(), state);
+    }
+    @Override public String loadMarks() {
+        return readStrictly(new File(playerDataDir.getParentFile(), "marks.txt").toPath());
+    }
+
     @Override public void saveNicheState(String state) {
         writeAtomically(new File(playerDataDir.getParentFile(), "niche-state.yml").toPath(), state);
     }

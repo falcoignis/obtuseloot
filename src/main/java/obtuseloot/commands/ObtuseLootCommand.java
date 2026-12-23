@@ -466,7 +466,7 @@ public final class ObtuseLootCommand implements TabExecutor {
 
     /** Ordinary equipment never turns into an artifact by itself, so a new player needs to know where artifacts come from. */
     static final List<String> ABOUT = List.of("§dArtifacts are equipment that evolves from how you use it.",
-            "§7Equipment from generated chests and trial vaults is an artifact, and so is equipment you enchant at a table.");
+            "§7Equipment from generated chests and trial vaults is an artifact. So is what monsters come with and drop, and what you enchant at a table.");
 
     /** What any player may see about the artifact in their hand: its name, story and abilities. */
     private boolean showHeldArtifactInfo(CommandSender sender) {

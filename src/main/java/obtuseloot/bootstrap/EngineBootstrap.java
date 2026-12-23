@@ -93,7 +93,7 @@ public final class EngineBootstrap {
         itemAbilityManager.setTriggerSubscriptionIndexingEnabled(RuntimeSettings.get().triggerSubscriptionIndexing());
 
         var localEcosystem = new obtuseloot.ecology.LocalEcosystem(playerStateStore, context.require(ArtifactManager.class),
-                inheritancePool);
+                inheritancePool, context.require(obtuseloot.ecology.Marks.class), abilityRegistry);
         context.register(obtuseloot.ecology.LocalEcosystem.class, localEcosystem);
         LoreEngine loreEngine = new LoreEngine();
         EngineScheduler engineScheduler = new EngineScheduler(plugin,

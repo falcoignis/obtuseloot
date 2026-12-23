@@ -1,5 +1,5 @@
 name:        ObtuseLoot
-version:     0.10.0-alpha
+version:     0.10.0-dev
 main:        obtuseloot.ObtuseLoot
 description: Weapons, tools and armor that become artifacts and evolve from how you use them.
 authors:     [ falcoignis ]

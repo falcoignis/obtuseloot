@@ -23,8 +23,8 @@ public class ArtifactManager {
     private final ArtifactSeedFactory seedFactory;
     private final Map<UUID, Artifact> loadedArtifacts = new ConcurrentHashMap<>();
     private final Map<String, Artifact> itemProfiles = new ConcurrentHashMap<>();
-    private final Map<String, Long> itemProfileAccess = new ConcurrentHashMap<>();
-    private long itemAccessSequence;
+    /** The keys of {@link #itemProfiles}, longest unused first; read and changed only while holding that map. */
+    private final java.util.LinkedHashSet<String> leastRecentItems = new java.util.LinkedHashSet<>();
     private final java.util.Set<String> activatedItemProfiles = ConcurrentHashMap.newKeySet();
     private final java.util.Set<String> dirtyItemProfiles = ConcurrentHashMap.newKeySet();
     private final Map<UUID, java.util.Set<String>> equipmentPins = new ConcurrentHashMap<>();
@@ -304,7 +304,8 @@ public class ArtifactManager {
         synchronized (itemProfiles) {
             String key = artifact.getArtifactStorageKey();
             itemProfiles.put(key, artifact);
-            itemProfileAccess.put(key, ++itemAccessSequence);
+            leastRecentItems.remove(key);
+            leastRecentItems.add(key);
             trimItemCache();
         }
     }
@@ -315,13 +316,12 @@ public class ArtifactManager {
         if (itemProfiles.size() <= limit) return;
         var pinned = loadedArtifacts.values().stream().map(Artifact::getArtifactStorageKey).collect(java.util.stream.Collectors.toSet());
         equipmentPins.values().forEach(pinned::addAll);
-        var evictable = itemProfiles.keySet().stream().filter(key -> !pinned.contains(key) && !dirtyItemProfiles.contains(key))
-                .sorted(java.util.Comparator.comparingLong(key -> itemProfileAccess.getOrDefault(key, 0L))).toList();
-        for (String key : evictable) {
-            if (itemProfiles.size() <= limit) break;
+        for (var keys = leastRecentItems.iterator(); keys.hasNext() && itemProfiles.size() > limit; ) {
+            String key = keys.next();
+            if (pinned.contains(key) || dirtyItemProfiles.contains(key)) continue;
+            keys.remove();
             Artifact evicted = itemProfiles.remove(key);
             if (evicted != null && ObtuseLoot.get() != null) ObtuseLoot.get().getArtifactUsageTracker().forgetProfile(evicted);
-            itemProfileAccess.remove(key);
             activatedItemProfiles.remove(key);
         }
     }

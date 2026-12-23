@@ -64,6 +64,7 @@ problems() { # name: unexpected ObtuseLoot log lines and exceptions; Mojang's ke
     | grep -vE "Duplicated artifact '|api\.minecraftservices\.com|com\.mojang\.authlib|(check|ecloud)\.placeholderapi\.com" | head -20 || true
 }
 [ "$MODE" != fights ] || { export FIGHTS=1; DEADLINE=${DEADLINE:-1500}; }
+[ "$MODE" != play ] || DEADLINE=${DEADLINE:-800} # the abilities that act added about four minutes
 STATUS=0
 if [ "$MODE" = storage ]; then
   DEADLINE=${DEADLINE:-90}; touch "$PROBE/storage-seed"; serve first || { echo "first start exit $?"; problems first; exit 1; }; rm "$PROBE/storage-seed"; [ ! -e "$PROBE/warnings.json" ] || mv "$PROBE/warnings.json" "$PROBE/warnings-first.json"

@@ -140,7 +140,7 @@ public final class EquipmentAbilityService {
             for (var definition : definitions(id, binding.artifact())) {
                 var registration = abilities.registry().registrationById(definition.id());
                 if (registration == null || !registration.supports(definition)
-                        || !registration.activation().slots().contains(slot) || !permitted(player, registration)) continue;
+                        || !registration.activationFor(definition).slots().contains(slot) || !permitted(player, registration)) continue;
                 display.add(definition.name());
                 if (registration.passiveEffect() == null || player.isDead()) continue;
                 try {
@@ -194,6 +194,14 @@ public final class EquipmentAbilityService {
         combat.remove(id);
         if (next != null) { manager.activateItem(id, next); reputations.bindItem(id, next); }
     }
+    /** Whether anything the player has on answers this input, as of the last look at their equipment. Cheap enough for every hit. */
+    public boolean listens(Player player, AbilityTrigger trigger) {
+        var worn = equipped(player.getUniqueId());
+        if (worn == null || worn.isEmpty() || !abilities.registry().hasLiveEffect(trigger)) return false;
+        for (var binding : worn.values())
+            for (var definition : definitions(player.getUniqueId(), binding.artifact())) if (definition.trigger() == trigger) return true;
+        return false;
+    }
     public Token capture(Player player, AbilityInput input) {
         reconcile(player);
         return new Token(player.getUniqueId(), equipped(player.getUniqueId()), input, player.getWorld().getUID(), ticks);
@@ -218,7 +226,7 @@ public final class EquipmentAbilityService {
             for (var definition : definitions(token.player, binding.artifact())) {
                 var registration = abilities.registry().registrationById(definition.id());
                 if (definition.trigger() != trigger || registration == null || registration.liveEffect() == null
-                        || !registration.supports(definition) || !registration.activation().accepts(slot, token.input)
+                        || !registration.supports(definition) || !registration.activationFor(definition).accepts(slot, token.input)
                         || !permitted(player, registration)) continue;
                 if (!handled.contains(definition.id()) && !claimedAbilities.contains(definition.id())) allowed.add(definition.id());
             }
@@ -263,7 +271,7 @@ public final class EquipmentAbilityService {
         var registration = abilities.registry().registrationById(definition.id());
         return binding != null && binding.artifact() == context.artifact() && binding.sameIdentity(token.bindings().get(binding.slot()))
                 && registration != null && registration.supports(definition) && permitted(player, registration)
-                && context.activation().allows(registration) && definitions(token.player(), binding.artifact()).contains(definition);
+                && context.activation().allows(registration, definition) && definitions(token.player(), binding.artifact()).contains(definition);
     }
     private String target(Event event, Token token) {
         if (event instanceof org.bukkit.event.player.PlayerInteractEntityEvent interaction)

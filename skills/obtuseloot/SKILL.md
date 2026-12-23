@@ -40,7 +40,7 @@ The owner has ruled that those layers are scaffolding to remove, and that the di
 - **Don't tune the engine to make a distribution test pass.** If a reachability or top-share assertion fails, first decide whether it reveals a bug (crash, wrong wiring, lost data) or just a different outcome distribution. A different distribution is not a defect. Bring it to the owner rather than adding a weight, floor or boost. Each such patch is one more layer that has to be removed later.
 - **Don't add top-down control.** That means caps, quotas, floors, forced placement, normalization toward the mean, or hand-written niche adjacency. If one truly seems necessary, say plainly that it trades away emergence and ask first.
 - **Prefer wiring real outcomes into selection.** The existing outcome-driven hooks are the utility-history blend, `ExperienceEvolutionEngine` feedback, lineage affinity from child-niche outcomes, and reputation. Build on those.
-- **Treat every historical claim as history.** Docs, `analytics/` output and SUCCESS verdicts are not evidence about current code. Some cited datasets don't exist in git. Metrics changed meaning partway through. The open-endedness verdict text is still partly fixed wording. Only a run on current code, with the run recorded, counts.
+- **Treat every historical claim as history.** Docs, `analytics/` output and SUCCESS verdicts are not evidence about current code. Some cited datasets don't exist in git. Metrics changed meaning partway through. Until 2026-12-22 the open-endedness verdict was fixed wording; it is now computed (`docs/open-ended-evolution.md`). Only a run on current code, with the run recorded, counts.
 
 ## Roadmap (owner-decided order)
 
@@ -70,14 +70,14 @@ The owner has ruled that those layers are scaffolding to remove, and that the di
    The next diagnostic independently crosses targets and ceilings, varies assigned loadouts
    and opportunities, and records a column-only context counterexample; read
    `docs/independent-ecosystem-conditions.md`. It changes no production selection rule.
-   The owner then selected holder-activity target context; births weight local parents by
-   the receiving holder's recent action targets. Read `docs/holder-target-context.md`.
+   The owner then selected holder-activity target context. Since 2026-12-23 every kind of thing the
+   holder deals with counts the same; read `docs/holder-target-context.md` and `docs/open-ended-evolution.md`.
    On 2026-10-25 recovery is counted once and abilities on one item share recovery;
    read `docs/recovery-selection-research.md`.
    Later on 2026-10-25, forced bifurcation and one-occupant reconciliation were removed behind a
    three-arm ablation, after the niche ecology was made replayable on one supplied clock; read
    `docs/niche-scaffolding-ablation.md`. No niche split a second time in any arm; that gate is not identified.
-5. **Tooling:** split into two Maven modules (plugin, offline tooling), redefine the metrics and compute the open-endedness verdict. Done 2026-12-21: the Python synthetic pipeline and the propose-and-accept tuning loop are gone, `analytics/` is untracked, and tests have a quick and a full tier.
+5. **Tooling:** split into two Maven modules (plugin, offline tooling), redefine the metrics and compute the open-endedness verdict (computed since 2026-12-22, see `docs/open-ended-evolution.md`). Done 2026-12-21: the Python synthetic pipeline and the propose-and-accept tuning loop are gone, `analytics/` is untracked, and tests have a quick and a full tier.
 
 Unless the owner says otherwise, work from the top. When a request touches a later item, say where it sits in this order.
 

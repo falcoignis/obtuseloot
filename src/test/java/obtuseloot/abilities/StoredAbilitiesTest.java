@@ -81,19 +81,18 @@ class StoredAbilitiesTest {
     }
 
     @Test
-    void newGenesChooseAgainAndThenKeepThatChoice() {
+    void newGenesKeepTheAbilitiesTheItemWasBornWith() {
         var resolver = resolver(catalog, new LineageRegistry());
         var item = item(12L);
-        resolver.resolve(item, item.getItemReputation());
+        var born = resolver.resolve(item, item.getItemReputation());
         var genetics = new GenomeEvolutionEngine();
         assertFalse(genetics.advance(item));
         assertNotNull(item.getAbilities(), "nothing happened to the genes");
 
         item.setEvolutionPath("strider-hybrid");
         assertTrue(genetics.advance(item));
-        assertNull(item.getAbilities());
         var chosen = resolver.resolve(item, item.getItemReputation());
-        assertTrue(chosen.profileId().endsWith("-s3") || chosen.profileId().endsWith("-s3-mutated"), chosen.profileId());
+        assertEquals(born, chosen, "genes change how well abilities work, not which ones it has");
         var loaded = reloaded(item);
         assertEquals(chosen, resolver.resolve(loaded, loaded.getItemReputation()));
         loaded.resetMutableState();

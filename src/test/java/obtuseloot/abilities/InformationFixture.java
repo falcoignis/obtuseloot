@@ -30,6 +30,15 @@ public final class InformationFixture implements AutoCloseable {
     public final AbilityExecutor executor = new AbilityExecutor();
     public final AbilityDefinition definition;
 
+    /** The holder breaks the block they inspected, so its report counts. Does nothing for other abilities. */
+    public static void actOnTheInspectedBlock(obtuseloot.ecology.LocalEcosystem ecosystem, AbilityEventContext context) {
+        if (!(context.liveEvent() instanceof org.bukkit.event.player.PlayerInteractEvent event)) return;
+        var block = event.getClickedBlock();
+        var thing = new obtuseloot.abilities.sense.Thing(obtuseloot.abilities.effects.ServerSurroundings.subject(block),
+                block.getType().name().toLowerCase(java.util.Locale.ROOT), new java.util.TreeMap<>(), 0, 0, 0);
+        ecosystem.acted(context.artifact().getOwnerId(), thing, false, context.position());
+    }
+
     public InformationFixture() throws Exception {
         settings = RuntimeSettings.get(); RuntimeSettings.load(new org.bukkit.configuration.file.YamlConfiguration());
         settingsField = RuntimeSettings.class.getDeclaredField("current"); settingsField.setAccessible(true);
