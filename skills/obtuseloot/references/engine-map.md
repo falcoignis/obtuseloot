@@ -207,7 +207,7 @@ and dated validation status; this is not proof of natural niche formation.
   above only serves items without a parent, so its diversity aids act on founders alone.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
   input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by a fresh
-  one; the fourth time it is finer (a detail of one reading, the input, or a condition that comes, goes or is
+  one, at any place; the fourth time it is finer (a detail of one reading, the input, or a condition that comes, goes or is
   altered). A sense of two or more readings is as likely to grow as to shrink; one of a single reading can only grow, so
   length drifts upward even without selection, and nothing in the rule bounds it. Until the fourth round every part had the
   same chance to change: most changes were small edits that broke a reading, and a longer sense lost readings faster than it
@@ -218,6 +218,13 @@ and dated validation status; this is not proof of natural niche formation.
   looks along rays to what it found, and creatures and marks are searched anew each time. What is found is checked against
   the world again before it is told; a block that became the kind looked for later in the same tick is found a tick later. On an item a sense that looks at more than three places is
   told in short (`Sense.brief`, `AbilityRegistry.itemHint`); `/ol info` prints it in full.
+- **Above the hotbar one firing tells one line** (`Sense.LINE`, 80 characters with the name; `Sense.sense`). Readings are
+  gone through in their order. At the first whose text no longer fits the line is closed: that reading and all later ones
+  are not told, cost no recovery and are not in `Report.about`, so they earn nothing, and they are not searched for. The
+  first thing is always told. What a sense does (a borrowed act, remembering a place) it does whether or not there is room
+  to say so, and that costs what it costs. Senses that answer a click are told in chat, which wraps, and are not limited.
+  The model runs the same code. Pending the owner's word (2026-12-23), see `decisions.md`. Ids are `perception.sense#<hash>`; recovery is 20 ticks for every
+  part that had something to tell (`Sense.Report.parts`), so a silent part costs nothing. Whatever is found is told with the way to it.
 - **A sense may act (since 2026-12-23):** a reading with property `do-<name>` does to what it found what the base ability
   of that name does (`Sense.Act`, `Surroundings.act`). Effects that can be borrowed implement `abilities/effects/Lendable`;
   `AbilityRegistry` keeps one `Lender` per name and gives its `SenseEffect` the lookup, so a catalog without the ability

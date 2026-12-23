@@ -14,7 +14,8 @@ import java.util.random.RandomGenerator;
  * a single reading can only grow, so even with nothing selecting, length drifts upward, at most by about the square root
  * of the number of births and less where new readings repeat old ones; nothing else here opposes that, and a reading that
  * is never told costs nothing. Whether growth is of use
- * is what the experiment's frozen arm asks, not this rule. One change in four is finer: a detail of one reading, a condition that comes, goes or is altered, or what the
+ * is what the experiment's frozen arm asks, not this rule. A new reading comes at any place, as what stands first is told
+ * first. One change in four is finer: a detail of one reading, a condition that comes, goes or is altered, or what the
  * sense listens to. Small changes inside a reading mostly break it; when they were the usual kind of change, senses lost
  * what worked faster than selection restored it.
  * {@code experience} holds what the parent's holders acted on; every kind, state and value comes from it. A new part always asks about something the input can offer.
@@ -71,7 +72,7 @@ public final class SenseMutation {
         for (int left = (int) changes + (random.nextDouble() < changes - (int) changes ? 1 : 0); left > 0; left--) {
             var origins = origins(input, tell);
             switch (random.nextInt(4)) {
-                case 0 -> tell.add(reading(origins));
+                case 0 -> tell.add(random.nextInt(tell.size() + 1), reading(origins));
                 case 1 -> { if (tell.size() > 1) tell.remove(random.nextInt(tell.size())); }
                 case 2 -> tell.set(random.nextInt(tell.size()), reading(origins));
                 default -> {

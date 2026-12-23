@@ -46,6 +46,60 @@ class SenseTest {
         assertEquals("wheat 5 blocks north", Sense.parse("on_world_scan tell holder/near:wheat[]:8.kind + holder/near:wheat[]:8.where").sense(field).text());
     }
 
+    /** A line above the hotbar that is longer than the screen is wide runs off both edges, and nobody reads six things at a glance. */
+    @Test void aboveTheHotbarAFiringTellsOneLineAndWhatStandsFirstInTheSenseComesFirst() {
+        var field = new Field(Map.of("food", "12"));
+        field.put(0, -5, "wheat[age=7]"); field.put(3, 0, "cow[]"); field.put(0, 6, "poppy[]"); field.put(-2, 0, "light_blue_glazed_terracotta[]");
+        field.put(0, 2, "mark_of_light_blue_glazed_terracotta[]");
+        String terracotta = "holder/near:light_blue_glazed_terracotta[]:8.where", readings = "holder/near:cow[]:8.where + holder/near:wheat[]:8.where + " + terracotta + " + holder.food";
+        var sense = Sense.parse("on_world_scan tell " + readings);
+        var report = sense.sense(field);
+        assertEquals("cow 3 blocks east | wheat 5 blocks north", report.text(), "the terracotta found no room, and after that nothing more is told, however short");
+        assertEquals(List.of("cow", "wheat"), report.about().stream().map(Thing::kind).toList(), "what is not told earns nothing");
+        assertEquals(Sense.parse("on_world_scan tell holder/near:cow[]:8.where + holder/near:wheat[]:8.where").size(), report.parts(), "and costs nothing");
+        var other = Sense.parse("on_world_scan tell holder/near:poppy[]:8.where + " + terracotta + " + holder/near:cow[]:8.where");
+        assertEquals("poppy 6 blocks south | light blue glazed terracotta 2 blocks west", other.sense(field).text(), "the same world, another order");
+        var first = Sense.parse("on_world_scan tell holder/near:mark_of_light_blue_glazed_terracotta[]:8.where + holder/near:cow[]:8.where");
+        assertEquals("mark of light blue glazed terracotta 2 blocks south", first.sense(field).text(), "the first thing is told however long its name makes the line");
+        assertTrue(first.name().length() + 2 + first.sense(field).text().length() > Sense.LINE);
+        // Chat wraps, so what a click asked for is told in full.
+        assertEquals("cow 3 blocks east | wheat 5 blocks north | light blue glazed terracotta 2 blocks west | food 12", Sense.parse("on_block_inspect tell " + readings).sense(field).text());
+    }
+
+    /** To the character: the name, a colon and a space, " | " between things, a space after the thing and ", " between what is said of it. */
+    @Test void theLineIsCountedAsItIsWritten() {
+        for (int spare = 0; spare <= 1; spare++) {
+            // "Cow Sense: cow 3 blocks east | wheat 5 blocks north | biome ..." is 60 characters before the biome's name.
+            var field = new Field(Map.of("biome", "b".repeat(Sense.LINE - 60 - spare + 1)));
+            field.put(0, -5, "wheat[age=7]"); field.put(3, 0, "cow[]");
+            var sense = Sense.parse("on_world_scan tell holder/near:cow[]:8.where + holder/near:wheat[]:8.where + holder.biome");
+            String line = sense.name() + ": " + sense.sense(field).text();
+            if (spare == 1) assertEquals(Sense.LINE, line.length(), line); else assertEquals("Cow Sense: cow 3 blocks east | wheat 5 blocks north", line, "one character too many");
+            // "Wheat Sense: wheat 5 blocks north | biome ..., age 7" is 49 characters without the biome's name.
+            var more = new Field(Map.of("biome", "b".repeat(Sense.LINE - 49 - spare + 1)));
+            more.put(0, -5, "wheat[age=7]");
+            var again = Sense.parse("on_world_scan tell holder/near:wheat[]:8.where + holder.biome + holder/near:wheat[]:8.age");
+            line = again.name() + ": " + again.sense(more).text();
+            if (spare == 1) { assertEquals(Sense.LINE, line.length(), line); assertTrue(line.contains("north, age 7 | biome"), line); }
+            else { assertFalse(line.contains("age"), "one character too many for a second word about a thing already told"); assertEquals(Sense.parse("on_world_scan tell holder/near:wheat[]:8.where + holder.biome").size(), again.sense(more).parts()); }
+        }
+    }
+
+    /** Another plugin was asked whether the campfire may be lit, and said yes: then it is lit, whether or not the line has room to say so. */
+    @Test void whatASenseDoesItDoesEvenWhenTheLineIsFull() {
+        var field = new Field(Map.of());
+        field.put(0, 4, "campfire[lit=false]"); field.put(3, 0, "wheat[age=7]"); field.put(-2, 0, "poppy[]");
+        field.does("kindle", "campfire", 60);
+        var sense = Sense.parse("on_world_scan tell holder/near:wheat[]:6.where + holder/near:campfire[]:6.do-kindle + holder/near:poppy[]:6.remember");
+        var report = sense.sense(field);
+        assertEquals("wheat 3 blocks east", report.text(), "\"campfire 4 blocks south, lit the campfire\" found no room beside it under the name " + sense.name());
+        assertEquals(List.of("kindle"), report.acts().stream().map(Sense.Act::name).toList());
+        assertEquals(60, report.extraTicks());
+        assertEquals("poppy", report.remember().kind(), "and the place is remembered");
+        assertEquals(sense.size(), report.parts(), "what is done costs what it costs");
+        assertEquals(List.of("wheat", "campfire"), report.about().stream().map(Thing::kind).toList());
+    }
+
     @Test void aHolderIsNotToldWhatTheyAre() {
         var field = new Field(Map.of("food", "12"));
         field.put(0, -5, "wheat[age=7]");
@@ -149,10 +203,12 @@ class SenseTest {
                 + " + holder/near:lever[powered=true]:9.kind + holder/near:stone[]:4.light + holder/near:mark_of_wheat[]:7.where + holder/near:cow[baby=false]:3.kind");
         var mutation = new SenseMutation(new Random(7), 1, LIVED, SenseMutation.INPUTS);
         int came = 0, went = 0, replaced = 0, other = 0, births = 20000;
+        int[] place = new int[7];
         for (int birth = 0; birth < births; birth++) {
             var child = mutation.mutate(parent);
             int kept = (int) parent.tell().stream().filter(child.tell()::contains).count(), size = child.tell().size();
             assertTrue(kept >= 5, "one change touches one reading: " + child.encode());
+            if (kept == 6 && size == 7) for (int at = 0; at < 7; at++) if (!parent.tell().contains(child.tell().get(at))) place[at]++;
             if (kept == 6 && size == 7) came++;
             else if (kept == 5 && size == 5) went++;
             else if (kept == 5 && size == 6) replaced++;
@@ -160,6 +216,8 @@ class SenseTest {
         }
         // One in four each for coming, going and being replaced. A detail of one reading, one change in twenty, also looks like a replacement.
         assertEquals(.25, came / (double) births, .02);
+        // Its place decides whether it is told before the others, so it comes at any place, the first as likely as the last.
+        for (int at = 0; at < 7; at++) assertEquals(1 / 7.0, place[at] / (double) came, .03, "a new reading at place " + at);
         assertEquals(.25, went / (double) births, .02);
         assertEquals(.30, replaced / (double) births, .02);
         assertEquals(.20, other / (double) births, .02);

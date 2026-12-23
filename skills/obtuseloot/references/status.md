@@ -1,5 +1,29 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-23 (night): fourth round; the cause of the gap to the kit found; one question open for the owner
+
+- **Not released, no tag.** The owner decided after the registered run: growth (row 5) and the gap to the hand-made kit are
+  both to be worked on before any alpha (`decisions.md`). The entry below is superseded in its "Next".
+- **Cause found: how a sense varied at a birth.** Every part had the same small chance to change. Most changes were small
+  edits that broke a reading, and a longer sense lost readings faster than it gained them. Credit by coincidence, which
+  looked like the cause first, was not it. Trials, numbers and what was left out: `docs/open-ended-evolution.md`, "Fourth
+  round".
+- **Changed on the branch (commit 1, not merged):** a change to a sense is first of all a whole reading that comes, goes or
+  is replaced; one change is drawn per sense and birth; the server reads the blocks around a spot once per tick for
+  everything that asks; an item tells a long sense in short and `/ol info` lists it in full. On development seed 221
+  (one run each, a counting tool, not the experiment) the plugin then led players 14.4, 28.6 and 7.1 times per 1,000
+  player turns in the changing, steady and living world; the kit 14.8, 23.0 and about 4.4; the plugin before 8.8, 17.4, 2.0.
+- **Proposed on the branch (commit 2, not merged, the owner decides):** above the hotbar one firing of a sense tells one
+  line of 80 characters. Without it a grown sense tells four and more things at once and the line runs off the screen. It
+  is a bound set by hand and trades away some emergence. With it everybody leads a third to a half less often: plugin 9.5,
+  15.9 and 3.2, kit 10.3 in the changing world.
+- **Not shown yet:** anything on registered seeds. Rows 1 to 5 with the controls on the development seeds were being run
+  when this was written; the numbers above are single runs of a tool that is not the experiment. Length now drifts upward
+  without selection, so length is no evidence of growth. The shared reading of blocks was tested as code, not timed on a
+  server; the server kit was not run on this state.
+- **Next:** the owner's word on the one line. Then the experiment on the development seeds for the state decided, merge,
+  and the fourth registered run on unused seeds (not 101 to 106, 221 to 226, 301 to 306, 501 to 512), same five rows.
+
 ## 2026-12-23 (evening): the registered run is made; the owner's four conditions hold in the model, growth goes on in one world of three at most
 
 - **Not released, no tag.** Whether this is enough for an alpha is the owner's decision; it has been put to them.

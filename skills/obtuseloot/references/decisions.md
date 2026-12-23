@@ -262,6 +262,13 @@ choices for review, not a new owner-confirmed balance policy. Read
   the development seeds, never by diversity. No cap, floor or target size exists; a sense of one reading can only grow, so
   length drifts upward even without selection, and that drift is not counted as growth. This is ordinary mutation; wild
   mutation stays held.
+- **PROPOSED, NOT DECIDED: above the hotbar one firing of a sense tells one line of 80 characters, its name included**
+  (Claude, fourth round, 2026-12-23; **the owner decides**, and until then it is a separate commit that is not merged).
+  What finds no room is not told, costs nothing and earns nothing, and nothing after it is told. What a sense does it does
+  all the same. Senses that answer a click are told in chat and are not limited. Reason: that line does not wrap, and a
+  grown sense told four and more things at once, which runs off both edges of the screen. **It is a bound set by hand and
+  trades away some emergence:** what one message tells can no longer grow past a line. On the development seed everybody
+  led players a third to a half less often with it, evolution and the hand-made kit alike.
 
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 

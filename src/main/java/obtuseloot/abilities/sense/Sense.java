@@ -124,6 +124,13 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         return 1 + when.stream().mapToInt(condition -> 1 + condition.of().size()).sum() + tell.stream().mapToInt(Reading::size).sum();
     }
 
+    /**
+     * How many characters a sense tells at one time above the hotbar, its name included. That line does not wrap: at the
+     * usual interface size a screen shows about this much of it, and a longer one runs off both edges. Chat wraps, so what
+     * a click asked for is told in full.
+     */
+    public static final int LINE = 80;
+
     /** Null when a condition fails or nothing it names is there. */
     public Report sense(Surroundings around) {
         var found = new HashMap<Place, Optional<Thing>>();
@@ -133,11 +140,14 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         var about = new LinkedHashMap<String, Thing>();
         // Every part that had something to tell costs a second of recovery. What stays silent costs nothing, or every new
         // part would slow down those that already work.
-        int parts = 1;
-        boolean any = false;
+        int parts = 1, length = 0, room = click(input) ? Integer.MAX_VALUE : -1;
+        boolean any = false, full = false;
         var acts = new ArrayList<Act>();
         for (var reading : tell) {
-            String value = reading.act() != null || reading.property().equals(REMEMBER) ? "" : read(reading, around, found);
+            boolean does = reading.act() != null || reading.property().equals(REMEMBER);
+            // Once something found no room, the line is closed: nothing more is told, and nobody searches for it.
+            if (full && !does) continue;
+            String value = does ? "" : read(reading, around, found);
             Thing thing = find(reading.of(), around, found);
             if (value == null || thing == null) continue;
             // Doing costs what the base ability costs, and nothing when there is nothing to do. One firing does one thing:
@@ -154,11 +164,25 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
             if (subject.isEmpty() && news.isEmpty()) continue;
             var told = facts.get(subject);
             if (told != null) news.removeAll(told);
+            int more = news.stream().mapToInt(String::length).sum() + 2 * Math.max(0, news.size() - 1);
+            if (told == null) more += (facts.isEmpty() ? 0 : 3) + subject.length() + (subject.isEmpty() || news.isEmpty() ? 0 : 1);
+            else if (!news.isEmpty()) more += told.isEmpty() ? 1 : 2;
+            // What stands first in a sense comes first, and the first thing is told however long it is.
+            boolean fits = !full;
+            if (fits && more > 0 && !facts.isEmpty()) {
+                if (room < 0) room = Math.max(0, LINE - name().length() - 2);
+                fits = length + more <= room;
+            }
+            if (!fits) full = true;
+            // What found no room is not told, costs nothing and earns nothing. What a sense does, it does without a word.
+            if (!fits && !does) continue;
             any = true;
             parts += reading.size();
             if (act != null) acts.add(act);
             if (reading.property().equals(REMEMBER)) remember = thing;
             else if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
+            if (!fits) continue;
+            length += more;
             if (told == null) facts.put(subject, news); else told.addAll(news);
         }
         if (!any) return null;
@@ -264,7 +288,8 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
     public static final int PLACES_IN_FULL = 3;
     /**
      * What an item says of this sense: {@link #describe} while that is short. A longer sense names the first kinds of
-     * thing it looks for and says how many more there are; {@code more} tells where to read all of it.
+     * thing it looks for, which are those it tells of first, and says how many more there are; {@code more} tells where to
+     * read all of it.
      */
     public String brief(java.util.function.UnaryOperator<String> named, String more) {
         var places = tell.stream().map(Reading::of).distinct().toList();

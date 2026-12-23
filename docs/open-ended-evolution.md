@@ -561,3 +561,41 @@ as before; checked on one short run.) Nothing here rewards size, new designs or 
 (steady) and 7.1 (living) on seed 221, and 14.9 in the changing world on seed 223, where it had led 7.3. That is level
 with the kit in the changing world and more often than the kit in the other two, on these seeds and with this tool. A sense
 then held 10 to 13 readings, was 4.
+
+### One line above the hotbar (awaits the owner's word)
+
+**What was wrong.** With the changes above a sense told four and more things at once in a quarter to a half of its
+messages. What an item says by itself is shown in the line above the hotbar. That line does not wrap: at the usual
+interface size a screen shows about 80 characters of it, and a longer line runs off both edges, so a player sees neither
+its beginning nor its end. The item would have earned credit for things nobody could read, and the model's players, who
+read everything, would have shown growth that a server cannot have.
+
+**The rule proposed** (`Sense.LINE`, 80 characters with the sense's name):
+
+- A sense that speaks by itself goes through its readings in their order and tells what fits. At the first that finds no
+  room the line is closed: that reading and all after it are not told, cost nothing, earn nothing and are not searched for.
+  The first thing is always told.
+- What a sense does (a borrowed act, remembering a place) it does whether or not there is room to say so. Another plugin
+  may already have been asked whether the campfire may be lit.
+- A sense that answers a click is told in chat, which wraps, and is not limited.
+- A new reading comes at a random place in the sense, the first as likely as the last, as its place now decides whether it
+  is told. The name of a sense follows its first reading, so offspring more often bear another name than their parent.
+- The model's players get the same line, because the model runs the same code.
+
+**This is a bound set by hand, and it trades away some emergence.** What one message can tell no longer grows past one
+line. What can still grow: which things stand first, under which conditions a sense speaks, and how many senses an item
+wears and what they listen to. The project's rule for such bounds is to say so and ask the owner first, so this part is a
+separate commit and is not merged until the owner has decided.
+
+**What it costs,** on seed 221 with the tool described above:
+
+| Trips led per 1,000 player turns | changing | steady | living |
+| --- | --- | --- | --- |
+| Plugin, no bound on the line | 14.4 | 28.6 | 7.1 |
+| Plugin, one line | 9.5 | 15.9 | 3.2 |
+| Kit, no bound on the line | 14.8 | 23.0 | about 4.4 |
+| Kit, one line | 10.3 | | |
+
+Everybody leads a third to a half less often, the kit as well. Nine messages in ten now tell of one thing, the rest of two.
+Senses still hold 8 to 10 readings, of which the later speak when the earlier find nothing, and items wear 1.7 to 1.8
+senses that listen to different things. In the changing world the plugin and the kit are level within the noise of one run.
