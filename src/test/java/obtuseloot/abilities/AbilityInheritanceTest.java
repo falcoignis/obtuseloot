@@ -20,51 +20,39 @@ class AbilityInheritanceTest {
 
     @Test void childrenMostlyKeepTheirParentsAbilitiesAndSometimesDoNot() {
         var parent = parent(EquipmentArchetype.IRON_PICKAXE);
-        int kept = 0, changed = 0, sensing = 0;
+        var born = parent.getAbilities().entries().stream().map(StoredAbilities.Entry::id).collect(Collectors.toSet());
+        int kept = 0, changed = 0;
         for (int seed = 0; seed < 500; seed++) {
             var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed));
             var ids = child.entries().stream().map(StoredAbilities.Entry::id).toList();
             assertFalse(ids.isEmpty());
             assertEquals(ids.size(), Set.copyOf(ids).size(), "never the same ability twice");
-            // A sense is named after its program, which changes a little at most births; the abilities themselves mostly stay.
-            if (catalogIds(child).equals(catalogIds(parent.getAbilities()))) kept++; else changed++;
-            if (child.entries().stream().anyMatch(entry -> entry.sense() != null)) sensing++;
+            if (Set.copyOf(ids).equals(born)) kept++; else changed++;
         }
-        assertTrue(kept > 400 && changed > 10 && sensing > 450, kept + " kept, " + changed + " changed, " + sensing + " still with a sense");
+        assertTrue(kept > 200 && changed > 25, kept + " kept, " + changed + " changed");
         assertNull(inheritance.inherit(item(EquipmentArchetype.IRON_PICKAXE), item(EquipmentArchetype.IRON_PICKAXE), new Random(1)), "nothing to inherit");
     }
-    private static List<String> catalogIds(StoredAbilities abilities) {
-        return abilities.entries().stream().map(entry -> AbilityDefinition.catalogId(entry.id())).sorted().toList();
-    }
 
-    /** Otherwise nothing complex could last: every birth would break more of it the more there is. */
-    @Test void aBirthChangesASenseInAboutOneThingHoweverLongItIs() {
-        double small = lost("on_world_scan tell holder/near:wheat[age=7]:8.where + holder/near:cow[]:5.where");
-        double large = lost("on_world_scan when holder.time is day & holder.food below 15 tell holder/near:wheat[age=7]:8.where"
-                + " + holder/near:cow[]:8/near:wheat[]:3.where + holder/near:cow[baby=true]:6.where + holder/east/near:wheat[]:4.kind + holder/near:wheat[]:8.age"
-                + " + holder/near:cow[]:3.where + holder/near:wheat[age=7]:2.kind + holder/near:cow[baby=true]:9.kind");
-        assertTrue(small > .3 && small < .7 && large > .3 && large < .7, "readings lost or altered at a birth: " + small + " of two, " + large + " of eight");
-        assertEquals(small, large, .08);
+    /**
+     * Otherwise nothing complex could last: every birth would break some part of it. And a child that is just what its
+     * parent was is what makes a line of descent; in the fourth round every sense changed at every birth for a while, and
+     * lines of items with the same ability all but vanished from the experiment.
+     */
+    @Test void aBirthChangesAsMuchHoweverMuchThereIsToChange() {
+        double small = changed("on_world_scan tell holder/near:wheat[age=7]:8.where");
+        double large = changed("on_world_scan when holder.time is day & holder.food below 15 tell holder/near:wheat[age=7]:8.where"
+                + " + holder/near:cow[]:8/near:wheat[]:3.where + holder/near:cow[baby=true]:6.where + holder/east/near:wheat[]:4.kind + holder/near:wheat[]:8.age");
+        assertEquals(small, large, .12, "share of births with a change");
+        assertTrue(small > .3 && small < .7, small + "");
     }
-    /** How many of the parent's readings a child lacks, on average. */
-    private double lost(String program) {
+    private double changed(String program) {
         var parent = item(EquipmentArchetype.IRON_PICKAXE);
-        var sense = Sense.parse(program);
-        parent.setAbilities(new StoredAbilities("test", List.of(StoredAbilities.entry(catalog.templateById(SenseEffect.ID), sense))));
+        parent.setAbilities(new StoredAbilities("test", List.of(StoredAbilities.entry(catalog.templateById(SenseEffect.ID), Sense.parse(program)))));
         parent.addExperience("wheat[age=7]"); parent.addExperience("cow[baby=true]");
-        int lost = 0, births = 0;
-        for (int seed = 0; seed < 2000; seed++) {
-            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed)).entries().stream()
-                    .map(StoredAbilities.Entry::sense).filter(java.util.Objects::nonNull).findFirst().orElse(null);
-            if (child == null) continue;
-            int gone = (int) sense.tell().stream().filter(reading -> !child.tell().contains(reading)).count();
-            // Now and then the whole ability is drawn anew, which is another kind of change: a fresh sense has one reading.
-            if (gone == sense.tell().size() && child.tell().size() == 1) continue;
-            births++;
-            assertTrue(gone <= 2, "one change, or two when the parent's genes say so: " + child.encode());
-            lost += gone;
-        }
-        return lost / (double) births;
+        int changed = 0;
+        for (int seed = 0; seed < 2000; seed++)
+            if (!inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed)).entries().equals(parent.getAbilities().entries())) changed++;
+        return changed / 2000.0;
     }
 
     /** Right-clicking puts a helmet on, so nothing a helmet inherits may need that click. */

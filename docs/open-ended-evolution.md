@@ -528,20 +528,20 @@ sense and birth: 12.8, 16.8, 18.3, 19.3 and 19.8 trips in the changing world for
 1. **A change to a sense is first of all a whole reading.** One time in four a reading comes, one time in four one goes, one
    time in four one is replaced by a fresh one. The fourth time the change is finer, each of these as likely as the others: a
    detail of one reading (where it starts, what it asks, one step of the way), what the sense listens to, or a condition that
-   comes, goes or is altered. One kind of change is gone: asking something else about a place already looked at. Some
-   draws cannot be taken and change nothing: a sense with one reading cannot lose it, and one without conditions has none
-   to lose or alter (for a sense of one reading and no condition that is nearly two draws in five).
+   comes, goes or is altered. One kind of change is gone: asking something else about a place already looked at. A
+   change that cannot be made is drawn again: a sense with one reading cannot lose it, and one without conditions has none
+   to lose or alter.
 2. **A sense of two or more readings is as likely to grow as to shrink. One of a single reading can only grow.** So there
    is no pull back to short senses any more, and no cap, floor or size to aim at. It also means that length drifts upward
    even with nothing selecting: at most by about the square root of the number of births (about 14 readings after 500), and
    less where new readings repeat old ones. A reading that is never told costs nothing, so nothing opposes that drift.
    Length alone is therefore no sign of growth that is of use. Row 5 does not count length: it asks for parts that work and
    for the frozen arm to be beaten.
-3. **One change is drawn for each sense at a birth,** however long the sense is, more or less by the parent's genes as
-   before (between 0.22 and 1.78 changes). It was one change per birth for the whole item. The dice for a whole ability
-   (lost, drawn anew, copied, added) are unchanged. One thing follows all the same: a copied sense is varied before it is
-   kept, and a copy that came out the same as its original was dropped. Copies now nearly always differ, so items gain a
-   sense by copying more often than before.
+3. **How many changes a birth brings is as it was: one on average for all that an item holds,** shared among its abilities
+   and the parts of its senses by how much each holds, more or less by the parent's genes (between 0.22 and 1.78 changes).
+   About four births in ten bring none, and the child is then a copy of its parent. For some hours in this round one
+   change was drawn for each sense at each birth instead; "With the controls, on the development seeds" below says what
+   that did and why it was taken back. The single runs in this section and the next were made with that earlier count.
 4. **The server reads the blocks once.** Senses now hold ten and more readings, and each used to read the blocks around its
    holder for itself. Now everything that asks about the blocks around one spot within one tick shares one reading of
    them, and what is found is checked against the world again before it is told. A longer sense still costs more than a
@@ -599,6 +599,44 @@ separate commit and is not merged until the owner has decided.
 Everybody leads a third to a half less often, the kit as well. Nine messages in ten now tell of one thing, the rest of two.
 Senses still hold 8 to 10 readings, of which the later speak when the earlier find nothing, and items wear 1.7 to 1.8
 senses that listen to different things. In the changing world the plugin and the kit are level within the noise of one run.
+
+### With the controls, on the development seeds (2026-12-23)
+
+Rows 1 to 5 as registered, seeds 221 to 226, 48,000 turns, all eight arms, on the state with the one line (`947859f`).
+These are development seeds, so this is a check before a registered run and not one itself. Last third:
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, plugin with the aids | 5 | 2 and 5 | 5 |
+| Rows failed, plugin without the aids | 5 | 5 | 2 and 5 |
+| Trips led: plugin with the aids | 9.39 | 13.30 | 2.31 |
+| Trips led: plugin without the aids | 8.78 | 13.67 | 2.28 |
+| Trips led: kit | 9.71 | 15.16 | 2.91 |
+| Trips led: frozen (no further change after the first third) | 8.84 | 13.71 | 2.44 |
+| Plugin with the aids less kit, seed by seed | -0.32 ± 0.48 | -1.86 ± 0.26 | -0.61 ± 0.20 |
+| Plugin without the aids less kit, seed by seed | -0.93 ± 0.35 | -1.48 ± 0.43 | -0.64 ± 0.19 |
+| Families born, plugin with the aids | 20.2 | 28.5 | 13.5 |
+| Families born, kit | 108 | 104 | 65 |
+
+Three things follow, none of them good news.
+
+1. **Under the one line the plugin is still behind the kit** in the steady and the living world, and without the aids in
+   the changing world too. With the aids in the changing world the two are level within the error.
+2. **Growth does not go on** (row 5) in any world: the plugin does not beat its frozen copy, and abilities in use have no
+   more working parts in the last third than in the middle one.
+3. **Lines of descent nearly vanished, which is a fault of this round.** Row 2 failed in two of six cases, and where it
+   passed the count was a tenth of what it had been: in the registered run of the third round 219 (changing), 340 (steady)
+   and 85 (living) families were born in a last third twice as long. In one seed of the steady world none was born at all.
+   A family is an ability that works and has five carriers at once, so it needs children that have a sense just as the
+   parent had it. This round drew one change for each sense at each birth, where a birth had brought one change for the
+   whole item, and items now wear nearly two senses of eight to ten readings: hardly any child was a copy. Without copies
+   there are no lines of descent, only a cloud in which no two items carry the same ability, and selection has nothing
+   that it can keep.
+
+**Corrected:** how many changes a birth brings is drawn as before this round: one on average for all that an item holds,
+shared among its senses by how much each holds (`AbilityInheritance.rate`, `SenseMutation.mutate`). About four births in ten
+bring no change at all. What a change is stays as this round made it. A change that cannot be made (the only reading would
+go, a condition would go where there is none) is drawn again, so that a short sense changes as often as a long one.
 
 ### On a real server, fourth round
 

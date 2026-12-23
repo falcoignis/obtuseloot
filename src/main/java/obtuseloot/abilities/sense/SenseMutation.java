@@ -30,18 +30,18 @@ public final class SenseMutation {
     private static final List<String> EVERYWHERE = List.of(Sense.KIND, Sense.WHERE, "light", "biome", "height", Sense.REMEMBER);
 
     private final RandomGenerator random;
-    private final double changes;
+    private final double rate;
     private final List<Thing> experience;
     private final List<AbilityTrigger> inputs;
     private final List<Skill> skills;
 
-    public SenseMutation(RandomGenerator random, double changes, List<Thing> experience, List<AbilityTrigger> inputs) {
-        this(random, changes, experience, inputs, List.of());
+    public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs) {
+        this(random, rate, experience, inputs, List.of());
     }
-    /** {@code changes}: how many changes {@link #mutate} makes to a sense on average. */
-    public SenseMutation(RandomGenerator random, double changes, List<Thing> experience, List<AbilityTrigger> inputs, List<Skill> skills) {
-        if (!(changes >= 0) || Double.isInfinite(changes) || inputs.isEmpty()) throw new IllegalArgumentException("Invalid mutation");
-        this.random = random; this.changes = changes; this.experience = List.copyOf(experience); this.inputs = List.copyOf(inputs);
+    /** {@code rate} is the chance of a change for each of the {@link #chances} a sense holds. */
+    public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs, List<Skill> skills) {
+        if (!(rate >= 0 && rate <= 1) || inputs.isEmpty()) throw new IllegalArgumentException("Invalid mutation");
+        this.random = random; this.rate = rate; this.experience = List.copyOf(experience); this.inputs = List.copyOf(inputs);
         this.skills = skills.stream().distinct().toList();
     }
 
@@ -59,30 +59,47 @@ public final class SenseMutation {
         return origins;
     }
 
-    /** How much there is in a sense: the more of it an item carries, the more rarely its list of abilities changes. */
+    /**
+     * How much there is in a sense. A birth brings about one change for all an item holds, so the more a sense holds, the
+     * larger its share of that change, and the more rarely the item's list of abilities changes.
+     */
     public static int chances(Sense sense) {
         return 3 + java.util.stream.Stream.concat(sense.when().stream().map(Condition::of), sense.tell().stream())
                 .mapToInt(reading -> 4 + reading.of().steps().size()).sum();
     }
 
+    /**
+     * The sense as a child has it. How many changes it brings is drawn as if each of the sense's {@link #chances} changed by
+     * itself, so most births bring none or one, and a child often has the sense just as its parent had it. Without that
+     * there are no lines of descent to speak of, only a cloud in which no two items carry the same ability.
+     */
     public Sense mutate(Sense parent) {
+        double mean = rate * chances(parent), none = Math.exp(-mean), drawn = random.nextDouble();
+        int times = 0;
+        while (drawn > none && times < 64) { times++; drawn *= random.nextDouble(); }
+        return change(parent, times);
+    }
+
+    /** The sense after that many changes. A change that cannot be made, as when the only reading would go, is drawn again. */
+    Sense change(Sense parent, int times) {
         var input = inputs.contains(parent.input()) ? parent.input() : pick(inputs);
         var when = new ArrayList<>(parent.when());
         var tell = new ArrayList<>(parent.tell());
-        for (int left = (int) changes + (random.nextDouble() < changes - (int) changes ? 1 : 0); left > 0; left--) {
+        for (int left = times, draws = 0; left > 0 && draws < 16 * times; draws++) {
             var origins = origins(input, tell);
+            boolean made = true;
             switch (random.nextInt(4)) {
                 case 0 -> tell.add(random.nextInt(tell.size() + 1), reading(origins));
-                case 1 -> { if (tell.size() > 1) tell.remove(random.nextInt(tell.size())); }
+                case 1 -> { if (tell.size() > 1) tell.remove(random.nextInt(tell.size())); else made = false; }
                 case 2 -> tell.set(random.nextInt(tell.size()), reading(origins));
                 default -> {
                     switch (random.nextInt(5)) {
                         case 0 -> { int at = random.nextInt(tell.size()); tell.set(at, vary(tell.get(at), origins)); }
                         case 1 -> input = pick(inputs);
-                        case 2 -> { var added = condition(origins); if (added != null) when.add(added); }
-                        case 3 -> { if (!when.isEmpty()) when.remove(random.nextInt(when.size())); }
+                        case 2 -> { var added = condition(origins); if (added != null) when.add(added); else made = false; }
+                        case 3 -> { if (!when.isEmpty()) when.remove(random.nextInt(when.size())); else made = false; }
                         default -> {
-                            if (when.isEmpty()) break;
+                            if (when.isEmpty()) { made = false; break; }
                             int at = random.nextInt(when.size());
                             var condition = when.get(at);
                             // A condition asks how something is; it never does anything.
@@ -92,6 +109,7 @@ public final class SenseMutation {
                     }
                 }
             }
+            if (made) left--;
         }
         // Whatever starts from something this input does not offer, or from a place no reading remembers any more, starts elsewhere.
         var heard = input;

@@ -172,11 +172,11 @@ class SenseTest {
         var inputs = EnumSet.noneOf(AbilityTrigger.class);
         for (long line = 0; line < 60; line++) {
             var random = new Random(line);
-            var mutation = new SenseMutation(random, 1, LIVED, SenseMutation.INPUTS);
+            var mutation = new SenseMutation(random, 0, LIVED, SenseMutation.INPUTS);
             var sense = mutation.begin();
             for (int birth = 0; birth < 500; birth++) {
                 int before = sense.tell().size();
-                sense = mutation.mutate(sense);
+                sense = mutation.change(sense, 1);
                 assertEquals(sense, Sense.parse(sense.encode()));
                 assertFalse(sense.name().isBlank()); assertTrue(sense.describe().endsWith("."));
                 assertFalse(sense.input() == AbilityTrigger.ON_WORLD_SCAN && sense.encode().contains("target"), sense.encode());
@@ -201,11 +201,11 @@ class SenseTest {
     @Test void aChangeIsMostlyAWholeReadingThatComesGoesOrIsReplaced() {
         var parent = Sense.parse("on_world_scan when holder.time is day tell holder/near:wheat[age=7]:8.where + holder/near:cow[]:5.where"
                 + " + holder/near:lever[powered=true]:9.kind + holder/near:stone[]:4.light + holder/near:mark_of_wheat[]:7.where + holder/near:cow[baby=false]:3.kind");
-        var mutation = new SenseMutation(new Random(7), 1, LIVED, SenseMutation.INPUTS);
+        var mutation = new SenseMutation(new Random(7), 0, LIVED, SenseMutation.INPUTS);
         int came = 0, went = 0, replaced = 0, other = 0, births = 20000;
         int[] place = new int[7];
         for (int birth = 0; birth < births; birth++) {
-            var child = mutation.mutate(parent);
+            var child = mutation.change(parent, 1);
             int kept = (int) parent.tell().stream().filter(child.tell()::contains).count(), size = child.tell().size();
             assertTrue(kept >= 5, "one change touches one reading: " + child.encode());
             if (kept == 6 && size == 7) for (int at = 0; at < 7; at++) if (!parent.tell().contains(child.tell().get(at))) place[at]++;
@@ -221,9 +221,15 @@ class SenseTest {
         assertEquals(.25, went / (double) births, .02);
         assertEquals(.30, replaced / (double) births, .02);
         assertEquals(.20, other / (double) births, .02);
-        assertEquals(parent, new SenseMutation(new Random(7), 0, LIVED, SenseMutation.INPUTS).mutate(parent), "no change, no difference");
-        var twice = new SenseMutation(new Random(7), 2, LIVED, SenseMutation.INPUTS);
-        for (int birth = 0; birth < 200; birth++) assertTrue(parent.tell().stream().filter(twice.mutate(parent).tell()::contains).count() >= 4);
+        assertEquals(parent, mutation.change(parent, 0), "no change, no difference");
+        assertEquals(parent, mutation.mutate(parent), "and with no chance of a change there is none");
+        for (int birth = 0; birth < 200; birth++) assertTrue(parent.tell().stream().filter(mutation.change(parent, 2).tell()::contains).count() >= 4);
+        // At a birth the number of changes is drawn as if each of the sense's chances changed by itself: often none.
+        double mean = .5;
+        var born = new SenseMutation(new Random(9), mean / SenseMutation.chances(parent), LIVED, SenseMutation.INPUTS);
+        int same = 0;
+        for (int birth = 0; birth < births; birth++) if (born.mutate(parent).equals(parent)) same++;
+        assertEquals(Math.exp(-mean), same / (double) births, .04, "the share of children that have the sense just as the parent had it");
     }
 
     @Test void wordsComeOnlyFromWhatWasLivedThrough() {
@@ -289,13 +295,13 @@ class SenseTest {
     /** What is done to the holder is done to the holder, what is done to a thing needs a thing, and nothing comes from nowhere. */
     @Test void aLineOnlyLearnsToDoWhatItsParentsAbilitiesDo() {
         var random = new Random(11);
-        var without = new SenseMutation(random, 1, LIVED, SenseMutation.INPUTS);
+        var without = new SenseMutation(random, 0, LIVED, SenseMutation.INPUTS);
         var sense = without.begin();
-        for (int birth = 0; birth < 500; birth++) { sense = without.mutate(sense); assertFalse(sense.encode().contains(Sense.DO), sense.encode()); }
-        var with = new SenseMutation(random, 1, LIVED, SenseMutation.INPUTS, SKILLS);
+        for (int birth = 0; birth < 500; birth++) { sense = without.change(sense, 1); assertFalse(sense.encode().contains(Sense.DO), sense.encode()); }
+        var with = new SenseMutation(random, 0, LIVED, SenseMutation.INPUTS, SKILLS);
         var seen = new TreeSet<String>();
         for (int birth = 0; birth < 6000; birth++) {
-            sense = with.mutate(sense);
+            sense = with.change(sense, 1);
             assertEquals(sense, Sense.parse(sense.encode()));
             assertFalse(sense.name().isBlank()); assertTrue(sense.describe().endsWith("."));
             for (var condition : sense.when()) assertNull(condition.of().act(), "a condition asks, it never does: " + sense.encode());

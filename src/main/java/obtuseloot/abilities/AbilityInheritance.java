@@ -27,7 +27,7 @@ public final class AbilityInheritance {
         var inherited = parent.getAbilities();
         if (inherited == null) return null;
         double rate = rate(parent);
-        var change = new SenseMutation(random, SENSE_CHANGES * genes(parent), experience(parent), inputs(child), registry.skills(inherited));
+        var change = new SenseMutation(random, rate, experience(parent), inputs(child), registry.skills(inherited));
         var entries = new ArrayList<StoredAbilities.Entry>();
         for (var entry : inherited.entries()) {
             boolean altered = random.nextDouble() < rate;
@@ -47,10 +47,12 @@ public final class AbilityInheritance {
     }
 
     /**
-     * The chance that an ability is lost or drawn anew, and that one is added. A birth brings {@link #CHANGES} such changes
-     * on average if the item held nothing but abilities with nothing in them, and fewer the more its senses hold: whatever
-     * grows complex would otherwise lose whole abilities faster than selection can restore them. Living things do the same,
-     * for the same reason (Drake's rule). The parent's genes make it more or less.
+     * The chance of a change for every one thing an item holds: that an ability is lost or drawn anew, that one is added, and
+     * for each of the {@link SenseMutation#chances} of each sense. A birth brings {@link #CHANGES} changes on average for the
+     * whole item, however much it holds: whatever grows complex would otherwise lose what works faster than selection can
+     * restore it. Living things do the same, for the same reason (Drake's rule). So about four births in ten bring no
+     * change at all, and a child is then just what its parent was. The parent's genes make it more or less.
+     * What a change to a sense is, {@link SenseMutation} says.
      */
     static double rate(Artifact parent) {
         int chances = 1 + parent.getAbilities().entries().stream().mapToInt(entry -> 1 + (entry.sense() == null ? 0 : SenseMutation.chances(entry.sense()))).sum();
@@ -59,12 +61,6 @@ public final class AbilityInheritance {
     /** How much the parent's genes make its offspring vary: 1 when both genes stand in the middle. */
     private static double genes(Artifact parent) { return GenomeMutationEngine.amplitude(parent.getGenome()) / GenomeMutationEngine.MEAN_AMPLITUDE; }
     static final double CHANGES = 1;
-    /**
-     * One change is drawn for each sense at a birth, on average, however long it is; {@link SenseMutation} says what a
-     * change is, and that some draws cannot be taken. Trials with between one and four changes led players about as often,
-     * and fewer than one led them more rarely.
-     */
-    static final double SENSE_CHANGES = 1;
 
     /** Awakening gives an item that has fewer than three abilities another one; those it has stay. */
     public StoredAbilities grow(Artifact item, RandomGenerator random) {

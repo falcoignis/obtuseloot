@@ -9,7 +9,7 @@
   looked like the cause first, was not it. Trials, numbers and what was left out: `docs/open-ended-evolution.md`, "Fourth
   round".
 - **Changed on the branch (commit 1, not merged):** a change to a sense is first of all a whole reading that comes, goes or
-  is replaced; one change is drawn per sense and birth; the server reads the blocks around a spot once per tick for
+  is replaced; a birth brings one change on average for the whole item, as before; the server reads the blocks around a spot once per tick for
   everything that asks; an item tells a long sense in short and `/ol info` lists it in full. On development seed 221
   (one run each, a counting tool, not the experiment) the plugin then led players 14.4, 28.6 and 7.1 times per 1,000
   player turns in the changing, steady and living world; the kit 14.8, 23.0 and about 4.4; the plugin before 8.8, 17.4, 2.0.

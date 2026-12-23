@@ -254,12 +254,15 @@ choices for review, not a new owner-confirmed balance policy. Read
   goes only when the block is gone or broken, a newer mark takes its place, or more than 1,024 newer marks on that kind of block exist
   (65,536 in all, to bound memory; implementation choice).
 - **How abilities vary at a birth** (implementation choices, 2026-12-23; edited the same day in the fourth round, after the
-  owner asked for growth and the gap to the hand-made kit to be worked on). One change to the list of abilities per birth,
-  shared over everything the item holds, and one change drawn for each sense, however long it is; both more or less by the
-  parent's genes. A change to a sense is first of all a whole reading that comes, goes or is replaced, each one time in
-  four; the fourth time it is finer. Earlier that day: one change per birth for the whole item, every part with the same
-  chance (and half a change in the first trials). Rates and kinds of change are judged by how often items lead players on
-  the development seeds, never by diversity. No cap, floor or target size exists; a sense of one reading can only grow, so
+  owner asked for growth and the gap to the hand-made kit to be worked on). One change per birth on average for the whole
+  item, shared over everything it holds (each ability and each part of each sense), more or less by the parent's genes.
+  About four births in ten bring none: a child that is a copy of its parent is what a line of descent is made of. A change
+  to a sense is first of all a whole reading that comes, goes or is replaced, each one time in four; the fourth time it is
+  finer; one that cannot be made is drawn again. Earlier that day every part of a sense had the same chance to change (and
+  half a change per birth in the first trials). For some hours in the fourth round one change was drawn for each sense at
+  each birth: families born fell to a tenth and row 2 failed in two of six cases on the development seeds, so that was
+  taken back. Kinds of change are judged by how often items lead players on the development seeds, never by diversity;
+  the count of changes must also leave lines of descent, which is the owner's second condition. No cap, floor or target size exists; a sense of one reading can only grow, so
   length drifts upward even without selection, and that drift is not counted as growth. This is ordinary mutation; wild
   mutation stays held.
 - **PROPOSED, NOT DECIDED: above the hotbar one firing of a sense tells one line of 80 characters, its name included**
