@@ -361,7 +361,7 @@ The rows, the seeds, the length and the worlds above stay as they were fixed. Wh
 - Beside the judged numbers each run now prints how often base abilities were used on purpose, how often a sense used a
   borrowed one, and how many births carried a sense that acts. None of that is judged.
 
-**Trial run with this plugin** (changing world, 24,000 turns, seeds 301 to 303; none of the registered seeds): rows 1 to 4
+**Trial run with this plugin** (at `2ad83ba`; changing world, 24,000 turns, seeds 301 to 303; none of the registered seeds): rows 1 to 4
 passed with and without the aids, row 5 failed in both. Trips led 5.31 with the aids and 7.15 without, against 0.10 with
 random breeding and 6.97 for the plugin that may not grow further. Of the last 500 births 482 to 493 carried a sense. Base
 abilities were used on purpose 10 to 1,097 times in a run. **No sense used a borrowed act in any run**, and none of the
@@ -370,6 +370,16 @@ evolution makes new senses all the time and no new acts. A likely reason, not te
 click, costs the base ability's recovery on top of the sense's own, and the modeled players click only on what they
 already stand at, where the base ability does the same for less. Whether players on a server use such items differently
 the model cannot say.
+
+After that trial a second review narrowed where a sense may carry a borrowed act (`f1dc499`): never at a mark or the
+remembered place, a creature's act only in a sense that answers a click on a creature. No trial was run with that.
+
+### The registered run (started 2026-12-23)
+
+**Started on the plugin at `f1dc499`**, with the criteria, seeds, length and worlds above. A background command on the
+machine that runs it may take two hours at most, so the run is made in six pieces, each world with seeds 501 to 506 and
+with seeds 507 to 512, and the twelve seeds of the three worlds are judged together from the numbers the pieces wrote
+(`ROWS=`). Every seed is run once. The result is written here when all six pieces are done, whatever it is.
 
 ### On a real server
 
