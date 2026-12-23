@@ -107,7 +107,7 @@ choices for review, not a new owner-confirmed balance policy. Read
 | Reputation load failure | **Same treatment as artifacts** (2026-10-19): never treat a failure as "no record", never overwrite the real row. |
 | Save failures | **Report them** (2026-10-19). A failed save leaves the entry dirty so it retries on the next autosave. Included in the baseline PR. |
 | Loot stamping | **Equipment only:** weapons, tools, armor, elytra. **Shields are included** (owner, 2026-12-21). Shears, fishing rods and brushes are not (owner declined them, 2026-12-21); other utility items stay excluded too. Pickaxes, shovels, hoes, copper gear, spears and the mace count as tools/weapons/armor. |
-| Where artifacts come from | Generated chests, trial vaults and spawners, enchanting tables, and **monster drops** (owner, 2026-12-23: "allow mob drops to make equipment, but not villager trades or fishing"). **Villager trades and fishing stay ordinary.** Only what a monster came with counts: what it picked up, and what an animal, an allay or an armor stand held, belonged to somebody (implementation choice, so that crafted gear can't be turned into artifacts through a zombie). |
+| Where artifacts come from | Generated chests, trial vaults and spawners, enchanting tables, and **monster drops** (owner, 2026-12-23: "allow mob drops to make equipment, but not villager trades or fishing"). **Villager trades and fishing stay ordinary.** Only what a monster came with counts: what it picked up, and what an animal, an allay or an armor stand held, belonged to somebody (implementation choice, so that crafted gear can't be turned into artifacts through a zombie). It becomes an artifact when a player takes it, so the drops of a farm that nobody picks up store nothing (implementation choice). |
 | Root `obtuseloot.command` (op) gate | **Not intended.** Everyone can reach `help` and `info`. Every privileged subcommand keeps its own permission check. |
 | `/ol reload` | **Full safe reload** of every section that can be reloaded safely. Merge `/ol debug reload` into it (confirmed). |
 | Debug permission | Console may bypass. **OPs may not.** OPs must hold `obtuseloot.debug` like anyone else, since the server uses LuckPerms. |
@@ -220,7 +220,7 @@ choices for review, not a new owner-confirmed balance policy. Read
   priority on social and exploration effects. Limits set on purpose: blocks only, never a creature or a player; the mark never
   says who left it or when; it shows within 60 blocks at most.
 - **Marks don't fade with time.** "20 minute fade is dumb" (owner, 2026-12-23). A mark stays as long as its block, is saved, and
-  goes only when the block is gone, a newer mark takes its place, or more than 1,024 newer marks on that kind of block exist
+  goes only when the block is gone or broken, a newer mark takes its place, or more than 1,024 newer marks on that kind of block exist
   (65,536 in all, to bound memory; implementation choice).
 - **A birth changes half a thing on average, not every part with its own chance** (implementation choice, 2026-12-23). This is
   ordinary mutation; wild mutation stays held.

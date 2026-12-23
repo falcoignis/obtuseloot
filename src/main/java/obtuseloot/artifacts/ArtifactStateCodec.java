@@ -22,6 +22,7 @@ public final class ArtifactStateCodec {
         pdc.set(keys.mechanicFingerprintKey(), PersistentDataType.STRING, artifact.getLastMechanicProfile());
         pdc.set(keys.memoryPressureKey(), PersistentDataType.INTEGER, artifact.getMemory().pressure());
         pdc.remove(keys.legacyBlobKey());
+        pdc.remove(keys.monsterDropKey());
     }
 
     public String readStorageKey(ItemMeta meta) {

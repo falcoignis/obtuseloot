@@ -154,8 +154,9 @@ not registered, and serve as explanations only.
 
 **What a real server does differently**
 
-- Far fewer births. Only generated chests, vaults, trial spawners and enchanting tables make artifacts. At an assumed two
-  per player and hour, the births of the short run take five players about 1,160 hours.
+- Far fewer births. Generated chests, vaults, trial spawners, enchanting tables and, since 2026-12-23, monsters' own gear make
+  artifacts. At an assumed two per player and hour, the births of the short run take five players about 1,160 hours. The
+  assumption is older than the monster drops; near a mob farm, births depend on how much of its gear players pick up.
 - Players choose what to wear, and old items stay. The model puts every newborn item on at once.
 - Evidence runs out after 24,000 ticks even while nobody is online, so a quiet server forgets every parent.
 - Only one of several identical worn abilities acts, and at most two travel abilities per chunk crossing.

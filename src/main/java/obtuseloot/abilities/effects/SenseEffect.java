@@ -39,7 +39,9 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         return new Report(text, text, 1, subjects.isEmpty() ? AbilityOutcomeType.MEMORY_MARK : AbilityOutcomeType.INFORMATION,
                 () -> {
                     item.setAbilityWaypoint(ID, point);
-                    if (marks != null && ArtifactStorageKeys.isItem(item.getArtifactStorageKey())) marks.leave(player.getWorld().getUID(), report.remember(), new Marks.Maker(item.getArtifactStorageKey(), context.genomeRevision(), definition.id()));
+                    // Tilling or stripping has changed the clicked block by now, and a mark on what is gone leads nobody.
+                    if (marks != null && ArtifactStorageKeys.isItem(item.getArtifactStorageKey()) && Marks.canBear(report.remember())
+                            && Boolean.TRUE.equals(ServerSurroundings.stands(player.getWorld(), report.remember()))) marks.leave(player.getWorld().getUID(), report.remember(), new Marks.Maker(item.getArtifactStorageKey(), context.genomeRevision(), definition.id()));
                 },
                 () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects);
     }

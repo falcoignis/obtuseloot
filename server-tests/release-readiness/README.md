@@ -59,8 +59,11 @@ Trial vaults and spawners (added for 0.10.0, before their first run):
 
 What players read (added for 0.10.0, before the first run):
 
-- M1. A zombie that came with an iron sword drops it as an artifact of the player who killed it, with readable text. The iron
-  boots it picked up stay ordinary boots, and so does the golden axe an allay held. (Added 2026-12-23, before its first run.)
+- M1. A zombie that came with an iron helmet drops it. It has no artifact identity on the ground, and becomes an artifact of
+  the player who picks it up, with readable text. A new iron helmet and the iron boots that the zombie had picked up stay
+  ordinary, and so does the golden axe that an allay was given. (Changed on 2026-12-23 with the code: before, a monster's sword
+  became an artifact when it dropped, and an identical new piece that it had picked up could become one too. The first run of the new check also counted the
+  zombie's rotten flesh, a mistake of the script; it now counts equipment only.)
 - T1. No line on an item is longer than 40 visible characters, and none holds an internal id, a `[` tag or an underscore.
 - T2. An awakening and a convergence tell the player `Your <kind> awakened: <name>` or `converged`, then one or two whole
   sentences on a line of their own.

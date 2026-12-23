@@ -12,6 +12,7 @@ public final class ArtifactPdcKeys {
     private final NamespacedKey memoryPressureKey;
     private final NamespacedKey legacyBlobKey;
     private final NamespacedKey renderedLoreLinesKey;
+    private final NamespacedKey monsterDropKey;
 
     public ArtifactPdcKeys(ObtuseLoot plugin) {
         this.artifactStorageKey = new NamespacedKey(plugin, "artifact-storage-key");
@@ -22,6 +23,7 @@ public final class ArtifactPdcKeys {
         this.memoryPressureKey = new NamespacedKey(plugin, "memory-pressure");
         this.legacyBlobKey = new NamespacedKey(plugin, "artifact-state");
         this.renderedLoreLinesKey = new NamespacedKey(plugin, "rendered-lore-lines");
+        this.monsterDropKey = new NamespacedKey(plugin, "monster-drop");
     }
 
     public NamespacedKey artifactStorageKey() { return artifactStorageKey; }
@@ -31,6 +33,8 @@ public final class ArtifactPdcKeys {
     public NamespacedKey mechanicFingerprintKey() { return mechanicFingerprintKey; }
     public NamespacedKey memoryPressureKey() { return memoryPressureKey; }
     public NamespacedKey legacyBlobKey() { return legacyBlobKey; }
+    /** On equipment that a monster came with, until a player takes it and it becomes an artifact. */
+    public NamespacedKey monsterDropKey() { return monsterDropKey; }
     /** How many leading lore lines ObtuseLoot wrote; the rest belong to other plugins or players. */
     public NamespacedKey renderedLoreLinesKey() { return renderedLoreLinesKey; }
 }

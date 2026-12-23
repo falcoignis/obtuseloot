@@ -101,7 +101,14 @@ public final class LocalEcosystem {
         else pool.record(observation, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
     }
     /** A report asked for on that thing, or on nothing when null. */
-    public void observe(AbilityOutcomeObservation report, String asked) { followThrough.told(report, asked, pool.gameTick()); }
+    public void observe(AbilityOutcomeObservation report, String asked) {
+        var makers = new java.util.HashMap<String, Marks.Maker>();
+        for (String subject : report.result().subjects()) if (subject.startsWith(Thing.MARKED)) {
+            var mark = marks.on(subject.substring(Thing.MARKED.length()));
+            if (mark != null) makers.put(subject, mark.maker());
+        }
+        followThrough.told(report, asked, pool.gameTick(), makers);
+    }
     private static String asked(org.bukkit.event.Event event) {
         if (event instanceof org.bukkit.event.player.PlayerInteractEntityEvent click) return obtuseloot.abilities.effects.ServerSurroundings.subject(click.getRightClicked());
         if (event instanceof org.bukkit.event.player.PlayerInteractEvent click && click.getClickedBlock() != null) return obtuseloot.abilities.effects.ServerSurroundings.subject(click.getClickedBlock());
@@ -115,28 +122,25 @@ public final class LocalEcosystem {
         pool.did(holder, thing.kind());
         if (lately.size() > ACTS_REMEMBERED) lately.removeFirst();
         var outcomes = new java.util.ArrayList<>(settle(holder, thing.id(), thing.kind(), click, where));
-        var found = settle(holder, Thing.MARKED + thing.id(), thing.kind(), click, where);
-        outcomes.addAll(found);
-        var mark = marks.on(thing.id());
-        if (mark == null) return outcomes;
-        if (found.stream().anyMatch(outcome -> !outcome.context().artifact().getArtifactStorageKey().equals(mark.maker().item()))) {
-            var thanks = thanks(mark, where);
-            if (thanks != null) {
-                pool.record(thanks, thing.kind(), RuntimeSettings.get().inheritanceOutcomeWindowTicks());
-                outcomes.add(thanks);
-            }
+        String mark = Thing.MARKED + thing.id();
+        var leader = followThrough.leader(holder, mark, click, pool.gameTick());
+        outcomes.addAll(settle(holder, mark, thing.kind(), click, where));
+        var thanks = leader == null ? null : thanks(leader, mark, where);
+        if (thanks != null) {
+            pool.record(thanks, thing.kind(), RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+            outcomes.add(thanks);
         }
+        if (!click) marks.remove(thing.id()); // broken
         return outcomes;
     }
     /** What the item that left a mark did for whoever found the thing by it; null when that item's genes or abilities have changed since. */
-    private AbilityOutcomeObservation thanks(Marks.Mark mark, WorldPosition where) {
-        var maker = mark.maker();
+    private AbilityOutcomeObservation thanks(Marks.Maker maker, String mark, WorldPosition where) {
         Artifact item;
         try { item = artifacts.resolveByStorageKey(maker.item()); }
-        catch (PlayerStateLoadException exception) { return null; } // the mark stays, for when the record loads again
+        catch (PlayerStateLoadException exception) { return null; } // reported there, and the finder keeps their own credit
         if (!maker.genome().matches(item) || item.getAbilities() == null) return null;
         var ability = item.getAbilities().ability(maker.ability(), catalog);
-        return ability == null ? null : FollowThrough.outcome(item, ability, Thing.MARKED + mark.thing().id(), where);
+        return ability == null ? null : FollowThrough.outcome(item, ability, mark, where);
     }
     /** A holder reached a remembered place. */
     public void arrived(UUID holder, String place, WorldPosition where) { settle(holder, place, ActionTarget.PLACE, false, where); }
@@ -151,10 +155,10 @@ public final class LocalEcosystem {
     private final java.util.ArrayDeque<Act> lately = new java.util.ArrayDeque<>();
     public FollowThrough followThrough() { return followThrough; }
     public void save() {
-        store.saveEcologyState(pool.encode());
-        if (!marks.changed()) return;
-        store.saveMarks(marks.encode());
-        marks.saved();
+        try { store.saveEcologyState(pool.encode()); }
+        finally { // one that cannot be written does not hold up the other
+            if (marks.changed()) { store.saveMarks(marks.encode()); marks.saved(); }
+        }
     }
     public Artifact createEquipment(UUID initialHolder, EquipmentArchetype archetype, WorldPosition origin) {
         return createEquipment(initialHolder, archetype, origin, ThreadLocalRandom.current());

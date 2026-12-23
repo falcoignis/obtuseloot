@@ -97,7 +97,7 @@ final class ModeledWorld implements AutoCloseable {
     private static final List<EquipmentArchetype> SLOTS = List.of(EquipmentArchetype.IRON_PICKAXE, EquipmentArchetype.SHIELD,
             EquipmentArchetype.IRON_HELMET, EquipmentArchetype.IRON_CHESTPLATE, EquipmentArchetype.IRON_LEGGINGS, EquipmentArchetype.IRON_BOOTS);
     private final class Player {
-        final UUID id; final Site site; double x, z; Sort need; Spot goal; String leader; Form form; boolean byMark; int patience;
+        final UUID id; final Site site; double x, z; Sort need; Spot goal; String leader, marker; Form form, markForm; int patience;
         final Worn[] worn = new Worn[SLOTS.size()];
         Player(UUID id, Site site) { this.id = id; this.site = site; }
     }
@@ -313,8 +313,8 @@ final class ModeledWorld implements AutoCloseable {
         for (var outcome : ecosystem.acted(player.id, acted, click, player.site.position(player.x, player.z))) {
             int item = numbers.get(outcome.context().artifact().getArtifactStorageKey());
             boolean marked = outcome.result().observationKey().startsWith(Thing.MARKED);
-            boolean led = marked ? player.leader != null && player.byMark : (item + outcome.definition().id()).equals(player.leader);
-            credits.add(new Credit(turn, item, outcome.definition().id(), before.kind(), !led ? null : marked ? marking.get(before.id()) : player.form));
+            boolean led = marked ? player.leader != null && outcome.context().artifact().getArtifactStorageKey().equals(player.marker) : (item + outcome.definition().id()).equals(player.leader);
+            credits.add(new Credit(turn, item, outcome.definition().id(), before.kind(), !led ? null : marked ? player.markForm : player.form));
         }
         spot.since = turn;
         if (click) input(player, spot.sort.creature ? AbilityTrigger.ON_ENTITY_INSPECT : AbilityTrigger.ON_BLOCK_INSPECT, before);
@@ -375,10 +375,10 @@ final class ModeledWorld implements AutoCloseable {
                     String spotted = mark ? thing.id().substring(Thing.MARKED.length()) : thing.id();
                     String way = Thing.way(thing.x() - player.x, 0, thing.z() - player.z);
                     if (way.isEmpty() || report.text().contains(way)) player.goal = player.site.byName.getOrDefault(player.need.name(), List.of()).stream().filter(spot -> id(spot).equals(spotted)).findFirst().orElse(null);
-                    if (player.goal != null) { player.leader = worn.number + ability.id(); player.byMark = mark; player.form = form(sense, around, thing.id(), doubted.getOrDefault(ability.id(), Set.of())); }
+                    if (player.goal != null) { player.leader = worn.number + ability.id(); player.marker = mark ? ecosystem.marks().on(spotted).maker().item() : null; player.markForm = marking.get(spotted); player.form = form(sense, around, thing.id(), doubted.getOrDefault(ability.id(), Set.of())); }
                 }
             }
-            if (remembered != null && MARKS && !creature(player, remembered)) {
+            if (remembered != null && MARKS && !creature(player, remembered) && stands(player.site, remembered)) {
                 marking.put(remembered.id(), marking(sense, new Around(player, item, target), remembered.id(), doubted.getOrDefault(ability.id(), Set.of())));
                 ecosystem.marks().leave(WORLD, inWorld(player.site, remembered), new Marks.Maker(item.getArtifactStorageKey(), GenomeRevision.capture(item), ability.id()));
             }
@@ -471,6 +471,7 @@ final class ModeledWorld implements AutoCloseable {
         if (!spot.sort.creature) { state.put("light", "15"); state.put("biome", "plains"); state.put("height", "64"); }
         return new Thing(id(spot), spot.sort.name, state, spot.x, 64, spot.z);
     }
+    private boolean stands(Site site, Thing thing) { return site.byName.getOrDefault(thing.kind(), List.of()).stream().anyMatch(spot -> id(spot).equals(thing.id()) && there(spot)); }
     private Thing holder(Player player) {
         var state = new TreeMap<String, String>();
         state.put("health", "20"); state.put("food", Integer.toString(10 + turn / 7 % 10)); state.put("light", "15"); state.put("height", "64");
@@ -495,8 +496,7 @@ final class ModeledWorld implements AutoCloseable {
             var wanted = near.kind();
             int range = near.range();
             if (wanted.name().startsWith(Thing.MARK_OF)) {
-                var found = ecosystem.marks().nearest(WORLD, inWorld(player.site, from), near, marked -> player.site.byName.getOrDefault(marked.kind(), List.of()).stream()
-                        .anyMatch(spot -> id(spot).equals(marked.id()) && there(spot)));
+                var found = ecosystem.marks().nearest(WORLD, inWorld(player.site, from), near, marked -> stands(player.site, marked));
                 return found == null ? null : new Thing(found.id(), found.kind(), found.state(), found.x() - player.site.index * 10_000, found.y(), found.z());
             }
             Thing best = null;

@@ -33,6 +33,14 @@ public final class ArtifactItemStorage {
         return codec.readStorageKey(meta);
     }
 
+    /** Equipment that becomes an artifact when a player takes it. Nothing is stored before, as most of it is never taken. */
+    public void promise(ItemStack item) {
+        item.editMeta(meta -> meta.getPersistentDataContainer().set(keys.monsterDropKey(), PersistentDataType.BOOLEAN, true));
+    }
+    public boolean isPromised(ItemStack item) {
+        return item != null && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(keys.monsterDropKey());
+    }
+
     public void stampMinimalIdentity(ItemStack item, Artifact artifact) {
         if (item == null || artifact == null) {
             return;

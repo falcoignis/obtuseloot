@@ -100,7 +100,7 @@ public final class LocalInheritancePool {
         long cutoff = gameTick - windowTicks;
         doings.getOrDefault(holder, Map.of()).forEach((kind, tick) -> { if (tick > cutoff) kinds.add(kind); });
         for (Evidence parent : evidence.values()) for (Sample sample : parent.samples)
-            if (sample.tick > cutoff && holder.equals(sample.holder)) kinds.add(sample.target);
+            if (sample.tick > cutoff && holder.equals(sample.holder) && !FollowThrough.BY_MARK.equals(sample.outcome.source())) kinds.add(sample.target);
         return kinds;
     }
     /** A read-only census, including failures; it never advances time or prunes persisted evidence. */

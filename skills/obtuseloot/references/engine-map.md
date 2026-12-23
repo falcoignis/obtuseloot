@@ -216,11 +216,14 @@ and dated validation status; this is not proof of natural niche formation.
   Moving (`none`) and returning to a place (`place`) are kinds everybody deals with. Of several outcomes with one observation
   key, only the first counts, so one thing is one use.
 - **Marks (`ecology/Marks`, since 2026-12-23):** a block that a sense remembers bears a mark. `near:mark_of_<block>` finds marks
-  from six times the range, without reading blocks except the marked one. A find by a mark credits the reader and the item that
-  left it, unless that item's genes or abilities have changed since. A mark stays until its block is gone (seen when somebody
-  looks for it) or newer ones push it out. Saved by `LocalEcosystem.save` when changed: `marks.txt`, or record `marks` in
+  from six times the range, without reading blocks except the marked one, and only in loaded chunks. A find by a mark credits
+  the reader and the item whose mark was told (even if somebody marked the block anew since), unless that item's genes or
+  abilities have changed. A mark stays until its block is broken, is found gone when somebody looks for it, or newer ones push
+  it out. Saved by `LocalEcosystem.save` when changed: `marks.txt`, or record `marks` in
   `ecology_state`. Damaged marks stop the start. A mark tells the block and the place, never who left it.
-- **Births** come from `LootInsertionListener`: chest loot, dispensed loot, enchanting, and since 2026-12-23 `onMonsterDrops`.
+- **Births** come from `LootInsertionListener`: chest loot, dispensed loot, enchanting, and since 2026-12-23 what
+  monsters came with: `onMonsterDrops` only tags the drop (`monster-drop`), and the artifact is created and stored when a player
+  picks it up or closes an inventory with it (`onPickup`, `onInventoryClosed`, for what a hopper collected).
 - **The ecosystem's clock stands still while nobody is online** (`EngineScheduler.startEvolutionTask`), so evidence does not
   expire on an empty server.
 

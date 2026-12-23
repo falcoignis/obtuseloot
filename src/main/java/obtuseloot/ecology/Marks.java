@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.function.Predicate;
+import java.util.function.Function;
 
 /**
  * What items leave for other items. A block that a sense remembers bears a mark, and any sense can look for marks the way
@@ -66,8 +66,11 @@ public final class Marks {
         if (marks.isEmpty()) byKind.remove(mark.thing().kind());
     }
 
-    /** The nearest fitting mark on a block that is still {@code there}; marks on anything else are removed on the way. */
-    public Thing nearest(UUID world, Thing from, Sense.Nearest wanted, Predicate<Thing> there) {
+    /**
+     * The nearest fitting mark, except on the very place where the search starts. {@code there} tells whether a marked block
+     * still stands: if not, its mark is removed on the way, and null means that nobody can know now, so nobody is sent there.
+     */
+    public Thing nearest(UUID world, Thing from, Sense.Nearest wanted, Function<Thing, Boolean> there) {
         Thing best = null;
         double closest = Double.MAX_VALUE;
         String kind = wanted.kind().name().substring(Thing.MARK_OF.length());
@@ -75,10 +78,12 @@ public final class Marks {
         for (var mark : byKind.getOrDefault(kind, new LinkedHashMap<>()).values()) {
             var thing = mark.thing();
             double x = thing.x() - from.x(), y = thing.y() - from.y(), z = thing.z() - from.z(), far = x * x + y * y + z * z;
-            if (!mark.world().equals(world) || far >= closest || Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z))) > wanted.reach()) continue;
+            if (!mark.world().equals(world) || far == 0 || far >= closest || Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z))) > wanted.reach()) continue;
             var seen = mark.seen();
-            if (seen.id().equals(from.id()) || !wanted.kind().fits(seen)) continue;
-            if (!there.test(thing)) { gone.add(thing.id()); continue; }
+            if (!wanted.kind().fits(seen)) continue;
+            Boolean stands = there.apply(thing);
+            if (stands == null) continue;
+            if (!stands) { gone.add(thing.id()); continue; }
             best = seen; closest = far;
         }
         gone.forEach(this::remove);

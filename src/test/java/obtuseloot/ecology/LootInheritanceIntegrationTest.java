@@ -21,6 +21,7 @@ class LootInheritanceIntegrationTest {
     private final UUID worldId = new UUID(0, 10);
     private final WorldPosition origin = new WorldPosition(worldId, 0, 0);
     private final Map<ItemStack, Artifact> stamped = new IdentityHashMap<>();
+    private final Set<ItemStack> promised = Collections.newSetFromMap(new IdentityHashMap<>());
     private Integer overheadDepth;
 
     @Test void actualLootBirthUsesCapturedHabitatInsteadOfLargerSuccessInAnotherNearbyContext() throws Exception {
@@ -32,7 +33,7 @@ class LootInheritanceIntegrationTest {
         ecosystem.observe(LocalEcosystemHealthTest.observation(high, new WorldPosition(worldId, 160, 0, new HabitatContext(20)), 10, 90, "high"));
         var loot = stack(Material.IRON_AXE, 1);
         var event = event(List.of(loot));
-        new LootInsertionListener(ecosystem, item -> false, stamped::put, Logger.getLogger("loot-test")).onLootGenerate(event);
+        new LootInsertionListener(ecosystem, item -> false, stamped::put, promised::add, promised::contains, Logger.getLogger("loot-test")).onLootGenerate(event);
         assertEquals(low.getArtifactStorageKey(), stamped.get(loot).getParentStorageKey());
         assertSame(loot, event.getLoot().getFirst()); assertFalse(event.isCancelled());
     }
@@ -45,7 +46,7 @@ class LootInheritanceIntegrationTest {
         var food = stack(Material.WHEAT, 3);
         var stackedEquipment = stack(Material.IRON_AXE, 2);
         var items = List.of(first, second, existing, food, stackedEquipment);
-        var listener = new LootInsertionListener(ecosystem, item -> item == existing, stamped::put, Logger.getLogger("loot-test"));
+        var listener = new LootInsertionListener(ecosystem, item -> item == existing, stamped::put, promised::add, promised::contains, Logger.getLogger("loot-test"));
         var event = event(items);
         listener.onLootGenerate(event);
         assertEquals(items.size(), event.getLoot().size());
@@ -63,7 +64,7 @@ class LootInheritanceIntegrationTest {
         var ecosystem = ecosystem(store());
         var parent = ecosystem.createEquipment(new UUID(0, 90), EquipmentArchetype.IRON_AXE, origin, new Random(1));
         ecosystem.observe(LocalInheritancePoolTest.observation(parent, new WorldPosition(worldId, 320, 0), true, 1, 1, "success"));
-        var listener = new LootInsertionListener(ecosystem, item -> false, stamped::put, Logger.getLogger("loot-test"));
+        var listener = new LootInsertionListener(ecosystem, item -> false, stamped::put, promised::add, promised::contains, Logger.getLogger("loot-test"));
         var loot = stack(Material.IRON_AXE, 1);
         listener.onLootGenerate(event(List.of(loot)));
         assertEquals(parent.getArtifactStorageKey(), stamped.get(loot).getParentStorageKey());
@@ -71,7 +72,7 @@ class LootInheritanceIntegrationTest {
 
     @Test void cancelledLootDoesNotCreateOrStampProfiles() throws Exception {
         var ecosystem = ecosystem(store());
-        var listener = new LootInsertionListener(ecosystem, item -> false, stamped::put, Logger.getLogger("loot-test"));
+        var listener = new LootInsertionListener(ecosystem, item -> false, stamped::put, promised::add, promised::contains, Logger.getLogger("loot-test"));
         var event = event(List.of(stack(Material.IRON_AXE, 1)));
         event.setCancelled(true); listener.onLootGenerate(event);
         assertTrue(stamped.isEmpty());
@@ -87,7 +88,7 @@ class LootInheritanceIntegrationTest {
             public Artifact loadArtifactProfile(String key) { return null; }
             public void saveArtifactProfile(Artifact artifact) { throw new IllegalStateException("test disk failure"); }
         };
-        var listener = new LootInsertionListener(ecosystem(refusingStore), item -> false, stamped::put, Logger.getLogger("loot-test"));
+        var listener = new LootInsertionListener(ecosystem(refusingStore), item -> false, stamped::put, promised::add, promised::contains, Logger.getLogger("loot-test"));
         var loot = stack(Material.IRON_AXE, 1);
         var event = event(List.of(loot));
         listener.onLootGenerate(event);
@@ -98,7 +99,7 @@ class LootInheritanceIntegrationTest {
     /** The 0.9.50 notes promised artifacts from trial vaults; vault loot has its own event, which nothing listened to. */
     @Test void trialVaultRewardsBecomeArtifactsOfThePlayerWhoOpenedTheVault() throws Exception {
         var ecosystem = ecosystem(store());
-        var listener = new LootInsertionListener(ecosystem, item -> false, stamped::put, Logger.getLogger("loot-test"));
+        var listener = new LootInsertionListener(ecosystem, item -> false, stamped::put, promised::add, promised::contains, Logger.getLogger("loot-test"));
         var player = new UUID(0, 77);
         var weapon = stack(Material.CROSSBOW, 1);
         var gem = stack(Material.EMERALD, 4);
@@ -120,46 +121,78 @@ class LootInheritanceIntegrationTest {
     }
 
     /** The owner, 2026-12-23: equipment from mobs too, but not from villagers or fishing. */
-    @Test void whatAMonsterCameWithBecomesAnArtifactOfItsKillerAndNothingElseDoes() throws Exception {
-        var listener = new LootInsertionListener(ecosystem(store()), item -> false, stamped::put, Logger.getLogger("loot-test"));
-        var killer = new UUID(0, 77);
-        var sword = stack(Material.IRON_SWORD, 1); var pickedUp = stack(Material.DIAMOND_HELMET, 1); var custom = stack(Material.IRON_AXE, 1); var flesh = stack(Material.ROTTEN_FLESH, 2);
+    @Test void onlyWhatAMonsterCameWithIsPromisedToWhoeverTakesIt() throws Exception {
+        var listener = new LootInsertionListener(ecosystem(store()), item -> item == artifact, stamped::put, promised::add, promised::contains, Logger.getLogger("loot-test"));
+        var sword = worn(Material.IRON_SWORD); var sameButNew = stack(Material.IRON_SWORD, 1); var pickedUp = worn(Material.DIAMOND_HELMET); var foreign = worn(Material.IRON_AXE);
         var carried = Map.of(org.bukkit.inventory.EquipmentSlot.HAND, sword, org.bukkit.inventory.EquipmentSlot.HEAD, pickedUp);
-        var drops = new ArrayList<>(List.of(sword, pickedUp, custom, flesh));
-        var event = death(org.bukkit.entity.Zombie.class, killer, carried, drops);
-        listener.onMonsterDrops(event);
-        assertEquals(1, stamped.size(), "not what it picked up, and not what it never carried");
-        assertEquals(killer, stamped.get(sword).getOwnerId()); assertEquals("iron_sword", stamped.get(sword).getItemCategory());
-        assertEquals(4, drops.size()); assertSame(sword, drops.getFirst());
+        var drops = new ArrayList<>(List.of(sameButNew, sword, worn(Material.IRON_SWORD), pickedUp, foreign, stack(Material.ROTTEN_FLESH, 2)));
+        listener.onMonsterDrops(death(org.bukkit.entity.Zombie.class, carried, drops));
+        assertEquals(1, promised.size(), "one sword, not a second one, not what it picked up, not what it never carried");
+        assertTrue(promised.contains(sword)); assertEquals(6, drops.size());
+        assertTrue(stamped.isEmpty(), "nothing is stored before somebody takes it");
+
+        promised.clear();
+        for (var other : List.of(org.bukkit.entity.Allay.class, org.bukkit.entity.Player.class, org.bukkit.entity.ArmorStand.class))
+            listener.onMonsterDrops(death(other, carried, List.of(sword)));
+        listener.onMonsterDrops(death(org.bukkit.entity.Zombie.class, Map.of(org.bukkit.inventory.EquipmentSlot.HAND, artifact), List.of(artifact)));
+        var cancelled = death(org.bukkit.entity.Zombie.class, carried, List.of(sword));
+        cancelled.setCancelled(true); listener.onMonsterDrops(cancelled);
+        assertTrue(promised.isEmpty());
+    }
+    private final ItemStack artifact = worn(Material.IRON_SWORD);
+
+    @Test void aPromisedItemBecomesAnArtifactWhenAPlayerPicksItUpOrTakesItFromAChest() throws Exception {
+        var listener = new LootInsertionListener(ecosystem(store()), item -> false, stamped::put, promised::add, promised::contains, Logger.getLogger("loot-test"));
+        var finder = new UUID(0, 77);
+        var bow = worn(Material.BOW); var plain = worn(Material.BOW); var axe = worn(Material.GOLDEN_AXE);
+        promised.add(bow); promised.add(axe);
+        for (var item : List.of(bow, plain)) listener.onPickup(new org.bukkit.event.entity.EntityPickupItemEvent(player(finder, List.of()), ground(item), 0));
+        listener.onPickup(new org.bukkit.event.entity.EntityPickupItemEvent(fake(org.bukkit.entity.Zombie.class, Map.of()), ground(axe), 0));
+        assertEquals(1, stamped.size()); assertEquals(finder, stamped.get(bow).getOwnerId()); assertEquals("bow", stamped.get(bow).getItemCategory());
 
         stamped.clear();
-        listener.onMonsterDrops(death(org.bukkit.entity.Allay.class, killer, carried, List.of(sword)));
-        listener.onMonsterDrops(death(org.bukkit.entity.Player.class, killer, carried, List.of(sword)));
-        listener.onMonsterDrops(death(org.bukkit.entity.ArmorStand.class, killer, carried, List.of(sword)));
-        var cancelled = death(org.bukkit.entity.Zombie.class, killer, carried, List.of(sword));
-        cancelled.setCancelled(true); listener.onMonsterDrops(cancelled);
-        assertTrue(stamped.isEmpty(), "what an allay, a player or an armor stand held belongs to somebody");
-        listener.onMonsterDrops(death(org.bukkit.entity.Zombie.class, null, carried, List.of(sword)));
-        assertEquals(1, stamped.size(), "a monster that nobody killed");
+        promised.remove(bow);
+        listener.onInventoryClosed(new org.bukkit.event.inventory.InventoryCloseEvent(fake(org.bukkit.inventory.InventoryView.class, Map.of("getPlayer", player(finder, Arrays.asList(plain, null, axe))))));
+        assertEquals(1, stamped.size()); assertEquals(finder, stamped.get(axe).getOwnerId());
     }
 
-    private org.bukkit.event.entity.EntityDeathEvent death(Class<? extends org.bukkit.entity.LivingEntity> type, UUID killer,
+    private org.bukkit.entity.Item ground(ItemStack item) { return fake(org.bukkit.entity.Item.class, Map.of("getItemStack", item, "setItemStack", item)); }
+    private org.bukkit.entity.Player player(UUID id, List<ItemStack> items) {
+        var inventory = (org.bukkit.inventory.PlayerInventory) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.inventory.PlayerInventory.class}, (proxy, method, args) -> switch (method.getName()) {
+            case "getSize" -> items.size();
+            case "getItem" -> items.get((int) args[0]);
+            case "setItem" -> { assertSame(items.get((int) args[0]), args[1]); yield null; }
+            default -> throw new AssertionError("Unexpected API call " + method.getName());
+        });
+        return fake(org.bukkit.entity.Player.class, Map.of("getUniqueId", id, "getLocation", new Location(api(World.class), 0, 64, 0), "getInventory", inventory));
+    }
+    private <T> T fake(Class<T> type, Map<String, Object> answers) {
+        return type.cast(Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
+            if (!answers.containsKey(method.getName())) throw new AssertionError("Unexpected API call " + method.getName());
+            return method.getReturnType() == void.class ? null : answers.get(method.getName());
+        }));
+    }
+    /** A monster's own gear is never as new. */
+    private ItemStack worn(Material material) {
+        var meta = fake(org.bukkit.inventory.meta.Damageable.class, Map.of("hasDamage", true));
+        return new ItemStack() {
+            @Override public Material getType() { return material; }
+            @Override public int getAmount() { return 1; }
+            @Override public boolean hasItemMeta() { return true; }
+            @Override public org.bukkit.inventory.meta.ItemMeta getItemMeta() { return meta; }
+            @Override public boolean isSimilar(ItemStack other) { return other.getType() == material && other.hasItemMeta(); }
+            @Override public String toString() { return "worn " + material; }
+        };
+    }
+
+    private org.bukkit.event.entity.EntityDeathEvent death(Class<? extends org.bukkit.entity.LivingEntity> type,
                                                            Map<org.bukkit.inventory.EquipmentSlot, ItemStack> carried, List<ItemStack> drops) {
-        World world = api(World.class);
-        var player = killer == null ? null : Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.entity.Player.class},
-                (proxy, method, args) -> { assertEquals("getUniqueId", method.getName()); return killer; });
         var worn = Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{org.bukkit.inventory.EntityEquipment.class}, (proxy, method, args) -> switch (method.getName()) {
             case "getItem" -> carried.getOrDefault((org.bukkit.inventory.EquipmentSlot) args[0], stack(Material.AIR, 1));
             case "getDropChance" -> args[0] == org.bukkit.inventory.EquipmentSlot.HEAD ? 2f : 0.085f;
             default -> throw new AssertionError("Unexpected API call " + method.getName());
         });
-        var dead = Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> switch (method.getName()) {
-            case "getKiller" -> player;
-            case "getEquipment" -> worn;
-            case "getLocation" -> new Location(world, 0, 64, 0);
-            default -> throw new AssertionError("Unexpected API call " + method.getName());
-        });
-        return new org.bukkit.event.entity.EntityDeathEvent((org.bukkit.entity.LivingEntity) dead, api(org.bukkit.damage.DamageSource.class), drops);
+        return new org.bukkit.event.entity.EntityDeathEvent(fake(type, Map.of("getEquipment", worn)), api(org.bukkit.damage.DamageSource.class), drops);
     }
 
     private org.bukkit.event.block.BlockDispenseLootEvent dispensed(UUID player, List<ItemStack> items) {
@@ -185,7 +218,8 @@ class LootInheritanceIntegrationTest {
             @Override public int getAmount() { return amount; }
             @Override public void setAmount(int value) { amount = value; }
             @Override public boolean hasItemMeta() { return false; }
-            @Override public boolean isSimilar(ItemStack other) { return other.getType() == material; }
+            @Override public org.bukkit.inventory.meta.ItemMeta getItemMeta() { return fake(org.bukkit.inventory.meta.Damageable.class, Map.of("hasDamage", false, "isUnbreakable", false)); }
+            @Override public boolean isSimilar(ItemStack other) { return other.getType() == material && !other.hasItemMeta(); }
             @Override public ItemStack clone() { return stack(material, amount); }
         };
     }

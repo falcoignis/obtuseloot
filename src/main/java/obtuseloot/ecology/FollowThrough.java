@@ -30,7 +30,8 @@ import java.util.UUID;
 public final class FollowThrough {
     /** Thirty seconds: long enough to walk to anything a sense can see. */
     public static final long WINDOW_TICKS = 600L;
-    private record Told(AbilityOutcomeObservation report, String asked, Set<String> subjects, long tick) { }
+    /** {@code makers} are those of the marks it named, as they were then: somebody may mark the block anew on the way. */
+    private record Told(AbilityOutcomeObservation report, String asked, Set<String> subjects, long tick, Map<String, Marks.Maker> makers) { }
     private final Map<UUID, Deque<Told>> told = new HashMap<>();
 
     /** Reports are judged here; physical effects such as a replanted crop are outcomes already. */
@@ -42,10 +43,11 @@ public final class FollowThrough {
     }
 
     /** {@code asked} is the thing whose click or harvest caused the report, or null. */
-    public void told(AbilityOutcomeObservation report, String asked, long tick) {
+    public void told(AbilityOutcomeObservation report, String asked, long tick) { told(report, asked, tick, Map.of()); }
+    void told(AbilityOutcomeObservation report, String asked, long tick, Map<String, Marks.Maker> makers) {
         if (!report.liveMeasured() || report.result().subjects().isEmpty()) return;
         var recent = recent(report.result().holderId(), tick);
-        recent.addLast(new Told(report, asked, new HashSet<>(report.result().subjects()), tick));
+        recent.addLast(new Told(report, asked, new HashSet<>(report.result().subjects()), tick, makers));
     }
 
     /**
@@ -70,6 +72,19 @@ public final class FollowThrough {
         return earned;
     }
 
+    /** Whose mark first led this holder to {@code subject}, not counting items that found their own; asked before {@link #acted} settles it. */
+    Marks.Maker leader(UUID holder, String subject, boolean again, long tick) {
+        if (!told.containsKey(holder)) return null;
+        String about = subject.substring(Thing.MARKED.length());
+        for (var entry : recent(holder, tick)) {
+            var maker = entry.makers().get(subject);
+            var reader = entry.report().context().artifact();
+            if (maker != null && entry.tick() < tick && entry.subjects().contains(subject) && !(again && about.equals(entry.asked()))
+                    && holder.equals(reader.getOwnerId()) && !maker.item().equals(reader.getArtifactStorageKey())) return maker;
+        }
+        return null;
+    }
+
     /** Remembered places the holder was pointed to and could still reach. */
     public Set<String> places(UUID holder, long tick) {
         var places = new HashSet<String>();
@@ -92,9 +107,11 @@ public final class FollowThrough {
         return outcome(report.context(), report.definition(), told.performance() == null ? 0 : told.performance().recoveryTicks(),
                 Objects.toString(told.outputText(), ""), "acted:" + subject, where);
     }
+    /** The source of an outcome that somebody else reached by an item's mark. */
+    static final String BY_MARK = "mark";
     /** The one who left a mark did something for whoever found the thing by it. */
     static AbilityOutcomeObservation outcome(Artifact item, AbilityDefinition ability, String key, WorldPosition where) {
-        var context = new AbilityEventContext(ability.trigger(), item, item.getItemReputation(), 1, "mark", AbilityRuntimeContext.passive(AbilitySource.OTHER), null, true, where);
+        var context = new AbilityEventContext(ability.trigger(), item, item.getItemReputation(), 1, BY_MARK, AbilityRuntimeContext.passive(AbilitySource.OTHER), null, true, where);
         return outcome(context, ability, ability.sense() == null ? 0 : (long) ability.sense().size() * Sense.TICKS_PER_PART, "", key, where);
     }
     private static AbilityOutcomeObservation outcome(AbilityEventContext at, AbilityDefinition definition, long recovery, String text, String key, WorldPosition where) {

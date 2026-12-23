@@ -80,15 +80,15 @@ public final class ServerSurroundings implements Surroundings {
         var wanted = near.kind();
         int range = near.range();
         if (wanted.name().startsWith(Thing.MARK_OF)) return ObtuseLoot.get().getLocalEcosystem().marks()
-                .nearest(player.getWorld().getUID(), from, near, this::unchanged);
+                .nearest(player.getWorld().getUID(), from, near, marked -> stands(player.getWorld(), marked));
         Material material = Material.matchMaterial(wanted.name());
         return material != null && material.isBlock() ? nearestBlock(from, wanted, material, range) : nearestCreature(from, wanted, range);
     }
 
-    /** Whether a marked block is still of that kind. Nobody loads a chunk to find out. */
-    private boolean unchanged(Thing marked) {
-        var block = block((int) Math.floor(marked.x()), (int) Math.floor(marked.y()), (int) Math.floor(marked.z()));
-        return block == null || block.getType().name().equalsIgnoreCase(marked.kind());
+    /** Whether a block is still of that kind; null when its chunk is not loaded, because nobody loads one to find out. */
+    static Boolean stands(World world, Thing thing) {
+        int x = (int) Math.floor(thing.x()), y = (int) Math.floor(thing.y()), z = (int) Math.floor(thing.z());
+        return !world.isChunkLoaded(x >> 4, z >> 4) ? null : world.getType(x, y, z).name().equalsIgnoreCase(thing.kind());
     }
 
     private Thing nearestBlock(Thing from, Sense.Kind wanted, Material material, int range) {

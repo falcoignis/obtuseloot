@@ -37,6 +37,40 @@ class MarksTest {
         assertNull(ecosystem.marks().on(ORE.id()));
     }
 
+    @Test void theBlockThatWasClickedIsNotFoundByItsMarkAndNobodyIsSentWhereNobodyCanLook() {
+        leave(ORE); leave(block("diamond_ore", 33));
+        assertEquals(33.5, ecosystem.marks().nearest(WORLD, ORE, wanted("mark_of_diamond_ore", 10), any -> true).x(), "not the one it starts from");
+        assertNull(ecosystem.marks().nearest(WORLD, at(0), wanted("mark_of_diamond_ore", 10), any -> null), "in a chunk that is not loaded");
+        assertNotNull(ecosystem.marks().on(ORE.id()), "but the mark stays");
+    }
+
+    @Test void whoeverLedTheHolderIsThankedAlthoughSomebodyMarkedTheBlockAnewOnTheWay() {
+        leave(ORE);
+        ecosystem.observe(read(reader), (String) null);
+        ecosystem.advanceTick();
+        ecosystem.marks().leave(WORLD, ORE, maker(reader));
+        ecosystem.observe(read(reader), (String) null);
+        ecosystem.advanceTick();
+        assertEquals(List.of(reader, leaver), ecosystem.acted(FINDER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList());
+        assertEquals(Set.of(), ecosystem.pool().kindsOf(MAKER, 24_000), "the maker's owner did nothing with ore");
+        assertEquals(Set.of("diamond_ore"), ecosystem.pool().kindsOf(FINDER, 24_000));
+    }
+
+    @Test void breakingTheBlockTakesItsMarkAwayAndClickingDoesNot() {
+        leave(ORE);
+        ecosystem.acted(FINDER, ORE, true, HERE);
+        assertNotNull(ecosystem.marks().on(ORE.id()));
+        ecosystem.acted(FINDER, ORE, false, HERE);
+        assertNull(ecosystem.marks().on(ORE.id()));
+    }
+
+    @Test void marksAreSavedAlthoughTheRestOfTheEcologyCannotBe() {
+        store.refusesEcology = true;
+        leave(ORE);
+        assertThrows(IllegalStateException.class, ecosystem::save);
+        assertNotNull(Marks.decode(store.marks).on(ORE.id()));
+    }
+
     @Test void creaturesAndAirBearNoMarksAndABlockBearsOne() {
         leave(new Thing(new UUID(0, 9).toString(), "cow", new TreeMap<>(), 3, 64, 0)); leave(block("cave_air", 4));
         assertNull(nearest("mark_of_cow", 10)); assertNull(nearest("mark_of_cave_air", 10));
@@ -71,7 +105,7 @@ class MarksTest {
         }
         restarted.observe(read(reader), (String) null);
         restarted.advanceTick();
-        assertEquals(List.of(reader.getArtifactStorageKey(), leaver.getArtifactStorageKey()), restarted.acted(FINDER, ORE, false, HERE).stream()
+        assertEquals(List.of(reader.getArtifactStorageKey(), leaver.getArtifactStorageKey()), restarted.acted(FINDER, ORE, true, HERE).stream()
                 .map(outcome -> outcome.context().artifact().getArtifactStorageKey()).toList());
         assertFalse(restarted.marks().changed());
         restarted.marks().remove(ORE.id());
@@ -112,7 +146,7 @@ class MarksTest {
     private List<AbilityOutcomeObservation> findByMark(Thing thing) {
         ecosystem.observe(read(reader, thing), (String) null);
         ecosystem.advanceTick();
-        return ecosystem.acted(FINDER, thing, false, HERE);
+        return ecosystem.acted(FINDER, thing, true, HERE); // a click, which leaves the block and its mark
     }
 
     /** Both did something for the holder, so both can father new items. */
@@ -130,6 +164,7 @@ class MarksTest {
         leave(ORE);
         ecosystem.advanceTick();
         assertEquals(List.of(), ecosystem.acted(FINDER, ORE, false, HERE), "found without the mark");
+        leave(ORE);
         ecosystem.observe(read(leaver), (String) null);
         ecosystem.advanceTick();
         assertEquals(1, ecosystem.acted(MAKER, ORE, false, HERE).size(), "an item that reads its own mark counts once");

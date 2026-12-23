@@ -12,7 +12,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 ## For players
 
-- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact. So is what monsters come with and drop, and what you enchant at a table: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents and armor. Shields come from trial vaults only.
+- **Finding artifacts.** Equipment from generated chests and trial vaults is an artifact. So is what you enchant at a table, and what monsters come with and drop when they die, as soon as you pick it up: swords, axes, pickaxes, shovels, hoes, maces, spears, bows, crossbows, tridents and armor. Shields come from trial vaults only.
 - **Reading artifacts.** The item shows its name, what it has become, a line or two of story, and each ability with how to use it. `/ol info` shows the same in chat.
 - **Abilities that do something.** An artifact has some of these:
   - *Fleetfoot*: walk faster while it is equipped.
@@ -42,7 +42,7 @@ Weapons, tools and armor that become artifacts and evolve from how you use them.
 
 ## Known limits
 
-- Equipment from fishing, trading and crafting is ordinary until you enchant it at a table. So is equipment a monster picked up before you killed it. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
+- Equipment from fishing, trading and crafting is ordinary until you enchant it at a table. So is equipment a monster picked up before you killed it, and what it throws away for something better while it lives. Shields and elytra can't be enchanted there, so a crafted shield stays ordinary, and so does an elytra from an End ship. An administrator can turn either into an artifact with `/ol convert`.
 - Every server needs a storage of its own. Two servers that share one database overwrite each other's artifacts.
 - Only the item in your main hand earns anything from a fight, so worn armor doesn't awaken. An arrow counts for its bow while you still hold it; a thrown trident has left your hand and doesn't count.
 - How you fight decides how an artifact awakens. In our tests strong blows mostly led to Executioner's Oath, critical hits to Stormblade, and fighting on while badly hurt to Bulwark Ascendant. The other three are rare.

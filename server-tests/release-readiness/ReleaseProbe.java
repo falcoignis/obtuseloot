@@ -270,16 +270,17 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                         + "loot_tables_to_eject:[{data:\"minecraft:chests/end_city_treasure\",weight:1}]}}"), "No trial spawner");
             }
             case "spawner-kill" -> world.getEntitiesByClass(Zombie.class).forEach(z -> z.setHealth(0));
-            case "monster" -> { // came with a sword, and picks up the boots beside it; the allay was given an axe
+            case "monster" -> { // came with a helmet, and picks up the boots and the new helmet beside it; the allay was given an axe
                 world.setDifficulty(Difficulty.EASY); world.getEntitiesByClass(Item.class).forEach(Entity::remove); var at = new Location(world, 4.5, 64, .5);
-                var zombie = world.spawn(at, Zombie.class, z -> { z.setAdult(); z.setAI(false); z.getEquipment().clear(); z.getEquipment().setItemInMainHand(new ItemStack(Material.IRON_SWORD)); z.getEquipment().setItemInMainHandDropChance(1); z.setCanPickupItems(true); });
-                world.dropItem(at, new ItemStack(Material.IRON_BOOTS)).setPickupDelay(0);
+                var zombie = world.spawn(at, Zombie.class, z -> { z.setAdult(); z.setAI(false); z.getEquipment().clear(); z.getEquipment().setHelmet(new ItemStack(Material.IRON_HELMET)); z.getEquipment().setHelmetDropChance(1); z.setCanPickupItems(true); });
+                for (var found : List.of(Material.IRON_BOOTS, Material.IRON_HELMET)) world.dropItem(at, new ItemStack(found)).setPickupDelay(0);
                 var allay = world.spawn(new Location(world, 5.5, 64, 2.5), Allay.class, a -> { a.setAI(false); a.getEquipment().setItemInMainHand(new ItemStack(Material.GOLDEN_AXE)); }); monster = List.of(zombie, allay);
             }
-            case "monster-gear" -> notes.put("monster", Arrays.stream(monster.getFirst().getEquipment().getArmorContents()).filter(i -> i != null && !i.isEmpty()).map(i -> i.getType().name()).toList());
+            case "monster-gear" -> notes.put("monster", java.util.stream.Stream.concat(Arrays.stream(monster.getFirst().getEquipment().getArmorContents()), java.util.stream.Stream.of(monster.getFirst().getEquipment().getItemInMainHand())).filter(i -> i != null && !i.isEmpty()).map(i -> i.getType().name()).toList());
             case "monster-kill" -> { notes.put("killer", player.getUniqueId().toString()); monster.forEach(m -> m.damage(1000, player)); }
             case "monster-drops" -> { var rows = new ArrayList<Map<String, Object>>();
-                for (var drop : world.getEntitiesByClass(Item.class)) { var row = shown("ground", drop.getItemStack()); track("monster-" + rows.size(), row, drop.getItemStack()); rows.add(row); } notes.put("monsterDrops", rows); }
+                for (var drop : world.getEntitiesByClass(Item.class)) rows.add(shown("ground", drop.getItemStack()));
+                for (var item : player.getInventory().getContents()) if (item != null) { var row = shown(player.getName(), item); track("monster-" + rows.size(), row, item); rows.add(row); } notes.put("monsterDrops", rows); }
             case "animal" -> { // beside the player, so that a protocol client can right-click it
                 var cow = world.spawn(new Location(world, 2.5, 64, .5), Cow.class, c -> { c.setAI(false); c.setAge(Integer.parseInt(request.getProperty("age", "0"))); }); notes.put("animal", cow.getEntityId());
             }

@@ -136,10 +136,13 @@ async function play() {
     expect('V3:spawner', gear.length > 0 && gear.every(r => r.key && r.block === 'TRIAL_SPAWNER' && r.player === null && r.before === r.after && artifactText(s.visible.find(v => v.key === r.key)?.lore)), { block: s.block, gear, holders: gear.map(r => s.items[r.item]?.holder) });
   });
   await scenario('monster', async () => {
-    await place(.5, 30.5); await request('clear'); await request('monster'); let s; for (let i = 0; i < 40; i++) { s = await request('monster-gear'); if (s.notes.monster.includes('IRON_BOOTS')) break; await sleep(100); }
-    const carried = s.notes.monster; await request('monster-kill'); await sleep(300); s = await request('monster-drops'); await request('peaceful'); const got = s.notes.monsterDrops, of = type => got.filter(d => d.type === type), sword = of('IRON_SWORD');
-    expect('M1:sword', sword.length === 1 && sword[0].key && sword[0].name && artifactText(sword[0].lore) && loreFaults(sword[0].lore).length === 0 && s.items[sword[0].item].holder === s.notes.killer, { carried, sword, holder: s.items[sword[0]?.item]?.holder });
-    expect('M1:ordinary', of('IRON_BOOTS').length === 1 && of('IRON_BOOTS')[0].key === null && of('GOLDEN_AXE').length === 1 && of('GOLDEN_AXE')[0].key === null, got);
+    await place(.5, 30.5); await request('clear'); await request('monster'); let s; for (let i = 0; i < 40; i++) { s = await request('monster-gear'); if (s.notes.monster.length === 3) break; await sleep(100); }
+    const carried = s.notes.monster; await request('monster-kill'); await sleep(300); const gear = drops => drops.filter(d => d.type !== 'ROTTEN_FLESH'), ground = gear((await request('monster-drops')).notes.monsterDrops); await request('peaceful');
+    expect('M1:ground', ground.length === 4 && ground.every(d => d.place === 'ground' && d.key === null && !artifactText(d.lore)), { carried, ground }); // nothing is stored for what nobody takes
+    for (const [x, z] of [[4.5, .5], [5.5, 2.5]]) { await request('goto', { player: A.name, x, z }); await sleep(1500); }
+    s = await request('monster-drops'); const got = gear(s.notes.monsterDrops).filter(d => d.place === A.name), of = type => got.filter(d => d.type === type), own = of('IRON_HELMET').filter(d => d.key);
+    expect('M1:own', of('IRON_HELMET').length === 2 && own.length === 1 && own[0].name && artifactText(own[0].lore) && loreFaults(own[0].lore).length === 0 && s.items[own[0].item].holder === s.notes.killer, { carried, own, holder: s.items[own[0]?.item]?.holder });
+    expect('M1:ordinary', got.length === 4 && ['IRON_BOOTS', 'GOLDEN_AXE'].every(type => of(type).length === 1 && of(type)[0].key === null), got);
   });
   await scenario('reports', async () => {
     const report = async (item, title, act) => { const from = A.chat.length, bar = A.bar.length; await act(); const got = [...A.chat.slice(from), ...A.bar.slice(bar)].map(strip).filter(l => l.startsWith(title + ': ')); await settle(item); return got; };
