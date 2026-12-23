@@ -170,6 +170,7 @@ class MixedAbilityEvolutionTest {
                 result.meaningfulOutcome(), true, 1, budget.triggerCost() + budget.evaluationCost(), context.source(), ecosystem.pool().gameTick(),
                 result.observationKey(), result.performance(), context.genomeRevision()));
         ecosystem.observe(observation);
+        InformationFixture.actOnTheInspectedBlock(ecosystem, context);
     }
     private WorldPosition position(int site, boolean rich) { return new WorldPosition(InformationFixture.WORLD, site * 160, 0, new HabitatContext(rich ? 3 : null)); }
     private double mean(List<Artifact> items, GenomeTrait trait) { return items.stream().mapToDouble(a -> a.getGenome().trait(trait)).average().orElseThrow(); }

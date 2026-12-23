@@ -371,7 +371,7 @@ class IndependentConditionsExperimentTest {
                 f.rich=pooled?target==0:rich;f.x=target*80;
                 for(int tick=0;tick<100;tick++)ecosystem.advanceTick();
                 var position=new WorldPosition(InformationFixture.WORLD,f.x,0,new HabitatContext(3));
-                for(var item:List.of(low,high)) {var context=f.context(item,ecosystem.pool().gameTick(),f.event()).withPosition(position);record(ecosystem,f.definition,context,f.executor.execute(f.definition,context,1));}
+                for(var item:List.of(low,high)) {var context=f.context(item,ecosystem.pool().gameTick(),f.event()).withPosition(position);evidence(ecosystem,f.definition,context,f.executor.execute(f.definition,context,1));}
             }
             var first=ecosystem.pool().candidates(new WorldPosition(InformationFixture.WORLD,0,0,new HabitatContext(3)),20,6000);
             var second=ecosystem.pool().candidates(new WorldPosition(InformationFixture.WORLD,80,0,new HabitatContext(3)),20,6000);
@@ -387,12 +387,12 @@ class IndependentConditionsExperimentTest {
                 f.rich = target == 0; f.x = target * 80;
                 for (int tick = 0; tick < 100; tick++) ecosystem.advanceTick();
                 var position = new WorldPosition(InformationFixture.WORLD, f.x, 0, new HabitatContext(3));
-                for (var item : List.of(low, high)) { var context = f.context(item, ecosystem.pool().gameTick(), f.event()).withPosition(position); record(ecosystem, f.definition, context, f.executor.execute(f.definition, context, 1)); }
+                for (var item : List.of(low, high)) { var context = f.context(item, ecosystem.pool().gameTick(), f.event()).withPosition(position); evidence(ecosystem, f.definition, context, f.executor.execute(f.definition, context, 1)); }
             }
             var cropHolder = new UUID(0, 2001); var stoneHolder = new UUID(0, 2002); var far = new WorldPosition(InformationFixture.WORLD, 10_000, 0, new HabitatContext(3));
             for (var holder : List.of(cropHolder, stoneHolder)) {
                 f.holder = holder; f.rich = holder == cropHolder; f.x = 10_000; var own = f.item(holder == cropHolder ? 3 : 4, .5); manager.registerItem(own);
-                var context = f.context(own, ecosystem.pool().gameTick(), f.event()).withPosition(far); record(ecosystem, f.definition, context, f.executor.execute(f.definition, context, 1));
+                var context = f.context(own, ecosystem.pool().gameTick(), f.event()).withPosition(far); evidence(ecosystem, f.definition, context, f.executor.execute(f.definition, context, 1));
             }
             var origin = new WorldPosition(InformationFixture.WORLD, 0, 0, new HabitatContext(3));
             var crop = ecosystem.pool().candidates(origin, cropHolder, 20, 6000); var stone = ecosystem.pool().candidates(origin, stoneHolder, 20, 6000);
@@ -428,6 +428,13 @@ class IndependentConditionsExperimentTest {
             }
         };
     }
+    /**
+     * Straight into the pool, with the number of facts as the value: these cases check how the pool weighs evidence that is
+     * worth more on one target than on another. A report itself earns nothing until its holder acts on it, and then counts once.
+     */
+    private void evidence(LocalEcosystem e, AbilityDefinition definition, AbilityEventContext context, AbilityExecutionResult result) {
+        e.pool().record(new AbilityOutcomeObservation(context, result, definition, 0), 6000);
+    }
     private void record(LocalEcosystem e, AbilityDefinition definition, AbilityEventContext context, AbilityExecutionResult result) {
         var observation = new AbilityOutcomeObservation(context, result, definition, 0); assertTrue(observation.liveMeasured());
         var budget = new TriggerBudgetResolver().resolve(definition, context);
@@ -435,6 +442,7 @@ class IndependentConditionsExperimentTest {
                 result.status(), result.outcomeType(), result.meaningfulOutcome(), true, 1, budget.triggerCost() + budget.evaluationCost(),
                 context.source(), e.pool().gameTick(), result.observationKey(), result.performance(), context.genomeRevision()));
         e.observe(observation);
+        InformationFixture.actOnTheInspectedBlock(e, context);
     }
     private static Conditions conditions(int site, int generation, boolean changing) {
         return new Conditions((site % 2 == 0) ^ (changing && generation >= 4), (site < 2) ^ (changing && generation >= 6));
