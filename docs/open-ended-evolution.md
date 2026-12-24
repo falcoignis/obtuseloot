@@ -728,7 +728,41 @@ owner's decision about the line, and it waits for that.
 **What these numbers are not.** They are plugin arms run alone on development seeds; the kit's numbers are those of the
 full runs above (for the one line, of the run on `947859f`). The steps were measured with a variant that drew another kind
 of change when a new reading repeated an old one, which made senses shrink a little more often than grow; the code as
-committed draws another reading instead. The full experiment with its controls has not been run on the committed code yet.
+committed draws another reading instead.
+
+### With the controls, on the committed code (2026-12-24)
+
+The whole experiment, all eight arms, on `605992c` with the one line: the six development seeds 221 to 226, 48,000 turns,
+judged by the experiment's own rule. These are development seeds, so this is no registered result.
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, with the aids / without | 5 / none | 5 / 5 | 5 / 5 |
+| Trips led, with the aids / without | 9.59 / 10.03 | 15.32 / 15.37 | 2.82 / 2.32 |
+| Kit | 9.74 | 14.72 | 2.97 |
+| Plugin less kit, seed by seed | -0.15 ± 0.28 / +0.29 ± 0.42 | +0.60 ± 0.38 / +0.65 ± 0.54 | -0.16 ± 0.16 / -0.66 ± 0.18 |
+| Without further growth (frozen) | 8.98 | 15.48 | 2.55 |
+| Plugin less frozen | +0.61 ± 0.44 / +1.05 ± 0.49 | -0.16 ± 0.34 / -0.11 ± 0.47 | +0.26 ± 0.15 / -0.23 ± 0.18 |
+| Working parts, middle third, then last | 2.73, 2.76 / 2.60, 2.76 | 3.04, 3.21 / 3.29, 3.36 | 2.48, 2.61 / 2.75, 2.62 |
+| Families born in the last third | 133 / 117 | 148 / 161 | 58 / 53 |
+| Random and redrawn arms, trips led | 0.33, 0.11 | 0.55, 0.17 | 0.06, 0.04 |
+
+**Rows 1 to 4 pass in all six cases.** Lines of descent are born and lost at the rate they were before the round (the
+faulty count had left 14 to 29).
+
+**Against the kit.** As the plugin runs on a server, with the aids, it is level with the hand-made kit in all three worlds
+within the error. Without the aids it is level in the changing and the steady world and still behind in the living one, by
+0.66 of 2.97, which is more than three times the error. The kit itself was not changed between this run and the one on
+`947859f`, where it led 9.71, 15.16 and 2.91: the same seeds draw differently once shared code changes, and that alone
+moved one arm by 0.44. Differences of that size between runs of different code are not findings.
+
+**Growth (row 5) fails in five of six cases** and passes once, in the changing world without the aids, barely (1.05 against
+twice 0.49). What it shows about the row is this. The arm that is forbidden to grow past what had worked in its first
+third "still grows" by the row's own measure in two worlds, and it leads as often as the plugin in the steady and the
+living world. Under one line about three things can be told, and abilities in use have about three working parts from the
+middle third on. So in this state there is nothing larger left to grow into that a holder could be told, the frozen arm's
+ceiling binds nothing, and the row cannot tell "stopped growing" from "grew early to what one line holds". The row stands
+as registered; what follows from it is the owner's to decide.
 
 ### On a real server, fourth round
 
@@ -737,3 +771,6 @@ of 7 after the restart.** The one failure is E5 as before: not all of the twenty
 question, because a harvest nearby made another artifact a parent too. 6 of the 20 keep the parent's sense, about the third
 that the new way of varying gives for a sense of one reading. SQLite and MySQL were not run on this state, and the server's
 time per tick was not measured.
+
+The same again on `605992c`, with the copies of readings (2026-12-24): **126 of 127 checks, and 7 of 7 after the restart;**
+E5 as before, with 5 of the 20 offspring keeping the parent's sense. Quick tier 1,050 tests, slow tier 56, no failures.

@@ -1,6 +1,31 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-23 (night): fourth round; the cause of the gap to the kit found; one question open for the owner
+## 2026-12-24: fourth round on the branch; level with the kit with the aids; growth still fails; the line awaits the owner
+
+- **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
+  `ea24c58`. The owner's decision stands: growth (row 5) and the gap to the kit before any alpha.
+- **What the round changed** (`docs/open-ended-evolution.md`, "Fourth round"): a change to a sense is first of all a whole
+  reading that comes, goes or is replaced; a new reading is as often a copy of one the sense has, turned to another thing,
+  as it is drawn from nothing; a birth brings one change on average for the whole item. A first version drew one change
+  for each sense and left hardly any child a copy, so that lines of descent all but vanished; found by the experiment and
+  corrected (`da0fb9f`).
+- **Measured on the development seeds 221 to 226, 48,000 turns, all eight arms, on `605992c` with the one line** (no
+  registered result): rows 1 to 4 pass in all six cases. With the aids, as the plugin runs, it is level with the hand-made
+  kit in all three worlds within the error (plugin less kit -0.15 ± 0.28, +0.60 ± 0.38, -0.16 ± 0.16 trips per 1,000
+  turns in the changing, steady and living world). Without the aids it is still behind in the living world (-0.66 ± 0.18 of
+  2.97). **Row 5 fails in five of six cases.** The arm that may not grow leads as often and "still grows" by the row's own
+  measure: under one line there is nothing larger to grow into, so the row cannot tell early growth from none.
+- **Open for the owner:** (1) the one line of 80 characters above the hotbar (`947859f`, proposed, on the branch). Without
+  it a server credits an item for things that ran off the screen. One change for each sense was measured and helps only
+  without the line; it is not in the code. (2) What growth is to mean when a screen bounds what can be told: row 5 stands
+  as registered and fails; changing it is the owner's decision, not Claude's.
+- **Tests on `605992c`:** quick tier 1,050, slow tier 56, no failures. Server kit on YAML: 126 of 127 play checks and 7 of
+  7 after the restart; the one failure is the open finding E5. SQLite and MySQL were not run on this state, and the
+  server's time per tick was not measured.
+- **Next:** the owner's word on the line; then the pull request, the merge and the fourth registered run on unused seeds
+  (not 101 to 106, 221 to 226, 301 to 306, 501 to 512), same five rows.
+
+## 2026-12-23 (night): fourth round; the cause of the gap to the kit found (superseded above)
 
 - **Not released, no tag.** The owner decided after the registered run: growth (row 5) and the gap to the hand-made kit are
   both to be worked on before any alpha (`decisions.md`). The entry below is superseded in its "Next".
