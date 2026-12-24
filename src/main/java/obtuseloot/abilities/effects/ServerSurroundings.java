@@ -132,21 +132,26 @@ public final class ServerSurroundings implements Surroundings {
         var spots = new ArrayList<Found>();
         var fitting = new HashMap<BlockData, Boolean>(); // a block type has few states, however many blocks there are
         var look = look(world, x, y, z).widen(range);
-        for (int bx = x - range; bx <= x + range; bx++) for (int bz = z - range; bz <= z + range; bz++)
-            for (int by = y - range; by <= y + range; by++) {
-                int far = (bx - x) * (bx - x) + (by - y) * (by - y) + (bz - z) * (bz - z);
-                if (far > 0 && look.at(bx, by, bz) == material
-                        && (wanted.state().isEmpty() || fitting.computeIfAbsent(world.getBlockData(bx, by, bz), data -> wanted.fits(state(data)))))
-                    spots.add(new Found(bx, by, bz, far));
-            }
-        spots.sort(Comparator.comparingInt(Found::far));
+        // Only the blocks of that kind are gone through, and a block's state is read once a tick however many readings ask.
+        look.each(material, range, (bx, by, bz) -> {
+            int far = (bx - x) * (bx - x) + (by - y) * (by - y) + (bz - z) * (bz - z);
+            if (far > 0 && (wanted.state().isEmpty()
+                    || fitting.computeIfAbsent(look.<BlockData>more(bx, by, bz, () -> world.getBlockData(bx, by, bz)), data -> wanted.fits(state(data)))))
+                spots.add(new Found(bx, by, bz, far));
+        });
+        // The nearest first; of two as near, the one further west, then north, then down. Only the first few are ever looked at.
+        var nearest = new java.util.PriorityQueue<Found>(Math.max(1, spots.size()),
+                Comparator.comparingInt(Found::far).thenComparingInt(Found::x).thenComparingInt(Found::z).thenComparingInt(Found::y));
+        nearest.addAll(spots);
         int rays = RAYS;
-        for (var spot : spots) {
+        for (var spot = nearest.poll(); spot != null; spot = nearest.poll()) {
             var block = world.getBlockAt(spot.x, spot.y, spot.z);
-            // The look may be from earlier in this tick, and something may have been broken or used up since.
+            // The look may be from earlier in this tick, and something may have been broken, used up or grown since.
             if (block.getType() != material) continue;
+            var data = block.getBlockData();
+            if (!wanted.state().isEmpty() && !wanted.fits(state(data))) continue;
             if (rays-- == 0) return null;
-            if (visible(block)) return thing(block, block.getBlockData());
+            if (visible(block)) return thing(block, data);
         }
         return null;
     }
@@ -154,8 +159,8 @@ public final class ServerSurroundings implements Surroundings {
     /**
      * Everything that asks about the blocks around one spot within one tick reads them once: all the readings of a sense,
      * and all the items that answer the same moment. So a sense that looks for ten kinds of block reads the world once,
-     * as one that looks for a single kind does. Each reading still goes through what was read and looks along the rays to
-     * what it found, and creatures and marks are searched for anew each time.
+     * as one that looks for a single kind does. Each reading goes through the blocks of its kind only, and looks along the
+     * rays to the nearest of them; creatures and marks are searched for anew each time.
      * What is found is checked against the world again before it is told, so nothing is told that was broken or used up
      * since. A block that became the kind looked for later in the same tick is found from the next tick on.
      */

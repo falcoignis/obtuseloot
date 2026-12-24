@@ -277,7 +277,11 @@ class SenseTest {
         assertEquals(.5, replacedTurned / (double) replaced, .12, "and of those that take another's place");
     }
 
-    /** Where things lie far apart, credit says too little about reach for evolution to lengthen it; shortening is always open. */
+    /**
+     * Where things lie far apart, credit says too little about reach for evolution to lengthen it; shortening stays open.
+     * A change of reach is rare, some one change in 800, hence the many births. That a copy keeps a reach its line has
+     * shortened is checked with the copies above.
+     */
     @Test void aNewSearchLooksAsFarAsASenseCanAndOffspringChangeThatTwoBlocksAtATime() {
         var mutation = new SenseMutation(new Random(5), 0.5, LIVED, SenseMutation.INPUTS);
         var founders = new TreeSet<Integer>();
@@ -285,12 +289,12 @@ class SenseTest {
         assertEquals(Set.of(Sense.MAX_RANGE), founders);
         var parent = Sense.parse("on_world_scan tell holder/near:wheat[age=7]:" + Sense.MAX_RANGE + ".where");
         var seen = new TreeSet<Integer>();
-        for (int birth = 0; birth < 5000; birth++) seen.addAll(ranges(mutation.change(parent, 1)));
+        for (int birth = 0; birth < 40_000; birth++) seen.addAll(ranges(mutation.change(parent, 1)));
         assertEquals(Set.of(Sense.MAX_RANGE - 2, Sense.MAX_RANGE), seen);
         var short6 = Sense.parse("on_world_scan tell holder/near:wheat[age=7]:6.where");
         seen.clear();
-        for (int birth = 0; birth < 5000; birth++) seen.addAll(ranges(mutation.change(short6, 1)));
-        assertEquals(Set.of(4, 6, 8, Sense.MAX_RANGE), seen, "what was shortened stays so in copies, and anything new starts far again");
+        for (int birth = 0; birth < 40_000; birth++) seen.addAll(ranges(mutation.change(short6, 1)));
+        assertEquals(Set.of(4, 6, 8, Sense.MAX_RANGE), seen, "two blocks more or less, and anything new starts far again");
     }
     private static Set<Integer> ranges(Sense sense) {
         var ranges = new TreeSet<Integer>();

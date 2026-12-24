@@ -25,6 +25,37 @@ class LookTest {
         assertThrows(IllegalArgumentException.class, () -> look.widen(11));
     }
 
+    @Test void aReadingGoesThroughTheBlocksOfItsKindOnlyAndABlocksStateIsReadOnce() {
+        // A floor of stone below y 64 with one ore in it, air above; nothing can be read below y 60.
+        var look = new Look<String>(0, 64, 0, 10, (x, y, z) -> y < 60 ? null : x == 3 && y == 62 && z == -2 ? "ore" : y < 64 ? "stone" : "air");
+        look.widen(4);
+        var found = new java.util.ArrayList<String>();
+        look.each("ore", 4, (x, y, z) -> found.add(x + ":" + y + ":" + z));
+        assertEquals(java.util.List.of("3:62:-2"), found);
+        found.clear();
+        look.each("ore", 2, (x, y, z) -> found.add(x + ":" + y + ":" + z));
+        assertEquals(java.util.List.of(), found, "it stands three blocks off, and this reading sees two");
+        look.each("gold", 4, (x, y, z) -> found.add("gold"));
+        assertEquals(java.util.List.of(), found, "a kind that is not there costs nothing to go through");
+        var stone = new java.util.TreeSet<String>();
+        look.each("stone", 4, (x, y, z) -> stone.add(x + ":" + y + ":" + z));
+        assertEquals(9 * 9 * 4 - 1, stone.size(), "four layers of nine by nine, less the ore; what cannot be read is no kind");
+        look.widen(10);
+        stone.clear();
+        look.each("stone", 10, (x, y, z) -> { assertTrue(stone.add(x + ":" + y + ":" + z), "every block once, also after looking further"); });
+        assertEquals(21 * 21 * 4 - 1, stone.size());
+        stone.clear();
+        look.each("stone", 4, (x, y, z) -> stone.add(x + ":" + y + ":" + z));
+        assertEquals(9 * 9 * 4 - 1, stone.size(), "and a reading that sees less still gets only what lies within its reach");
+        assertThrows(IllegalArgumentException.class, () -> new Look<String>(0, 0, 0, 10, (x, y, z) -> "air").widen(3).each("air", 4, (x, y, z) -> { }), "not read that far");
+
+        var reads = new AtomicInteger();
+        assertEquals("age=7", look.<String>more(3, 62, -2, () -> { reads.incrementAndGet(); return "age=7"; }));
+        assertEquals("age=7", look.<String>more(3, 62, -2, () -> { reads.incrementAndGet(); return "age=0"; }), "what was found out is kept for this moment");
+        assertEquals(1, reads.get());
+        assertThrows(IllegalArgumentException.class, () -> new Look<String>(0, 0, 0, 10, (x, y, z) -> "air").widen(3).more(4, 0, 0, () -> "x"));
+    }
+
     @Test void whoeverAsksAboutTheSameSpotAtTheSameMomentSharesOneLook() {
         var made = new AtomicInteger();
         var looks = new Look.Shared<String, String>(2);

@@ -18,12 +18,25 @@
 - **Open for the owner:** the line; and what growth is to mean. Claude's view, for the owner to judge: row 5 asks for
   more size than a readable line can pay for, so it cannot pass on this design however well evolution works.
 - **Found since (same day, development seeds only, nothing registered):** the kit's lead in the living world was its
-  reach; evolution did not lengthen reach because nine tenths of the credit there is for things a holder uses in passing.
-  Four changes to how credit is counted were tried and taken out (they led players less often). **Adopted on the branch:
-  a new search starts at a sense's full reach, ten blocks.** Plugin alone on the development seeds: living 1.45 to 2.39
-  (kit 1.80), changing 7.37 to 8.57, steady 11.46 to 13.45. It is a starting point set by hand, like the kit's. Quick tier
-  1,053 pass. Not yet done on this state: the run with all controls, the server kit, a registered run (needs unused
-  seeds, 701 to 712). See `docs/open-ended-evolution.md`, "Why evolution stayed behind the kit in the living world".
+  reach; selection did not lengthen reach, and most credit there (86 in 100 in the run looked at) is for things a holder
+  uses in passing. Four changes to how credit is counted were tried and taken out: none led players more often in every
+  world. **Adopted on the branch: a new search starts at a sense's full reach, ten blocks.** In effect reach is now set
+  by hand: it hardly varies afterwards. Plugin alone on the development seeds: living 1.45 to 2.39, changing 7.37 to
+  8.57, steady 11.46 to 13.45. **With all controls on the development seeds** (`a738f85`): rows 1 to 4 pass in all six
+  cases, row 5 fails in all six; plugin less kit +1.69 ± 0.32 changing, +3.25 ± 0.27 steady, +0.31 ± 0.12 living (kit
+  6.88, 10.20, 2.08). The living figure is the size of what another draw of the same kit gives (the kit moved by 0.28
+  between commits), so it shows "no longer behind", not a lead; at 96,000 turns it is +0.41 ± 0.10. The frozen arm leads
+  as often as the plugin, and in the changing world with the aids more often (0.44 ± 0.16). On the final state: quick
+  tier 1,054 run, none failed, 5 skipped; slow tier 56 run, none failed, 8 skipped; server kit on YAML 129 of 130 with
+  two players and 7 of 7 after the restart, the one failure being the known open E5. An independent review of the change and of every figure
+  written about it found two wrong figures and several overstatements, corrected in the same commit, and that the
+  server kit's figure for the cost of a chunk crossing never timed a search. **That figure (0.47 ms) is withdrawn.**
+  Timed properly, the worst crossing that can be built took 9.5 ms in the median and 17 ms at most at ten blocks; the
+  search was then made cheaper (a reading goes through the blocks of its kind only, a block's state is read once a
+  tick) and the same crossing takes 6.5 ms and 10.8 ms at most. Cost in ordinary play is not measured. See
+  `server-tests/release-readiness/README.md`, "What a search costs".
+  Not yet done on this state: a registered run (needs unused seeds, 701 to 712). See `docs/open-ended-evolution.md`,
+  "Why evolution stayed behind the kit in the living world" and what follows it.
 - Seeds used up: 101 to 106, 221 to 226 (development), 301 to 306, 501 to 512, 601 to 612.
 
 ## 2026-12-24: fourth round on the branch; level with the kit with the aids; growth still fails (superseded above)

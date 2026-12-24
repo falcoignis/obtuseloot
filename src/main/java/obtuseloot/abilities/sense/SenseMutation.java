@@ -265,10 +265,10 @@ public final class SenseMutation {
 
     private List<Thing> outside() { return experience.stream().filter(thing -> !thing.kind().equals(Thing.HOLDER)).toList(); }
     /**
-     * A new search looks as far as a sense can. Reach costs recovery, and offspring change it two blocks at a time, so
-     * a line that does as well with less can shorten it. Starting anywhere between near and far left evolution without
-     * reach where things lie far apart: there most credit is for what a holder uses in passing, and says nothing about
-     * how far a sense sees.
+     * A new search looks as far as a sense can. This is set by hand: while a new search started anywhere between near and
+     * far, selection made nothing of reach, because most credit is for what a holder uses in passing and says nothing
+     * about how far a sense sees. Offspring still change reach two blocks at a time, and where a reading tells something
+     * a shorter reach recovers sooner; that change is rare, so in practice reach stays where it starts.
      */
     private static int range() { return Sense.MAX_RANGE; }
     private <T> T pick(List<T> from) { return from.get(random.nextInt(from.size())); }

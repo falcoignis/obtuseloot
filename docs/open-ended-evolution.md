@@ -670,7 +670,8 @@ seeds, turns and arms):
 
 ### New readings as copies turned to something else (2026-12-24)
 
-**Why.** A fresh reading is drawn part by part. Its reach is anything from 2 to 10 blocks, and reach is worth much: the
+**Why.** A fresh reading is drawn part by part. Its reach is anything from 2 to 10 blocks (so it was when this was written; since
+later the same day a new search starts at 10, see "New readings look as far as a sense can"), and reach is worth much: the
 kit with reaches drawn that way led 11.6 times where it leads 14.8 (table under "What was not the cause"). What a fresh
 reading asks is drawn anew too, and some of that a thing it finds cannot answer, and then nothing is told. So whatever a
 line of items had found out about how to look, how far, by which steps and for which state of a thing, it had to find out
@@ -924,15 +925,17 @@ leads 1.45. In that world things lie three times as far apart, so reach decides 
 wants.
 
 **Evolution did not lengthen reach, because most credit says nothing about reach.** After 48,000 turns the readings there
-still had a mean reach of about six blocks, which is what chance gave them. In one run looked at closely, an item earned
-21.9 credits per 1,000 player turns: 2.3 for a trip it led and 18.8 for a common thing its holder used in passing. Of the
-latter, 94 in 100 were for something already within arm's reach when it was told. (In the changing world: 8.0 and 12.8.)
-A sense that names the block at its holder's feet is paid for it nine times in ten, whether it sees two blocks or ten.
+still had a mean reach of about six blocks, which is what chance gave them. In one run looked at closely (seed 221, one
+run, no spread), the items a player wore earned 21.9 credits per 1,000 turns: 2.3 for a trip an item led and 18.8, or 86
+in 100, for a common thing the holder used in passing. Of the latter, 94 in 100 were for something within arm's reach
+when it was last told. (In the changing world: 8.8 and 12.7 of 23.6.) Most of what a sense is paid for is naming the block
+at its holder's feet, and that pays the same whether the sense sees two blocks or ten.
 
 **What that costs.** The model can leave out credit for things used in passing; no server can, because it does not know
-what a player wants. Without it the plugin leads 2.83 trips there instead of 1.45 and is still rising when the run ends
-(1.17, 2.16, 2.83 by thirds), and the kit 3.87 instead of 1.80. So evolution in that world is held back by what its credit
-cannot tell apart, not by a lack of variation.
+what a player wants. Without it the plugin leads 2.83 trips there instead of 1.45 (1.17, 2.16, 2.83 by thirds), and the
+kit 3.87 instead of 1.80. So that credit is why both lead so rarely there. It is not why the plugin was behind: the kit
+gains more from leaving it out than the plugin does, and its lead grows from 0.35 to 1.04. What it explains is why
+selection could not find reach.
 
 **Rules for credit that a server could apply were tried, and none is adopted.**
 
@@ -944,23 +947,38 @@ cannot tell apart, not by a lack of variation.
 | A led trip counts as many blocks as the holder came since the latest telling | 1.90 | 2.22 | 6.31 | 10.99 |
 | The same from the first telling, built into the plugin with tests | 1.47 | | 6.55 | |
 
-The stricter the rule, the better the kit and the worse evolution. The kit needs no search and gains from cleaner credit.
-Evolution loses the feedback it feeds on, and it finds what coincidence is left: under the first rule it bred senses for
-marks on common things, which are seen from far off and then used in passing. Counting by distance moves credit from near
-things to far ones, which helps where things lie far apart and costs more where they lie near. All four were taken out
-again. A measure that can tell being led from coincidence for certain needs a control: withholding some of what items
+Under the first two rules the kit does better the stricter the rule, and evolution worse (the first step is within its
+error, -0.15 ± 0.18; the second is not, -0.60 ± 0.21). The kit needs no search and gains from cleaner credit. Evolution
+loses the feedback it feeds on, and it finds what coincidence is left: under the first rule it seems to have bred senses
+for marks on common things, which are seen from far off and then used in passing. Counting by distance since the latest
+telling moves credit from near things to far ones: in the living world evolution then leads more often (+0.46 ± 0.14), in
+the changing world less often (-1.06 ± 0.37), in the steady world the same within the error (-0.47 ± 0.54). In the form
+that could be built into the plugin the gain in the living world is gone (+0.02 ± 0.11) and the loss in the changing world
+is not (-0.82 ± 0.38). None of the four led more often in every world, so all were taken out again. A measure that can tell being led from coincidence for certain needs a control: withholding some of what items
 would say and seeing whether their holders act anyway. That costs players messages, so it is the owner's to decide, and it
 is not built.
 
 ### New readings look as far as a sense can (2026-12-24)
 
 **What changes.** A search that is new, in a founder or in a reading that comes to an offspring, starts at ten blocks,
-the farthest a sense can see. Until now it started anywhere from two to ten. Reach still costs recovery, a copy keeps its
-parent's reach, and offspring still change reach two blocks at a time, so a line that does as well with less can shorten
-it (`SenseMutation.range`, test `aNewSearchLooksAsFarAsASenseCanAndOffspringChangeThatTwoBlocksAtATime`).
+the farthest a sense can see (a search for marks reaches six times as far, so sixty). Until now it started anywhere from
+two to ten. A copy keeps its parent's reach, and offspring still change reach two blocks at a time
+(`SenseMutation.range`, test `aNewSearchLooksAsFarAsASenseCanAndOffspringChangeThatTwoBlocksAtATime`).
+
+**In effect reach is now set by hand, not evolved.** A change of reach is rare, of the order of one change in several
+hundred, and from ten it can only go down. In the runs looked at afterwards (seed 221; living at 48,000 and 96,000 turns, changing at 96,000)
+every reading that searches still saw ten blocks at the end. Reach costs recovery where a reading tells something, three
+parts at ten blocks instead of two at six, so a line could gain by shortening it; a search inside a condition costs the
+item nothing whatever its reach. Before this change reach varied with every new reading, and selection made nothing of
+it in the two worlds looked at: one reading in ten had the full reach after 48,000 turns, as many as chance gives.
+
+**Senses that act reach as far.** A sense that lights, feeds or stokes what it finds does so at the place its search
+found, so a new one now acts ten blocks away as a rule, where before that was the longest case. Sight and permission
+are checked as before.
 
 **Why this and not something finer.** By the measure agreed for changes to how senses vary, trips led on the development
 seeds: living 1.45 to 2.39 (+0.95 ± 0.22), changing 7.37 to 8.57 (+1.20 ± 0.22), steady 11.46 to 13.45 (+1.99 ± 0.32).
+Without the aids: 1.60 to 2.36, 7.57 to 9.12 and 12.03 to 13.50.
 
 **What it is and is not.** It is a starting point set by hand, the same one the hand-made kit has. Evolution did not find
 long reach in the living world; it was given it, because there the credit is too coarse to find it. What evolution still
@@ -968,5 +986,93 @@ does by itself is everything else: what to look for, in what state, from where, 
 reach up again.
 
 **On the server** a block search reads the cube around its holder once a tick for all readings and all items, widened to
-the longest reach asked for. With some fourteen readings an item, nearly every scan already read the full cube, so this
-changes little there; each reading goes through more of what was read.
+the longest reach asked for, and each reading then goes through what was read: 9,261 blocks at ten, 3,237 on average
+before. See "What a search costs on a server" below for the measurement.
+
+### With the controls, new readings at full reach (2026-12-24)
+
+The whole experiment, all eight arms, on `a738f85`: the six development seeds 221 to 226, 48,000 turns, judged by the
+experiment's own rule. These are development seeds, so this is no registered result. Data and verdict:
+`docs/data/open-ended-evolution/development-2026-12-24-full-reach/`.
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, with the aids / without | 5 / 5 | 5 / 5 | 5 / 5 |
+| Trips led, with the aids / without | 8.57 / 9.12 | 13.45 / 13.50 | 2.39 / 2.36 |
+| Kit | 6.88 | 10.20 | 2.08 |
+| Plugin less kit, seed by seed | +1.69 ± 0.32 / +2.25 ± 0.39 | +3.25 ± 0.27 / +3.29 ± 0.56 | +0.31 ± 0.12 / +0.27 ± 0.22 |
+| Without further growth (frozen) | 9.01 | 13.56 | 2.47 |
+| Plugin less frozen | -0.44 ± 0.16 / +0.11 ± 0.42 | -0.11 ± 0.30 / -0.07 ± 0.55 | -0.07 ± 0.22 / -0.11 ± 0.15 |
+| Working parts, middle third, then last | 2.51, 2.45 / 2.64, 2.65 | 3.21, 3.29 / 3.06, 3.16 | 2.71, 2.40 / 2.46, 2.40 |
+| Families born in the last third | 122 / 140 | 158 / 159 | 50 / 57 |
+| Random and redrawn arms, trips led | 0.46, 0.16 | 0.82, 0.25 | 0.09, 0.07 |
+
+**Rows 1 to 4 pass in all six cases.**
+
+**Against the kit** the plugin is clearly ahead in the changing and the steady world. In the living world it is ahead by
+the letter of the rule fixed for the fourth registered run with the aids (+0.31 ± 0.12), and not behind without them, but
+that says less than it seems. The kit was not changed, yet its own figure in the living world is 2.08 here and was 1.80 on
+the commit before (changing 6.88 from 7.08, steady 10.20 from 10.38): the birth code now draws one random number fewer for
+each new search, and every arm takes another course on the same seed. Taken seed by seed the kit is "ahead" of its own
+earlier run by 0.28 ± 0.09. So a lead of 0.31 on six seeds is the size of what another draw of the same kit gives. What
+the development seeds show for the living world is that the plugin is no longer behind. The 0.59 in the note sent with
+`a738f85` compared the plugin with the kit's earlier figure and was wrong to quote. Twelve unused seeds have to show
+whether there is a lead.
+
+**Growth (row 5) fails in all six cases.** The arm that may not grow past what had worked in its first third leads as
+often as the plugin in five comparisons of six, and in the changing world with the aids more often, by 0.44 ± 0.16.
+Working parts per ability rise nowhere by more than twice the error, and fall by more than that in the living world with
+the aids (-0.31 ± 0.12). In this state nothing is gained by growing larger after the first third. One possible reason,
+not measured: with every search at full reach the first readings of a long sense find something more often, the line is
+full sooner, and later readings are neither told nor paid.
+
+**Over the run** trips led by thirds, with the aids: changing 7.35, 8.65, 8.57 (kit 6.73, 7.10, 6.88); steady 8.77,
+12.83, 13.45 (kit 9.01, 10.23, 10.20); living 2.04, 2.74, 2.39 (kit 2.49, 2.38, 2.08). In the living world the plugin,
+the kit and the frozen arm all lead less often in the last third than in the middle one, none by more than twice its
+error.
+
+**Twice as long, living world only** (the same six seeds, 96,000 turns, plugin with and without the aids and the kit; a
+development run): by thirds the plugin leads 2.39, 2.42, 2.32 trips with the aids and 2.14, 2.33, 2.33 without, the kit
+2.44, 2.09, 1.91. In the last third the plugin less the kit is +0.41 ± 0.10 with the aids and +0.42 ± 0.17 without. The
+plugin holds what it has over the longer run and the kit loses. The first half of this run is the run above, so it is
+not a second sample.
+
+### What a search costs on a server (2026-12-24)
+
+Looking further costs the server more, so this was measured on a real server, and it turned out that it never had been:
+the figure in the server kit ("0.47 ms for the worst chunk crossing") timed the event that books a search, not the
+search. It is withdrawn; see `server-tests/release-readiness/README.md`.
+
+Measured properly, the worst crossing that can be built (six items, senses of twelve readings, nothing found, the kinds
+asked for all around but out of sight) took 9.5 ms of main-thread time in the median and 17 ms at most at ten blocks,
+and 3.9 ms at six blocks. A tick has 50 ms. That was too much, so the search was made cheaper: a reading now goes through
+the blocks of its kind only, not through every block read, and a block's state is read once a tick however many readings
+ask (`Look.each`, `Look.more`, `ServerSurroundings.nearestBlock`). What a reading finds is unchanged, and a block's state
+is now checked against the world again before it is told. The same crossing then took 6.5 ms in the median and 10.8 ms
+at most. What is left is reading the blocks around the holder once a tick and up to 24 looks along a ray for each
+reading whose kind is near but hidden, and the plugin's own budget lets a holder's items answer a scan three times in
+1.2 seconds. What a crossing costs in ordinary play, where a sense that finds something stops, was not measured.
+
+### The fifth registered run: fixed before it starts (2026-12-24)
+
+**One run** of 96,000 turns with seeds 701 to 712, which nobody has used, in the changing, the living and the steady world,
+made in pieces of six seeds. It measures the plugin and the model of the commit that adds this section: new searches at
+full reach, with the one line and the shared line, which the owner has not decided on. Should the owner decide against
+the line or against the full reach, this run says nothing about the plugin that ships, and that state gets a run of its
+own on other seeds.
+
+**The five rows, and what follows from them, are those fixed for the third round** ("Criteria fixed on 2026-12-23"), word
+for word, with "lasts" and "beats" as defined there. **The rule against the kit is the one fixed for the fourth run**:
+not behind when plugin with the aids less kit, seed by seed in the last third, is on average not below zero by more
+than twice its standard error; ahead when it is above zero by more than twice that error; the same without the aids is
+reported and decides nothing.
+
+**I expect:** rows 1 to 4 pass in all three worlds, with the aids and without. Row 5 fails in all six cases. Against the
+kit: ahead in the changing and the steady world, by a wide margin. In the living world not behind; whether ahead I cannot
+say, because the lead on the development seeds (+0.31 ± 0.12 at 48,000 turns, +0.41 ± 0.10 at 96,000) is the size of what
+another draw of the same kit gives. The frozen arm will lead about as often as the plugin everywhere.
+
+Nothing in this is changed afterwards, and the run is not repeated to get another result.
+
+    TURNS=96000 SEEDS=6 FIRST_SEED=701 ./scripts/run-open-endedness-test.sh changing   # then living, steady; then FIRST_SEED=707
+    ROWS=directory-with-the-six-files ./scripts/run-open-endedness-test.sh              # the verdict

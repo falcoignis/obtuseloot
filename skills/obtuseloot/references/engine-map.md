@@ -216,8 +216,10 @@ and dated validation status; this is not proof of natural niche formation.
   gained them (see `docs/open-ended-evolution.md`, fourth round). Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
   Founders get words from recent acts near their birthplace. `SenseEffect` and `ServerSurroundings` read the server and only
   report what the holder can see. All readings of all items that ask about the blocks around one spot in one tick share one
-  reading of those blocks (`abilities/effects/Look`, `Look.Shared`); each reading still goes through what was read and
-  looks along rays to what it found, and creatures and marks are searched anew each time. What is found is checked against
+  reading of those blocks (`abilities/effects/Look`, `Look.Shared`); each reading goes through the blocks of its kind only
+  (`Look.each`), a block's state is read once a tick (`Look.more`), and a reading looks along at most 24 rays to the
+  nearest of them (since 2026-12-24; measured cost in `server-tests/release-readiness/README.md`, "What a search costs").
+  Creatures and marks are searched anew each time. What is found, its state included, is checked against
   the world again before it is told; a block that became the kind looked for later in the same tick is found a tick later. On an item a sense that looks at more than three places is
   told in short (`Sense.brief`, `AbilityRegistry.itemHint`); `/ol info` prints it in full.
 - **Above the hotbar one firing tells one line** (`Sense.LINE`, 80 characters with the name; `Sense.sense`). Readings are

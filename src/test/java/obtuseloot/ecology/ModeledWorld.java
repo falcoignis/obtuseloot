@@ -55,15 +55,16 @@ final class ModeledWorld implements AutoCloseable {
         }
     }
     Ceiling ceiling;
-    /** Exploration can let every item have a line of its own again, as before the line was shared. */
     /** For looking only: without credit for the common things a holder uses in passing, which no server can tell apart. */
     private static final boolean ROUTINE_CREDIT = !Boolean.getBoolean("obtuseloot.noRoutineCredit");
+    /** Exploration can let every item have a line of its own again, as before the line was shared. */
     private static final boolean SHARED = !Boolean.getBoolean("obtuseloot.ownLines");
     /** Exploration can take the marks away to see what they do. */
     private static final boolean MARKS = !Boolean.getBoolean("obtuseloot.withoutMarks");
     /**
      * For looking into why the kit leads as it does, with {@link ModeledWorldLook}; the experiment never sets these. The kit
-     * with parents drawn evenly, with reaches drawn as the plugin draws them, and with more ways than four.
+     * with parents drawn evenly, with reaches drawn as the plugin drew them until 2026-12-24 (two to ten), and with more
+     * ways than four.
      */
     private static final boolean KIT_EVENLY = Boolean.getBoolean("obtuseloot.kitEvenly"), KIT_RANGES = Boolean.getBoolean("obtuseloot.kitRanges");
     private static final int KIT_WAYS = Integer.getInteger("obtuseloot.kitWays", 4);
@@ -171,7 +172,7 @@ final class ModeledWorld implements AutoCloseable {
     int turn, nextName, nextSpot;
     /**
      * For looking into a run: what happened how often from turn {@code lookFrom} on. While it is never reached, as in the
-     * experiment, nothing here runs. Once it is, every worn sense is read once more to see what it would name, and reading
+     * experiment, nothing here is counted and nothing is drawn. Once it is, every worn sense is read once more to see what it would name, and reading
      * a sense that looks for marks clears marks whose block is gone, so such a run is not to the digit the experiment's.
      */
     final Map<String, Integer> look = new TreeMap<>();

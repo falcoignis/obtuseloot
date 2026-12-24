@@ -338,7 +338,12 @@ async function play() {
     expect('E10:lit', said.length === 1 && /^Campfire Kindle Reflex: campfire \d blocks? [a-z-]+, lit the campfire$/.test(said[0]) && lit.includes('lit=true'), { said, lit });
     expect('E10:credit', !before && after, { before, after }); await request('at', { x: 19, z: 3, data: 'minecraft:air' });
   });
-  await scenario('sense-cost', async () => { await place(15.5, 60.5); await request('crossings'); await sleep(9500); const s = await request('snapshot'); console.log('COST', JSON.stringify({ crossing: s.notes.crossings })); results.push({ id: 'sense-cost', passed: !!s.notes.crossings, detail: s.notes.crossings }); });
+  await scenario('sense-cost', async () => { await place(15.5, 60.5); await request('crossings'); await sleep(9500);
+    // Added 2026-12-24: the search itself, which the crossing event only books. Six items, each with one sense of so many readings, at reach ten and at six.
+    for (const [label, readings, range] of [['short', 2, 10], ['long', 12, 10], ['long-reach-6', 12, 6], ['longest', 20, 10]]) { await request('scans', { label, readings, range }); await sleep(38500); }
+    const s = await request('snapshot'), scans = Object.fromEntries(Object.entries(s.notes).filter(([k]) => k.startsWith('scans:')));
+    console.log('COST', JSON.stringify({ crossing: s.notes.crossings, ...scans }));
+    results.push({ id: 'sense-cost', passed: !!s.notes.crossings && Object.keys(scans).length === 4, detail: { crossing: s.notes.crossings, ...scans } }); });
   // ---- abilities that act: one ability on one item with middling genes, see README D1 to D31 ----
   const me = s => s.players.OLAlpha, deed = (abilities, extra = {}) => request('deed', { abilities, ...extra }), near = (v, w) => Math.abs(v - w) < 1e-6;
   const has = (s, who, type) => pieces(s.visible.filter(v => v.place === who && v.type === type), v => v.amount);
