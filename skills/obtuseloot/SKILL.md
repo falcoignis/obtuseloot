@@ -84,8 +84,10 @@ Unless the owner says otherwise, work from the top. When a request touches a lat
 **Equipment/integration follow-up, 2026-10-21:** the owner selected passive speed first,
 with strongest or additive stacking, followed by double jump. The follow-up implements
 six-slot activation and PlaceholderAPI/effective LuckPerms permission support; refresh
-its validation/PR state before relying on it. Core must work standalone. Detect AuraSkills
-when present and preserve normal skill XP; extra XP coupling remains undecided. PacketEvents
+its validation/PR state before relying on it. Since 2026-12-24 the owner wants close
+integration with PlaceholderAPI, LuckPerms and AuraSkills: the first two may become required,
+AuraSkills stays optional and is used fully when present (see the decision ledger; this
+replaces "core must work standalone"). Preserve normal skill XP. PacketEvents
 is conditional on demonstrated need. Read `docs/equipment-ability-activation.md` and
 `docs/plugin-compatibility.md`. Compatibility is a standing requirement for future features,
 not a claim that boot detection proves cross-plugin certification. The next native Double Jump

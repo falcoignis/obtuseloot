@@ -299,6 +299,19 @@ choices for review, not a new owner-confirmed balance policy. Read
   specific, so no custom resource packs or anything, but we need nice looking player facing info showing item rarity
   and traits and name and lore etc".** So: no resource pack and no client mod, ever; one style for an item's name,
   rarity, traits and lore wherever a player meets them.
+- **The line above the hotbar is for changes only (owner, 2026-12-24): "the line above the hotbar should only be used
+  to show state changes etc since we already use it for sontant health/mana info on the server".** So nothing stands
+  there for long and nothing is repeated there: a brief word when something begins, ends, is spent or comes back.
+  This narrows the decision for the one shared line of 80 characters taken earlier the same day: the limit and the
+  sharing stay, and what a sense tells its holder while travelling is to move somewhere else.
+- **Close integration with PlaceholderAPI, LuckPerms and AuraSkills (owner, 2026-12-24): "ok, we want to closely
+  integrate with all three of those wherever possible. placeholderapi and luckperms can become ful dependencies if
+  needed, but try to keep auraskills optional while still tightly integrating wherever you can".** This replaces the
+  ruling of 2026-10-21 that the core must also work standalone: PlaceholderAPI and LuckPerms may be required where that
+  buys something; AuraSkills stays optional and is used fully when it is there.
+- **Sub-agents (owner, 2026-12-24): "make use of subagents to keep things moving along. be judicious about what type of
+  agent since i've still got a 5 hourly limit to worry about".** A few at a time, the light read-only kind for
+  surveys, full ones only for work that has to write or test.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 
