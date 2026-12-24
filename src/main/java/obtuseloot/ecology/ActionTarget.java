@@ -52,7 +52,7 @@ public final class ActionTarget {
             case ON_SNEAK -> "sneak";
             case ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_LAND -> SHOT;
             default -> switch (event) {
-                case EntityDamageByEntityEvent blow when trigger == AbilityTrigger.ON_STRIKE -> kind(blow.getEntity());
+                case EntityDamageByEntityEvent blow when trigger == AbilityTrigger.ON_STRIKE || trigger == AbilityTrigger.ON_PROJECTILE_HIT -> kind(blow.getEntity());
                 case EntityDamageByEntityEvent blow -> kind(blow.getDamager() instanceof Projectile shot && shot.getShooter() instanceof Entity shooter ? shooter : blow.getDamager());
                 case EntityDamageEvent harm -> key(harm.getCause().name());
                 case EntityPotionEffectEvent effect when effect.getNewEffect() != null -> effect.getNewEffect().getType().getKey().getKey();

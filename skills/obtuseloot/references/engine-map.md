@@ -270,7 +270,7 @@ and dated validation status; this is not proof of natural niche formation.
 The owner asked for abilities far beyond finding and telling; their words are in `decisions.md`. The design here is
 Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the reasons and the known limits.
 
-- **A `Sense` is now an occasion, a `Pace`, conditions and parts that tell or do.** `SenseMutation.INPUTS` lists twenty
+- **A `Sense` is now an occasion, a `Pace`, conditions and parts that tell or do.** `SenseMutation.INPUTS` lists twenty-one
   occasions. `AbilityRegistry.occasions(item)` leaves an item only those its kind can set off, and
   `AbilityRegistry.answering` narrows a catalog to the occasions a world brings about (the test world: five).
   `Sense.WORN` is the occasion of being worn: `SenseEffect` keeps its parts up through `passiveEffect().contributions`
@@ -301,7 +301,7 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   the hotbar); answers to a click stay in chat.
 - **Occasions on the server** (`ReactionAbilityListener`): `ON_BLOCKED` when the shield took the blow, `ON_SHOOT`,
   `ON_PROJECTILE_APEX` (`Stage.watch` follows a rising shot and calls `ShotHighestEvent`), `ON_PROJECTILE_LAND` (a block
-  was hit; a shot that strikes a creature is no occasion yet), `ON_JUMP`, `ON_CRAFT`, `ON_EAT`, `ON_BLOCK_BREAK`,
+  was hit), `ON_PROJECTILE_HIT` (a shot struck a creature and the server let it hurt), `ON_JUMP`, `ON_CRAFT`, `ON_EAT`, `ON_BLOCK_BREAK`,
   `ON_SLAY`, `ON_BREED`, `ON_NOTICED`. A spear's jab arrives as an ordinary blow.
 - **Credit.** An act that changed something counts at once on any occasion the holder brought about
   (`Sense.happens`). Shows count for nothing and cost nothing. What is kept while worn earns nothing.

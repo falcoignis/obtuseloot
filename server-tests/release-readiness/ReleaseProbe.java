@@ -596,7 +596,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("players", players); result.put("loot", loot); result.put("notes", notes);
         var seen = new LinkedHashMap<String, Object>();
         for (var entry : mobs.entrySet()) { var mob = entry.getValue(); var row = new LinkedHashMap<String, Object>(); row.put("valid", mob.isValid()); row.put("x", mob.getLocation().getX()); row.put("z", mob.getLocation().getZ());
-            row.put("y", mob.getLocation().getY()); row.put("scale", mob.getAttribute(Attribute.SCALE).getValue()); row.put("ai", mob.hasAI()); row.put("gravity", mob.hasGravity()); row.put("rising", mob.getVelocity().getY());
+            row.put("y", mob.getLocation().getY()); row.put("scale", mob.getAttribute(Attribute.SCALE).getValue()); row.put("ai", mob.hasAI()); row.put("health", mob.getHealth()); row.put("gravity", mob.hasGravity()); row.put("rising", mob.getVelocity().getY());
             row.put("glowing", mob.isGlowing()); row.put("effects", mob.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             row.put("target", mob.getTarget() == null ? null : mob.getTarget().getName()); row.put("sitting", mob instanceof Sittable sits && sits.isSitting());
             row.put("angry", mob instanceof Wolf wolf && wolf.isAngry());

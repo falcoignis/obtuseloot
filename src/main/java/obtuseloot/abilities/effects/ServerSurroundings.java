@@ -116,7 +116,7 @@ public final class ServerSurroundings implements Surroundings {
             case PlayerInteractEvent click -> click.getClickedBlock();
             case PlayerInteractEntityEvent click -> click.getRightClicked();
             case BlockDropItemEvent broken -> broken.getBlock();
-            case org.bukkit.event.entity.EntityDamageByEntityEvent blow -> context.trigger() == AbilityTrigger.ON_STRIKE ? blow.getEntity() : striker(blow);
+            case org.bukkit.event.entity.EntityDamageByEntityEvent blow -> context.trigger() == AbilityTrigger.ON_STRIKE || context.trigger() == AbilityTrigger.ON_PROJECTILE_HIT ? blow.getEntity() : striker(blow);
             case org.bukkit.event.entity.EntityDeathEvent death -> death.getEntity();
             case org.bukkit.event.entity.EntityShootBowEvent shot -> shot.getProjectile();
             case com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent thrown -> thrown.getProjectile();
@@ -183,7 +183,7 @@ public final class ServerSurroundings implements Surroundings {
             case org.bukkit.event.player.PlayerItemConsumeEvent eaten -> made(eaten.getItem());
             // The slain are still told of, as what they were and where they fell.
             case org.bukkit.event.entity.EntityDeathEvent death -> thing(death.getEntity());
-            case org.bukkit.event.entity.EntityDamageByEntityEvent blow when context.trigger() != AbilityTrigger.ON_STRIKE -> {
+            case org.bukkit.event.entity.EntityDamageByEntityEvent blow when context.trigger() != AbilityTrigger.ON_STRIKE && context.trigger() != AbilityTrigger.ON_PROJECTILE_HIT -> {
                 var striker = striker(blow);
                 yield striker.equals(player) || !visible(striker) ? null : thing(striker);
             }

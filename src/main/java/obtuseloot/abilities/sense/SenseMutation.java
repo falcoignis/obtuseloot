@@ -32,7 +32,7 @@ public final class SenseMutation {
     public static final List<AbilityTrigger> INPUTS = List.of(AbilityTrigger.ON_WORLD_SCAN, AbilityTrigger.ON_PLAYER_WITNESS,
             AbilityTrigger.ON_BLOCK_HARVEST, AbilityTrigger.ON_BLOCK_INSPECT, AbilityTrigger.ON_ENTITY_INSPECT,
             AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_BLOCKED, AbilityTrigger.ON_SHOOT, AbilityTrigger.ON_PROJECTILE_APEX,
-            AbilityTrigger.ON_PROJECTILE_LAND, AbilityTrigger.ON_SLAY, AbilityTrigger.ON_CRAFT, AbilityTrigger.ON_SNEAK, AbilityTrigger.ON_JUMP,
+            AbilityTrigger.ON_PROJECTILE_LAND, AbilityTrigger.ON_PROJECTILE_HIT, AbilityTrigger.ON_SLAY, AbilityTrigger.ON_CRAFT, AbilityTrigger.ON_SNEAK, AbilityTrigger.ON_JUMP,
             AbilityTrigger.ON_EAT, AbilityTrigger.ON_BLOCK_BREAK, AbilityTrigger.ON_BREED, AbilityTrigger.ON_NOTICED, Sense.WORN);
     /** What every place has, before an item has lived through anything. */
     private static final List<String> EVERYWHERE = List.of(Sense.KIND, Sense.WHERE, "light", "biome", "height", Sense.REMEMBER);

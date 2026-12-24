@@ -350,6 +350,12 @@ motion looks right is not checked. Where the server's own state is meant, the pr
   striker stood. `on_strike tell target.do-size-2-10`: the cow is 0.556 times its size within a second and a half. A bow
   with `on_projectile_land tell target.do-put-48`: after a level shot along the lane the player stands where the arrow
   struck.
+- F13. A shot that strikes a creature (added 2026-12-24 with the occasion, before its first run). A bow with
+  `on_projectile_hit tell target.do-toss-up-3`; a cow stands seven blocks east in the lane. After one level shot the
+  cow is hurt and is thrown more than a block and a half up, nothing is said, the bow rests and is a possible parent.
+  (First run, on MySQL and YAML: failed, and rightly. The plugin took the shooter for what the occasion is about, as
+  it does for a blow taken, so there was nothing to throw. Fixed in `ServerSurroundings`. The script also asked for a
+  creature's health, which the probe did not report; it does now.)
 - F11. Kept while a condition holds. A helmet with `on_worn when holder.time is night tell
   holder.do-give-night_vision-5`: no night vision by day, night vision within two seconds of nightfall, and none within
   two seconds of the next day.
@@ -409,6 +415,15 @@ Results on the state committed as `f6af3e2` plus these scripts (2026-12-24, late
   with another push, 5 that still do something.
 - The new checks alone, YAML (third run, before the last script correction): 30 of 31 and 8 of 8; F3 with sixty
   descendants: 37 unchanged, 15 with another push, 53 that still do something.
+- The new checks alone on that state, SQLite: 31 of 31 and 8 of 8.
+
+Results on the state after it, which adds the occasion of a shot that strikes a creature (F13) and drops the charges
+of abilities an item no longer has (2026-12-24, late): the new checks alone, F1 to F13, on YAML, SQLite and MySQL:
+32 of 32 before the restart and 8 of 8 after on each, no unexpected log lines. F13 on MySQL: the cow lost 8 of 100
+health, was thrown three blocks up, and the bow rested.
+
+The full kit was not run again on this last state; what changed since the full run on YAML is that occasion and the
+pruning.
 
 ## Findings of the first runs (2026-12-22)
 

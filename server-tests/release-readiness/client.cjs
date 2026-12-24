@@ -551,6 +551,10 @@ async function play() {
     expect('F10:size', Math.abs(s.mobs.cow.scale - 1 / 1.8) < .001, s.mobs.cow.scale);
     await request('case', { role: 'feats-creatures' }); await place(.5, -3.5); await feat('step', 'on_projectile_land tell target.do-put-48', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900); await shoot(A); await sleep(2500); s = await request('snapshot');
     const landed = s.notes.landed; expect('F10:put', !!landed && landed.block && me(s).x > 6 && Math.abs(me(s).x - landed.x) < .5 && rests(s, 'step'), { player: [me(s).x, me(s).y], shots: s.shots, landed, readyAt: s.items.step.readyAt, tick: s.tick });
+    // Added 2026-12-24 with the occasion, before its first run: a shot that strikes a creature.
+    await request('case', { role: 'feats-creatures' }); await place(.5, -3.5); cow = await cowAt({ x: 7.5 }); await feat('lift', 'on_projectile_hit tell target.do-toss-up-3', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    const from = mark(A); await shoot(A); let top = 64, hurt = 100; for (let i = 0; i < 10; i++) { const mob = (await request('snapshot')).mobs.cow; top = Math.max(top, mob.y); hurt = Math.min(hurt, mob.health); await sleep(90); } s = await request('snapshot');
+    expect('F13:shot-strikes', hurt < 100 && top > 65.5 && rests(s, 'lift') && quiet(A, from).length === 0 && await parent('lift'), { top, hurt, readyAt: s.items.lift.readyAt, tick: s.tick, said: quiet(A, from) });
   });
   await scenario('feats-kept', async () => {
     await place(.5, 4.5); const sees = async () => me(await request('snapshot')).effects.includes('night_vision'); await request('time', { at: 6000 }); await feat('owl', 'on_worn when holder.time is night tell holder.do-give-night_vision-5', { slot: 'HEAD' }); await sleep(1500); const day = await sees();

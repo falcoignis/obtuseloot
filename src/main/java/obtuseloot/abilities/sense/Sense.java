@@ -108,7 +108,8 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
                 case HOLDER, TOWARD -> true;
                 case CLICKED -> input == AbilityTrigger.ON_ENTITY_INSPECT;
                 case FOUND -> click(input);
-                case MET -> input == AbilityTrigger.ON_ENTITY_INSPECT || input == AbilityTrigger.ON_STRIKE || input == AbilityTrigger.ON_HURT || input == AbilityTrigger.ON_BLOCKED;
+                case MET -> input == AbilityTrigger.ON_ENTITY_INSPECT || input == AbilityTrigger.ON_STRIKE || input == AbilityTrigger.ON_HURT || input == AbilityTrigger.ON_BLOCKED
+                        || input == AbilityTrigger.ON_PROJECTILE_HIT;
                 case OWN -> input == AbilityTrigger.ON_SHOOT || input == AbilityTrigger.ON_PROJECTILE_APEX || input == AbilityTrigger.ON_PROJECTILE_LAND;
             };
         }
@@ -463,7 +464,7 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
     private static String occasion(AbilityTrigger input) {
         return switch (input) {
             case ON_STRIKE -> "Striking"; case ON_HURT -> "Wounded"; case ON_BLOCKED -> "Warding"; case ON_SHOOT -> "Loosed";
-            case ON_PROJECTILE_APEX -> "Zenith"; case ON_PROJECTILE_LAND -> "Landing"; case ON_SLAY -> "Slayer's"; case ON_CRAFT -> "Maker's";
+            case ON_PROJECTILE_APEX -> "Zenith"; case ON_PROJECTILE_LAND -> "Landing"; case ON_PROJECTILE_HIT -> "Marksman's"; case ON_SLAY -> "Slayer's"; case ON_CRAFT -> "Maker's";
             case ON_SNEAK -> "Crouching"; case ON_JUMP -> "Springing"; case ON_EAT -> "Feasting"; case ON_BLOCK_BREAK -> "Delver's";
             case ON_BREED -> "Herder's"; case ON_NOTICED -> "Hunted"; case ON_WORN -> "Mantle of"; case ON_BLOCK_HARVEST -> "Reaper's";
             case ON_PLAYER_WITNESS -> "Company"; case ON_WORLD_SCAN -> "Wayfarer's";
@@ -566,6 +567,7 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             case ON_SHOOT -> "When you shoot or throw";
             case ON_PROJECTILE_APEX -> "When your shot is at its highest";
             case ON_PROJECTILE_LAND -> "When your shot lands";
+            case ON_PROJECTILE_HIT -> "When your shot strikes a creature";
             case ON_SLAY -> "When you slay a creature";
             case ON_CRAFT -> "When you craft something";
             case ON_SNEAK -> "When you start to sneak";
@@ -585,7 +587,7 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             case MARK -> "the remembered place";
             case TARGET -> switch (input) {
                 case ON_ENTITY_INSPECT, ON_NOTICED -> "that creature"; case ON_PLAYER_WITNESS -> "that player";
-                case ON_STRIKE -> "the creature you struck"; case ON_HURT -> "whoever hurt you"; case ON_BLOCKED -> "whoever struck your shield";
+                case ON_STRIKE -> "the creature you struck"; case ON_PROJECTILE_HIT -> "the creature your shot struck"; case ON_HURT -> "whoever hurt you"; case ON_BLOCKED -> "whoever struck your shield";
                 case ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_LAND -> "your shot"; case ON_SLAY -> "the creature you slew";
                 case ON_CRAFT -> "what you made"; case ON_EAT -> "what you ate"; case ON_BREED -> "the young one";
                 default -> "that block";

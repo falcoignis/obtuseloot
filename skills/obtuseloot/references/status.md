@@ -11,7 +11,7 @@
   download, the line above the hotbar for changes of state only, close integration with PlaceholderAPI, LuckPerms and
   AuraSkills, and sub-agents used sparingly.
 - **Built (Claude's design; `docs/open-ended-evolution.md`, "The plan, and what is built"; engine map 3b):** an evolved
-  ability is an occasion (twenty), a pace (shared recovery, or one to five charges that come back by the clock, by
+  ability is an occasion (twenty-one), a pace (shared recovery, or one to five charges that come back by the clock, by
   time in play or by a deed), conditions, and parts that tell or do. Ten plain verbs with dials: push, toss, put, swap,
   hold, view, size, give, show, sound. Words for particles, sounds and status effects come from the game's registries.
   Eighteen starting abilities in that grammar, the owner's four examples first; with the 54 base abilities a new item
@@ -39,9 +39,13 @@
   how to change them); what is kept while worn earns nothing.
 - **Not done:** the test world brings about five occasions and leaves the verbs out, so there is **no registered run
   for this round** and the fifth run's findings are about the state before it. A measure of variety is to be fixed
-  in writing before that run (it replaces the growth row, owner 2026-12-24). A shot that strikes a creature is no
-  occasion yet. The consistent look and the integrations are not begun. Charges of abilities an item no longer has
-  are not pruned. Quick tier: 1,076 tests, 0 failures, 5 skipped.
+  in writing before that run (it replaces the growth row, owner 2026-12-24). The consistent look and the integrations are not
+  begun. Quick tier: 1,077 tests, 0 failures, 5 skipped.
+- **After the full run:** a bow had no occasion for the commonest thing a bow does, so a shot that strikes a creature
+  became the twenty-first occasion (`ON_PROJECTILE_HIT`), and charges of abilities an item no longer has are dropped
+  when its abilities are read. Its server check failed on the first run and rightly (the shooter was taken for the
+  target), was fixed, and the new checks alone then passed on YAML, SQLite and MySQL: 32 of 32 and 8 of 8 on each.
+  The full kit was not run again on this last state.
 
 ## 2026-12-24 (night): the owner decides for the one line; the server kit on SQLite and MySQL; the periodic save writes together
 

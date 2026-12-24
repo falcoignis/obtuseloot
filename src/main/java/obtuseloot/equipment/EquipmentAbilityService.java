@@ -137,7 +137,10 @@ public final class EquipmentAbilityService {
             var binding = current.get(slot);
             if (binding == null) continue;
             var display = new ArrayList<String>();
-            for (var definition : definitions(id, binding.artifact())) {
+            var held = definitions(id, binding.artifact());
+            // An item changes what it can do as it evolves, and what it no longer has needs no charges. Nothing is asked of an item that holds none.
+            binding.artifact().keepAbilityCharges(ability -> held.stream().anyMatch(definition -> definition.id().equals(ability)));
+            for (var definition : held) {
                 var registration = abilities.registry().registrationById(definition.id());
                 if (registration == null || !registration.supports(definition)
                         || !registration.activationFor(definition).slots().contains(slot) || !permitted(player, registration)) continue;

@@ -1219,10 +1219,11 @@ something and tell about it. It is now an occasion, a pace, conditions, and part
 inherited and varied at birth by the same operator as before (`SenseMutation`), one change per item, and nothing in it
 is picked from a list of finished abilities.
 
-- **Occasions, twenty instead of five.** The old five (travelling, a player in sight, a harvest, a click on a block, a
-  click on a creature) and: a blow struck, being hurt, a blow the shield took, a shot, a shot's highest point, a shot
-  that lands, a kill, crafting, sneaking, a jump, eating, breaking a block, breeding, being noticed by a creature, and
-  being worn. An item is only born with an occasion its kind can set off: shots for bows, crossbows and tridents, blows
+- **Occasions, twenty-one instead of five.** The old five (travelling, a player in sight, a harvest, a click on a
+  block, a click on a creature) and: a blow struck, being hurt, a blow the shield took, a shot, a shot's highest point,
+  a shot that lands, a shot that strikes a creature (added after the first server runs, when it turned out a bow had
+  no occasion for the commonest thing a bow does), a kill, crafting, sneaking, a jump, eating, breaking a block,
+  breeding, being noticed by a creature, and being worn. An item is only born with an occasion its kind can set off: shots for bows, crossbows and tridents, blows
   for what is held and is not a bow or a shield, the shield's occasion for shields, being worn for armor.
 - **Ten plain verbs,** each with dials that are inherited and varied one at a time: push the holder (up, toward, away
   from or over something, one to six blocks), toss a creature or one's own shot (up, toward, away), put the holder where

@@ -112,6 +112,10 @@ public final class ReactionAbilityListener implements Listener {
     public void onStrike(EntityDamageByEntityEvent event) {
         if (event.getDamager() instanceof Player player && event.getEntity() instanceof LivingEntity && event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK)
             react(player, AbilityTrigger.ON_STRIKE, true, event.getFinalDamage(), event);
+        // A shot that struck: this is the blow as the server let it land, not the touch that a protected creature shrugs off.
+        else if (event.getDamager() instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof Player shooter
+                && event.getEntity() instanceof LivingEntity struck && struck != shooter)
+            react(shooter, AbilityTrigger.ON_PROJECTILE_HIT, true, event.getFinalDamage(), event);
     }
 
     private static final java.util.Set<org.bukkit.event.entity.EntityTargetEvent.TargetReason> FINDING = java.util.EnumSet.of(

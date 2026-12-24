@@ -29,7 +29,7 @@ public record AbilityActivationPolicy(Mode mode, Set<EquipmentSlot> slots) {
         boolean armor = kind.hasRole(obtuseloot.artifacts.EquipmentRole.ARMOR), shield = kind.hasRole(obtuseloot.artifacts.EquipmentRole.SHIELD),
                 shoots = kind.hasRole(obtuseloot.artifacts.EquipmentRole.RANGED_WEAPON) || kind == obtuseloot.artifacts.EquipmentArchetype.TRIDENT;
         return switch (occasion) {
-            case ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_LAND -> shoots;
+            case ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_LAND, ON_PROJECTILE_HIT -> shoots;
             case ON_STRIKE -> !armor && !shield && !kind.hasRole(obtuseloot.artifacts.EquipmentRole.RANGED_WEAPON);
             case ON_BLOCKED -> shield;
             case ON_WORN -> armor;
@@ -41,7 +41,7 @@ public record AbilityActivationPolicy(Mode mode, Set<EquipmentSlot> slots) {
     public static AbilityActivationPolicy evolved(AbilityTrigger trigger) {
         return switch (trigger) {
             case ON_STRIKE -> new AbilityActivationPolicy(Mode.REACTION, Set.of(EquipmentSlot.HAND));
-            case ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_LAND, ON_BLOCKED -> new AbilityActivationPolicy(Mode.REACTION, Set.of(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND));
+            case ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_LAND, ON_PROJECTILE_HIT, ON_BLOCKED -> new AbilityActivationPolicy(Mode.REACTION, Set.of(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND));
             case ON_WORN -> new AbilityActivationPolicy(Mode.PASSIVE, Set.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET));
             default -> defaults(trigger);
         };

@@ -165,6 +165,20 @@ class VerbsTest {
         assertEquals(Set.of("give", "show", "size"), helmet, "what is worn keeps up what can be kept");
     }
 
+    /** A bow's commonest deed is an occasion of its own, about the creature and not about the shot. */
+    @Test void aShotThatStrikesACreatureIsAnOccasionForWhatShoots() {
+        var lift = Sense.parse("on_projectile_hit tell target.do-toss-up-3");
+        assertEquals("When your shot strikes a creature: the creature your shot struck (throws it about 3 blocks up).", lift.explain(acts()));
+        assertTrue(lift.name(acts()).startsWith("Marksman's "), lift.name(acts()));
+        assertTrue(AbilityActivationPolicy.fits(AbilityTrigger.ON_PROJECTILE_HIT, item(EquipmentArchetype.BOW)));
+        assertTrue(AbilityActivationPolicy.fits(AbilityTrigger.ON_PROJECTILE_HIT, item(EquipmentArchetype.TRIDENT)));
+        assertFalse(AbilityActivationPolicy.fits(AbilityTrigger.ON_PROJECTILE_HIT, item(EquipmentArchetype.IRON_SWORD)));
+        assertFalse(AbilityActivationPolicy.fits(AbilityTrigger.ON_PROJECTILE_HIT, item(EquipmentArchetype.IRON_HELMET)));
+        assertTrue(Sense.happens(AbilityTrigger.ON_PROJECTILE_HIT));
+        assertTrue(obtuseloot.abilities.sense.SenseMutation.INPUTS.contains(AbilityTrigger.ON_PROJECTILE_HIT));
+        assertEquals(21, obtuseloot.abilities.sense.SenseMutation.INPUTS.size());
+    }
+
     @Test void whatAnActCostsGrowsWithWhatItDoes() {
         var acts = acts();
         assertEquals(240, acts.ticks(Sense.parse("on_jump tell holder.do-hold-10").tell().getFirst()));

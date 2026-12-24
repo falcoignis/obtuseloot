@@ -62,7 +62,9 @@ public enum AbilityTrigger {
     /** The holder made something at a crafting grid. */
     ON_CRAFT,
     /** No event: what an evolved ability keeps up for as long as its item is worn. */
-    ON_WORN;
+    ON_WORN,
+    /** A shot of the holder's struck a creature and the server let it hurt. */
+    ON_PROJECTILE_HIT;
 
     /**
      * Each of these is one real event that the ability answers at once, and its own recovery paces it. A budget on top
@@ -71,7 +73,7 @@ public enum AbilityTrigger {
     public boolean reaction() {
         return switch (this) {
             case ON_HURT, ON_NOTICED, ON_STRIKE, ON_SLAY, ON_BLOCK_BREAK, ON_PROJECTILE_LAND, ON_EAT, ON_BREED, ON_SNEAK, ON_TREAD,
-                 ON_SHOOT, ON_PROJECTILE_APEX, ON_BLOCKED, ON_JUMP, ON_CRAFT -> true;
+                 ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_HIT, ON_BLOCKED, ON_JUMP, ON_CRAFT -> true;
             default -> false;
         };
     }
