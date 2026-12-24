@@ -169,6 +169,17 @@ class EquipmentAbilityServiceTest {
     private boolean firstOutcomePositive() { return movementOutcomes.stream().anyMatch(o -> o.liveMeasured() && o.result().observedAmount() > 0); }
 
 
+    @Test void publishedRecoveryIsCountedOnTheClockItemsRecoverBy() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); item.setAbilityReadyAt(inspect.id(), 141);
+        var clock = new java.util.concurrent.atomic.AtomicLong(100);
+        service.gameClock(clock::get); service.reconcile(player);
+        assertEquals("false", service.views().value(owner, "mainhand_ready"));
+        assertEquals("3", service.views().value(owner, "mainhand_recovery"));
+        clock.set(141); service.reconcile(player);
+        assertEquals("true", service.views().value(owner, "mainhand_ready"));
+        assertEquals("0", service.views().value(owner, "mainhand_recovery"));
+    }
+
     @Test void allSlotsHaveIndependentPassivesAndIdleReconciliationDoesNotReroll() {
         for (var slot : EquipmentBindings.SLOTS) equip(slot, slot == EquipmentSlot.CHEST ? "elytra" : "diamond_sword", passive);
         service.reconcile(player);

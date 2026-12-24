@@ -12,6 +12,8 @@ public interface LiveAbilityEffect {
     default boolean watches(AbilityDefinition definition, AbilityTrigger occasion) { return false; }
     /** Such an occasion came about for the holder of an item that has the ability on. */
     default void watched(AbilityDefinition definition, AbilityEventContext context, org.bukkit.entity.Player player) { }
+    /** The charges the ability holds of its own, as {@code Name 1/2}, or null when it holds none. Changes nothing. */
+    default String heldCharges(AbilityDefinition definition, obtuseloot.artifacts.Artifact item, org.bukkit.entity.Player player) { return null; }
     /** The holder left the server; anything remembered about what they were told can go. */
     default void forget(java.util.UUID holder) { }
     default AbilityExecutionResult execute(AbilityDefinition definition, AbilityEventContext context, int stage,

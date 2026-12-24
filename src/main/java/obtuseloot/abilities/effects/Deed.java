@@ -42,7 +42,7 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
                 Math.max(0, setRecovery()), report.commit());
     }
     /** What happens to the holder goes above the hotbar, not into the chat. */
-    @Override protected void tell(Player player, String text, AbilityEventContext context) { if (!quiet) player.sendActionBar(text); }
+    @Override protected void tell(Player player, String text, AbilityEventContext context) { if (!quiet) obtuseloot.integrations.StateLine.send(player, text); }
 
     /** Whether {@code by} may know that {@code other} is there. Nobody learns of a hidden player through an ability. */
     static boolean seen(Player by, Player other) {

@@ -34,11 +34,21 @@ public final class SenseEffect extends MeasuredUtilityEffect {
 
     /** What one charge of an ability costs, in ticks. */
     private long price(Sense sense) { return sense.pace().dearer(sense.price(acts::ticks, acts::show)); }
+    /** The charges as they stand with the time that has passed counted, without writing that to the item. */
+    private obtuseloot.abilities.sense.Charge settled(AbilityDefinition definition, obtuseloot.artifacts.Artifact item, Player player) {
+        var sense = definition.sense();
+        return item.abilityCharge(definition.id()).settled(sense.pace(), price(sense), System.currentTimeMillis(),
+                player.getStatistic(org.bukkit.Statistic.PLAY_ONE_MINUTE), player.getUniqueId());
+    }
+    @Override public String heldCharges(AbilityDefinition definition, obtuseloot.artifacts.Artifact item, Player player) {
+        var sense = definition.sense();
+        if (sense == null || sense.pace().charges() == 0) return null;
+        return definition.name() + " " + settled(definition, item, player).left(sense.pace()) + "/" + sense.pace().charges();
+    }
     /** The charges of an ability as they stand now, with the time that has passed counted. */
     private obtuseloot.abilities.sense.Charge charge(AbilityDefinition definition, obtuseloot.artifacts.Artifact item, Player player) {
-        var sense = definition.sense();
         var before = item.abilityCharge(definition.id());
-        var now = before.settled(sense.pace(), price(sense), System.currentTimeMillis(), player.getStatistic(org.bukkit.Statistic.PLAY_ONE_MINUTE), player.getUniqueId());
+        var now = settled(definition, item, player);
         if (!now.equals(before)) item.setAbilityCharge(definition.id(), now);
         return now;
     }
@@ -74,7 +84,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         var after = before.paid(sense.pace(), acts.pays(deed.on()), price(sense));
         item.setAbilityCharge(definition.id(), after);
         // A charge that is back is a change of state, which is what the line above the hotbar is for.
-        if (after.left(sense.pace()) > before.left(sense.pace())) player.sendActionBar(charges(definition, after.left(sense.pace()), sense.pace().charges()));
+        if (after.left(sense.pace()) > before.left(sense.pace())) obtuseloot.integrations.StateLine.send(player, charges(definition, after.left(sense.pace()), sense.pace().charges()));
     }
 
     @Override public Set<AbilityTrigger> otherTriggers() { return Set.copyOf(SenseMutation.INPUTS); }
@@ -100,7 +110,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
             if (charge == null) return;
             var spent = charge.spent();
             item.setAbilityCharge(definition.id(), spent);
-            player.sendActionBar(charges(definition, spent.left(pace), pace.charges()));
+            obtuseloot.integrations.StateLine.send(player, charges(definition, spent.left(pace), pace.charges()));
         };
         // What the holder did or what was done to them, and a click above all, makes what the ability does in answer count
         // at once, as a base ability's act does. What an item does to its holder by itself while they travel is told like
@@ -150,7 +160,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         lines.put(player, line);
         var stage = obtuseloot.abilities.verbs.Stage.live();
         // Without a running plugin there is no top of the screen to write on, as in a test.
-        if (stage != null) stage.notice(player, line.text()); else player.sendActionBar(line.text());
+        if (stage != null) stage.notice(player, line.text()); else obtuseloot.integrations.StateLine.send(player, line.text());
     }
     /** The line with {@code text} added; null when there is nothing to add. */
     static Line joined(Line before, String text, long tick) {

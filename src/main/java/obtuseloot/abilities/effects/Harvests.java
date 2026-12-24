@@ -127,7 +127,7 @@ public final class Harvests {
                 if (!server.allowed(change) || change.getFoodLevel() <= hungry.getFoodLevel()) return null;
                 return did(definition, "shared your meal with " + hungry.getName(), hungry.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.SOCIAL_SIGNAL, () -> {
                     hungry.setFoodLevel(change.getFoodLevel());
-                    hungry.sendActionBar(chat(definition.name() + ": " + player.getName() + " shared a meal with you"));
+                    obtuseloot.integrations.StateLine.send(hungry, chat(definition.name() + ": " + player.getName() + " shared a meal with you"));
                 });
             }
         };

@@ -122,7 +122,7 @@ public final class Gestures {
                         AbilityOutcomeType.SOCIAL_SIGNAL, () -> {
                             player.setHealth(player.getHealth() - given);
                             hurt.heal(given);
-                            if (hurt instanceof Player other) other.sendActionBar(chat(definition.name() + ": " + player.getName() + " gave you some of their health"));
+                            if (hurt instanceof Player other) obtuseloot.integrations.StateLine.send(other, chat(definition.name() + ": " + player.getName() + " gave you some of their health"));
                         });
             }
         };
@@ -148,7 +148,7 @@ public final class Gestures {
                     held.setAmount(held.getAmount() - 1);
                     player.getInventory().setItem(from, held.getAmount() > 0 ? held : null);
                     other.getWorld().dropItem(other.getLocation(), gift, item -> { item.setOwner(other.getUniqueId()); item.setPickupDelay(0); });
-                    other.sendActionBar(chat(definition.name() + ": " + player.getName() + " gave you " + what));
+                    obtuseloot.integrations.StateLine.send(other, chat(definition.name() + ": " + player.getName() + " gave you " + what));
                 });
             }
         };
@@ -290,7 +290,7 @@ public final class Gestures {
                             for (Player hearer : hearers) {
                                 var at = hearer.getLocation();
                                 String way = Thing.way(block.getX() + .5 - at.getX(), block.getY() - at.getY(), block.getZ() + .5 - at.getZ());
-                                hearer.sendActionBar(chat(String.format(Locale.ROOT, "%s: %s rings the bell%s", definition.name(), player.getName(), way.isEmpty() ? " beside you" : " " + way)));
+                                obtuseloot.integrations.StateLine.send(hearer, chat(String.format(Locale.ROOT, "%s: %s rings the bell%s", definition.name(), player.getName(), way.isEmpty() ? " beside you" : " " + way)));
                             }
                         });
             }
