@@ -13,6 +13,7 @@ import obtuseloot.artifacts.ArtifactWaypoint;
 import obtuseloot.ecology.Marks;
 import org.bukkit.entity.Player;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -33,9 +34,12 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         Sense sense = definition.sense();
         if (sense == null) return null;
         var item = context.artifact();
-        var report = sense.sense(new ServerSurroundings(player, context, item.abilityWaypoint(ID), lenders));
+        var line = deliberate(context) ? null : lines.get(player);
+        var report = sense.sense(new ServerSurroundings(player, context, item.abilityWaypoint(ID), lenders)
+                .beside(line != null && line.tick() == context.gameTick() ? line.length() : 0));
         if (report == null) return null;
-        String text = definition.name() + ": " + report.text();
+        // With no room left on the line it marked or did something without a word.
+        String text = report.text().isEmpty() ? "" : definition.name() + ": " + report.text();
         var subjects = report.about().stream().map(Thing::id).toList();
         Runnable acts = () -> report.acts().forEach(act -> act.commit().run());
         // What the holder asked for by a click counts at once, as a base ability's act does. What an item does to its
@@ -63,9 +67,28 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         return super.rests(definition) || definition.sense() != null && definition.sense().tell().stream().anyMatch(reading -> reading.act() != null);
     }
 
-    /** What nobody asked for stays out of the chat. */
+    /** What stands above a player's hotbar, and since when. */
+    record Line(long tick, String text, int length) { }
+    private final Map<Player, Line> lines = new java.util.WeakHashMap<>();
+
+    /**
+     * What nobody asked for stays out of the chat. Above the hotbar a new line takes the place of the one before, so
+     * what several worn items tell in the same tick is sent as one line; {@link Sense#LINE} saw to it that it fits.
+     */
     @Override protected void tell(Player player, String text, AbilityEventContext context) {
-        if (deliberate(context)) super.tell(player, text, context); else player.sendActionBar(text);
+        if (deliberate(context)) { super.tell(player, text, context); return; }
+        var before = lines.get(player);
+        var line = joined(before != null && before.tick() == context.gameTick() ? before : null, text, context.gameTick());
+        if (line == null) return;
+        lines.put(player, line);
+        player.sendActionBar(line.text());
+    }
+    /** The line with {@code text} added; null when there is nothing to add. */
+    static Line joined(Line before, String text, long tick) {
+        int length = text.replaceAll("\u00a7.", "").length();
+        if (length == 0) return null;
+        return before == null ? new Line(tick, text, length)
+                : new Line(tick, before.text() + "\u00a78" + Sense.BETWEEN + text, before.length() + Sense.BETWEEN.length() + length);
     }
     @Override protected long repeatQuietTicks(AbilityEventContext context) { return deliberate(context) ? 0L : 600L; }
     private static boolean deliberate(AbilityEventContext context) {

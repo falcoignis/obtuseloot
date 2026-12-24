@@ -1,5 +1,178 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-24 (night): the owner decides for the one line; the server kit on SQLite and MySQL; the periodic save writes together
+
+- **Not released, no tag.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of `ea24c58`; with the owner's
+  decision below this round goes into one pull request, merged once its own build passes.
+- **Owner decision (2026-12-24): the one line of 80 characters above the hotbar, shared by the worn items that speak
+  at the same moment.** Asked in full, answered "80 cahracters"; Claude read that as yes to the limit with the shared
+  line and said so. In the ledger. So the fifth registered run counts for a state the owner has decided on, except for
+  new searches at full reach, which is still not ruled on.
+- **Still open for the owner: what growth (row 5) is to mean for the alpha.** No tag follows from anything here.
+- **Server kit on SQLite and MySQL at `87d8346`:** 128 of 130 each, 7 of 7 after the restart. Beside E5, SQLite failed
+  D36 once (the cow had strolled 9.54 of the 9.6 blocks the preparation wants; the ability worked) and MySQL failed E8
+  once (no credit yet when asked after the walk back to the remembered place). Neither failed again in nine further
+  full runs. No expectation was changed.
+- **E8 is explained and shown:** the plugin's five-minute save fell into the walk and held the main thread. A save by
+  itself loses no credit; with the server held 4.5 seconds on purpose E8 fails 3 of 3 the same way and the credit is
+  there 1.5 seconds later. The check is right; what it found is the pause.
+- **The pause, measured** (new `save-cost` in the kit, `AUTOSAVE=3600`; one save of everything an eleven-minute kit run
+  changed, about 1,700 to 2,000 items, far more than play changes): 6.1 s on MySQL, 3.6 s on SQLite, 2.0 s on YAML, all
+  on the main thread; the same save with nothing changed 6 to 9 ms. Every changed item and lineage was a transaction
+  of its own.
+- **Changed in the plugin:** a periodic save gives a database all changed items as one transaction and all changed
+  lineages as another, with the old one-by-one way as the fallback (`engine-map.md`, "The periodic save writes
+  together"). The same save then: 2.6 s on MySQL, 1.3 s on SQLite; YAML is not changed (2.5 s in its second run, which
+  shows how much one run differs from the next). Timed outside the server on the same 1,729 items: 1,870 ms to 830 ms
+  on SQLite, 2,360 ms to 1,490 ms on MySQL, of which about 700 ms each is turning the items into text.
+- **An independent review of that change** (two reviewers, read-only) found one real gap and two smaller points, all
+  corrected before the commit: a transaction ended by a Java `Error` was rolled back but its items still counted as
+  written; a test whose name said more than it tested; and a store of files was tried "together" first, which on a
+  failed write would have written files twice. Files are now never tried together.
+- **Final state, the save every five minutes as shipped:** 130 of 131 on MySQL, SQLite and YAML (the one failure is
+  E5), 7 of 7 after the restart. Quick tier 1,061 run, none failed, 5 skipped; slow tier 56 run, none failed, 8 skipped.
+- **Not done, later work:** the save is still on the main thread, and what it costs in ordinary play (a few changed
+  items for each player) is not measured; D36's preparation has a margin of a few hundredths of a block.
+
+## 2026-12-24 (evening): the fifth registered run is made; four conditions hold; ahead of the kit in all three worlds; no growth
+
+- **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
+  `ea24c58`.
+- **The run** (96,000 turns, seeds 701 to 712, three worlds, plugin and model of `87d8346`, fixed in writing before it
+  started, made once): table and limits in `docs/open-ended-evolution.md`, "The fifth registered run"; numbers in
+  `docs/data/open-ended-evolution/registered-2026-12-24-fifth/`.
+- **Rows 1 to 4 pass in all three worlds, with and without the aids,** for the third registered run in a row. The
+  owner's four conditions hold in the model.
+- **Row 5 (growth) fails in all six cases.** Say for every world: it keeps adapting and does not keep growing. The arm
+  that may not grow past its first third leads about as often as the plugin everywhere (changing 9.27 against 8.99,
+  steady 13.45 against 13.66, living 2.38 against 2.40).
+- **Against the hand-made kit** (rule fixed before the fourth run; with the aids): **ahead in all three worlds, in every
+  seed.** Changing +1.77 ± 0.17 of the kit's 7.22, steady +3.24 ± 0.34 of 10.42, living +0.61 ± 0.11 of 1.79. Without
+  the aids also ahead in all three (+1.82 ± 0.23, +3.16 ± 0.15, +0.53 ± 0.12; the living world in 11 of 12 seeds).
+- **So of the owner's two requirements for an alpha (2026-12-23):** not behind the kit is met in all three worlds in a
+  registered run; growth is met in none. No alpha follows from this by itself, and a tag needs the owner's approval in
+  any case.
+- **What the result rests on, and the owner has ruled on none of it:** (1) the one line of 80 characters above the
+  hotbar, shared by the worn items that speak at the same moment; (2) new searches start at a sense's full reach, ten
+  blocks. Full reach is set by hand, as the kit's is; the gap of the fourth run was closed by that and not by selection
+  finding reach, and in effect reach no longer varies. If the owner says no to either, this run does not count for what
+  ships and that state needs a run of its own on unused seeds.
+- **Open for the owner:** the line; what growth is to mean; and whether the full reach stays. Claude's view on growth,
+  not measured and for the owner to judge: under one shared line there is little larger left to grow into that a holder
+  could be told, so row 5 cannot tell "stopped growing" from "grew early to what one line holds" and is unlikely to
+  pass with the aids. With the aids it has failed on every state that has the line. Without them it passed twice on the
+  development seeds, barely, in the changing world, before the full reach.
+- **Limits:** a model and not a server; selection aids on; the kit is one kit of six forms written by Claude, so being
+  ahead of it does not show that nobody could write a better one. On a server E5 stays open, the cost of a chunk
+  crossing in ordinary play is not measured, and the server kit ran on YAML only on this state (SQLite and MySQL
+  since: see the entry above).
+- Tests on this state (`87d8346`, nothing in the code changed since): quick tier 1,054 run, none failed, 5 skipped;
+  slow tier 56 run, none failed, 8 skipped; server kit on YAML 129 of 130 with two players and 7 of 7 after the
+  restart, the one failure being E5.
+- Seeds used up: 101 to 106, 221 to 226 (development), 301 to 306, 501 to 512, 601 to 612, 701 to 712.
+
+## 2026-12-24 (later): the fourth registered run is made; four conditions hold; behind the kit in one world of three; no growth (superseded above)
+
+- **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
+  `ea24c58`.
+- **The run** (96,000 turns, seeds 601 to 612, three worlds, plugin and model of `172a6af`, fixed in writing before it
+  started): tables and caveats in `docs/open-ended-evolution.md`, "The fourth registered run"; numbers in
+  `docs/data/open-ended-evolution/registered-2026-12-24/`.
+- **Rows 1 to 4 pass in all three worlds, with and without the aids.** The owner's four conditions hold in the model.
+- **Row 5 (growth) fails in all six cases.** Say for every world: it keeps adapting and does not keep growing.
+- **Against the hand-made kit** (rule fixed before the run; with the aids): ahead in the changing world, only just
+  (+0.39 ± 0.19); ahead in the steady world (+1.87 ± 0.24); **behind in the living world** (-0.28 ± 0.09 of 1.81, about
+  a sixth). So of the owner's two requirements for an alpha (2026-12-23) neither is met in full: not behind the kit holds
+  in two worlds of three, growth in none.
+- **The state measured is the proposed one:** one line of 80 characters above the hotbar, shared by the worn items that
+  speak at the same moment. The owner has not decided on it. If the answer is no, this run does not count for what ships.
+- **Open for the owner:** the line; and what growth is to mean. Claude's view, for the owner to judge: row 5 asks for
+  more size than a readable line can pay for, so it cannot pass on this design however well evolution works. (Worded
+  too strongly: row 5 had passed twice without the aids on the development seeds. See the entry above.)
+- **Found since (same day, development seeds only, nothing registered):** the kit's lead in the living world was its
+  reach; selection did not lengthen reach, and most credit there (86 in 100 in the run looked at) is for things a holder
+  uses in passing. Four changes to how credit is counted were tried and taken out: none led players more often in every
+  world. **Adopted on the branch: a new search starts at a sense's full reach, ten blocks.** In effect reach is now set
+  by hand: it hardly varies afterwards. Plugin alone on the development seeds: living 1.45 to 2.39, changing 7.37 to
+  8.57, steady 11.46 to 13.45. **With all controls on the development seeds** (`a738f85`): rows 1 to 4 pass in all six
+  cases, row 5 fails in all six; plugin less kit +1.69 ± 0.32 changing, +3.25 ± 0.27 steady, +0.31 ± 0.12 living (kit
+  6.88, 10.20, 2.08). The living figure is the size of what another draw of the same kit gives (the kit moved by 0.28
+  between commits), so it shows "no longer behind", not a lead; at 96,000 turns it is +0.41 ± 0.10. The frozen arm leads
+  as often as the plugin, and in the changing world with the aids more often (0.44 ± 0.16). On the final state: quick
+  tier 1,054 run, none failed, 5 skipped; slow tier 56 run, none failed, 8 skipped; server kit on YAML 129 of 130 with
+  two players and 7 of 7 after the restart, the one failure being the known open E5. An independent review of the change and of every figure
+  written about it found two wrong figures and several overstatements, corrected in the same commit, and that the
+  server kit's figure for the cost of a chunk crossing never timed a search. **That figure (0.47 ms) is withdrawn.**
+  Timed properly, the worst crossing that can be built took 9.5 ms in the median and 17 ms at most at ten blocks; the
+  search was then made cheaper (a reading goes through the blocks of its kind only, a block's state is read once a
+  tick) and the same crossing takes 6.5 ms and 10.8 ms at most. Cost in ordinary play is not measured. See
+  `server-tests/release-readiness/README.md`, "What a search costs".
+  Not yet done on this state: a registered run (needs unused seeds, 701 to 712). See `docs/open-ended-evolution.md`,
+  "Why evolution stayed behind the kit in the living world" and what follows it.
+- Seeds used up: 101 to 106, 221 to 226 (development), 301 to 306, 501 to 512, 601 to 612.
+
+## 2026-12-24: fourth round on the branch; level with the kit with the aids; growth still fails (superseded above)
+
+- **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
+  `ea24c58`. The owner's decision stands: growth (row 5) and the gap to the kit before any alpha.
+- **What the round changed** (`docs/open-ended-evolution.md`, "Fourth round"): a change to a sense is first of all a whole
+  reading that comes, goes or is replaced; a new reading is as often a copy of one the sense has, turned to another thing,
+  as it is drawn from nothing; a birth brings one change on average for the whole item. A first version drew one change
+  for each sense and left hardly any child a copy, so that lines of descent all but vanished; found by the experiment and
+  corrected (`da0fb9f`).
+- **Measured on the development seeds 221 to 226, 48,000 turns, all eight arms, on `605992c` with the one line** (no
+  registered result): rows 1 to 4 pass in all six cases. With the aids, as the plugin runs, it is level with the hand-made
+  kit in all three worlds within the error (plugin less kit -0.15 ± 0.28, +0.60 ± 0.38, -0.16 ± 0.16 trips per 1,000
+  turns in the changing, steady and living world). Without the aids it is still behind in the living world (-0.66 ± 0.18 of
+  2.97). **Row 5 fails in five of six cases.** The arm that may not grow leads as often and "still grows" by the row's own
+  measure: under one line there is nothing larger to grow into, so the row cannot tell early growth from none.
+- **Open for the owner:** (1) the one line of 80 characters above the hotbar (`947859f`, proposed, on the branch). Without
+  it a server credits an item for things that ran off the screen. One change for each sense was measured and helps only
+  without the line; it is not in the code. (2) What growth is to mean when a screen bounds what can be told: row 5 stands
+  as registered and fails; changing it is the owner's decision, not Claude's.
+- **Found and changed after that (on the branch, part of the same proposal):** several worn items that answered one
+  event each sent a line above the hotbar in the same tick, and a player saw only the last; all were charged and credited.
+  Shown on a server (check E11 against `605992c`). Now they share the one line, and what finds no room stays silent and
+  ready. In the model everybody leads a quarter to a half less often again, the kit as well; the plugin is then ahead of
+  the kit in the changing and the steady world and a fifth behind it in the living one with the aids (about twice the
+  error). With all controls on the same seeds: rows 1 to 4 pass in all six cases, row 5 fails in five; in the steady
+  world the arm that may not grow leads more often than the plugin, by twice the error.
+- **The fourth registered run is fixed and started on this proposed state** (`172a6af`; seeds 601 to 612, 96,000 turns,
+  the same five rows, and a rule for "not behind the kit" written down before it). If the owner decides against the line
+  it does not count for what ships. Result: `docs/open-ended-evolution.md`, when it is in.
+- **Tests on `605992c`:** quick tier 1,050, slow tier 56, no failures. Server kit on YAML: 126 of 127 play checks and 7 of
+  7 after the restart; the one failure is the open finding E5. SQLite and MySQL were not run on this state, and the
+  server's time per tick was not measured.
+- **Next:** the result of the registered run, and the owner's word on the line and on what growth is to mean. Then the
+  pull request and the merge. Seeds used up: 101 to 106, 221 to 226 (development), 301 to 306, 501 to 512, 601 to 612.
+
+## 2026-12-23 (night): fourth round; the cause of the gap to the kit found (superseded above)
+
+- **Not released, no tag.** The owner decided after the registered run: growth (row 5) and the gap to the hand-made kit are
+  both to be worked on before any alpha (`decisions.md`). The entry below is superseded in its "Next".
+- **Cause found: how a sense varied at a birth.** Every part had the same small chance to change. Most changes were small
+  edits that broke a reading, and a longer sense lost readings faster than it gained them. Credit by coincidence, which
+  looked like the cause first, was not it. Trials, numbers and what was left out: `docs/open-ended-evolution.md`, "Fourth
+  round".
+- **Changed on the branch (commit 1, not merged):** a change to a sense is first of all a whole reading that comes, goes or
+  is replaced; a birth brings one change on average for the whole item, as before; the server reads the blocks around a spot once per tick for
+  everything that asks; an item tells a long sense in short and `/ol info` lists it in full. On development seed 221
+  (one run each, a counting tool, not the experiment) the plugin then led players 14.4, 28.6 and 7.1 times per 1,000
+  player turns in the changing, steady and living world; the kit 14.8, 23.0 and about 4.4; the plugin before 8.8, 17.4, 2.0.
+- **Proposed on the branch (commit 2, not merged, the owner decides):** above the hotbar one firing of a sense tells one
+  line of 80 characters. Without it a grown sense tells four and more things at once and the line runs off the screen. It
+  is a bound set by hand and trades away some emergence. With it everybody leads a third to a half less often: plugin 9.5,
+  15.9 and 3.2, kit 10.3 in the changing world.
+- **Not shown yet:** anything on registered seeds. Rows 1 to 5 with the controls on the development seeds were being run
+  when this was written; the numbers above are single runs of a tool that is not the experiment. Length now drifts upward
+  without selection, so length is no evidence of growth. The shared reading of blocks was tested as code, not timed on a
+  server.
+- **Tests on the state with both commits (`947859f`):** quick tier 1,049, slow tier 56, no failures. Server kit on YAML:
+  126 of 127 play checks and 7 of 7 after the restart; the one failure is the open finding E5, unchanged. SQLite and MySQL
+  were not run on this state.
+- **Next:** the owner's word on the one line. Then the experiment on the development seeds for the state decided, merge,
+  and the fourth registered run on unused seeds (not 101 to 106, 221 to 226, 301 to 306, 501 to 512), same five rows.
+
 ## 2026-12-23 (evening): the registered run is made; the owner's four conditions hold in the model, growth goes on in one world of three at most
 
 - **Not released, no tag.** Whether this is enough for an alpha is the owner's decision; it has been put to them.

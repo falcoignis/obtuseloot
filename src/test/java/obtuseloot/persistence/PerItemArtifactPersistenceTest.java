@@ -115,6 +115,79 @@ class PerItemArtifactPersistenceTest {
         assertTrue(store.loadArtifactProfile(sword.getArtifactStorageKey()).getLoreHistory().contains("refused once"), "a failed write is retried");
     }
 
+    @Test void aPeriodicSaveWritesAllChangedItemsAsOneTransaction() throws Exception {
+        var borrowed = new java.util.concurrent.atomic.AtomicInteger();
+        var database = new DatabaseManager("jdbc:sqlite:" + temp.resolve("together.db"), null, null) {
+            @Override public java.sql.Connection openConnection() throws java.sql.SQLException { borrowed.incrementAndGet(); return super.openConnection(); }
+        };
+        try (var connection = database.openConnection()) { new SqlSchemaManager().ensureSchema(connection); }
+        var store = new JdbcPlayerStateStore(database, null, JdbcPlayerStateStore.Dialect.SQLITE);
+        var manager = new ArtifactManager(store);
+        var items = new ArrayList<Artifact>();
+        for (int i = 1; i <= 30; i++) { var item = item(i, i); manager.registerItem(item); items.add(item); }
+        for (var item : items) { item.addLoreHistory("changed"); manager.markDirty(item); }
+        borrowed.set(0);
+        manager.saveAll();
+        assertTrue(borrowed.get() <= 3, "thirty changed items are one transaction, not thirty: " + borrowed.get());
+        for (var item : items) assertTrue(store.loadArtifactProfile(item.getArtifactStorageKey()).getLoreHistory().contains("changed"));
+        // Nothing is left to write: the next save does not touch the database for them.
+        borrowed.set(0);
+        manager.saveAll();
+        assertEquals(0, borrowed.get());
+    }
+
+    @Test void anItemThatCannotBeWrittenHoldsUpOnlyItselfWhenManyAreSavedTogether() throws Exception {
+        var database = new DatabaseManager("jdbc:sqlite:" + temp.resolve("refused.db"), null, null);
+        try (var connection = database.openConnection()) { new SqlSchemaManager().ensureSchema(connection); }
+        var store = new JdbcPlayerStateStore(database, null, JdbcPlayerStateStore.Dialect.SQLITE);
+        var manager = new ArtifactManager(store);
+        var items = new ArrayList<Artifact>();
+        for (int i = 1; i <= 12; i++) { var item = item(i, i); manager.registerItem(item); items.add(item); }
+        String refused = items.get(7).getArtifactStorageKey();
+        try (var connection = database.openConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TRIGGER refuse BEFORE UPDATE ON artifact_profiles WHEN NEW.storage_key = '" + refused
+                    + "' BEGIN SELECT RAISE(ABORT,'refused'); END");
+        }
+        for (var item : items) { item.addLoreHistory("changed"); manager.markDirty(item); }
+        var logger = Logger.getLogger("ObtuseLoot"); var level = logger.getLevel(); logger.setLevel(java.util.logging.Level.OFF);
+        try { manager.saveAll(); } finally { logger.setLevel(level); }
+        // The transaction was given up as a whole, so every other item had to be written again, and was.
+        for (var item : items) assertEquals(!item.getArtifactStorageKey().equals(refused),
+                store.loadArtifactProfile(item.getArtifactStorageKey()).getLoreHistory().contains("changed"), item.getArtifactStorageKey());
+        try (var connection = database.openConnection(); var statement = connection.createStatement()) { statement.executeUpdate("DROP TRIGGER refuse"); }
+        manager.saveAll();
+        assertTrue(store.loadArtifactProfile(refused).getLoreHistory().contains("changed"), "the refused item was kept and is written at the next save");
+    }
+
+    @Test void recordsSavedTogetherAreAllStoredOrNoneIs() throws Exception {
+        var database = new DatabaseManager("jdbc:sqlite:" + temp.resolve("atomic.db"), null, null);
+        try (var connection = database.openConnection()) { new SqlSchemaManager().ensureSchema(connection); }
+        var store = new JdbcPlayerStateStore(database, null, JdbcPlayerStateStore.Dialect.SQLITE);
+        var sword = item(1, 1);
+        assertTrue(store.inOneTransaction(() -> { store.saveArtifactProfile(sword); store.saveLineageState("a", "first"); store.saveLineageState("b", "second"); }));
+        assertNotNull(store.loadArtifactProfile(sword.getArtifactStorageKey()));
+        assertEquals("first", store.loadLineageState("a"));
+        assertEquals("second", store.loadLineageState("b"));
+        sword.addLoreHistory("never stored");
+        assertThrows(IllegalStateException.class, () -> store.inOneTransaction(() -> {
+            store.saveArtifactProfile(sword); store.saveLineageState("a", "changed"); throw new IllegalStateException("test failure");
+        }));
+        assertFalse(store.loadArtifactProfile(sword.getArtifactStorageKey()).getLoreHistory().contains("never stored"));
+        assertEquals("first", store.loadLineageState("a"));
+        // What was given up does not count as written: the same record is written when it is saved again.
+        store.saveArtifactProfile(sword);
+        assertTrue(store.loadArtifactProfile(sword.getArtifactStorageKey()).getLoreHistory().contains("never stored"));
+        // The same when what ended the transaction was not an exception but an Error.
+        sword.addLoreHistory("lost to an error");
+        assertThrows(StackOverflowError.class, () -> store.inOneTransaction(() -> { store.saveArtifactProfile(sword); throw new StackOverflowError("test"); }));
+        assertFalse(store.loadArtifactProfile(sword.getArtifactStorageKey()).getLoreHistory().contains("lost to an error"));
+        store.saveArtifactProfile(sword);
+        assertTrue(store.loadArtifactProfile(sword.getArtifactStorageKey()).getLoreHistory().contains("lost to an error"));
+        // And the store is back to one transaction for each record.
+        store.saveLineageState("a", "alone");
+        assertEquals("alone", store.loadLineageState("a"));
+    }
+
     private int writes(DatabaseManager database) throws Exception {
         try (var connection = database.openConnection(); var statement = connection.createStatement();
              var result = statement.executeQuery("SELECT COUNT(*) FROM writes")) { return result.getInt(1); }

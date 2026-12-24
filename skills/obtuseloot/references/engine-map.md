@@ -162,6 +162,7 @@ and dated validation status; this is not proof of natural niche formation.
 - **Load failure is treated as a missing record.** `JdbcPlayerStateStore.loadArtifact` catches non-`IllegalStateException` exceptions, logs them, and returns `null`. `ArtifactManager.getOrCreate` treats `null` as absent and generates a new identity, which later saves over the real row. The decided behavior is fatal at startup, and at runtime a per-player refusal with retry.
 - **Saves.** SQL saves log failures without reporting success or failure to the caller. The cache marks the entry saved regardless. Some save paths save the same profile twice.
 - **SQL I/O.** It is synchronous, on the thread that saves (joins, commands, item switches, autosave). `DatabaseManager` keeps one connection open for reuse; an item whose saved form has not changed is not written again (`WrittenPayloads`).
+- **The periodic save writes together (2026-12-24).** `ArtifactManager.saveAll` hands the store all changed items, and `LineageRegistry.saveChanged` all changed lineages, through `LineageStateStore.inOneTransaction`. `JdbcPlayerStateStore` keeps them as one transaction on one connection and returns true; if it throws, nothing of it is stored, the profiles it wrote are forgotten by `WrittenPayloads`, and the caller writes the records one by one as before, so one that cannot be written holds up only itself. Dirty marks, saved lineage states, cache eviction and dropping lineages from memory happen only after the store has the record. YAML returns false without writing and is saved one by one. A single item saved outside the periodic save is still a transaction of its own. The save is still on the main thread; about 0.4 ms of it for each changed item is turning the item into text. Figures in `server-tests/release-readiness/README.md`, "What the periodic save holds the server for".
 - **YAML** uses a single-executor, revision-aware write queue.
 - **Item migration.** `ArtifactItemStorage` migration also matches modern items (the current storage key) and restamps them to whoever interacts with them.
 - **Convert/reroll** replace the main-hand item with `new ItemStack(material)`, so enchantments and durability are lost.
@@ -200,13 +201,38 @@ and dated validation status; this is not proof of natural niche formation.
 ## 3a. Inherited abilities, senses and credit (2026-12-22)
 
 - **`AbilityInheritance.grow`** gives a child its parent's abilities. Each may be replaced, dropped or duplicated, or a new one
-  added. Since 2026-12-23 `AbilityInheritance.rate` spreads one change per birth (`CHANGES`) over all parts, more or less by
-  the parent's `GenomeMutationEngine.amplitude`; a fixed chance per part kept anything complex from lasting. The generator
+  added, with the chance `AbilityInheritance.rate`: one such change per birth (`CHANGES`) shared over everything the item
+  holds, so the more its senses hold, the more rarely a whole ability changes. Each sense changes in one thing per birth on
+  average (`SENSE_CHANGES`, fourth round, 2026-12-23), however long it is. Both follow the parent's
+  `GenomeMutationEngine.amplitude`. The generator
   above only serves items without a parent, so its diversity aids act on founders alone.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
-  input can answer. Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
+  input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by
+  another, at any place; one that comes or takes another's place is as often fresh as it is a copy turned to something else
+  (`turned`: the way, the reach and what is asked stay). A search that is new starts at the full reach, ten blocks (since
+  2026-12-24; before, anywhere from two to ten), and offspring change reach two blocks at a time. The fourth time the change is finer (a detail of one reading, the input, or a condition that comes, goes or is
+  altered). A sense of two or more readings is as likely to grow as to shrink; one of a single reading can only grow, so
+  length drifts upward even without selection, and nothing in the rule bounds it. Until the fourth round every part had the
+  same chance to change: most changes were small edits that broke a reading, and a longer sense lost readings faster than it
+  gained them (see `docs/open-ended-evolution.md`, fourth round). Its words come from `Artifact.experience`, the last 24 kinds of thing the parent's holder acted on.
   Founders get words from recent acts near their birthplace. `SenseEffect` and `ServerSurroundings` read the server and only
-  report what the holder can see. Ids are `perception.sense#<hash>`; recovery is 20 ticks for every
+  report what the holder can see. All readings of all items that ask about the blocks around one spot in one tick share one
+  reading of those blocks (`abilities/effects/Look`, `Look.Shared`); each reading goes through the blocks of its kind only
+  (`Look.each`), a block's state is read once a tick (`Look.more`), and a reading looks along at most 24 rays to the
+  nearest of them (since 2026-12-24; measured cost in `server-tests/release-readiness/README.md`, "What a search costs").
+  Creatures and marks are searched anew each time. What is found, its state included, is checked against
+  the world again before it is told; a block that became the kind looked for later in the same tick is found a tick later. On an item a sense that looks at more than three places is
+  told in short (`Sense.brief`, `AbilityRegistry.itemHint`); `/ol info` prints it in full.
+- **Above the hotbar one firing tells one line** (`Sense.LINE`, 80 characters with the name; `Sense.sense`). Readings are
+  gone through in their order. At the first whose text no longer fits the line is closed: that reading and all later ones
+  are not told, cost no recovery and are not in `Report.about`, so they earn nothing, and they are not searched for. The
+  first thing is always told. What a sense does (a borrowed act, remembering a place) it does whether or not there is room
+  to say so, and that costs what it costs. Senses that answer a click are told in chat, which wraps, and are not limited.
+  The line is the holder's: `SenseEffect` keeps what it has sent to a player in the current tick, gives the next sense only
+  the room that is left (`Surroundings.taken`, `ServerSurroundings.beside`) and sends both as one line joined by
+  `Sense.BETWEEN`. Beside another line even the first thing must fit; a sense with nothing left to tell or do returns no
+  report and stays ready. The model's players have the same line (`ModeledWorld.Player.line`).
+  The model runs the same code. Pending the owner's word (2026-12-23), see `decisions.md`. Ids are `perception.sense#<hash>`; recovery is 20 ticks for every
   part that had something to tell (`Sense.Report.parts`), so a silent part costs nothing. Whatever is found is told with the way to it.
 - **A sense may act (since 2026-12-23):** a reading with property `do-<name>` does to what it found what the base ability
   of that name does (`Sense.Act`, `Surroundings.act`). Effects that can be borrowed implement `abilities/effects/Lendable`;

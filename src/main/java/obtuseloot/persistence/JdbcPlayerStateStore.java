@@ -43,7 +43,37 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
         obtuseloot.artifacts.ArtifactStorageKeys.itemId(artifact.getArtifactStorageKey());
         String key = artifact.getArtifactStorageKey();
         String payload = ArtifactProfileCodec.encode(artifact);
-        writtenProfiles.write(key, payload, () -> savePayload("artifact_profiles", "storage_key", key, payload));
+        writtenProfiles.write(key, payload, () -> {
+            Together together = this.together.get();
+            // Listed before the write: should the transaction be given up, this record must not count as written.
+            if (together != null) together.profiles().add(key);
+            savePayload("artifact_profiles", "storage_key", key, payload);
+        });
+    }
+
+    /** The transaction this thread is saving many records into, and the item profiles it has written to it. */
+    private record Together(Connection connection, java.util.List<String> profiles) { }
+    private final ThreadLocal<Together> together = new ThreadLocal<>();
+
+    @Override
+    public boolean inOneTransaction(Runnable writes) {
+        if (together.get() != null) { writes.run(); return true; }
+        var profiles = new java.util.ArrayList<String>();
+        boolean kept = false;
+        try (Connection connection = database.openConnection()) {
+            connection.setAutoCommit(false);
+            together.set(new Together(connection, profiles));
+            try { writes.run(); } finally { together.remove(); }
+            connection.commit();
+            kept = true;
+            return true;
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Failed saving records together", exception);
+        } finally {
+            // By now the connection is closed, which rolled back whatever was not committed. However it ended, with an
+            // Error too, none of these profiles is stored as it was sent, so none may count as written.
+            if (!kept) profiles.forEach(writtenProfiles::forget);
+        }
     }
 
     @Override
@@ -67,7 +97,9 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
         String sql = "INSERT INTO " + table + "(" + keyColumn + ",payload) VALUES (?,?)" + (dialect == Dialect.MYSQL
                 ? " ON DUPLICATE KEY UPDATE payload=VALUES(payload)"
                 : " ON CONFLICT(" + keyColumn + ") DO UPDATE SET payload=excluded.payload");
-        try (Connection connection = database.openConnection(); PreparedStatement ps = connection.prepareStatement(sql)) {
+        Together together = this.together.get();
+        try (Connection own = together == null ? database.openConnection() : null;
+             PreparedStatement ps = (together == null ? own : together.connection()).prepareStatement(sql)) {
             ps.setString(1, key); ps.setString(2, payload); ps.executeUpdate();
         } catch (SQLException exception) {
             throw new IllegalStateException("Failed saving " + table + " record " + key, exception);

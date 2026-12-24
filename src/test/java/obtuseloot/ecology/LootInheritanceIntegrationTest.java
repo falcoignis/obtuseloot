@@ -235,7 +235,14 @@ class LootInheritanceIntegrationTest {
         var location = new Location(world, 0, 64, 0);
         return new LootGenerateEvent(world, null, null, api(LootTable.class), new LootContext.Builder(location).build(), items, false);
     }
+    /** A Location holds its world weakly, so a world that nothing else holds can be gone before the listener asks for it. */
+    private final List<Object> held = new ArrayList<>();
     private <T> T api(Class<T> type) {
+        T made = make(type);
+        held.add(made);
+        return made;
+    }
+    private <T> T make(Class<T> type) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> switch (method.getName()) {
             case "isChunkLoaded" -> overheadDepth != null;
             case "getMinHeight" -> -64;

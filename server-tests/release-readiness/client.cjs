@@ -288,6 +288,15 @@ async function play() {
     const s = await request('offspring'), kin = s.notes.offspring, own = s.items.poppies; const same = kin.filter(k => k.abilities.includes(own.abilities.slice(1, -1))).length;
     expect('E5:descend', kin.every(k => k.parent === own.key) && same > 0 && same < kin.length && kin.every(k => k.abilities !== '[]'), { own: own.abilities, same, abilities: kin.map(k => k.abilities) });
   });
+  await scenario('sense-one-line', async () => {
+    await place(14.5, 60.5); await poppy(); await request('at', { x: 19, y: 63, z: 5, data: 'minecraft:grass_block' }); await request('at', { x: 19, z: 5, data: 'minecraft:dandelion' });
+    await request('sense', { item: 'first', program: 'on_world_scan tell holder/near:poppy[]:8.where' }); await request('sense', { item: 'second', slot: 'OFF_HAND', program: 'on_world_scan tell holder.biome' }); await sleep(400);
+    let got = await crossing(); expect('E11:one-line', got.bar.length === 2 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.bar[0]) && got.bar[1].startsWith(got.bar[0] + ' \u00b7 ') && /: biome [a-z ]+$/.test(got.bar[1]) && got.bar[1].length <= 80 && got.chat.length === 0, got);
+    await request('sense', { item: 'third', program: 'on_world_scan tell holder/near:poppy[]:8.where' }); await request('sense', { item: 'fourth', slot: 'OFF_HAND', program: 'on_world_scan tell holder/near:dandelion[]:8.where' }); await sleep(1500);
+    got = await crossing(); expect('E12:no-room', got.bar.length === 1 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.bar[0]) && got.chat.length === 0, got);
+    await request('clear', { slot: 'HAND' }); await sleep(1500); got = await crossing(); expect('E12:told-later', got.bar.length === 1 && /^Dandelion Sense: dandelion \d blocks? [a-z-]+$/.test(got.bar[0]), got);
+    await request('clear', { slot: 'OFF_HAND' }); await request('at', { x: 19, z: 5, data: 'minecraft:air' }); await sleep(600);
+  });
   await scenario('sense-click', async () => {
     await place(.5, 60.5); await request('at', { x: 2, z: 0, data: 'minecraft:poppy' }); await request('sense', { item: 'namer', program: 'on_block_inspect tell target.kind' }); await sleep(400);
     const from = A.chat.length; await A.click(2, 64, 0); await settle('namer'); await A.click(2, 64, 0); await settle('namer'); const said = A.chat.slice(from).map(strip), clicked = await parent('namer'); await A.dig(2, 64, 0); const broken = await parent('namer');
@@ -329,7 +338,12 @@ async function play() {
     expect('E10:lit', said.length === 1 && /^Campfire Kindle Reflex: campfire \d blocks? [a-z-]+, lit the campfire$/.test(said[0]) && lit.includes('lit=true'), { said, lit });
     expect('E10:credit', !before && after, { before, after }); await request('at', { x: 19, z: 3, data: 'minecraft:air' });
   });
-  await scenario('sense-cost', async () => { await place(15.5, 60.5); await request('crossings'); await sleep(9500); const s = await request('snapshot'); console.log('COST', JSON.stringify({ crossing: s.notes.crossings })); results.push({ id: 'sense-cost', passed: !!s.notes.crossings, detail: s.notes.crossings }); });
+  await scenario('sense-cost', async () => { await place(15.5, 60.5); await request('crossings'); await sleep(9500);
+    // Added 2026-12-24: the search itself, which the crossing event only books. Six items, each with one sense of so many readings, at reach ten and at six.
+    for (const [label, readings, range] of [['short', 2, 10], ['long', 12, 10], ['long-reach-6', 12, 6], ['longest', 20, 10]]) { await request('scans', { label, readings, range }); await sleep(38500); }
+    const s = await request('snapshot'), scans = Object.fromEntries(Object.entries(s.notes).filter(([k]) => k.startsWith('scans:')));
+    console.log('COST', JSON.stringify({ crossing: s.notes.crossings, ...scans }));
+    results.push({ id: 'sense-cost', passed: !!s.notes.crossings && Object.keys(scans).length === 4, detail: { crossing: s.notes.crossings, ...scans } }); });
   // ---- abilities that act: one ability on one item with middling genes, see README D1 to D31 ----
   const me = s => s.players.OLAlpha, deed = (abilities, extra = {}) => request('deed', { abilities, ...extra }), near = (v, w) => Math.abs(v - w) < 1e-6;
   const has = (s, who, type) => pieces(s.visible.filter(v => v.place === who && v.type === type), v => v.amount);
@@ -461,6 +475,12 @@ async function play() {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'cost-b' }); await request('fixture', { ...INSIGHT, item: 'cost' }); await request('hits', { label: 'artifact' }); await sleep(8000);
     await request('clear'); await sleep(300); const s0 = await request('snapshot'); await request('case', { role: 'cost' }); await request('hits', { label: 'empty hand' }); await sleep(8000); await request('switches'); await sleep(8000); const s = await request('snapshot');
     console.log('COST', JSON.stringify({ artifact: s0.notes['hits:artifact'], plain: s.notes['hits:empty hand'], switches: s.notes.switches })); results.push({ id: 'cost', passed: true, detail: s.notes });
+  });
+  // A measurement, not an expectation (added 2026-12-24): what the periodic save holds the server for, with everything
+  // this run changed since the last one, and again straight after, when nothing has changed.
+  await scenario('save-cost', async () => {
+    await request('saves', { label: 'changed' }); await request('saves', { label: 'unchanged' }); const s = await request('snapshot');
+    console.log('SAVES', JSON.stringify({ changed: s.notes['saves:changed'], unchanged: s.notes['saves:unchanged'] })); results.push({ id: 'save-cost', passed: true, detail: { changed: s.notes['saves:changed'], unchanged: s.notes['saves:unchanged'] } });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

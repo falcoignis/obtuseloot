@@ -544,12 +544,18 @@ public class AbilityRegistry {
                 .filter(entry -> entry.liveEffect() == null || entry.liveEffect().enabledForSelection()).toList());
     }
     public AbilityRegistration registrationById(String id) { return byId.get(AbilityDefinition.catalogId(id)); }
-    /** The usage text shown on items, or null when the ability has none. */
+    /** The text telling a player how to use an ability, in full, or null when the ability has none. */
     public String playerHint(AbilityDefinition ability) {
         var sense = ability.sense();
         AbilityRegistration registration = registrationById(ability.id());
-        return sense != null ? sense.describe(act -> lenders.containsKey(act) ? lenders.get(act).own().name() : null) : registration == null ? null : registration.playerHint();
+        return sense != null ? sense.describe(this::lent) : registration == null ? null : registration.playerHint();
     }
+    /** The same on an item, where a long sense is told in short; {@code more} says where to read all of it. */
+    public String itemHint(AbilityDefinition ability, String more) {
+        var sense = ability.sense();
+        return sense != null ? sense.brief(this::lent, more) : playerHint(ability);
+    }
+    private String lent(String act) { return lenders.containsKey(act) ? lenders.get(act).own().name() : null; }
     public AbilityTemplate templateById(String id) {
         AbilityRegistration registration = registrationById(id);
         return registration == null ? null : registration.template();

@@ -12,4 +12,9 @@ public interface Surroundings {
     Thing nearest(Thing from, Sense.Nearest wanted);
     /** What the base ability of that name would do to the thing now; null when there is nothing to do, or nobody may. */
     default Sense.Act act(String name, Thing at) { return null; }
+    /**
+     * How many characters other senses have put on the holder's line above the hotbar at this very moment. A player sees
+     * one such line at a time, so what several worn items tell at once shares it.
+     */
+    default int taken() { return 0; }
 }

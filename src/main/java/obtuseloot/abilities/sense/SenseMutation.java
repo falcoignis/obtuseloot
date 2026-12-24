@@ -9,8 +9,17 @@ import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 
 /**
- * How senses begin and change at birth. Each part may be lost or altered, and each list may gain one, all with the same
- * chance, so without selection lists stay short: about two entries. The chance is smaller the more there is to change.
+ * How senses begin and change at birth. A change is first of all a whole reading: one comes, one goes or one is replaced by
+ * another, each as likely as the others. One that comes or takes another's place is as often fresh as it is a copy turned
+ * to something else: of any reading the sense has when it comes, of the one it replaces otherwise. So what a line has
+ * found out about how to look, the way there and the reach, serves for the next thing too, and is not drawn anew each
+ * time. A sense of two or more readings is as likely to grow as to shrink. One of a single reading can only grow, so even
+ * with nothing selecting, length drifts upward, at most by about the square root of the number of births and less where
+ * new readings repeat old ones; nothing else here opposes that, and a reading that is never told costs nothing. Whether
+ * growth is of use is what the experiment's frozen arm asks, not this rule. A new reading comes at any place, as what
+ * stands first is told first. One change in four is finer: a detail of one reading, a condition that comes, goes or is
+ * altered, or what the sense listens to. Small changes inside a reading mostly break it; when they were the usual kind of
+ * change, senses lost what worked faster than selection restored it.
  * {@code experience} holds what the parent's holders acted on; every kind, state and value comes from it. A new part always asks about something the input can offer.
  * {@code skills} are what the parent's own base abilities can do: a part may do one of those to the place it names
  * instead of telling of it. So what evolution puts together is made of what the item's line has carried, not of a list here.
@@ -31,6 +40,7 @@ public final class SenseMutation {
     public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs) {
         this(random, rate, experience, inputs, List.of());
     }
+    /** {@code rate} is the chance of a change for each of the {@link #chances} a sense holds. */
     public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs, List<Skill> skills) {
         if (!(rate >= 0 && rate <= 1) || inputs.isEmpty()) throw new IllegalArgumentException("Invalid mutation");
         this.random = random; this.rate = rate; this.experience = List.copyOf(experience); this.inputs = List.copyOf(inputs);
@@ -51,33 +61,77 @@ public final class SenseMutation {
         return origins;
     }
 
-    /** How many chances to change {@link #mutate} gives this sense: some for itself, more for every part. */
+    /**
+     * How much there is in a sense. A birth brings about one change for all an item holds, so the more a sense holds, the
+     * larger its share of that change, and the more rarely the item's list of abilities changes.
+     */
     public static int chances(Sense sense) {
         return 3 + java.util.stream.Stream.concat(sense.when().stream().map(Condition::of), sense.tell().stream())
                 .mapToInt(reading -> 4 + reading.of().steps().size()).sum();
     }
 
+    /**
+     * The sense as a child has it. How many changes it brings is drawn as if each of the sense's {@link #chances} changed by
+     * itself, so most births bring none or one, and a child often has the sense just as its parent had it. Without that
+     * there are no lines of descent to speak of, only a cloud in which no two items carry the same ability.
+     */
     public Sense mutate(Sense parent) {
-        var input = !inputs.contains(parent.input()) || happens() ? pick(inputs) : parent.input();
-        var origins = origins(input, parent.tell().stream().anyMatch(reading -> reading.property().equals(Sense.REMEMBER)));
-        var when = new ArrayList<Condition>();
-        for (var condition : parent.when()) {
-            boolean altered = happens();
-            if (altered && random.nextBoolean()) continue;
-            // A condition asks how something is; it never does anything.
-            when.add(new Condition(plain(vary(condition.of(), origins)), altered ? pick(tests(condition.value())) : condition.test(), condition.value()));
+        double mean = rate * chances(parent), none = Math.exp(-mean), drawn = random.nextDouble();
+        int times = 0;
+        while (drawn > none && times < 64) { times++; drawn *= random.nextDouble(); }
+        return change(parent, times);
+    }
+
+    /** The sense after that many changes. A change that cannot be made, as when the only reading would go, is drawn again. */
+    Sense change(Sense parent, int times) {
+        var input = inputs.contains(parent.input()) ? parent.input() : pick(inputs);
+        var when = new ArrayList<>(parent.when());
+        var tell = new ArrayList<>(parent.tell());
+        for (int left = times, draws = 0; left > 0 && draws < 16 * times; draws++) {
+            var origins = origins(input, tell);
+            boolean made = true;
+            switch (random.nextInt(4)) {
+                case 0 -> {
+                    var come = another(tell, tell.get(random.nextInt(tell.size())), origins);
+                    if (come != null) tell.add(random.nextInt(tell.size() + 1), come);
+                }
+                case 1 -> { if (tell.size() > 1) tell.remove(random.nextInt(tell.size())); else made = false; }
+                case 2 -> {
+                    int at = random.nextInt(tell.size());
+                    var next = another(tell, tell.get(at), origins);
+                    if (next != null) tell.set(at, next);
+                }
+                default -> {
+                    switch (random.nextInt(5)) {
+                        case 0 -> { int at = random.nextInt(tell.size()); tell.set(at, vary(tell.get(at), origins)); }
+                        case 1 -> input = pick(inputs);
+                        case 2 -> { var added = condition(origins); if (added != null) when.add(added); else made = false; }
+                        case 3 -> { if (!when.isEmpty()) when.remove(random.nextInt(when.size())); else made = false; }
+                        default -> {
+                            if (when.isEmpty()) { made = false; break; }
+                            int at = random.nextInt(when.size());
+                            var condition = when.get(at);
+                            // A condition asks how something is; it never does anything.
+                            when.set(at, random.nextBoolean() ? new Condition(condition.of(), pick(tests(condition.value())), condition.value())
+                                    : new Condition(plain(vary(condition.of(), origins)), condition.test(), condition.value()));
+                        }
+                    }
+                }
+            }
+            if (made) left--;
         }
-        if (happens()) { var added = condition(origins); if (added != null) when.add(added); }
-        var tell = new ArrayList<Reading>();
-        for (var reading : parent.tell()) {
-            if (!happens()) tell.add(vary(reading, origins));
-            else if (random.nextBoolean()) tell.add(reading(origins));
-        }
-        // A new reading either starts afresh or asks something else about a place already looked at.
-        if (happens()) tell.add(tell.isEmpty() || random.nextBoolean() ? reading(origins) : another(pick(tell)));
-        if (tell.isEmpty()) tell.add(vary(parent.tell().getFirst(), origins));
-        tell.replaceAll(reading -> settled(reading, input));
+        // Whatever starts from something this input does not offer, or from a place no reading remembers any more, starts elsewhere.
+        var heard = input;
+        var origins = origins(input, tell);
+        when.replaceAll(condition -> new Condition(plain(from(condition.of(), origins)), condition.test(), condition.value()));
+        tell.replaceAll(reading -> settled(from(reading, origins), heard));
         return new Sense(input, distinct(when), distinct(tell));
+    }
+    private static List<Origin> origins(AbilityTrigger input, List<Reading> tell) {
+        return origins(input, tell.stream().anyMatch(reading -> reading.property().equals(Sense.REMEMBER)));
+    }
+    private Reading from(Reading reading, List<Origin> origins) {
+        return origins.contains(reading.of().origin()) ? reading : new Reading(new Place(pick(origins), reading.of().steps()), reading.property());
     }
 
     /**
@@ -91,17 +145,43 @@ public final class SenseMutation {
     }
     private Reading plain(Reading reading) { return reading.act() == null ? reading : new Reading(reading.of(), property(reading.of(), false)); }
 
-    private Reading another(Reading reading) { return new Reading(reading.of(), property(reading.of())); }
-
-    private Reading vary(Reading reading, List<Origin> origins) {
-        var steps = new ArrayList<Step>();
-        for (var step : reading.of().steps()) {
-            if (!happens()) steps.add(step);
-            else if (random.nextBoolean()) steps.add(step instanceof Nearest near ? vary(near) : step());
+    /**
+     * A reading the sense does not have yet: as often a fresh one as a copy of {@code model} turned to something else.
+     * Null when the line's holders have seen too little for another one.
+     */
+    private Reading another(List<Reading> tell, Reading model, List<Origin> origins) {
+        for (int draws = 0; draws < 8; draws++) {
+            var drawn = random.nextBoolean() ? reading(origins) : turned(model, origins);
+            if (!tell.contains(drawn)) return drawn;
         }
-        if (happens()) steps.add(random.nextInt(steps.size() + 1), step());
-        var place = new Place(happens() || !origins.contains(reading.of().origin()) ? pick(origins) : reading.of().origin(), steps);
-        return new Reading(place, happens() ? property(place) : reading.property());
+        return null;
+    }
+
+    /**
+     * A copy of a reading that looks for something else the line's holders acted on. The way there, the reach and what is
+     * asked stay as they were, so what a line has found out about how to look serves for the next thing too. A reading
+     * that looks for nothing has one detail changed instead.
+     */
+    private Reading turned(Reading reading, List<Origin> origins) {
+        var steps = new ArrayList<>(reading.of().steps());
+        for (int at = steps.size() - 1; at >= 0 && !outside().isEmpty(); at--) {
+            if (!(steps.get(at) instanceof Nearest near)) continue;
+            steps.set(at, nearest(near.range()));
+            return new Reading(new Place(reading.of().origin(), steps), reading.property());
+        }
+        return vary(reading, origins);
+    }
+
+    /** One detail of a reading changes: where it starts, what it asks, or one step of the way, which is altered, lost or gained. */
+    private Reading vary(Reading reading, List<Origin> origins) {
+        var steps = new ArrayList<>(reading.of().steps());
+        int which = random.nextInt(3 + steps.size());
+        if (which == 0) return new Reading(new Place(pick(origins), steps), reading.property());
+        if (which == 1) return new Reading(reading.of(), property(reading.of()));
+        if (which == 2) steps.add(random.nextInt(steps.size() + 1), step());
+        else if (random.nextBoolean()) steps.set(which - 3, steps.get(which - 3) instanceof Nearest near ? vary(near) : step());
+        else steps.remove(which - 3);
+        return new Reading(new Place(reading.of().origin(), steps), reading.property());
     }
 
     private Nearest vary(Nearest near) {
@@ -184,8 +264,13 @@ public final class SenseMutation {
     }
 
     private List<Thing> outside() { return experience.stream().filter(thing -> !thing.kind().equals(Thing.HOLDER)).toList(); }
-    private int range() { return random.nextInt(2, Sense.MAX_RANGE + 1); }
-    private boolean happens() { return random.nextDouble() < rate; }
+    /**
+     * A new search looks as far as a sense can. This is set by hand: while a new search started anywhere between near and
+     * far, selection made nothing of reach, because most credit is for what a holder uses in passing and says nothing
+     * about how far a sense sees. Offspring still change reach two blocks at a time, and where a reading tells something
+     * a shorter reach recovers sooner; that change is rare, so in practice reach stays where it starts.
+     */
+    private static int range() { return Sense.MAX_RANGE; }
     private <T> T pick(List<T> from) { return from.get(random.nextInt(from.size())); }
     private static <T> List<T> distinct(List<T> parts) { return parts.stream().distinct().toList(); }
 }

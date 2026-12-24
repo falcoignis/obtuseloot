@@ -22,6 +22,7 @@ probes where no Docker daemon is available; the server build, Java version and c
     ONLY='boots|copy' run.sh ...                     # only the matching client scenarios
     MINUTES=2 run.sh ... fights ...                  # stop fighting after two minutes instead of twelve
     COMPANIONS=<dir> run.sh ... play ...             # also copy that folder's contents into plugins/
+    AUTOSAVE=3600 run.sh ...                         # the plugin's save interval in seconds (300 as shipped)
 
 `<work-dir>/dl` holds the verified `purpur.jar`, `viaversion.jar`, `viabackwards.jar` and any companion plugins,
 `<work-dir>/base` the prepared server libraries, `<work-dir>/client` the installed client dependencies of
@@ -153,7 +154,10 @@ a known program; everything after that is ordinary play.
 - E5. Of twenty items found beside a parent all descend from it, some but not all have its sense unchanged, and all have at
   least one ability. (Changed 2026-12-23 before the run, because the rule changed: a birth now changes one thing on average
   instead of half a thing, so about 8 of 20 keep a sense like this one. It was "more than half". That all descend from it is
-  unchanged, and so is the open finding below.)
+  unchanged, and so is the open finding below.) (The rule changed again in the fourth round, before the run of that round: every sense
+  now changes in one thing per birth on average. A sense with a single reading and no condition, as here, stays as it is
+  when the change drawn is one it cannot take, so about a third of twenty keep it. The check itself is unchanged: some but
+  not all.)
 - E7. A sense that asks for the block two below the one clicked says nothing while solid ground hides it, and names it once
   the clicked column is open to view, with the way to it. (The way was added 2026-12-23 before the run: whatever a sense finds
   is now told with the way to it.)
@@ -171,6 +175,11 @@ a known program; everything after that is ordinary play.
   2026-12-23. Its first form expected the travelling sense to light the campfire, and that passed on YAML; a review then
   showed that such an act asks protection plugins for leave while its holder only walks past, so the rule and this
   expectation were changed before the next run.)
+- E11. Two worn items whose senses both answer one chunk crossing: the client gets the first line and then, in the same
+  tick, one line that holds both, joined by " · " and no longer than 80 characters. A new line above the hotbar takes the
+  place of the one before, so sent apart the first would never be seen. (Added 2026-12-24, before its first run.)
+- E12. The same with a second line that finds no room beside the first: only the first is sent. With the first item gone
+  the second tells its line at the next crossing. (Added 2026-12-24, before its first run.)
 - E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
 
 Abilities that act (`play`, scenarios `wards`, `strikes`, `harvests`, `gestures`, `company` and `moves`; added 2026-12-23,
@@ -284,8 +293,13 @@ Not run on the server, because the test players cannot yet shoot or raise a shie
 Averted Gaze and Hive Friend, which are the same code as Unhaunted with another creature. These four are covered by unit
 tests only.
 
-Measured without a pass mark: main-thread time per chunk crossing with six items of three senses each that search ten
-blocks in vain, two of them through 4,000 blocks of the right type in the wrong state, main-thread time per melee hit with an artifact and with an empty hand, and per item switch.
+Measured without a pass mark: main-thread time of the move event of a chunk crossing (which only books the search; until
+2026-12-24 this was taken for the cost of the search), of the search itself in four cases (see "What a search costs"
+below), per melee hit with an artifact and with an empty hand, and per item switch. Since 2026-12-24 also what the
+plugin's periodic save holds the main thread for (`saves` in the probe, scenario `save-cost`, the last one of a `play`
+run): once with everything changed since the last save, and once more straight after, when nothing has changed. With
+`AUTOSAVE=3600` no save falls into the run, so the first of the two writes everything the run changed. The scenario is
+counted among the results and cannot fail, so a `play` run now has 131.
 
 ## Findings of the first runs (2026-12-22)
 
@@ -348,8 +362,90 @@ V3 failed once on MySQL because that reward held no equipment, which happens in 
 another reward. It passed on all three storage types afterwards. R1 failed once because the game's "player joined" line counted
 as item text; the client now leaves such lines out.
 
-Measured: the worst chunk crossing, with 18 senses that search ten blocks in vain, took 0.47 ms of main-thread time in the
-median, 0.94 ms at the 95th percentile and 2.7 ms at most (100 crossings).
+**Withdrawn (2026-12-24): "the worst chunk crossing, with 18 senses that search ten blocks in vain, took 0.47 ms".** That
+figure timed the move event of a crossing. The event only books the search for four ticks later, and the probe sent a new
+event before those were up, so no search was in the time. It is the cost of noticing a crossing (0.5 to 0.7 ms in the
+median in later runs) and nothing more.
+
+**What a search costs** (measured 2026-12-24, `scans` in the probe; the call the booked task makes, 20 calls 1.5 seconds
+apart for each case, one player, main-thread time). The player wears six items, each with one sense of its own. In each
+sense two readings ask for a state the ground does not have, two ask for the deepslate that fills the ground and is all
+out of sight, and the rest look for kinds that are not there; so nothing is found, no item rests, and every reading goes
+through its whole range. The plugin's own budget lets a holder's items answer a scan three times in 1.2 seconds, so 2.45
+of the six senses ran in a call on average.
+
+| Readings in each sense, reach | Before, median / most | Since, median / most |
+| --- | --- | --- |
+| 12, ten blocks | 9.5 ms / 17.0 ms | 6.5 ms / 10.8 ms |
+| 20, ten blocks | 9.1 ms / 14.4 ms | 5.3 ms / 8.1 ms |
+| 12, six blocks | 3.9 ms / 5.9 ms | 3.7 ms / 7.8 ms |
+| 2 (one sense runs: all six are alike), ten blocks | 2.2 ms / 4.4 ms | 2.1 ms / 3.6 ms |
+
+"Before" is the plugin of `a738f85`, where each reading went through every block read and read a block's state again;
+"since" a reading goes through the blocks of its kind only and a block's state is read once a tick. What is left at ten
+blocks is the reading of the 9,261 blocks around the holder, once a tick, and up to 24 looks along a ray for each reading
+whose kind is near but out of sight. A tick has 50 ms. This is the worst a crossing can be made to cost, not what one
+costs in play, where a sense that finds something stops at the line it fills; that was not measured. Twenty calls a
+case is few, and "most" is the largest of twenty.
 
 This is a controlled server and protocol test. It does not certify a graphical client, claim or anticheat plugins, natural
 balance, or long-running ecology. It grants no live deployment authority.
+
+**With the shared line (2026-12-24):** E11 and E12 run against the code before the change (`605992c`) failed as the fault
+predicts: two lines sent one after the other at one crossing. On the code with the change 129 of 130 with two players on
+YAML and 7 of 7 after the restart; the one failure is E5. SQLite and MySQL were not run on this state.
+
+**With new searches at full reach and the cheaper search (2026-12-24):** 129 of 130 with two players on YAML and 7 of 7
+after the restart; the one failure is E5 again (2 of 20 offspring keep the parent's sense). SQLite and MySQL were not
+run on this state. In this run the four search cases of the table above took 5.5 ms / 11.0 ms, 4.7 ms / 6.1 ms,
+2.9 ms / 4.6 ms and 2.1 ms / 4.1 ms.
+
+**On SQLite and MySQL (2026-12-24, state `87d8346`, two players, the save every five minutes as shipped):** 128 of 130
+on each and 7 of 7 after the restart. Both fail E5, as YAML does. Each failed one check more:
+
+- **D36 on SQLite: the preparation fell short; the ability did what is expected.** The check wants the cow more than 9.6
+  blocks off when it is called, and it had strolled to 9.54. Called, it came back to 3.1 blocks, with coming among its
+  goals. The expectation stays. The margin of the preparation is small and is on the list of later work.
+- **E8 on MySQL: no credit when asked after the walk back to the remembered place** (`back: false`). The plugin had been
+  enabled 300 seconds before, so its periodic save fell into the walk. E8 had failed once before on SQLite, cause
+  unknown. **Shown since:** a save by itself loses no credit (with a save every two seconds E8 held 3 times of 3). With
+  the main thread held for 4.5 seconds while the holder walks back (a scratch copy of the probe that sleeps on request;
+  not part of this kit), E8 failed 3 times of 3 with the same picture, and asked again 1.5 seconds later the credit was
+  there all 3 times; without the hold it held. Arrival is looked for once a second, and the check asks 3.4 seconds after
+  the walk begins, by the client's clock. So the credit came, later than the check asked for it. The expectation stays
+  as it is. What it found is the pause.
+
+In nine further full runs that day (states and saves as below) neither D36 nor E8 failed again. E5 failed in every run
+of the day: 0 to 9 of the 20 offspring kept the parent's sense.
+
+**What the periodic save holds the server for** (measured 2026-12-24; a measurement without a pass mark). The save runs
+on the main thread every five minutes. Timed here is one save of everything a full `play` run changed in about eleven
+minutes (`AUTOSAVE=3600`), which is far more than play changes in five: the run makes some 1,700 to 2,000 items.
+
+| One save of a whole run | MySQL | SQLite | YAML |
+|---|---|---|---|
+| State `87d8346`: in all | 6.1 s | 3.6 s | 2.0 s |
+| of that the changed items | 4.1 s (2,048 in memory) | 2.1 s (1,686) | 1.3 s (1,686) |
+| of that lineages and the rest of the evolution state | 2.0 s | 1.4 s | 0.7 s |
+| The same save again, nothing changed | 9 ms | 6 ms | 7 ms |
+| With the change below: in all | 2.6 s | 1.3 s | 2.5 s |
+| of that the changed items | 2.0 s (2,048) | 1.0 s (1,711) | 1.9 s (1,732) |
+| of that lineages and the rest | 0.6 s | 0.3 s | 0.6 s |
+
+On `87d8346` every changed item and every changed lineage was a database transaction of its own, so the server waited
+for the disk once for each. **Changed in the plugin:** a periodic save hands a database all changed items as one
+transaction and all changed lineages as another. If such a transaction cannot be kept, nothing of it counts as saved and
+the records are written one by one as before, so that one that cannot be written holds up only itself. Files (YAML) are
+written one by one as before; YAML's two figures, 2.0 s and 2.5 s, are the same code and show how much one run differs
+from the next. All of these are one run each.
+
+The same comparison outside the server, where nothing else differs: the 1,729 items of one run, changed and written
+eight times each way. One transaction each: 1,870 ms on SQLite (1,690 to 2,200) and 2,360 ms on MySQL (2,190 to 2,800),
+in the median. One transaction in all: 830 ms (790 to 990) and 1,490 ms (1,420 to 1,750). Of each of these about 700 ms
+is turning the items into text (0.4 ms for an item of 6.4 KB), which the change does not touch. So the writing itself
+fell from 0.68 ms to 0.08 ms an item on SQLite and from 0.95 ms to 0.45 ms on MySQL. **The save is still on the main
+thread.** What a save costs in ordinary play was not measured: there the changed items are the ones in use, a few for
+each player.
+
+**With that change (final state of the day, the save every five minutes as shipped):** 130 of 131 with two players on
+MySQL, SQLite and YAML alike, and 7 of 7 after the restart; the one failure is E5 (6, 8 and 2 of 20).

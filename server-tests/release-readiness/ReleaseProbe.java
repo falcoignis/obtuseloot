@@ -327,6 +327,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 notes.put("offspring", born);
             }
             case "crossings" -> crossings(player);
+            case "scans" -> scans(player, request.getProperty("label"), Integer.parseInt(request.getProperty("readings")), Integer.parseInt(request.getProperty("range", "10")));
             case "peaceful" -> world.setDifficulty(Difficulty.PEACEFUL);
             case "hold" -> { // moves a carried item into the hand
                 var inventory = player.getInventory(); int at = -1; for (int i = 0; i < 36; i++) if (inventory.getItem(i) != null && request.getProperty("key").equals(core().getArtifactItemStorage().readStorageKey(inventory.getItem(i)))) at = i;
@@ -406,6 +407,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 attachment.setPermission("obtuseloot.ability." + request.getProperty("ability"), Boolean.parseBoolean(request.getProperty("value"))); }
             case "hits" -> hits(player, request.getProperty("label"));
             case "switches" -> switches(player);
+            case "saves" -> saves(request.getProperty("label"));
             case "snapshot" -> { }
             case "finish" -> { record = true; getServer().shutdown(); }
             default -> throw new AssertionError("Unknown request " + action);
@@ -465,7 +467,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     }
     private static final Map<EquipmentSlot, Material> GEAR = Map.of(EquipmentSlot.OFF_HAND, Material.SHIELD, EquipmentSlot.HEAD, Material.IRON_HELMET,
             EquipmentSlot.CHEST, Material.IRON_CHESTPLATE, EquipmentSlot.LEGS, Material.IRON_LEGGINGS, EquipmentSlot.FEET, Material.IRON_BOOTS, EquipmentSlot.HAND, Material.IRON_PICKAXE);
-    // The worst a crossing can cost: nothing is found, so nothing recovers and every sense searches its whole range again.
+    // The move event of a crossing. It only books the search for four ticks later (see scans), so this is the cost of noticing a crossing.
     private void crossings(Player player) throws Exception {
         for (var slot : GEAR.keySet()) put(player, slot, stack(sensing(player, "crossing-" + slot, slot, "on_world_scan tell holder/near:diamond_ore[]:10.where",
                 "on_world_scan tell holder/near:deepslate[axis=x]:10.where", "on_world_scan tell holder/near:deepslate[axis=z]:10.where")));
@@ -476,6 +478,45 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             getServer().getPluginManager().callEvent(new org.bukkit.event.player.PlayerMoveEvent(player, out ? here : there, out ? there : here)); nanos.add(System.nanoTime() - start);
             if (nanos.size() == 140) { task[0].cancel(); notes.put("crossings", spread(nanos.subList(40, 140))); }
         }, 20, 1);
+    }
+    /**
+     * What a crossing costs when its senses run. The move event above only books the search for four ticks later, so it
+     * times no search; this times the call the booked task makes. Every item has one sense of its own with that many
+     * readings: an item that has spoken rests as a whole, so one sense an item is the most a crossing can run, and a
+     * sense two items share is answered once. The ground under the stone the player stands on is full of deepslate. The
+     * first two readings ask for a state it does not have, so each of its blocks is read again; the next two ask for
+     * the deepslate itself, which is all around and none of it in sight, so each gives up after its rays; the others
+     * look for kinds that are not there. Nothing is found, so no item rests and every reading goes through its whole range. The plugin's own budget lets a holder's
+     * items answer a scan three times in 1.2 seconds, so the calls are 1.5 seconds apart and each is a worst crossing;
+     * "searched" is how many senses a call let run on average.
+     */
+    private static final List<String> ABSENT = List.of("diamond_ore", "emerald_ore", "gold_ore", "iron_ore", "coal_ore", "copper_ore", "redstone_ore", "lapis_ore",
+            "ancient_debris", "obsidian", "amethyst_block", "sponge", "bookshelf", "pumpkin", "melon", "hay_block", "clay", "blue_ice", "cactus", "bamboo", "beacon", "spawner",
+            "tnt", "cobweb", "slime_block", "honey_block", "sea_lantern", "prismarine", "purpur_block", "end_stone");
+    private static final List<String> GROUND = List.of("deepslate[axis=x]", "deepslate[axis=z]", "deepslate[]", "deepslate[axis=y]");
+    private void scans(Player player, String label, int readings, int range) throws Exception {
+        var worn = new ArrayList<Artifact>();
+        for (var slot : GEAR.keySet()) {
+            var tell = new ArrayList<String>();
+            for (int reading = 0; reading < readings; reading++)
+                tell.add("holder/near:" + (reading < GROUND.size() ? GROUND.get(reading) : ABSENT.get((worn.size() * 7 + reading) % ABSENT.size()) + "[]") + ":" + range + ".where");
+            var item = sensing(player, "scan-" + label + "-" + slot, slot, "on_world_scan tell " + String.join(" + ", tell));
+            put(player, slot, stack(item)); worn.add(item);
+        }
+        for (int x = 5; x <= 26; x++) for (int z = -10; z <= 10; z++) for (int y = 54; y <= 62; y++) player.getWorld().getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData("minecraft:deepslate[axis=y]"), false);
+        var nanos = new ArrayList<Long>(); var statuses = new TreeMap<String, Integer>(); var task = new org.bukkit.scheduler.BukkitTask[1];
+        var here = new Location(player.getWorld(), 15.5, 64, .5); var there = new Location(player.getWorld(), 16.5, 64, .5); var service = core().getEquipmentAbilities();
+        task[0] = getServer().getScheduler().runTaskTimer(this, () -> {
+            var chunk = player.getLocation().getChunk(); var token = service.capture(player, AbilityInput.event());
+            var runtime = AbilityRuntimeContext.chunkAware(AbilitySource.CHUNK_WORLD_SCAN, chunk.getChunkKey(), true, chunk.getWorld().getName(), chunk.getWorld().getEnvironment().name());
+            long start = System.nanoTime();
+            var result = service.dispatch(player, token, AbilityTrigger.ON_WORLD_SCAN, 1.0D, AbilitySource.CHUNK_WORLD_SCAN.id(), runtime, new org.bukkit.event.player.PlayerMoveEvent(player, here, there));
+            nanos.add(System.nanoTime() - start);
+            if (nanos.size() > 4) for (var execution : result.executions()) statuses.merge(execution.status().name() + (execution.suppressionReason() == null ? "" : ":" + execution.suppressionReason()), 1, Integer::sum);
+            if (nanos.size() == 24) { task[0].cancel(); var note = new TreeMap<String, Object>(spread(nanos.subList(4, 24)));
+                note.put("readingsEach", readings); note.put("range", range); note.put("statuses", statuses);
+                note.put("searched", statuses.entrySet().stream().filter(entry -> !entry.getKey().startsWith("SUPPRESSED")).mapToInt(Map.Entry::getValue).sum() / 20.0); notes.put("scans:" + label, note); }
+        }, 20, 30);
     }
     // One melee hit per tick for seven seconds; only the attack call is timed.
     private void hits(Player player, String label) {
@@ -494,6 +535,23 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             holder.setHeldItemSlot(nanos.size() % 2); long start = System.nanoTime(); core().getEquipmentAbilities().reconcile(player); nanos.add(System.nanoTime() - start);
             if (nanos.size() == 140) { task[0].cancel(); holder.setHeldItemSlot(0); notes.put("switches", spread(nanos.subList(40, 140))); }
         }, 1, 1);
+    }
+    /**
+     * How long one periodic save holds the server: the four calls of {@code EngineScheduler.startAutosaveTask}, in its
+     * order, timed here on the main thread as the plugin runs them.
+     */
+    private void saves(String label) {
+        long start = System.nanoTime(); core().getArtifactManager().saveAll();
+        long items = System.nanoTime(); core().getReputationManager().saveAll();
+        long reputations = System.nanoTime(); core().getLocalEcosystem().save();
+        long ecology = System.nanoTime(); core().saveEvolutionState();
+        long end = System.nanoTime();
+        var took = new java.util.LinkedHashMap<String, Object>();
+        took.put("totalMillis", (end - start) / 1e6); took.put("itemsMillis", (items - start) / 1e6);
+        took.put("reputationsMillis", (reputations - items) / 1e6); took.put("ecologyMillis", (ecology - reputations) / 1e6);
+        took.put("evolutionMillis", (end - ecology) / 1e6); took.put("mainThread", getServer().isPrimaryThread());
+        took.put("holders", core().getArtifactManager().getLoadedArtifacts().size()); took.put("itemProfiles", core().getArtifactManager().cachedItemProfiles());
+        notes.put("saves:" + label, took);
     }
     private Map<String, Object> spread(List<Long> nanos) {
         var sorted = nanos.stream().sorted().toList(); int n = sorted.size();

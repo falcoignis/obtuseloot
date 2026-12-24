@@ -461,3 +461,688 @@ became possible parents.
 **E5 still fails in the full kit** (6, 7 and 8 of 20 offspring keep the sense, more than 10 expected; it was 0 to 3). There
 players also harvested wheat nearby within the window, and that artifact fathers the others. In the runs of the sense
 scenarios alone, without that harvest, E5 passes on all three.
+
+## Fourth round
+
+### What the owner asked for
+
+After the registered run the owner was asked whether that was enough for an alpha. The answer (2026-12-23, `decisions.md`):
+no. Both growth (row 5) and the gap to the hand-made kit are to be worked on first. So this round asks two things: why
+evolution led players less often than the kit, and why growth stopped.
+
+### What was not the cause
+
+All numbers in this section are trips led per 1,000 player turns in the last third of 48,000 turns on development seed 221,
+one run each, so differences of about one trip are noise. They were measured with a tool that also counts what happens in a
+run (`ModeledWorldLook`). Its counting reads every worn sense once more, and such a reading can clear a mark whose block is
+gone, so a run of the tool is not to the digit the run the experiment makes. The trials were compared with each other under
+the same tool; what counts for the plugin is the experiment below. The plugin as registered led 8.8 (changing), 17.4 (steady) and 2.0
+(living); the kit 14.8 and 23.0 in the first two.
+
+| Tried on the plugin | changing | steady | living |
+| --- | --- | --- | --- |
+| Only trips an item really led count for breeding (the model knows; no server could) | 8.8 | 20.3 | 0.4 |
+| A birth changes 0.3, 2 or 4 things instead of one | 5.5, 8.5, 8.0 | –, 17.8, 15.9 | |
+| Changes fall on the readings no holder followed | 8.8 | 17.8 | 2.5 |
+| A reading is as likely gained as lost, with the kinds of change as they were | 6.6 | | |
+| A new reading reaches as far as its parent's readings | 6.0 | | |
+| Every search reaches the full ten blocks (set by hand, to see what reach is worth) | 10.5 | | |
+| Abilities that are no senses never answer, so they never make the item recover | 8.6 | | |
+| A sense with nothing to tell does not use up one of the two answers to a scan | 7.4 | | |
+
+Credit by coincidence looked like the cause at first: in the plugin's arm 76% (changing), 54% (steady) and 94% (living) of all
+credit went to an item that had named something its holder used anyway. But when only real leading counted, evolution got no
+better where wants change, and in the living world it collapsed, because so few items ever lead there that almost none could
+father anything. The credit rule stays as it is.
+
+| Tried on the kit | changing | steady |
+| --- | --- | --- |
+| Parents drawn evenly | 4.7 | |
+| Reach drawn between 2 and 10 as the plugin draws it, not always 10 | 11.6 | 20.2 |
+| Listening to any input, not only to travelling | 14.3 | |
+| Up to twelve ways, not four | 19.7 | |
+
+So the kit needs selection as much as the plugin does, its full reach is worth about three trips, and it would do better still
+if it could grow.
+
+### The cause: how a sense varied
+
+What sets the kit apart is how it varies. A child of a kit item gains a whole way, loses one or has one replaced. A child of a
+plugin item had every part changed with the same small chance: the input, every condition, every reading, and inside each
+reading its origin, its property and every step. Two things followed.
+
+- **Most changes were small edits inside a reading, and those mostly break it.** A reading that leads players names the
+  right kind of thing, from the holder, far enough. Almost any edit to one of those makes it name something else.
+- **The longer a sense, the surer it shrank.** Every reading could be lost, but only the sense as a whole could gain one.
+  With one change per birth shared among all parts, a sense of eight readings gained one a third as often as a sense of two
+  and lost one a little more often. Without selection a sense settled at about two readings, and selection had to hold every
+  further one against that pull.
+
+With the kit's way of varying, at 0.6 changes per sense and birth and with nothing else changed (new readings are still
+drawn as the plugin draws them, reach included), the plugin led 16.8 (changing), 29.3 (steady) and 6.5 (living): about twice
+as often as before and more often than the kit. How often such a change happens matters little once it is about one per
+sense and birth: 12.8, 16.8, 18.3, 19.3 and 19.8 trips in the changing world for 0.3, 0.6, 1, 2 and 4 changes.
+
+### What changes in the plugin
+
+1. **A change to a sense is first of all a whole reading.** One time in four a reading comes, one time in four one goes, one
+   time in four one is replaced by a fresh one. The fourth time the change is finer, each of these as likely as the others: a
+   detail of one reading (where it starts, what it asks, one step of the way), what the sense listens to, or a condition that
+   comes, goes or is altered. (Since 2026-12-24 a reading that comes or takes another's place is as often a copy turned
+   to something else as it is fresh; see below.) One kind of change is gone: asking something else about a place already
+   looked at. A
+   change that cannot be made is drawn again: a sense with one reading cannot lose it, and one without conditions has none
+   to lose or alter.
+2. **A sense of two or more readings is as likely to grow as to shrink. One of a single reading can only grow.** So there
+   is no pull back to short senses any more, and no cap, floor or size to aim at. It also means that length drifts upward
+   even with nothing selecting: at most by about the square root of the number of births (about 14 readings after 500), and
+   less where new readings repeat old ones. A reading that is never told costs nothing, so nothing opposes that drift.
+   Length alone is therefore no sign of growth that is of use. Row 5 does not count length: it asks for parts that work and
+   for the frozen arm to be beaten.
+3. **How many changes a birth brings is as it was: one on average for all that an item holds,** shared among its abilities
+   and the parts of its senses by how much each holds, more or less by the parent's genes (between 0.22 and 1.78 changes).
+   About four births in ten bring none, and the child is then a copy of its parent. For some hours in this round one
+   change was drawn for each sense at each birth instead; "With the controls, on the development seeds" below says what
+   that did and why it was taken back. The single runs in this section and the next were made with that earlier count.
+4. **The server reads the blocks once.** Senses now hold ten and more readings, and each used to read the blocks around its
+   holder for itself. Now everything that asks about the blocks around one spot within one tick shares one reading of
+   them, and what is found is checked against the world again before it is told. A longer sense still costs more than a
+   short one: each reading goes through what was read and looks along rays to what it found, and creatures and marks are
+   searched anew each time. This was not measured on a server.
+5. **A long sense is told in short on its item.** An item's text has room for a few lines. A sense that looks at more than
+   three places names the first three kinds of thing and says how many more there are; `/ol info` lists them all.
+
+Not changed: what earns credit, how parents are chosen, what a told part costs, and the model. (The model gained code that
+counts what happens in a run and three switches for the kit. With the switches off a run writes the same file byte for byte
+as before; checked on one short run.) Nothing here rewards size, new designs or diversity.
+
+**Tried and left out:** everything in the two tables above.
+
+**What came of it.** With finer changes one time in four the plugin led about as often as with none (16.2 and 29.0 against
+16.8 and 29.3). As built, with the parent's genes deciding how many changes a birth brings, it led 14.4 (changing), 28.6
+(steady) and 7.1 (living) on seed 221, and 14.9 in the changing world on seed 223, where it had led 7.3. That is level
+with the kit in the changing world and more often than the kit in the other two, on these seeds and with this tool. A sense
+then held 10 to 13 readings, was 4.
+
+### One line above the hotbar (awaits the owner's word)
+
+**What was wrong.** With the changes above a sense told four and more things at once in a quarter to a half of its
+messages. What an item says by itself is shown in the line above the hotbar. That line does not wrap: at the usual
+interface size a screen shows about 80 characters of it, and a longer line runs off both edges, so a player sees neither
+its beginning nor its end. The item would have earned credit for things nobody could read, and the model's players, who
+read everything, would have shown growth that a server cannot have.
+
+**The rule proposed** (`Sense.LINE`, 80 characters with the sense's name):
+
+- A sense that speaks by itself goes through its readings in their order and tells what fits. At the first that finds no
+  room the line is closed: that reading and all after it are not told, cost nothing, earn nothing and are not searched for.
+  The first thing is always told.
+- What a sense does (a borrowed act, remembering a place) it does whether or not there is room to say so. Another plugin
+  may already have been asked whether the campfire may be lit.
+- A sense that answers a click is told in chat, which wraps, and is not limited.
+- A new reading comes at a random place in the sense, the first as likely as the last, as its place now decides whether it
+  is told. The name of a sense follows its first reading, so offspring more often bear another name than their parent.
+- The model's players get the same line, because the model runs the same code.
+
+**This is a bound set by hand, and it trades away some emergence.** What one message can tell no longer grows past one
+line. What can still grow: which things stand first, under which conditions a sense speaks, and how many senses an item
+wears and what they listen to. The project's rule for such bounds is to say so and ask the owner first, so this part is a
+separate commit and is not merged until the owner has decided.
+
+**What it costs,** on seed 221 with the tool described above:
+
+| Trips led per 1,000 player turns | changing | steady | living |
+| --- | --- | --- | --- |
+| Plugin, no bound on the line | 14.4 | 28.6 | 7.1 |
+| Plugin, one line | 9.5 | 15.9 | 3.2 |
+| Kit, no bound on the line | 14.8 | 23.0 | about 4.4 |
+| Kit, one line | 10.3 | | |
+
+Everybody leads a third to a half less often, the kit as well. Nine messages in ten now tell of one thing, the rest of two.
+Senses still hold 8 to 10 readings, of which the later speak when the earlier find nothing, and items wear 1.7 to 1.8
+senses that listen to different things. In the changing world the plugin and the kit are level within the noise of one run.
+
+### With the controls, on the development seeds (2026-12-23)
+
+Rows 1 to 5 as registered, seeds 221 to 226, 48,000 turns, all eight arms, on the state with the one line (`947859f`).
+These are development seeds, so this is a check before a registered run and not one itself. Last third:
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, plugin with the aids | 5 | 2 and 5 | 5 |
+| Rows failed, plugin without the aids | 5 | 5 | 2 and 5 |
+| Trips led: plugin with the aids | 9.39 | 13.30 | 2.31 |
+| Trips led: plugin without the aids | 8.78 | 13.67 | 2.28 |
+| Trips led: kit | 9.71 | 15.16 | 2.91 |
+| Trips led: frozen (no further change after the first third) | 8.84 | 13.71 | 2.44 |
+| Plugin with the aids less kit, seed by seed | -0.32 ± 0.48 | -1.86 ± 0.26 | -0.61 ± 0.20 |
+| Plugin without the aids less kit, seed by seed | -0.93 ± 0.35 | -1.48 ± 0.43 | -0.64 ± 0.19 |
+| Families born, plugin with the aids | 20.2 | 28.5 | 13.5 |
+| Families born, kit | 108 | 104 | 65 |
+
+Three things follow, none of them good news.
+
+1. **Under the one line the plugin is still behind the kit** in the steady and the living world, and without the aids in
+   the changing world too. With the aids in the changing world the two are level within the error.
+2. **Growth does not go on** (row 5) in any world: the plugin does not beat its frozen copy, and abilities in use have no
+   more working parts in the last third than in the middle one.
+3. **Lines of descent nearly vanished, which is a fault of this round.** Row 2 failed in two of six cases, and where it
+   passed the count was a tenth of what it had been: in the registered run of the third round 219 (changing), 340 (steady)
+   and 85 (living) families were born in a last third twice as long. In one seed of the steady world none was born at all.
+   A family is an ability that works and has five carriers at once, so it needs children that have a sense just as the
+   parent had it. This round drew one change for each sense at each birth, where a birth had brought one change for the
+   whole item, and items now wear nearly two senses of eight to ten readings: hardly any child was a copy. Without copies
+   there are no lines of descent, only a cloud in which no two items carry the same ability, and selection has nothing
+   that it can keep.
+
+**Corrected:** how many changes a birth brings is drawn as before this round: one on average for all that an item holds,
+shared among its senses by how much each holds (`AbilityInheritance.rate`, `SenseMutation.mutate`). About four births in ten
+bring no change at all. What a change is stays as this round made it. A change that cannot be made (the only reading would
+go, a condition would go where there is none) is drawn again, so that a short sense changes as often as a long one.
+
+**After the correction, without the line** (`da0fb9f` with the line out of reach, in a copy that was never pushed; same
+seeds, turns and arms):
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, plugin with the aids | 5 | 5 | 5 |
+| Rows failed, plugin without the aids | 5 | 5 | 5 |
+| Trips led: plugin with the aids | 11.26 | 21.96 | 3.35 |
+| Trips led: plugin without the aids | 11.80 | 21.39 | 3.17 |
+| Trips led: kit | 13.30 | 19.79 | 4.41 |
+| Trips led: frozen | 10.98 | 21.41 | 3.05 |
+| Plugin with the aids less kit, seed by seed | -2.03 ± 0.44 | +2.17 ± 0.45 | -1.06 ± 0.18 |
+| Plugin without the aids less kit, seed by seed | -1.50 ± 0.38 | +1.59 ± 0.41 | -1.24 ± 0.25 |
+| Plugin with the aids less frozen, seed by seed | +0.28 ± 0.36 | +0.55 ± 0.32 | +0.30 ± 0.34 |
+| Families born, plugin with the aids | 96 | 123 | 58 |
+| Working parts per ability, middle third, then last | 3.15, 3.18 | 4.01, 4.29 | 2.79, 2.65 |
+| Trips led by thirds, plugin with the aids | 8.0, 11.6, 11.3 | 11.7, 19.8, 22.0 | 2.1, 3.7, 3.4 |
+| Trips led by thirds, kit | 12.6, 13.2, 13.3 | 17.3, 19.7, 19.8 | 5.0, 4.8, 4.4 |
+
+- **Lines of descent are back,** and rows 1 to 4 pass in all six cases.
+- **Without the line the plugin is ahead of the kit in the steady world and behind it where wants change.** The single
+  runs above, which had the plugin level with the kit or ahead of it in all three worlds, were made with one change for
+  each sense. The corrected count brings fewer changes to each sense, and the trials above had shown that fewer changes
+  lead more rarely in the changing world. So lines of descent and the speed of adapting pull against each other here.
+- **Growth does not go on by row 5 in any world.** In the steady world abilities in use do gain working parts, but the
+  frozen copy keeps up: what had worked by the end of the first third was already as large as what pays later. In the
+  other two worlds the plugin levels off by the middle third, below the kit.
+
+### New readings as copies turned to something else (2026-12-24)
+
+**Why.** A fresh reading is drawn part by part. Its reach is anything from 2 to 10 blocks (so it was when this was written; since
+later the same day a new search starts at 10, see "New readings look as far as a sense can"), and reach is worth much: the
+kit with reaches drawn that way led 11.6 times where it leads 14.8 (table under "What was not the cause"). What a fresh
+reading asks is drawn anew too, and some of that a thing it finds cannot answer, and then nothing is told. So whatever a
+line of items had found out about how to look, how far, by which steps and for which state of a thing, it had to find out
+again for every new thing, and where wants change that is what it is always doing. Every new way of the kit says where its
+thing is, at full reach.
+
+(This paragraph first said that only one fresh reading in seven can lead a player at all. That was wrong: whatever a sense
+finds is told with the way to it, whatever else was asked. The commit message of `605992c` repeats the mistake.)
+
+**What changes.** A reading that comes or takes another's place is as often fresh as it is a copy turned to something else
+that the line's holders acted on: a copy of any reading of the sense when one comes, of the one that is replaced otherwise.
+The way there, the reach and what is asked stay. Nothing comes from a list: the copy is of what the item's own line
+carries, and the other half of new readings is still drawn from nothing. A new reading that the sense already has is
+drawn again.
+
+**Measured** on the six development seeds, 48,000 turns, last third, plugin arms only, one step added to the last. Trips
+led with the aids / without them; in brackets the plugin less the kit, seed by seed.
+
+| Without the line | changing | steady | living |
+| --- | --- | --- | --- |
+| Corrected count | 11.26 / 11.80 (-2.03 ± 0.44 / -1.50 ± 0.38) | 21.96 / 21.39 (+2.17 ± 0.45 / +1.59 ± 0.41) | 3.35 / 3.17 (-1.06 ± 0.18 / -1.24 ± 0.25) |
+| A reading that comes is as often a copy | 12.51 / 12.71 (-0.79 ± 0.50 / -0.58 ± 0.61) | 22.93 / 23.14 (+3.14 ± 0.42 / +3.35 ± 0.39) | 4.08 / 3.63 (-0.33 ± 0.27 / -0.77 ± 0.20) |
+| And one that takes another's place | 12.72 / 13.16 (-0.58 ± 0.44 / -0.14 ± 0.62) | 23.41 / 23.06 (+3.62 ± 0.34 / +3.27 ± 0.36) | 3.74 / 3.60 (-0.67 ± 0.23 / -0.80 ± 0.15) |
+| Kit | 13.30 | 19.79 | 4.41 |
+
+| With the one line | changing | steady | living |
+| --- | --- | --- | --- |
+| Corrected count | 8.77 / 8.95 (-0.94 ± 0.43 / -0.76 ± 0.37) | 14.17 / 14.33 (-0.98 ± 0.28 / -0.82 ± 0.60) | 2.16 / 1.90 (-0.75 ± 0.19 / -1.01 ± 0.15) |
+| A reading that comes is as often a copy | 8.90 / 9.21 (-0.81 ± 0.44 / -0.50 ± 0.44) | 14.31 / 14.88 (-0.85 ± 0.52 / -0.28 ± 0.51) | 2.07 / 2.34 (-0.85 ± 0.19 / -0.58 ± 0.14) |
+| And one that takes another's place | 9.88 / 9.12 (+0.17 ± 0.51 / -0.59 ± 0.52) | 14.83 / 14.63 (-0.33 ± 0.53 / -0.53 ± 0.58) | 2.50 / 2.46 (-0.42 ± 0.23 / -0.45 ± 0.20) |
+| Kit | 9.71 | 15.16 | 2.91 |
+
+Copies for readings that come led more often in all six cases without the line, each time by about twice the error or
+more, and in five of six with it, there mostly within the error. Copies for replacements added little without the line
+and most with it and the aids, where what stands first is what is told. Both are in the code. With both, **under the one
+line the plugin is level with the kit in the changing and the steady world within the error, and about a sixth behind it
+in the living world, which is about twice the error. Without the line it is level in the changing world, ahead in the
+steady one and about a sixth behind in the living one.** Families born stayed as they were (about 100 to 150
+in the first two worlds, about 50 in the living one).
+
+**One change for each sense, with copies kept (tried, not in the code).** The count of changes was drawn around one for each
+sense, so that about four children in ten still have a sense as the parent had it, instead of one for the whole item.
+
+| Trips led with the aids / without | changing | steady | living |
+| --- | --- | --- | --- |
+| Without the line | 14.01 / 13.91 (+0.71 ± 0.32 / +0.62 ± 0.44) | 23.73 / 23.31 (+3.94 ± 0.17 / +3.51 ± 0.36) | 4.87 / 4.35 (+0.47 ± 0.16 / -0.06 ± 0.33) |
+| With the one line | 9.50 / 9.17 (-0.21 ± 0.48 / -0.54 ± 0.41) | 14.88 / 14.93 (-0.28 ± 0.47 / -0.23 ± 0.44) | 2.68 / 2.51 (-0.23 ± 0.21 / -0.41 ± 0.25) |
+| Families born, without the line / with it | 54 and 73 / 41 and 66 | 34 and 55 / 69 and 82 | 24 and 36 / 23 and 35 |
+
+Without the line it leads clearly more often where wants change and puts the plugin level with the kit or ahead of it in
+all three worlds. With the one line it makes no difference that these seeds can show. In both it halves the families born
+or more, though none of the 72 runs had fewer than 18 in its last third. So whether it is worth taking depends on the
+owner's decision about the line, and it waits for that.
+
+**What these numbers are not.** They are plugin arms run alone on development seeds; the kit's numbers are those of the
+full runs above (for the one line, of the run on `947859f`). The steps were measured with a variant that drew another kind
+of change when a new reading repeated an old one, which made senses shrink a little more often than grow; the code as
+committed draws another reading instead.
+
+### With the controls, on the committed code (2026-12-24)
+
+The whole experiment, all eight arms, on `605992c` with the one line: the six development seeds 221 to 226, 48,000 turns,
+judged by the experiment's own rule. These are development seeds, so this is no registered result.
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, with the aids / without | 5 / none | 5 / 5 | 5 / 5 |
+| Trips led, with the aids / without | 9.59 / 10.03 | 15.32 / 15.37 | 2.82 / 2.32 |
+| Kit | 9.74 | 14.72 | 2.97 |
+| Plugin less kit, seed by seed | -0.15 ± 0.28 / +0.29 ± 0.42 | +0.60 ± 0.38 / +0.65 ± 0.54 | -0.16 ± 0.16 / -0.66 ± 0.18 |
+| Without further growth (frozen) | 8.98 | 15.48 | 2.55 |
+| Plugin less frozen | +0.61 ± 0.44 / +1.05 ± 0.49 | -0.16 ± 0.34 / -0.11 ± 0.47 | +0.26 ± 0.15 / -0.23 ± 0.18 |
+| Working parts, middle third, then last | 2.73, 2.76 / 2.60, 2.76 | 3.04, 3.21 / 3.29, 3.36 | 2.48, 2.61 / 2.75, 2.62 |
+| Families born in the last third | 133 / 117 | 148 / 161 | 58 / 53 |
+| Random and redrawn arms, trips led | 0.33, 0.11 | 0.55, 0.17 | 0.06, 0.04 |
+
+**Rows 1 to 4 pass in all six cases.** Lines of descent are born and lost at the rate they were before the round (the
+faulty count had left 14 to 29).
+
+**Against the kit.** As the plugin runs on a server, with the aids, it is level with the hand-made kit in all three worlds
+within the error. Without the aids it is level in the changing and the steady world and still behind in the living one, by
+0.66 of 2.97, which is more than three times the error. The kit itself was not changed between this run and the one on
+`947859f`, where it led 9.71, 15.16 and 2.91: the same seeds draw differently once shared code changes, and that alone
+moved one arm by 0.44. Differences of that size between runs of different code are not findings.
+
+**Growth (row 5) fails in five of six cases** and passes once, in the changing world without the aids, barely (1.05 against
+twice 0.49). What it shows about the row is this. The arm that is forbidden to grow past what had worked in its first
+third "still grows" by the row's own measure in two worlds, and it leads as often as the plugin in the steady and the
+living world. Under one line about three things can be told, and abilities in use have about three working parts from the
+middle third on. So in this state there is nothing larger left to grow into that a holder could be told, the frozen arm's
+ceiling binds nothing, and the row cannot tell "stopped growing" from "grew early to what one line holds". The row stands
+as registered; what follows from it is the owner's to decide.
+
+### One line at a time (2026-12-24, part of the proposal that awaits the owner)
+
+**What was wrong.** Checking the model against the server turned up a second way in which a holder was told things they
+never saw. When several worn items answer the same event, each sends its own line above the hotbar in the same tick, and
+there a new line takes the place of the one before. A test player with two such items got "Poppy Sense: poppy 4 blocks
+south-east" and "Biome Sense: biome plains" one after the other at one chunk crossing (server check E11 on `605992c`); a
+person sees the second only. Both items were charged their recovery and both could earn credit. The model let its players
+read every line, as it had let them read past the edge of the screen.
+
+**The rule.** The line belongs to the holder and not to the sense: what the worn items tell at the same moment shares
+the 80 characters, joined by " · ". The first to speak has the whole line, as before. A later one gets what is left, and
+there even its first thing must fit; what finds no room is not told, costs nothing and earns nothing, and that item stays
+ready for the next event. What a sense does it does all the same. Clicks are told in chat and are not touched. No item
+is put before another by this: they speak in the order they always did, hands first.
+
+**On a server** (checks E11 and E12, added before their first run, YAML, two test players): two lines that fit arrive
+as one, "Poppy Sense: poppy 4 blocks south-east · Biome Sense: biome plains"; a second that does not fit is not sent, and
+its item tells it at the next crossing once the first item is gone. The whole kit on this code: **129 of 130 checks,
+and 7 of 7 after the restart;** the one failure is E5 as before. Quick tier 1,052 tests, no failures.
+
+**In the model,** six development seeds, 48,000 turns, last third, the plugin's two arms and the kit only:
+
+| Trips led per 1,000 player turns | changing | steady | living |
+| --- | --- | --- | --- |
+| A line each (`605992c`): plugin with the aids / without | 9.59 / 10.03 | 15.32 / 15.37 | 2.82 / 2.32 |
+| A line each: kit | 9.74 | 14.72 | 2.97 |
+| One line: plugin with the aids / without | 7.37 / 7.57 | 11.46 / 12.03 | 1.45 / 1.60 |
+| One line: kit | 7.08 | 10.38 | 1.80 |
+| One line: plugin less kit, seed by seed | +0.30 ± 0.13 / +0.49 ± 0.25 | +1.07 ± 0.40 / +1.65 ± 0.52 | -0.35 ± 0.16 / -0.20 ± 0.25 |
+| One line: families born in the last third | 113 / 108 | 141 / 163 | 33 / 38 |
+| One line: working parts, middle third, then last | 2.70, 2.72 / 2.58, 2.78 | 2.93, 3.21 / 3.13, 3.48 | 2.30, 2.55 / 2.50, 2.48 |
+
+Everybody leads about a quarter less often in the first two worlds and a third to a half less often in the living one,
+the kit as well. By about that much the numbers of the earlier runs in this document were too high for a server: they
+counted lines that were sent and overwritten. Against the kit the plugin is now ahead in the changing and the steady
+world, by two to three times the error, and behind in the living world with the aids by about twice the error (0.35 of
+1.80) and within the error without them. The kit's hand-made lines are all long; what evolution finds is shorter where
+that pays.
+
+**What it leaves as it was.** Hands speak first, as they always did, so what is worn on the body now speaks when the
+hands leave room or repeat themselves (a line told in the last half minute is not told again and takes no room). And only
+the same tick shares the line: a line sent half a second after another still takes its place. How long a line is to stand
+before the next may come would be one more number set by hand, so that is left alone.
+
+**With the controls** (the same seeds, all eight arms, judged by the experiment's own rule; the plugin's first arm came out
+the same to the digit in both runs that made it):
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, with the aids / without | 5 / none | 5 / 5 | 5 / 5 |
+| Without further growth (frozen) | 7.00 | 12.19 | 1.46 |
+| Plugin less frozen | +0.37 ± 0.23 / +0.57 ± 0.28 | -0.73 ± 0.34 / -0.16 ± 0.40 | -0.01 ± 0.20 / +0.14 ± 0.26 |
+| Random and redrawn arms, trips led | 0.38, 0.12 | 0.65, 0.18 | 0.06, 0.03 |
+
+Rows 1 to 4 pass in all six cases. Row 5 fails in five and passes in the changing world without the aids, as on the state
+before. In the steady world the arm that may not grow past its first third leads **more** often than the plugin with the
+aids, by twice the error, and has more working parts (3.57 against 3.21): senses there hold many readings that speak only
+when the others find nothing, and on a shared line what they say takes room. So past a point more size is no longer just
+useless here but costs something. That is one world and twice the error on six seeds, so it is noted and nothing is
+changed for it.
+
+**What this is not.** Development seeds, so no registered result. In the living world the families born fall to 33 and 38
+in the last third (no run under 20). Like the one line itself, this is a bound set by hand on what can be told at once,
+and it goes to the owner with it.
+
+### On a real server, fourth round
+
+Purpur 26.2 build 2633 with YAML, two test players, on the state with the one line (`947859f`): **126 of 127 checks, and 7
+of 7 after the restart.** The one failure is E5 as before: not all of the twenty offspring descend from the item in
+question, because a harvest nearby made another artifact a parent too. 6 of the 20 keep the parent's sense, about the third
+that the new way of varying gives for a sense of one reading. SQLite and MySQL were not run on this state, and the server's
+time per tick was not measured.
+
+The same again on `605992c`, with the copies of readings (2026-12-24): **126 of 127 checks, and 7 of 7 after the restart;**
+E5 as before, with 5 of the 20 offspring keeping the parent's sense. Quick tier 1,050 tests, slow tier 56, no failures.
+
+### The fourth registered run: fixed before it starts (2026-12-24)
+
+**One run** of 96,000 turns with seeds 601 to 612, which nobody has used, in the changing, the living and the steady world,
+made in pieces of six seeds. It measures the plugin and the model of `172a6af`: the state with the one line and the shared
+line, which the owner has not decided on. It is made on that state so that the decision about an alpha can rest on a
+registered result. Should the owner decide against the line, this run says nothing about the plugin that ships, and that
+state gets a run of its own on other seeds.
+
+**The five rows, and what follows from them, are those fixed for the third round** ("Criteria fixed on 2026-12-23"), word
+for word, with "lasts" and "beats" as defined there.
+
+**Added before the run, for the owner's second requirement** (2026-12-23: not behind the hand-made kit). In a world the
+plugin is **not behind the kit** when trips led in the last third, plugin with the aids less kit, taken seed by seed, are
+on average not below zero by more than twice their standard error. It is **ahead** when they are above zero by more than
+twice that error. The same without the aids is reported and decides nothing.
+
+**I expect:** rows 1 to 4 pass in all three worlds, with the aids and without. Row 5 fails in all three with the aids;
+without them it may pass in the changing world, as it did twice on the development seeds. Against the kit: ahead in the
+changing and the steady world; in the living world behind by about a fifth, which twelve seeds may or may not put beyond
+twice the error.
+
+Nothing in this is changed afterwards, and the run is not repeated to get another result.
+
+    TURNS=96000 SEEDS=6 FIRST_SEED=601 ./scripts/run-open-endedness-test.sh changing   # then living, steady; then FIRST_SEED=607
+    ROWS=directory-with-the-six-files ./scripts/run-open-endedness-test.sh              # the verdict
+
+### The fourth registered run (2026-12-24)
+
+Made once, as fixed above: 96,000 turns, seeds 601 to 612, three worlds, plugin and model of `172a6af`, in six pieces of
+six seeds, none of which stopped or was made twice. The numbers and the computed verdict are in
+`docs/data/open-ended-evolution/registered-2026-12-24/`. Trips led are per 1,000 player turns in the last third; where two
+numbers stand, the first is with the selection aids and the second without.
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed | 5 / 5 | 5 / 5 | 5 / 5 |
+| Trips led | 7.39 / 7.39 | 12.16 / 12.30 | 1.53 / 1.50 |
+| Hand-made kit | 7.00 | 10.29 | 1.81 |
+| Plugin less kit, seed by seed | +0.39 ± 0.19 / +0.39 ± 0.21 | +1.87 ± 0.24 / +2.01 ± 0.31 | -0.28 ± 0.09 / -0.31 ± 0.14 |
+| By the rule, with the aids | ahead, by 2.01 times the error; 10 of 12 seeds | ahead; 12 of 12 seeds | **behind**; 3 of 12 seeds ahead |
+| Without further growth (frozen) | 7.37 | 11.92 | 1.45 |
+| Plugin less frozen | +0.02 ± 0.14 / +0.02 ± 0.18 | +0.24 ± 0.19 / +0.37 ± 0.37 | +0.08 ± 0.07 / +0.05 ± 0.09 |
+| Working parts, middle third, then last | 2.65, 2.70 / 2.77, 2.81 | 3.40, 3.71 / 3.39, 3.50 | 2.51, 2.59 / 2.51, 2.49 |
+| Families born in the last third | 222 / 241 | 353 / 337 | 82 / 71 |
+| Random and redrawn arms, trips led | 0.33, 0.13 | 0.76, 0.19 | 0.08, 0.04 |
+
+**What follows, by the rules fixed before the run:**
+
+- **Rows 1 to 4 pass in all three worlds, with the aids and without.** Diversity lasts, lineages are born and die, new
+  niches, survival driven by outcomes. The owner's four conditions hold in the model, for the second registered run in a
+  row and on a state in which a player is told only what a screen can show.
+- **Row 5 fails in all six cases.** No world may be called growing without end. For all three the text is: it keeps
+  adapting and does not keep growing. In the steady world with the aids the working parts do rise (3.40 to 3.71, four
+  times the error), but the arm that may not grow past its first third rises too and leads about as often, so growth past
+  what was reached early buys nothing that can be measured.
+- **Against the hand-made kit:** ahead in the changing world, though only just (2.01 times the error), clearly ahead in the
+  steady world, and **behind in the living world** by 0.28 of 1.81, about a sixth, at three times the error. The owner's
+  second requirement, not behind the kit, is met in two worlds of three.
+
+**Against what was expected:** rows 1 to 4 as expected. Row 5 as expected with the aids; without them it did not pass in
+the changing world, where it had passed twice on the development seeds. The kit as expected, and the living world's gap
+is beyond twice the error. One thing the development seeds had shown did not come back: in the steady world the arm that
+may not grow did not lead more often than the plugin (11.92 against 12.16). Nothing had been changed for it.
+
+**How the worlds ran over time** (trips led in the first, middle and last third, with the aids): changing 6.28, 7.25, 7.39,
+kit 7.01, 6.99, 7.00; steady 8.70, 11.46, 12.16, kit 9.49, 10.09, 10.29; living 1.32, 1.54, 1.53, kit 2.00, 1.91, 1.81. The
+kit starts ahead everywhere, because its first items already point to things at full reach. Evolution passes it within
+the first third to half of the run where items lead often, and has not caught up where they lead rarely.
+
+**Limits, as before:** this is a model and not a server. The selection aids are on in the plugin. The state measured holds
+the one line and the shared line, which the owner has not decided on; without them a server credits items for words
+nobody saw, and this run says nothing about that state. On a server the open finding E5 stays.
+
+### Why evolution stayed behind the kit in the living world (2026-12-24)
+
+Looked into after the registered run, on the development seeds (221 to 226, 48,000 turns, trips led per 1,000 player
+turns in the last third). Nothing here changes the registered result above.
+
+**The kit's lead there was its reach.** Every sense of the kit sees ten blocks, the farthest a sense can. Given the mixed
+reach that evolution's new readings started with (two to ten blocks, by chance), the kit leads 1.21 trips where the plugin
+leads 1.45. In that world things lie three times as far apart, so reach decides how often a sense finds what its holder
+wants.
+
+**Evolution did not lengthen reach, because most credit says nothing about reach.** After 48,000 turns the readings there
+still had a mean reach of about six blocks, which is what chance gave them. In one run looked at closely (seed 221, one
+run, no spread), the items a player wore earned 21.9 credits per 1,000 turns: 2.3 for a trip an item led and 18.8, or 86
+in 100, for a common thing the holder used in passing. Of the latter, 94 in 100 were for something within arm's reach
+when it was last told. (In the changing world: 8.8 and 12.7 of 23.6.) Most of what a sense is paid for is naming the block
+at its holder's feet, and that pays the same whether the sense sees two blocks or ten.
+
+**What that costs.** The model can leave out credit for things used in passing; no server can, because it does not know
+what a player wants. Without it the plugin leads 2.83 trips there instead of 1.45 (1.17, 2.16, 2.83 by thirds), and the
+kit 3.87 instead of 1.80. So that credit is why both lead so rarely there. It is not why the plugin was behind: the kit
+gains more from leaving it out than the plugin does, and its lead grows from 0.35 to 1.04. What it explains is why
+selection could not find reach.
+
+**Rules for credit that a server could apply were tried, and none is adopted.**
+
+| On the development seeds | living: plugin | living: kit | changing: plugin | steady: plugin |
+| --- | --- | --- | --- | --- |
+| As committed | 1.45 | 1.80 | 7.37 | 11.46 |
+| Nothing for a thing that was within reach when it was told | 1.30 | 2.26 | | |
+| That, and only when the holder went there about as fast as one walks | 0.85 | 2.61 | | |
+| A led trip counts as many blocks as the holder came since the latest telling | 1.90 | 2.22 | 6.31 | 10.99 |
+| The same from the first telling, built into the plugin with tests | 1.47 | | 6.55 | |
+
+Under the first two rules the kit does better the stricter the rule, and evolution worse (the first step is within its
+error, -0.15 ± 0.18; the second is not, -0.60 ± 0.21). The kit needs no search and gains from cleaner credit. Evolution
+loses the feedback it feeds on, and it finds what coincidence is left: under the first rule it seems to have bred senses
+for marks on common things, which are seen from far off and then used in passing. Counting by distance since the latest
+telling moves credit from near things to far ones: in the living world evolution then leads more often (+0.46 ± 0.14), in
+the changing world less often (-1.06 ± 0.37), in the steady world the same within the error (-0.47 ± 0.54). In the form
+that could be built into the plugin the gain in the living world is gone (+0.02 ± 0.11) and the loss in the changing world
+is not (-0.82 ± 0.38). None of the four led more often in every world, so all were taken out again. A measure that can tell being led from coincidence for certain needs a control: withholding some of what items
+would say and seeing whether their holders act anyway. That costs players messages, so it is the owner's to decide, and it
+is not built.
+
+### New readings look as far as a sense can (2026-12-24)
+
+**What changes.** A search that is new, in a founder or in a reading that comes to an offspring, starts at ten blocks,
+the farthest a sense can see (a search for marks reaches six times as far, so sixty). Until now it started anywhere from
+two to ten. A copy keeps its parent's reach, and offspring still change reach two blocks at a time
+(`SenseMutation.range`, test `aNewSearchLooksAsFarAsASenseCanAndOffspringChangeThatTwoBlocksAtATime`).
+
+**In effect reach is now set by hand, not evolved.** A change of reach is rare, of the order of one change in several
+hundred, and from ten it can only go down. In the runs looked at afterwards (seed 221; living at 48,000 and 96,000 turns, changing at 96,000)
+every reading that searches still saw ten blocks at the end. Reach costs recovery where a reading tells something, three
+parts at ten blocks instead of two at six, so a line could gain by shortening it; a search inside a condition costs the
+item nothing whatever its reach. Before this change reach varied with every new reading, and selection made nothing of
+it in the two worlds looked at: one reading in ten had the full reach after 48,000 turns, as many as chance gives.
+
+**Senses that act reach as far.** A sense that lights, feeds or stokes what it finds does so at the place its search
+found, so a new one now acts ten blocks away as a rule, where before that was the longest case. Sight and permission
+are checked as before.
+
+**Why this and not something finer.** By the measure agreed for changes to how senses vary, trips led on the development
+seeds: living 1.45 to 2.39 (+0.95 ± 0.22), changing 7.37 to 8.57 (+1.20 ± 0.22), steady 11.46 to 13.45 (+1.99 ± 0.32).
+Without the aids: 1.60 to 2.36, 7.57 to 9.12 and 12.03 to 13.50.
+
+**What it is and is not.** It is a starting point set by hand, the same one the hand-made kit has. Evolution did not find
+long reach in the living world; it was given it, because there the credit is too coarse to find it. What evolution still
+does by itself is everything else: what to look for, in what state, from where, in how many readings, and whether to give
+reach up again.
+
+**On the server** a block search reads the cube around its holder once a tick for all readings and all items, widened to
+the longest reach asked for, and each reading then goes through what was read: 9,261 blocks at ten, 3,237 on average
+before. See "What a search costs on a server" below for the measurement.
+
+### With the controls, new readings at full reach (2026-12-24)
+
+The whole experiment, all eight arms, on `a738f85`: the six development seeds 221 to 226, 48,000 turns, judged by the
+experiment's own rule. These are development seeds, so this is no registered result. Data and verdict:
+`docs/data/open-ended-evolution/development-2026-12-24-full-reach/`.
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, with the aids / without | 5 / 5 | 5 / 5 | 5 / 5 |
+| Trips led, with the aids / without | 8.57 / 9.12 | 13.45 / 13.50 | 2.39 / 2.36 |
+| Kit | 6.88 | 10.20 | 2.08 |
+| Plugin less kit, seed by seed | +1.69 ± 0.32 / +2.25 ± 0.39 | +3.25 ± 0.27 / +3.29 ± 0.56 | +0.31 ± 0.12 / +0.27 ± 0.22 |
+| Without further growth (frozen) | 9.01 | 13.56 | 2.47 |
+| Plugin less frozen | -0.44 ± 0.16 / +0.11 ± 0.42 | -0.11 ± 0.30 / -0.07 ± 0.55 | -0.07 ± 0.22 / -0.11 ± 0.15 |
+| Working parts, middle third, then last | 2.51, 2.45 / 2.64, 2.65 | 3.21, 3.29 / 3.06, 3.16 | 2.71, 2.40 / 2.46, 2.40 |
+| Families born in the last third | 122 / 140 | 158 / 159 | 50 / 57 |
+| Random and redrawn arms, trips led | 0.46, 0.16 | 0.82, 0.25 | 0.09, 0.07 |
+
+**Rows 1 to 4 pass in all six cases.**
+
+**Against the kit** the plugin is clearly ahead in the changing and the steady world. In the living world it is ahead by
+the letter of the rule fixed for the fourth registered run with the aids (+0.31 ± 0.12), and not behind without them, but
+that says less than it seems. The kit was not changed, yet its own figure in the living world is 2.08 here and was 1.80 on
+the commit before (changing 6.88 from 7.08, steady 10.20 from 10.38): the birth code now draws one random number fewer for
+each new search, and every arm takes another course on the same seed. Taken seed by seed the kit is "ahead" of its own
+earlier run by 0.28 ± 0.09. So a lead of 0.31 on six seeds is the size of what another draw of the same kit gives. What
+the development seeds show for the living world is that the plugin is no longer behind. The 0.59 in the note sent with
+`a738f85` compared the plugin with the kit's earlier figure and was wrong to quote. Twelve unused seeds have to show
+whether there is a lead.
+
+**Growth (row 5) fails in all six cases.** The arm that may not grow past what had worked in its first third leads as
+often as the plugin in five comparisons of six, and in the changing world with the aids more often, by 0.44 ± 0.16.
+Working parts per ability rise nowhere by more than twice the error, and fall by more than that in the living world with
+the aids (-0.31 ± 0.12). In this state nothing is gained by growing larger after the first third. One possible reason,
+not measured: with every search at full reach the first readings of a long sense find something more often, the line is
+full sooner, and later readings are neither told nor paid.
+
+**Over the run** trips led by thirds, with the aids: changing 7.35, 8.65, 8.57 (kit 6.73, 7.10, 6.88); steady 8.77,
+12.83, 13.45 (kit 9.01, 10.23, 10.20); living 2.04, 2.74, 2.39 (kit 2.49, 2.38, 2.08). In the living world the plugin,
+the kit and the frozen arm all lead less often in the last third than in the middle one, none by more than twice its
+error.
+
+**Twice as long, living world only** (the same six seeds, 96,000 turns, plugin with and without the aids and the kit; a
+development run): by thirds the plugin leads 2.39, 2.42, 2.32 trips with the aids and 2.14, 2.33, 2.33 without, the kit
+2.44, 2.09, 1.91. In the last third the plugin less the kit is +0.41 ± 0.10 with the aids and +0.42 ± 0.17 without. The
+plugin holds what it has over the longer run and the kit loses. The first half of this run is the run above, so it is
+not a second sample.
+
+### What a search costs on a server (2026-12-24)
+
+Looking further costs the server more, so this was measured on a real server, and it turned out that it never had been:
+the figure in the server kit ("0.47 ms for the worst chunk crossing") timed the event that books a search, not the
+search. It is withdrawn; see `server-tests/release-readiness/README.md`.
+
+Measured properly, the worst crossing that can be built (six items, senses of twelve readings, nothing found, the kinds
+asked for all around but out of sight) took 9.5 ms of main-thread time in the median and 17 ms at most at ten blocks,
+and 3.9 ms at six blocks. A tick has 50 ms. That was too much, so the search was made cheaper: a reading now goes through
+the blocks of its kind only, not through every block read, and a block's state is read once a tick however many readings
+ask (`Look.each`, `Look.more`, `ServerSurroundings.nearestBlock`). What a reading finds is unchanged, and a block's state
+is now checked against the world again before it is told. The same crossing then took 6.5 ms in the median and 10.8 ms
+at most. What is left is reading the blocks around the holder once a tick and up to 24 looks along a ray for each
+reading whose kind is near but hidden, and the plugin's own budget lets a holder's items answer a scan three times in
+1.2 seconds. What a crossing costs in ordinary play, where a sense that finds something stops, was not measured.
+
+### The fifth registered run: fixed before it starts (2026-12-24)
+
+**One run** of 96,000 turns with seeds 701 to 712, which nobody has used, in the changing, the living and the steady world,
+made in pieces of six seeds. It measures the plugin and the model of the commit that adds this section: new searches at
+full reach, with the one line and the shared line, which the owner has not decided on. Should the owner decide against
+the line or against the full reach, this run says nothing about the plugin that ships, and that state gets a run of its
+own on other seeds.
+
+**The five rows, and what follows from them, are those fixed for the third round** ("Criteria fixed on 2026-12-23"), word
+for word, with "lasts" and "beats" as defined there. **The rule against the kit is the one fixed for the fourth run**:
+not behind when plugin with the aids less kit, seed by seed in the last third, is on average not below zero by more
+than twice its standard error; ahead when it is above zero by more than twice that error; the same without the aids is
+reported and decides nothing.
+
+**I expect:** rows 1 to 4 pass in all three worlds, with the aids and without. Row 5 fails in all six cases. Against the
+kit: ahead in the changing and the steady world, by a wide margin. In the living world not behind; whether ahead I cannot
+say, because the lead on the development seeds (+0.31 ± 0.12 at 48,000 turns, +0.41 ± 0.10 at 96,000) is the size of what
+another draw of the same kit gives. The frozen arm will lead about as often as the plugin everywhere.
+
+Nothing in this is changed afterwards, and the run is not repeated to get another result.
+
+    TURNS=96000 SEEDS=6 FIRST_SEED=701 ./scripts/run-open-endedness-test.sh changing   # then living, steady; then FIRST_SEED=707
+    ROWS=directory-with-the-six-files ./scripts/run-open-endedness-test.sh              # the verdict
+
+### The fifth registered run (2026-12-24)
+
+Made once, as fixed above: 96,000 turns, seeds 701 to 712, three worlds, plugin and model of `87d8346`, in six pieces of
+six seeds, none of which stopped or was made twice. The numbers and the computed verdict are in
+`docs/data/open-ended-evolution/registered-2026-12-24-fifth/`. Trips led are per 1,000 player turns in the last third;
+where two numbers stand, the first is with the selection aids and the second without.
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed | 5 / 5 | 5 / 5 | 5 / 5 |
+| Trips led | 8.99 / 9.04 | 13.66 / 13.58 | 2.40 / 2.32 |
+| Hand-made kit | 7.22 | 10.42 | 1.79 |
+| Plugin less kit, seed by seed | +1.77 ± 0.17 / +1.82 ± 0.23 | +3.24 ± 0.34 / +3.16 ± 0.15 | +0.61 ± 0.11 / +0.53 ± 0.12 |
+| By the rule, with the aids | ahead; 12 of 12 seeds | ahead; 12 of 12 seeds | ahead, by 5.4 times the error; 12 of 12 seeds |
+| Without further growth (frozen) | 9.27 | 13.45 | 2.38 |
+| Plugin less frozen | -0.28 ± 0.15 / -0.23 ± 0.27 | +0.21 ± 0.22 / +0.13 ± 0.18 | +0.02 ± 0.09 / -0.06 ± 0.14 |
+| Working parts, middle third, then last | 2.58, 2.63 / 2.60, 2.64 | 3.18, 3.36 / 3.14, 3.24 | 2.66, 2.63 / 2.56, 2.53 |
+| Families born in the last third | 245 / 255 | 380 / 388 | 119 / 106 |
+| Random and redrawn arms, trips led | 0.56, 0.18 | 1.04, 0.26 | 0.12, 0.07 |
+
+**What follows, by the rules fixed before the run:**
+
+- **Rows 1 to 4 pass in all three worlds, with the aids and without.** Diversity lasts, lineages are born and die, new
+  niches, survival driven by outcomes. The owner's four conditions hold in the model, for the third registered run in a
+  row.
+- **Row 5 fails in all six cases.** No world may be called growing without end. For all three the text is: it keeps
+  adapting and does not keep growing. In the steady world with the aids the working parts do rise (3.18 to 3.36, 2.7
+  times the error), as in the fourth run, but the arm that may not grow past its first third rises too (3.09 to 3.36)
+  and leads about as often, so growth past what was reached early buys nothing that can be measured.
+- **Against the hand-made kit: ahead in all three worlds,** in every one of the twelve seeds, with the aids. In the
+  changing world by 1.77 of the kit's 7.22, in the steady world by 3.24 of 10.42, in the living world by 0.61 of 1.79,
+  about a third, at 5.4 times the error. Without the aids the same (the living world in 11 of 12 seeds). The owner's
+  second requirement, not behind the kit, is met in all three worlds, on this state.
+
+**Against what was expected:** rows 1 to 4 as expected, row 5 as expected. The kit as expected in the changing and the
+steady world. For the living world I had written "not behind; whether ahead I cannot say": it is ahead, and by more than
+the development seeds had shown (+0.31 ± 0.12 at 48,000 turns, +0.41 ± 0.10 at 96,000). The frozen arm leads about as
+often as the plugin, as expected: none of the six differences is beyond twice its error. The nearest to it is the
+changing world with the aids, where the arm that may not grow leads more often by 0.28 ± 0.15, 1.9 times the error. On
+the development seeds that difference was 0.44 ± 0.16, which is beyond twice its error (2.8 times; six seeds, 48,000
+turns, and the one comparison of six that stood out). By the rule this run does not confirm it. So in the changing
+world, with the aids, growing past what had worked early may cost a little; nowhere is it shown to pay.
+
+**How the worlds ran over time** (trips led in the first, middle and last third, with the aids): changing 7.77, 8.63,
+8.99, kit 6.80, 6.94, 7.22; steady 10.49, 13.21, 13.66, kit 9.65, 10.24, 10.42; living 2.15, 2.41, 2.40, kit 2.07, 1.86,
+1.79. In the fourth run the kit started ahead everywhere, because its first items already pointed to things at full
+reach. Now the plugin's first items look as far, and with the aids it is ahead of the kit in the first third already
+where items lead often (+0.97 ± 0.18 changing, +0.84 ± 0.22 steady) and level with it in the living world (+0.08 ± 0.07);
+from the middle third on it is ahead, with the aids, in every seed of every world. In the living world the kit leads less often as the
+run goes on (last third less first, -0.27 ± 0.12), and the plugin does not (+0.25 ± 0.19).
+
+**What this run does not show.**
+
+- It is a model and not a server, and the selection aids are on in the plugin.
+- **The state measured is a proposal.** It holds the one line and the shared line, and new searches at full reach. The
+  owner has decided on none of the three. (Later the same day the owner decided for the line and the shared line; the
+  full reach is still not ruled on.) Without the line a server credits items for words nobody saw; without the
+  full reach the plugin is, in all the model measures, the one of the fourth run, which was behind the kit in the
+  living world.
+- **Full reach is set by hand, as the kit's reach is.** The fourth run's gap in the living world was the kit's reach, and
+  it was closed by giving new searches the same reach, not by selection finding it. What this run compares is
+  everything else: which things an item looks for, in which order and under which conditions, against six forms
+  written by hand. In effect reach is no longer something evolution varies.
+- **The kit is one kit, written by Claude.** Being ahead of it shows that evolution does better than those six forms in
+  this model. It does not show that nobody could write a better kit.
+- Growth stays as it was: no row 5 anywhere, and what growth is to mean for an alpha is the owner's to say.
+- On a server the open finding E5 stays, what a chunk crossing costs in ordinary play is not measured, and the server
+  kit was run on YAML only on this state. (Run on SQLite and MySQL later the same day; results and two findings in
+  `server-tests/release-readiness/README.md`.)

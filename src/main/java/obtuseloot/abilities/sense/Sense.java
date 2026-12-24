@@ -124,6 +124,16 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         return 1 + when.stream().mapToInt(condition -> 1 + condition.of().size()).sum() + tell.stream().mapToInt(Reading::size).sum();
     }
 
+    /**
+     * How many characters are told at one time above the hotbar, names included. That line does not wrap: at the usual
+     * interface size a screen shows about this much of it, and a longer one runs off both edges. A player sees one such
+     * line at a time, so the senses of all worn items that speak at the same moment share it, joined by {@link #BETWEEN}.
+     * Chat wraps, so what a click asked for is told in full.
+     */
+    public static final int LINE = 80;
+    /** Stands between what two senses tell on one line. */
+    public static final String BETWEEN = " \u00b7 ";
+
     /** Null when a condition fails or nothing it names is there. */
     public Report sense(Surroundings around) {
         var found = new HashMap<Place, Optional<Thing>>();
@@ -133,30 +143,52 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         var about = new LinkedHashMap<String, Thing>();
         // Every part that had something to tell costs a second of recovery. What stays silent costs nothing, or every new
         // part would slow down those that already work.
-        int parts = 1;
+        int parts = 1, length = 0, room = click(input) ? Integer.MAX_VALUE : -1, taken = click(input) ? 0 : around.taken();
+        boolean any = false, full = false;
         var acts = new ArrayList<Act>();
         for (var reading : tell) {
-            String value = reading.act() != null || reading.property().equals(REMEMBER) ? "" : read(reading, around, found);
+            boolean does = reading.act() != null || reading.property().equals(REMEMBER);
+            // Once something found no room, the line is closed: nothing more is told, and nobody searches for it.
+            if (full && !does) continue;
+            String value = does ? "" : read(reading, around, found);
             Thing thing = find(reading.of(), around, found);
             if (value == null || thing == null) continue;
             // Doing costs what the base ability costs, and nothing when there is nothing to do. One firing does one thing:
             // each act is weighed against the world as it is now, and two of them could spend the same health or food twice.
             Act act = reading.act() == null || !acts.isEmpty() ? null : around.act(reading.act(), thing);
             if (reading.act() != null && act == null) continue;
+            String subject = thing.id().equals(holder.id()) ? "" : label(thing.kind());
+            var news = new ArrayList<String>(2);
+            // Hearing of something without the way to it helps nobody, so whatever a sense finds is told with it.
+            if (!reading.property().equals(REMEMBER) && found(reading.of()) && !thing.id().equals(holder.id())) news.add(way(thing, holder));
+            String fact = act != null ? act.done() : reading.property().equals(REMEMBER) && !thing.id().equals(holder.id()) ? "marked" : words(reading.property(), value);
+            if (!fact.isEmpty() && !news.contains(fact)) news.add(fact);
+            // What a holder is, they know.
+            if (subject.isEmpty() && news.isEmpty()) continue;
+            var told = facts.get(subject);
+            if (told != null) news.removeAll(told);
+            int more = news.stream().mapToInt(String::length).sum() + 2 * Math.max(0, news.size() - 1);
+            if (told == null) more += (facts.isEmpty() ? 0 : 3) + subject.length() + (subject.isEmpty() || news.isEmpty() ? 0 : 1);
+            else if (!news.isEmpty()) more += told.isEmpty() ? 1 : 2;
+            // What stands first in a sense comes first, and the first thing on an empty line is told however long it is.
+            boolean fits = !full;
+            if (fits && more > 0 && (!facts.isEmpty() || taken > 0)) {
+                if (room < 0) room = Math.max(0, LINE - name().length() - 2 - (taken > 0 ? taken + BETWEEN.length() : 0));
+                fits = length + more <= room;
+            }
+            if (!fits) full = true;
+            // What found no room is not told, costs nothing and earns nothing. What a sense does, it does without a word.
+            if (!fits && !does) continue;
+            any = true;
             parts += reading.size();
             if (act != null) acts.add(act);
             if (reading.property().equals(REMEMBER)) remember = thing;
             else if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
-            var told = facts.computeIfAbsent(thing.id().equals(holder.id()) ? "" : label(thing.kind()), ignored -> new ArrayList<>());
-            // Hearing of something without the way to it helps nobody, so whatever a sense finds is told with it.
-            if (!reading.property().equals(REMEMBER) && found(reading.of()) && !thing.id().equals(holder.id())) {
-                String way = way(thing, holder);
-                if (!told.contains(way)) told.add(way);
-            }
-            String fact = act != null ? act.done() : reading.property().equals(REMEMBER) && !thing.id().equals(holder.id()) ? "marked" : words(reading.property(), value);
-            if (!fact.isEmpty() && !told.contains(fact)) told.add(fact);
+            if (!fits) continue;
+            length += more;
+            if (told == null) facts.put(subject, news); else told.addAll(news);
         }
-        if (facts.isEmpty()) return null;
+        if (!any) return null;
         String text = facts.entrySet().stream().map(entry -> entry.getKey().isEmpty() || entry.getValue().isEmpty()
                 ? entry.getKey() + String.join(", ", entry.getValue())
                 : entry.getKey() + " " + String.join(", ", entry.getValue())).collect(Collectors.joining(" | "));
@@ -254,6 +286,28 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         String only = when.stream().map(condition -> describe(condition.of().of()) + ": " + (condition.of().property().equals(KIND) ? "" : label(condition.of().property()) + " ")
                 + switch (condition.test()) { case IS -> ""; case NOT -> "not "; case ABOVE -> "above "; case BELOW -> "below "; } + label(condition.value())).collect(Collectors.joining(" and "));
         return cue() + ": " + told + (only.isEmpty() ? "" : ". Only if " + only) + ".";
+    }
+    /** A sense that looks at more places than this is told in short on its item, where every line counts. */
+    public static final int PLACES_IN_FULL = 3;
+    /**
+     * What an item says of this sense: {@link #describe} while that is short. A longer sense names the first kinds of
+     * thing it looks for, which are those it tells of first, and says how many more there are; {@code more} tells where to
+     * read all of it.
+     */
+    public String brief(java.util.function.UnaryOperator<String> named, String more) {
+        var places = tell.stream().map(Reading::of).distinct().toList();
+        var kinds = places.stream().map(Sense::sought).filter(java.util.Objects::nonNull).distinct().toList();
+        if (places.size() <= PLACES_IN_FULL) return describe(named);
+        // Every place counts once, and those that look for the same kind of thing count as one.
+        int others = (int) places.stream().filter(place -> sought(place) == null).count() + kinds.size() - Math.min(PLACES_IN_FULL, kinds.size());
+        var acts = tell.stream().map(Reading::act).filter(java.util.Objects::nonNull).map(named).filter(java.util.Objects::nonNull).distinct().toList();
+        return cue() + (kinds.isEmpty() ? ": tells of " + places.size() + " places"
+                : ": looks for " + String.join(", ", kinds.subList(0, Math.min(PLACES_IN_FULL, kinds.size()))) + (others > 0 ? " and " + others + " more" : "")) + (acts.isEmpty() ? "" : ", and can use " + String.join(", ", acts))
+                + (when.isEmpty() ? "" : ", under " + when.size() + (when.size() == 1 ? " condition" : " conditions")) + ". " + more;
+    }
+    /** The kind of thing a place ends at, in a player's words, or null when it ends at nothing that is searched for. */
+    private static String sought(Place place) {
+        return !place.steps().isEmpty() && place.steps().getLast() instanceof Nearest near ? label(near.kind().name()) : null;
     }
     private String cue() {
         return switch (input) {

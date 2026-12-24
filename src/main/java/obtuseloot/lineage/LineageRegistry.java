@@ -85,31 +85,48 @@ public class LineageRegistry {
         }
     }
 
-    /** Saves lineages that changed, then drops the ones without an item in play. They are loaded again when needed. */
+    /**
+     * Saves lineages that changed, then drops the ones without an item in play. They are loaded again when needed.
+     * The changed ones go to a database as one transaction; if that cannot be kept, or the store is files, they are
+     * written one by one, and one that cannot be written is kept in memory for the next attempt. A changed lineage is
+     * never dropped before it is stored.
+     */
     public void saveChanged(Set<String> inPlay) {
         if (stateStore == null) {
             return;
         }
-        for (var entries = lineages.entrySet().iterator(); entries.hasNext(); ) {
-            var entry = entries.next();
-            String lineageId = entry.getKey();
-            if (!unreadable.contains(lineageId)) {
-                String state = entry.getValue().encode();
-                if (!state.equals(savedStates.get(lineageId))) {
-                    try {
-                        stateStore.saveLineageState(lineageId, state);
-                    } catch (RuntimeException exception) {
-                        logger.log(Level.SEVERE, "Failed saving lineage " + lineageId + "; retaining it for the next save", exception);
-                        continue;
-                    }
-                    savedStates.put(lineageId, state);
+        var changed = new java.util.LinkedHashMap<String, String>();
+        for (var entry : lineages.entrySet()) {
+            if (unreadable.contains(entry.getKey())) continue;
+            String state = entry.getValue().encode();
+            if (!state.equals(savedStates.get(entry.getKey()))) changed.put(entry.getKey(), state);
+        }
+        var unsaved = new java.util.HashSet<String>();
+        boolean together = false;
+        if (changed.size() > 1) {
+            try {
+                together = stateStore.inOneTransaction(() -> changed.forEach(stateStore::saveLineageState));
+            } catch (RuntimeException exception) {
+                logger.log(Level.WARNING, "Could not save " + changed.size() + " lineages together; saving them one by one", exception);
+            }
+        }
+        if (!together) {
+            for (var entry : changed.entrySet()) {
+                try {
+                    stateStore.saveLineageState(entry.getKey(), entry.getValue());
+                } catch (RuntimeException exception) {
+                    logger.log(Level.SEVERE, "Failed saving lineage " + entry.getKey() + "; retaining it for the next save", exception);
+                    unsaved.add(entry.getKey());
                 }
             }
-            if (!inPlay.contains(lineageId)) {
-                entries.remove();
-                savedStates.remove(lineageId);
-                unreadable.remove(lineageId);
-            }
+        }
+        changed.forEach((lineageId, state) -> { if (!unsaved.contains(lineageId)) savedStates.put(lineageId, state); });
+        for (var entries = lineages.entrySet().iterator(); entries.hasNext(); ) {
+            String lineageId = entries.next().getKey();
+            if (unsaved.contains(lineageId) || inPlay.contains(lineageId)) continue;
+            entries.remove();
+            savedStates.remove(lineageId);
+            unreadable.remove(lineageId);
         }
     }
 

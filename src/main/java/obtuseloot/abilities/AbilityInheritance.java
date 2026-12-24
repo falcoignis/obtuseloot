@@ -47,15 +47,19 @@ public final class AbilityInheritance {
     }
 
     /**
-     * The chance for each part to change. A birth brings {@link #CHANGES} changes on average, however many parts there are:
-     * with a fixed chance for each part, whatever grows complex would lose its working parts faster than selection can
-     * restore them. Living things do the same, for the same reason (Drake's rule). The parent's genes make it more or less.
+     * The chance of a change for every one thing an item holds: that an ability is lost or drawn anew, that one is added, and
+     * for each of the {@link SenseMutation#chances} of each sense. A birth brings {@link #CHANGES} changes on average for the
+     * whole item, however much it holds: whatever grows complex would otherwise lose what works faster than selection can
+     * restore it. Living things do the same, for the same reason (Drake's rule). So about four births in ten bring no
+     * change at all, and a child is then just what its parent was. The parent's genes make it more or less.
+     * What a change to a sense is, {@link SenseMutation} says.
      */
     static double rate(Artifact parent) {
         int chances = 1 + parent.getAbilities().entries().stream().mapToInt(entry -> 1 + (entry.sense() == null ? 0 : SenseMutation.chances(entry.sense()))).sum();
-        double genes = GenomeMutationEngine.amplitude(parent.getGenome()) / GenomeMutationEngine.MEAN_AMPLITUDE;
-        return Math.min(1, CHANGES * genes / chances);
+        return Math.min(1, CHANGES * genes(parent) / chances);
     }
+    /** How much the parent's genes make its offspring vary: 1 when both genes stand in the middle. */
+    private static double genes(Artifact parent) { return GenomeMutationEngine.amplitude(parent.getGenome()) / GenomeMutationEngine.MEAN_AMPLITUDE; }
     static final double CHANGES = 1;
 
     /** Awakening gives an item that has fewer than three abilities another one; those it has stay. */

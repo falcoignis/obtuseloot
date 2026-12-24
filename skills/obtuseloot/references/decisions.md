@@ -237,6 +237,16 @@ choices for review, not a new owner-confirmed balance policy. Read
 - "We don't qualify as alpha until we get open endedness working right" (owner). This withdraws the approval of the tag
   `v0.10.0-alpha`, which was never pushed. **Nothing is released until open-ended evolution holds up, and then the tag needs a
   new approval.** "Works" is measured as `docs/open-ended-evolution.md` registers it.
+- **After the registered run** (2026-12-23, rows 1 to 4 passed everywhere, row 5 failed in the changing and the living
+  world) the owner was asked: is this enough to call it an alpha and push the tag, or should growth (row 5) and the gap to
+  the hand-made kit be worked on first? Answer: "I want both", and asked which of the two readings was meant: "The
+  latter" (owner), that is, both growth and the gap to the kit, before any alpha. **No tag now. The alpha waits until
+  growth goes on and evolution is no longer behind the hand-made kit, measured in a registered run, and then the tag
+  needs a new approval.**
+  Where that stands (2026-12-24, fifth registered run, seeds 701 to 712): evolution is ahead of the kit in all three
+  worlds, on a state with the one line (decided by the owner later that day, see below) and with new searches at full
+  reach, which the owner has not ruled on. Growth (row 5) fails in every world. What growth is to mean for the alpha
+  has been put to the owner and is open.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 
@@ -247,9 +257,49 @@ choices for review, not a new owner-confirmed balance policy. Read
 - **Marks don't fade with time.** "20 minute fade is dumb" (owner, 2026-12-23). A mark stays as long as its block, is saved, and
   goes only when the block is gone or broken, a newer mark takes its place, or more than 1,024 newer marks on that kind of block exist
   (65,536 in all, to bound memory; implementation choice).
-- **A birth changes one thing on average, not every part with its own chance** (implementation choice, 2026-12-23; half a
-  thing in the first trials of that day). Rates and costs are judged by how often items lead players, never by diversity. This is
-  ordinary mutation; wild mutation stays held.
+- **How abilities vary at a birth** (implementation choices, 2026-12-23; edited the same day in the fourth round, after the
+  owner asked for growth and the gap to the hand-made kit to be worked on). One change per birth on average for the whole
+  item, shared over everything it holds (each ability and each part of each sense), more or less by the parent's genes.
+  About four births in ten bring none: a child that is a copy of its parent is what a line of descent is made of. A change
+  to a sense is first of all a whole reading that comes, goes or is replaced, each one time in four; the fourth time it is
+  finer; one that cannot be made is drawn again. A reading that comes or takes another's place is as often fresh as it is
+  a copy turned to something else the line's holders acted on, so that the way and the reach a line has found serve for
+  the next thing too (2026-12-24; nothing comes from a list, the copy is of what the line carries). Earlier that day every part of a sense had the same chance to change (and
+  half a change per birth in the first trials). For some hours in the fourth round one change was drawn for each sense at
+  each birth: families born fell to a tenth and row 2 failed in two of six cases on the development seeds, so that was
+  taken back. Kinds of change are judged by how often items lead players on the development seeds, never by diversity;
+  the count of changes must also leave lines of descent, which is the owner's second condition. One change for each
+  sense drawn so that four children in ten are still copies was measured on 2026-12-24: it leads more often where wants
+  change if a message may tell everything, makes no difference under the one line, and halves the families born. It is
+  not in the code and waits for the owner's decision about the line. A search that is new starts at the full reach of a
+  sense, ten blocks, and no longer anywhere from two to ten (2026-12-24, after the fourth registered run found evolution
+  behind the kit in the living world): reach was what the kit had, and where things lie far apart most credit is for what
+  a holder uses in passing and cannot select for it. This is a starting point set by hand, the same as the kit's, and is
+  said so wherever the kit is compared. Offspring may shorten reach as before, but such a change is rare and in the runs
+  looked at reach stayed at ten: in effect it is no longer something evolution varies. Senses that act through a search
+  act as far as it reaches, so new ones now do so at ten blocks as a rule. The owner has not ruled on this; it is on the
+  branch, not merged. Four changes to how credit is counted (nothing for what was at hand, only direct trips, by
+  distance in two forms) were tried first and taken out, because none led players more often in every world on the
+  development seeds. No cap, floor or target size exists; a sense of one reading can only grow, so
+  length drifts upward even without selection, and that drift is not counted as growth. This is ordinary mutation; wild
+  mutation stays held.
+- **DECIDED (owner, 2026-12-24): above the hotbar one firing of a sense tells one line of 80 characters, its name
+  included, and worn items that speak at the same moment share that line.** Asked: "Do you want the one-line limit of 80
+  characters on messages above the hotbar, with items that speak at the same moment sharing that line, or should a sense
+  keep telling everything it finds even though long lines run off the screen?" Answer: "80 cahracters" (owner). Claude
+  read that as yes to the limit together with the shared line, said so, and proceeded on it. (Proposed by Claude in the
+  fourth round, 2026-12-23, and kept as a separate commit until this answer.)
+  What finds no room is not told, costs nothing and earns nothing, and nothing after it is told. What a sense does it does
+  all the same. Senses that answer a click are told in chat and are not limited. Reason: that line does not wrap, and a
+  grown sense told four and more things at once, which runs off both edges of the screen. **It is a bound set by hand and
+  trades away some emergence:** what one message tells can no longer grow past a line. On the development seed everybody
+  led players a third to a half less often with it, evolution and the hand-made kit alike.
+  **Part of the same decision: the line is the holder's, so what several worn items tell in the same tick shares
+  it,** joined by " · "; a later item gets what is left, and what finds no room is not told, costs nothing
+  and stays ready. Reason: above the hotbar a new line takes the place of the one before, so of two items that answered
+  one chunk crossing a player saw only the second, while both were charged and credited (shown on a server, check E11).
+  In the model everybody then leads a quarter to a half less often again, the kit as well; the earlier numbers counted
+  lines nobody saw. No item is put before another: the order of speaking is unchanged.
 
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
