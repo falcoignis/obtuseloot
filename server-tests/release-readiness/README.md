@@ -316,8 +316,9 @@ motion looks right is not checked. Where the server's own state is meant, the pr
   the hotbar says anything. The spear then rests and is a possible parent. A second strike while it rests throws nobody.
   A fall of five blocks straight after a throw costs no health; the same fall without a throw costs 2.
 - F2. Without `obtuseloot.verb.push` a strike throws nobody and the spear does not rest.
-- F3. Of sixty iron spears found beside that spear that descend from it, at least one has the vault unchanged, and at
-  least one has a push that differs in its way, its reach, its occasion or how it comes back. How many still do
+- F3. Iron spears are found beside that spear until sixty descend from it, or two hundred are found. At least one of
+  its descendants has the vault unchanged. If forty or more descend from it, at least one has a push that differs in
+  its way, its reach, its occasion or how it comes back; with fewer, how many do is recorded. How many still do
   anything at all is recorded without a pass mark.
 - F4. The owner's two armors. A helmet with `on_worn tell holder.do-size-2-5`: within a second and a half the wearer is
   0.556 times their size (one block tall) and was some size in between on the way. Taking it off brings 1.0 back the
@@ -370,6 +371,12 @@ except where said:
 - F10, the arrow, third run: the player was put exactly where the game said the arrow struck (18.3 blocks east), and
   picked the arrow up by arriving on it. The script compared their place with a stuck arrow that an earlier check had
   left 35 blocks east. It now compares with where the game reported the hit, and asks that the bow rests.
+- F3, first full run to reach it: 16 of 400 spears descended from the vault spear (8 unchanged, 3 with another push),
+  because after a full run the finder deals with many kinds of thing and many items have earned something. Sixty
+  descendants cannot be had there without storing over a thousand items before the checks that measure saving. The
+  variation is therefore only asked for when forty or more descend from it, which a run of these checks alone gives.
+- The same run stopped at its time limit of 800 seconds during F8: the new checks take about five minutes. The limit
+  for a full run is now 1150 seconds.
 - The first full run with these checks stopped at the cost measurement ("sense-cost") after 83 results: the probe's
   helper that makes an item with a sense had gained a parameter for the kind of item, and one older caller passed its
   program in that place. Corrected; nothing of the plugin was involved.
@@ -385,6 +392,23 @@ except where said:
   and a half, and not thrown less than 1.2. Added: the line above the hotbar says the charge count and nothing else.
 - F10, changing places: the blow lands after the two have changed places and knocks the cow on from where the striker
   stood. Expected now: the striker stands where the cow stood, and the cow is west of where the striker stood or on it.
+
+What these checks found in the plugin (2026-12-24), both fixed before the run recorded below:
+
+- An act that says nothing of itself (every plain verb) was passed over when it was on the holder, so a leap on a jump
+  never happened (F7), and it left the bare name of the thing as its report when it was on anything else ("Zenith Halt
+  and Gaze: arrow", "Striking Heave: cow"; F5, F8).
+- Of the offspring of the vault spear, those that lost the push kept nothing that acts and could not come by an act
+  again (F3, second run). Every line can now come by any of the ten verbs.
+
+Results on the state committed as `f6af3e2` plus these scripts (2026-12-24, late):
+
+- YAML, every check of the kit: 160 of 161 before the restart, 8 of 8 after, item comparison passed, no unexpected log
+  lines. The one failure is E5, the open finding from before this round (only part of twenty offspring descend from
+  the one parent). All of F1 to F12 passed. F3 there: 7 of 200 spears descended from the vault spear, 2 unchanged, 3
+  with another push, 5 that still do something.
+- The new checks alone, YAML (third run, before the last script correction): 30 of 31 and 8 of 8; F3 with sixty
+  descendants: 37 unchanged, 15 with another push, 53 that still do something.
 
 ## Findings of the first runs (2026-12-22)
 

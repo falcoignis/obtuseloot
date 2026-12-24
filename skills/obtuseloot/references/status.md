@@ -1,5 +1,48 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-24 (late night): round 6 on the branch: evolved abilities do things; seen on a real server; no registered run yet
+
+- **Not released, no tag, nothing merged since #450.** Round 6 is on `claude/phase-8-3-release-readiness-snXk4`.
+  `main` is `0caa5c2`.
+- **Owner's direction (2026-12-24), in the ledger:** abilities far beyond finding and telling (the bow whose arrow
+  hangs while the shooter looks from there, the vaulting spear, armor that makes its wearer one or three blocks tall),
+  effects that last a moment, a while or as long as worn, charges that come back by waiting or by a deed, effects for
+  show alone, everything assembled by evolution from parts, one look for everything players see with nothing to
+  download, the line above the hotbar for changes of state only, close integration with PlaceholderAPI, LuckPerms and
+  AuraSkills, and sub-agents used sparingly.
+- **Built (Claude's design; `docs/open-ended-evolution.md`, "The plan, and what is built"; engine map 3b):** an evolved
+  ability is an occasion (twenty), a pace (shared recovery, or one to five charges that come back by the clock, by
+  time in play or by a deed), conditions, and parts that tell or do. Ten plain verbs with dials: push, toss, put, swap,
+  hold, view, size, give, show, sound. Words for particles, sounds and status effects come from the game's registries.
+  Eighteen starting abilities in that grammar, the owner's four examples first; with the 54 base abilities a new item
+  can start with 72 things. Any line can come by any verb. What a travelling sense tells stands in a short bar at the
+  top of the screen; the line above the hotbar only shows a charge count when it changes.
+- **Each use is filed under what was done** (`ActionTarget.of`): a jump competes with jumps, a blow on a cow with
+  what else is of use on cows. Before, every new occasion would have fallen under "moving about". Base abilities are
+  filed the same way.
+- **Found on a real server and fixed:** an act that says nothing (every verb) never happened when it was on the
+  holder, and left the thing's bare name as its report otherwise; a line that lost its only act could never act again.
+- **Seen working on Purpur 26.2 with two test players.** Every check of the kit on YAML: 160 of 161 before the
+  restart, 8 of 8 after, no unexpected log lines; the one failure is E5, the open finding from before this round. All
+  twelve new checks (F1 to F12) passed there. The scripts for the new checks were corrected after each of their first
+  three runs; every correction is listed with its reason in `server-tests/release-readiness/README.md`. The vault throws the striker up and over (a spear's jab
+  arrives as an ordinary blow), both armors change the wearer's size with steps in between and give way under a low
+  ceiling, the bow's arrow hangs for ten seconds while the shooter looks from it and falls afterwards, sneaking or a
+  blow on the likeness ends the view, charges are spent and come back by the clock and by a kill, shows reach only
+  those who can see the wearer, a creature is held, shrunk and swapped with, night vision is kept only at night, and
+  the small wearer is small again after a restart. Of sixty offspring of the vault spear 37 kept it unchanged, 15 had
+  another push, and 53 still did something.
+- **Decisions Claude took, open to the owner:** the cost of a charge follows from what the ability does and is no
+  dial of its own; an ability with charges neither waits for nor delays the item's others; another player is never
+  held still, and is changed in size only by a blow the server let land; the view makes the viewer a spectator for its
+  length (other plugins see the change of mode); verb costs and what deeds pay are set by hand (`config.yml` says
+  how to change them); what is kept while worn earns nothing.
+- **Not done:** the test world brings about five occasions and leaves the verbs out, so there is **no registered run
+  for this round** and the fifth run's findings are about the state before it. A measure of variety is to be fixed
+  in writing before that run (it replaces the growth row, owner 2026-12-24). A shot that strikes a creature is no
+  occasion yet. The consistent look and the integrations are not begun. Charges of abilities an item no longer has
+  are not pruned. Quick tier: 1,076 tests, 0 failures, 5 skipped.
+
 ## 2026-12-24 (night): the owner decides for the one line; the server kit on SQLite and MySQL; the periodic save writes together
 
 - **Not released, no tag.** Rounds four and five are merged: pull request #450, merge commit `0caa5c2` on `main`, after
