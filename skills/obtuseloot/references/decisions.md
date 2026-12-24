@@ -261,6 +261,44 @@ choices for review, not a new owner-confirmed balance policy. Read
   abilities that act are inherited as they are; a sense can take on what a base ability does for 7 of the 53 and did so
   in none of the fifth run's trips; and the test world counts only trips led. **Variety in what evolved abilities do is
   therefore the work before an alpha.** A tag still needs the owner's approval.
+- **How varied (owner, 2026-12-24, after that answer): "yeah, we want extremely varied abilities and we want to think
+  way outside the box".** So evolved abilities are not to stay inside "find a thing and say where": evolution is to
+  combine very different occasions, conditions and effects. What stays in force while doing so: no plain bonus to armor
+  or damage; nothing in the world is changed without the holder's own act on it and the say of whoever guards it; no
+  top-down control; wild mutation stays held; abilities stay easy to add and remove.
+- **The owner's examples of what is meant (2026-12-24): "yeah, we want things like bows that pause the arrow at it's
+  apex for ten seconds and transition the players camera to that spot for that time. javelins that allow you to vault
+  overtop of enemies, etc".** These set the bar: abilities that belong to what the item is and how it is used (a shot,
+  a thrust), and that do something to the projectile, to the holder's view or to the holder's own movement. Claude's
+  reading: such things are to exist as abilities, and their parts (the occasion, what it is done to, what is done) are
+  to be building blocks that evolution combines into further ones.
+- **Two more examples from the owner (2026-12-24): "what about armor that changes the wearers size to a single block
+  tall and another to three blocks tall".** Both are to exist, and changing the wearer's size is to be one of the
+  building blocks.
+- **How long effects last (owner, 2026-12-24): "effects can last a limited or unlimited ammount of time too with varied
+  recharge rates".** So what an ability does may be over in a moment, last a set time, or last as long as the item is
+  worn, and abilities are to differ in how long they take to recharge.
+- **How it is to look (owner, 2026-12-24): "we can also do some cosmetic only stuff like particle effects on attack/block
+  or constantly to show effects etc. everything should be visually apealing and use transition effects where possible
+  etc".** So an ability may be for show alone, on an occasion or all the time, and whatever an ability does is to be
+  seen to begin and to end, with a transition where the game allows one.
+- **Charges and how they come back (owner, 2026-12-24), in three messages:** "maybe some effects with instant durations
+  could carry a limited number of charges with varied recharge conditions from waiting a specified length of time to
+  performing a specific action/crafting a specific item"; "killing a specific mob could also be a condiiton"; "waiting a
+  length of time should allow for both keeping the timer running when a player is logged out and pausing the timer".
+  So an ability may hold a limited number of charges, and a charge comes back by waiting (one kind of waiting goes on
+  while the player is logged out, another stops then), by a certain action, by crafting a certain item or by killing a
+  certain kind of mob.
+- **Evolution is to come up with these itself (owner, 2026-12-24): "we want the plugin to come up with it's own
+  conditions via evolution/mutation too"; "not just recharge conditions, but all inherited traits should get the same
+  treatmenet".** So nothing an ability inherits is picked from a list written for the purpose: the occasion, what it is
+  done to, what is done, how long it lasts, how many charges it holds, what brings a charge back and how it looks are all
+  put together from parts that mutation recombines, using what the line's holders have met and what the game itself has.
+- **One look for everything players see, with nothing to download (owner, 2026-12-24): "we also need to come up witha
+  good consistent look for the player facing side of things. we don't want to require players download anythign
+  specific, so no custom resource packs or anything, but we need nice looking player facing info showing item rarity
+  and traits and name and lore etc".** So: no resource pack and no client mod, ever; one style for an item's name,
+  rarity, traits and lore wherever a player meets them.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 

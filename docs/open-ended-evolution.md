@@ -1146,3 +1146,65 @@ run goes on (last third less first, -0.27 ± 0.12), and the plugin does not (+0.
 - On a server the open finding E5 stays, what a chunk crossing costs in ordinary play is not measured, and the server
   kit was run on YAML only on this state. (Run on SQLite and MySQL later the same day; results and two findings in
   `server-tests/release-readiness/README.md`.)
+
+## Round 6: variety in what abilities do (begun 2026-12-24)
+
+**Why.** Asked what growth is to mean, the owner answered: "Growth is desired, but too big would get unwieldy. we want
+to make sure we've got plenty of different abilities. is everything curently doing this scavenger hunt thing?" So what
+is wanted is more different abilities at a size that stays manageable, and row 5, which asks for ever more working
+parts, measures the wrong thing. It is reported as before; a measure of variety in what abilities do is to take its
+place, and it is fixed in writing before the next registered run.
+
+**The answer to the question, and what it rests on.** For what evolution makes new: yes.
+
+- Of the 54 base abilities one is the sense, 6 tell something and 46 act. The 46 are inherited as they are.
+- What evolution builds is a sense: on some occasion, find the nearest thing of a kind and tell where it is. On
+  development seed 221 (48,000 turns, with the aids) every trip an item led in the last third had that shape in all three
+  worlds. 91, 64 and 95 in a hundred of those trips (changing, steady, living) were led by a way of two working parts;
+  the rest added a condition or a mark, and no way of more than six parts led anybody.
+- A sense can take on what a base ability does for 7 of the 53: Shepherd's Call, Soothing Hand and Mender's Touch on the
+  creature that was clicked, Kindle, Nurture and Stoke on a block the sense found, Night Eyes on the holder. In the fifth
+  registered run no sense did so in any trip.
+- The test world counts trips that items led. Two of the abilities that act have something to act on in it.
+
+**What the test world could not see, found by reading it:**
+
+1. **Nobody in it asks an item anything.** A player clicks only when they use a creature or a thing with a switch, or
+   bring on something they stand at. So whatever answers a click (a sense that tells when asked, and every sense that
+   does something to a block it finds, because that needs the holder's click) is set off by accident alone. Of the 491
+   senses worn at the end of the development run above in the changing world, 340 answered travelling, 126 a player in
+   sight, 20 a harvest, 5 a click on a creature and none a click on a block. On a server a player who holds "Campfire
+   Kindle Reflex" clicks to use it.
+2. **Things are placed one by one at random,** so nothing about one thing says where another is, and what a player wants
+   is one kind of thing in one state, sometimes at one time of day. A way of two or three working parts describes that
+   fully, and that is where the ways in use stop. So this world has nothing that a way of more parts would find better,
+   and a row that asks for ever more parts has nothing to measure in it. That is read from the model's code; it was
+   Claude's view before. (Row 5 did pass twice on the development seeds, barely and without the aids; by the same
+   reading such a pass says nothing about growth either.)
+3. Forty-three of the abilities that act find nothing to act on, as recorded before.
+
+**What is to be done, in this order.** (a) Players ask: whoever wants something that the item in their hand has a click
+sense for clicks the ground to ask it. This changes the measuring world, not the plugin; it is judged by whether players
+would do so and not by what comes out, the rate is an assumption and is shown at more than one value, and earlier runs
+are not comparable with runs that have it. (b) A measure of variety in what abilities do, which counts ways of acting
+beside ways of finding. (c) More base abilities lend what they do, where what they do can stand by itself, so that
+evolution has more to build with than seven acts. (d) A registered run on unused seeds, with what counts fixed before.
+
+**Players asking, tried first (development seeds 221-226, 48,000 turns, with the aids).** With a switch in the test
+world that is off unless asked for (`-Dobtuseloot.asking=0.25`: a player who wants something that the item in hand has a
+click sense for clicks the ground to ask it, one turn in four while they have nowhere to go), nothing moved. In the last
+third, wants met a turn in a hundred were 30, 33 and 7 (changing, steady, living) without it and 30, 33 and 7 with it;
+trips led 9, 13 and 2 both times. Players asked 430 to 2,912 times a run; 4 to 34 of 1,672 to 11,715 trips in the last
+third were led by an answer to a click, and 0 to 9 of the last 500 births carried a sense that answers one. So that
+nobody asked is not what keeps click senses rare here: a sense that answers travelling does the same work without being
+asked. The switch stays in the test world, off.
+
+**The owner then set the direction (same day), in their words in `skills/obtuseloot/references/decisions.md`:**
+abilities are to be extremely varied and far outside "find a thing and say where" (a bow whose arrow hangs at the top
+of its flight for ten seconds while the shooter looks out from there; a spear that vaults its holder over an enemy;
+armor that makes its wearer one block tall, or three); what an ability does may last a moment, a set time or as long as
+the item is worn; an ability may hold charges that come back by waiting (with the clock running or stopped while the
+player is away), by a certain action, by crafting a certain item or by killing a certain mob; some abilities may be for
+show alone, and everything is to be seen to begin and end; and evolution is to come up with all of this itself, so no
+inherited trait is picked from a list written for the purpose. Steps (b) to (d) above are replaced by the plan below.
+

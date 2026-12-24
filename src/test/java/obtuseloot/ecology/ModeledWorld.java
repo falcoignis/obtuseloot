@@ -68,6 +68,18 @@ final class ModeledWorld implements AutoCloseable {
      */
     private static final boolean KIT_EVENLY = Boolean.getBoolean("obtuseloot.kitEvenly"), KIT_RANGES = Boolean.getBoolean("obtuseloot.kitRanges");
     private static final int KIT_WAYS = Integer.getInteger("obtuseloot.kitWays", 4);
+    /**
+     * For looking into what players do with an ability that has to be asked (since 2026-12-24; the experiment never sets
+     * it). Until then nobody in this world clicked to ask an item anything: a click came only with using a creature or a
+     * switch, so whatever answers a click was set off by accident alone. With this, whoever wants something that the item
+     * in their hand has a click sense for clicks the ground at their feet to ask it, this often a turn while they have
+     * nowhere to go.
+     */
+    private static final double ASKING = Double.parseDouble(System.getProperty("obtuseloot.asking", "0"));
+    /** What is clicked to ask: any block. No sense has met it, so none knows it by name. */
+    private static final String GROUND = "ground";
+    /** How often a player asked the item in hand. */
+    int asks;
     /** Every assumption about the world, in one place. A turn is two seconds. */
     record Terms(int sites, int players, int kindsPerSite, int size, double noticing, double routine, int regrowth, double loss, int needChangeTurns, boolean living, long seed) {
         static Terms steady(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 0, false, seed); }
@@ -430,6 +442,10 @@ final class ModeledWorld implements AutoCloseable {
             // Whoever holds something that brings on what they want goes to one that is not ready yet and uses it there.
             if (player.goal == null) player.goal = player.site.spots.stream().filter(spot -> spot.sort == player.need && !ripe(spot) && distance(player, spot) <= 12 && tends(player, spot))
                     .min(Comparator.comparingDouble(spot -> distance(player, spot))).orElse(null);
+        }
+        if (ASKING > 0 && player.goal == null && player.need != null && names(player.worn[0], player.need, AbilityTrigger.ON_BLOCK_INSPECT) && random.nextDouble() < ASKING) {
+            asks++;
+            input(player, AbilityTrigger.ON_BLOCK_INSPECT, new Thing(GROUND + ":" + (int) player.x + "," + (int) player.z, GROUND, new TreeMap<>(), player.x, 64, player.z));
         }
         if (player.goal != null) {
             double distance = distance(player, player.goal), step = Math.min(8, distance);

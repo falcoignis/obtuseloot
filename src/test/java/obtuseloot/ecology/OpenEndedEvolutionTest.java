@@ -77,6 +77,15 @@ class OpenEndedEvolutionTest {
                     world.births.stream().filter(birth -> birth.abilities().stream().anyMatch(id -> world.programs.getOrDefault(id, "").contains(obtuseloot.abilities.sense.Sense.DO))).count(), late.size(),
                     late.stream().filter(birth -> birth.abilities().stream().anyMatch(world.programs::containsKey)).count(),
                     late.stream().filter(birth -> birth.abilities().stream().anyMatch(id -> world.programs.getOrDefault(id, "").contains(obtuseloot.abilities.sense.Sense.DO))).count());
+            if (world.asks > 0) {
+                int from = turns - turns / 3;
+                long led = world.credits.stream().filter(credit -> credit.led() && credit.turn() >= from).count();
+                System.err.printf(Locale.ROOT, "also %s %d %s: players asked the item in hand %d times; in the last third %d of %d trips were led by an answer to a click, %d by a mark; of the last %d births %d carry a sense that answers a click%n",
+                        name, seed, arm.name().toLowerCase(Locale.ROOT), world.asks,
+                        world.credits.stream().filter(credit -> credit.led() && credit.turn() >= from && credit.form().way().startsWith("ON_BLOCK_INSPECT")).count(), led,
+                        world.credits.stream().filter(credit -> credit.led() && credit.turn() >= from && credit.form().way().contains("mark")).count(), late.size(),
+                        late.stream().filter(birth -> birth.abilities().stream().anyMatch(id -> world.programs.getOrDefault(id, "").startsWith("on_block_inspect"))).count());
+            }
         }
     }
 
