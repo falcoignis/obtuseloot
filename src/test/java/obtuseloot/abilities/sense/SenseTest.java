@@ -219,7 +219,7 @@ class SenseTest {
         // Its place decides whether it is told before the others, so it comes at any place, the first as likely as the last.
         for (int at = 0; at < 7; at++) assertEquals(1 / 7.0, place[at] / (double) came, .03, "a new reading at place " + at);
         assertEquals(.25, went / (double) births, .02);
-        assertEquals(.30, replaced / (double) births, .02);
+        assertEquals(.30, replaced / (double) births, .02, came + " came, " + went + " went, " + replaced + " replaced, " + other + " other");
         assertEquals(.20, other / (double) births, .02);
         assertEquals(parent, mutation.change(parent, 0), "no change, no difference");
         assertEquals(parent, mutation.mutate(parent), "and with no chance of a change there is none");
@@ -230,6 +230,28 @@ class SenseTest {
         int same = 0;
         for (int birth = 0; birth < births; birth++) if (born.mutate(parent).equals(parent)) same++;
         assertEquals(Math.exp(-mean), same / (double) births, .04, "the share of children that have the sense just as the parent had it");
+    }
+
+    /** What a line has found out about how to look serves for the next thing too: the way, the reach and what is asked stay. */
+    @Test void aNewReadingIsAsOftenACopyTurnedToSomethingElse() {
+        var parent = Sense.parse("on_world_scan tell holder/near:wheat[age=7]:9.where");
+        var mutation = new SenseMutation(new Random(5), 0, LIVED, SenseMutation.INPUTS);
+        int came = 0, cameTurned = 0, replaced = 0, replacedTurned = 0;
+        for (int birth = 0; birth < 20000; birth++) {
+            var child = mutation.change(parent, 1);
+            boolean kept = child.tell().containsAll(parent.tell());
+            if (child.when().isEmpty() && child.input() == parent.input() && (kept ? child.tell().size() == 2 : child.tell().size() == 1)) {
+                var fresh = child.tell().stream().filter(reading -> !parent.tell().contains(reading)).findFirst().orElseThrow();
+                // From the holder, one search of nine blocks, and where it is: only what is looked for differs.
+                boolean turned = fresh.of().origin() == Sense.Origin.HOLDER && fresh.of().steps().size() == 1 && fresh.of().steps().getFirst() instanceof Sense.Nearest near
+                        && near.range() == 9 && fresh.property().equals(Sense.WHERE);
+                if (kept) { came++; if (turned) cameTurned++; } else { replaced++; if (turned) replacedTurned++; }
+            }
+        }
+        assertTrue(came > 4000 && replaced > 4000, came + " came, " + replaced + " took the place of the only reading");
+        assertEquals(.5, cameTurned / (double) came, .08, "the share of readings that come as copies turned to something else");
+        // One change in twenty alters a detail of the reading, which also leaves one reading that differs.
+        assertEquals(.5, replacedTurned / (double) replaced, .12, "and of those that take another's place");
     }
 
     @Test void wordsComeOnlyFromWhatWasLivedThrough() {

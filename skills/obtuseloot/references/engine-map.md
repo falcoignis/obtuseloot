@@ -206,8 +206,9 @@ and dated validation status; this is not proof of natural niche formation.
   `GenomeMutationEngine.amplitude`. The generator
   above only serves items without a parent, so its diversity aids act on founders alone.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
-  input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by a fresh
-  one, at any place; the fourth time it is finer (a detail of one reading, the input, or a condition that comes, goes or is
+  input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by
+  another, at any place; one that comes or takes another's place is as often fresh as it is a copy turned to something else
+  (`turned`: the way, the reach and what is asked stay). The fourth time the change is finer (a detail of one reading, the input, or a condition that comes, goes or is
   altered). A sense of two or more readings is as likely to grow as to shrink; one of a single reading can only grow, so
   length drifts upward even without selection, and nothing in the rule bounds it. Until the fourth round every part had the
   same chance to change: most changes were small edits that broke a reading, and a longer sense lost readings faster than it

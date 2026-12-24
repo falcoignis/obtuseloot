@@ -10,14 +10,16 @@ import java.util.random.RandomGenerator;
 
 /**
  * How senses begin and change at birth. A change is first of all a whole reading: one comes, one goes or one is replaced by
- * a fresh one, each as likely as the others. So a sense of two or more readings is as likely to grow as to shrink. One of
- * a single reading can only grow, so even with nothing selecting, length drifts upward, at most by about the square root
- * of the number of births and less where new readings repeat old ones; nothing else here opposes that, and a reading that
- * is never told costs nothing. Whether growth is of use
- * is what the experiment's frozen arm asks, not this rule. A new reading comes at any place, as what stands first is told
- * first. One change in four is finer: a detail of one reading, a condition that comes, goes or is altered, or what the
- * sense listens to. Small changes inside a reading mostly break it; when they were the usual kind of change, senses lost
- * what worked faster than selection restored it.
+ * another, each as likely as the others. One that comes or takes another's place is as often fresh as it is a copy turned
+ * to something else: of any reading the sense has when it comes, of the one it replaces otherwise. So what a line has
+ * found out about how to look, the way there and the reach, serves for the next thing too, and is not drawn anew each
+ * time. A sense of two or more readings is as likely to grow as to shrink. One of a single reading can only grow, so even
+ * with nothing selecting, length drifts upward, at most by about the square root of the number of births and less where
+ * new readings repeat old ones; nothing else here opposes that, and a reading that is never told costs nothing. Whether
+ * growth is of use is what the experiment's frozen arm asks, not this rule. A new reading comes at any place, as what
+ * stands first is told first. One change in four is finer: a detail of one reading, a condition that comes, goes or is
+ * altered, or what the sense listens to. Small changes inside a reading mostly break it; when they were the usual kind of
+ * change, senses lost what worked faster than selection restored it.
  * {@code experience} holds what the parent's holders acted on; every kind, state and value comes from it. A new part always asks about something the input can offer.
  * {@code skills} are what the parent's own base abilities can do: a part may do one of those to the place it names
  * instead of telling of it. So what evolution puts together is made of what the item's line has carried, not of a list here.
@@ -89,9 +91,16 @@ public final class SenseMutation {
             var origins = origins(input, tell);
             boolean made = true;
             switch (random.nextInt(4)) {
-                case 0 -> tell.add(random.nextInt(tell.size() + 1), reading(origins));
+                case 0 -> {
+                    var come = another(tell, tell.get(random.nextInt(tell.size())), origins);
+                    if (come != null) tell.add(random.nextInt(tell.size() + 1), come);
+                }
                 case 1 -> { if (tell.size() > 1) tell.remove(random.nextInt(tell.size())); else made = false; }
-                case 2 -> tell.set(random.nextInt(tell.size()), reading(origins));
+                case 2 -> {
+                    int at = random.nextInt(tell.size());
+                    var next = another(tell, tell.get(at), origins);
+                    if (next != null) tell.set(at, next);
+                }
                 default -> {
                     switch (random.nextInt(5)) {
                         case 0 -> { int at = random.nextInt(tell.size()); tell.set(at, vary(tell.get(at), origins)); }
@@ -135,6 +144,33 @@ public final class SenseMutation {
         return skill != null && skill.reach().can(reading.of(), input) ? reading : plain(reading);
     }
     private Reading plain(Reading reading) { return reading.act() == null ? reading : new Reading(reading.of(), property(reading.of(), false)); }
+
+    /**
+     * A reading the sense does not have yet: as often a fresh one as a copy of {@code model} turned to something else.
+     * Null when the line's holders have seen too little for another one.
+     */
+    private Reading another(List<Reading> tell, Reading model, List<Origin> origins) {
+        for (int draws = 0; draws < 8; draws++) {
+            var drawn = random.nextBoolean() ? reading(origins) : turned(model, origins);
+            if (!tell.contains(drawn)) return drawn;
+        }
+        return null;
+    }
+
+    /**
+     * A copy of a reading that looks for something else the line's holders acted on. The way there, the reach and what is
+     * asked stay as they were, so what a line has found out about how to look serves for the next thing too. A reading
+     * that looks for nothing has one detail changed instead.
+     */
+    private Reading turned(Reading reading, List<Origin> origins) {
+        var steps = new ArrayList<>(reading.of().steps());
+        for (int at = steps.size() - 1; at >= 0 && !outside().isEmpty(); at--) {
+            if (!(steps.get(at) instanceof Nearest near)) continue;
+            steps.set(at, nearest(near.range()));
+            return new Reading(new Place(reading.of().origin(), steps), reading.property());
+        }
+        return vary(reading, origins);
+    }
 
     /** One detail of a reading changes: where it starts, what it asks, or one step of the way, which is altered, lost or gained. */
     private Reading vary(Reading reading, List<Origin> origins) {

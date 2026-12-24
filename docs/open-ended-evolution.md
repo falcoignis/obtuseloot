@@ -528,7 +528,9 @@ sense and birth: 12.8, 16.8, 18.3, 19.3 and 19.8 trips in the changing world for
 1. **A change to a sense is first of all a whole reading.** One time in four a reading comes, one time in four one goes, one
    time in four one is replaced by a fresh one. The fourth time the change is finer, each of these as likely as the others: a
    detail of one reading (where it starts, what it asks, one step of the way), what the sense listens to, or a condition that
-   comes, goes or is altered. One kind of change is gone: asking something else about a place already looked at. A
+   comes, goes or is altered. (Since 2026-12-24 a reading that comes or takes another's place is as often a copy turned
+   to something else as it is fresh; see below.) One kind of change is gone: asking something else about a place already
+   looked at. A
    change that cannot be made is drawn again: a sense with one reading cannot lose it, and one without conditions has none
    to lose or alter.
 2. **A sense of two or more readings is as likely to grow as to shrink. One of a single reading can only grow.** So there
@@ -665,6 +667,63 @@ seeds, turns and arms):
 - **Growth does not go on by row 5 in any world.** In the steady world abilities in use do gain working parts, but the
   frozen copy keeps up: what had worked by the end of the first third was already as large as what pays later. In the
   other two worlds the plugin levels off by the middle third, below the kit.
+
+### New readings as copies turned to something else (2026-12-24)
+
+**Why.** A fresh reading is drawn part by part. What it asks about its place is one of six to eight things, of which only
+"where it is" leads a player anywhere, and its reach is anything from 2 to 10 blocks. So about one fresh reading in seven
+can lead a player at all, and few of those reach far. Every new way of the kit can, at full reach. A line of items that had
+found out how to look had to find it out again for every new thing, and where wants change that is what it is always doing.
+
+**What changes.** A reading that comes or takes another's place is as often fresh as it is a copy turned to something else
+that the line's holders acted on: a copy of any reading of the sense when one comes, of the one that is replaced otherwise.
+The way there, the reach and what is asked stay. Nothing comes from a list: the copy is of what the item's own line
+carries, and the other half of new readings is still drawn from nothing. A new reading that the sense already has is
+drawn again.
+
+**Measured** on the six development seeds, 48,000 turns, last third, plugin arms only, one step added to the last. Trips
+led with the aids / without them; in brackets the plugin less the kit, seed by seed.
+
+| Without the line | changing | steady | living |
+| --- | --- | --- | --- |
+| Corrected count | 11.26 / 11.80 (-2.03 ± 0.44 / -1.50 ± 0.38) | 21.96 / 21.39 (+2.17 ± 0.45 / +1.59 ± 0.41) | 3.35 / 3.17 (-1.06 ± 0.18 / -1.24 ± 0.25) |
+| A reading that comes is as often a copy | 12.51 / 12.71 (-0.79 ± 0.50 / -0.58 ± 0.61) | 22.93 / 23.14 (+3.14 ± 0.42 / +3.35 ± 0.39) | 4.08 / 3.63 (-0.33 ± 0.27 / -0.77 ± 0.20) |
+| And one that takes another's place | 12.72 / 13.16 (-0.58 ± 0.44 / -0.14 ± 0.62) | 23.41 / 23.06 (+3.62 ± 0.34 / +3.27 ± 0.36) | 3.74 / 3.60 (-0.67 ± 0.23 / -0.80 ± 0.15) |
+| Kit | 13.30 | 19.79 | 4.41 |
+
+| With the one line | changing | steady | living |
+| --- | --- | --- | --- |
+| Corrected count | 8.77 / 8.95 (-0.94 ± 0.43 / -0.76 ± 0.37) | 14.17 / 14.33 (-0.98 ± 0.28 / -0.82 ± 0.60) | 2.16 / 1.90 (-0.75 ± 0.19 / -1.01 ± 0.15) |
+| A reading that comes is as often a copy | 8.90 / 9.21 (-0.81 ± 0.44 / -0.50 ± 0.44) | 14.31 / 14.88 (-0.85 ± 0.52 / -0.28 ± 0.51) | 2.07 / 2.34 (-0.85 ± 0.19 / -0.58 ± 0.14) |
+| And one that takes another's place | 9.88 / 9.12 (+0.17 ± 0.51 / -0.59 ± 0.52) | 14.83 / 14.63 (-0.33 ± 0.53 / -0.53 ± 0.58) | 2.50 / 2.46 (-0.42 ± 0.23 / -0.45 ± 0.20) |
+| Kit | 9.71 | 15.16 | 2.91 |
+
+Copies for readings that come led more often in all six cases without the line, each time by about twice the error or
+more, and in five of six with it, there mostly within the error. Copies for replacements added little without the line
+and most with it and the aids, where what stands first is what is told. Both are in the code. With both, **under the one
+line the plugin is level with the kit in the changing and the steady world within the error, and about a sixth behind it
+in the living world, which is about twice the error. Without the line it is level in the changing world, ahead in the
+steady one and about a sixth behind in the living one.** Families born stayed as they were (about 100 to 150
+in the first two worlds, about 50 in the living one).
+
+**One change for each sense, with copies kept (tried, not in the code).** The count of changes was drawn around one for each
+sense, so that about four children in ten still have a sense as the parent had it, instead of one for the whole item.
+
+| Trips led with the aids / without | changing | steady | living |
+| --- | --- | --- | --- |
+| Without the line | 14.01 / 13.91 (+0.71 ± 0.32 / +0.62 ± 0.44) | 23.73 / 23.31 (+3.94 ± 0.17 / +3.51 ± 0.36) | 4.87 / 4.35 (+0.47 ± 0.16 / -0.06 ± 0.33) |
+| With the one line | 9.50 / 9.17 (-0.21 ± 0.48 / -0.54 ± 0.41) | 14.88 / 14.93 (-0.28 ± 0.47 / -0.23 ± 0.44) | 2.68 / 2.51 (-0.23 ± 0.21 / -0.41 ± 0.25) |
+| Families born, without the line / with it | 54 and 73 / 41 and 66 | 34 and 55 / 69 and 82 | 24 and 36 / 23 and 35 |
+
+Without the line it leads clearly more often where wants change and puts the plugin level with the kit or ahead of it in
+all three worlds. With the one line it makes no difference that these seeds can show. In both it halves the families born
+or more, though none of the 72 runs had fewer than 18 in its last third. So whether it is worth taking depends on the
+owner's decision about the line, and it waits for that.
+
+**What these numbers are not.** They are plugin arms run alone on development seeds; the kit's numbers are those of the
+full runs above (for the one line, of the run on `947859f`). The steps were measured with a variant that drew another kind
+of change when a new reading repeated an old one, which made senses shrink a little more often than grow; the code as
+committed draws another reading instead. The full experiment with its controls has not been run on the committed code yet.
 
 ### On a real server, fourth round
 

@@ -258,11 +258,16 @@ choices for review, not a new owner-confirmed balance policy. Read
   item, shared over everything it holds (each ability and each part of each sense), more or less by the parent's genes.
   About four births in ten bring none: a child that is a copy of its parent is what a line of descent is made of. A change
   to a sense is first of all a whole reading that comes, goes or is replaced, each one time in four; the fourth time it is
-  finer; one that cannot be made is drawn again. Earlier that day every part of a sense had the same chance to change (and
+  finer; one that cannot be made is drawn again. A reading that comes or takes another's place is as often fresh as it is
+  a copy turned to something else the line's holders acted on, so that the way and the reach a line has found serve for
+  the next thing too (2026-12-24; nothing comes from a list, the copy is of what the line carries). Earlier that day every part of a sense had the same chance to change (and
   half a change per birth in the first trials). For some hours in the fourth round one change was drawn for each sense at
   each birth: families born fell to a tenth and row 2 failed in two of six cases on the development seeds, so that was
   taken back. Kinds of change are judged by how often items lead players on the development seeds, never by diversity;
-  the count of changes must also leave lines of descent, which is the owner's second condition. No cap, floor or target size exists; a sense of one reading can only grow, so
+  the count of changes must also leave lines of descent, which is the owner's second condition. One change for each
+  sense drawn so that four children in ten are still copies was measured on 2026-12-24: it leads more often where wants
+  change if a message may tell everything, makes no difference under the one line, and halves the families born. It is
+  not in the code and waits for the owner's decision about the line. No cap, floor or target size exists; a sense of one reading can only grow, so
   length drifts upward even without selection, and that drift is not counted as growth. This is ordinary mutation; wild
   mutation stays held.
 - **PROPOSED, NOT DECIDED: above the hotbar one firing of a sense tells one line of 80 characters, its name included**
