@@ -407,6 +407,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 attachment.setPermission("obtuseloot.ability." + request.getProperty("ability"), Boolean.parseBoolean(request.getProperty("value"))); }
             case "hits" -> hits(player, request.getProperty("label"));
             case "switches" -> switches(player);
+            case "saves" -> saves(request.getProperty("label"));
             case "snapshot" -> { }
             case "finish" -> { record = true; getServer().shutdown(); }
             default -> throw new AssertionError("Unknown request " + action);
@@ -534,6 +535,23 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             holder.setHeldItemSlot(nanos.size() % 2); long start = System.nanoTime(); core().getEquipmentAbilities().reconcile(player); nanos.add(System.nanoTime() - start);
             if (nanos.size() == 140) { task[0].cancel(); holder.setHeldItemSlot(0); notes.put("switches", spread(nanos.subList(40, 140))); }
         }, 1, 1);
+    }
+    /**
+     * How long one periodic save holds the server: the four calls of {@code EngineScheduler.startAutosaveTask}, in its
+     * order, timed here on the main thread as the plugin runs them.
+     */
+    private void saves(String label) {
+        long start = System.nanoTime(); core().getArtifactManager().saveAll();
+        long items = System.nanoTime(); core().getReputationManager().saveAll();
+        long reputations = System.nanoTime(); core().getLocalEcosystem().save();
+        long ecology = System.nanoTime(); core().saveEvolutionState();
+        long end = System.nanoTime();
+        var took = new java.util.LinkedHashMap<String, Object>();
+        took.put("totalMillis", (end - start) / 1e6); took.put("itemsMillis", (items - start) / 1e6);
+        took.put("reputationsMillis", (reputations - items) / 1e6); took.put("ecologyMillis", (ecology - reputations) / 1e6);
+        took.put("evolutionMillis", (end - ecology) / 1e6); took.put("mainThread", getServer().isPrimaryThread());
+        took.put("holders", core().getArtifactManager().getLoadedArtifacts().size()); took.put("itemProfiles", core().getArtifactManager().cachedItemProfiles());
+        notes.put("saves:" + label, took);
     }
     private Map<String, Object> spread(List<Long> nanos) {
         var sorted = nanos.stream().sorted().toList(); int n = sorted.size();

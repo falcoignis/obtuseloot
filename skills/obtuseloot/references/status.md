@@ -1,5 +1,39 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-24 (night): the owner decides for the one line; the server kit on SQLite and MySQL; the periodic save writes together
+
+- **Not released, no tag.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of `ea24c58`; with the owner's
+  decision below this round goes into one pull request, merged once its own build passes.
+- **Owner decision (2026-12-24): the one line of 80 characters above the hotbar, shared by the worn items that speak
+  at the same moment.** Asked in full, answered "80 cahracters"; Claude read that as yes to the limit with the shared
+  line and said so. In the ledger. So the fifth registered run counts for a state the owner has decided on, except for
+  new searches at full reach, which is still not ruled on.
+- **Still open for the owner: what growth (row 5) is to mean for the alpha.** No tag follows from anything here.
+- **Server kit on SQLite and MySQL at `87d8346`:** 128 of 130 each, 7 of 7 after the restart. Beside E5, SQLite failed
+  D36 once (the cow had strolled 9.54 of the 9.6 blocks the preparation wants; the ability worked) and MySQL failed E8
+  once (no credit yet when asked after the walk back to the remembered place). Neither failed again in nine further
+  full runs. No expectation was changed.
+- **E8 is explained and shown:** the plugin's five-minute save fell into the walk and held the main thread. A save by
+  itself loses no credit; with the server held 4.5 seconds on purpose E8 fails 3 of 3 the same way and the credit is
+  there 1.5 seconds later. The check is right; what it found is the pause.
+- **The pause, measured** (new `save-cost` in the kit, `AUTOSAVE=3600`; one save of everything an eleven-minute kit run
+  changed, about 1,700 to 2,000 items, far more than play changes): 6.1 s on MySQL, 3.6 s on SQLite, 2.0 s on YAML, all
+  on the main thread; the same save with nothing changed 6 to 9 ms. Every changed item and lineage was a transaction
+  of its own.
+- **Changed in the plugin:** a periodic save gives a database all changed items as one transaction and all changed
+  lineages as another, with the old one-by-one way as the fallback (`engine-map.md`, "The periodic save writes
+  together"). The same save then: 2.6 s on MySQL, 1.3 s on SQLite; YAML is not changed (2.5 s in its second run, which
+  shows how much one run differs from the next). Timed outside the server on the same 1,729 items: 1,870 ms to 830 ms
+  on SQLite, 2,360 ms to 1,490 ms on MySQL, of which about 700 ms each is turning the items into text.
+- **An independent review of that change** (two reviewers, read-only) found one real gap and two smaller points, all
+  corrected before the commit: a transaction ended by a Java `Error` was rolled back but its items still counted as
+  written; a test whose name said more than it tested; and a store of files was tried "together" first, which on a
+  failed write would have written files twice. Files are now never tried together.
+- **Final state, the save every five minutes as shipped:** 130 of 131 on MySQL, SQLite and YAML (the one failure is
+  E5), 7 of 7 after the restart. Quick tier 1,061 run, none failed, 5 skipped; slow tier 56 run, none failed, 8 skipped.
+- **Not done, later work:** the save is still on the main thread, and what it costs in ordinary play (a few changed
+  items for each player) is not measured; D36's preparation has a margin of a few hundredths of a block.
+
 ## 2026-12-24 (evening): the fifth registered run is made; four conditions hold; ahead of the kit in all three worlds; no growth
 
 - **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
@@ -30,7 +64,8 @@
   development seeds, barely, in the changing world, before the full reach.
 - **Limits:** a model and not a server; selection aids on; the kit is one kit of six forms written by Claude, so being
   ahead of it does not show that nobody could write a better one. On a server E5 stays open, the cost of a chunk
-  crossing in ordinary play is not measured, and the server kit ran on YAML only on this state.
+  crossing in ordinary play is not measured, and the server kit ran on YAML only on this state (SQLite and MySQL
+  since: see the entry above).
 - Tests on this state (`87d8346`, nothing in the code changed since): quick tier 1,054 run, none failed, 5 skipped;
   slow tier 56 run, none failed, 8 skipped; server kit on YAML 129 of 130 with two players and 7 of 7 after the
   restart, the one failure being E5.

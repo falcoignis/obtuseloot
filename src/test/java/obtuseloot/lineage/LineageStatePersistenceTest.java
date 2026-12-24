@@ -4,6 +4,7 @@ import obtuseloot.artifacts.Artifact;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -99,6 +100,86 @@ class LineageStatePersistenceTest {
         registry.saveChanged(Set.of());
         assertEquals(state, records.get("line"));
         assertTrue(registry.lineages().isEmpty());
+    }
+
+    /** A store that keeps what is saved together only if all of it could be saved, as a database does. */
+    private final class Transactional implements LineageStateStore {
+        final Map<String, String> stored = new HashMap<>();
+        private Map<String, String> pending;
+        String refused;
+        /** Refused only when written by itself, so that a transaction holding it fails at its end and not at this record. */
+        String refusedAlone;
+        boolean refuseTogether;
+        int transactions;
+        @Override public String loadLineageState(String lineageId) { return stored.get(lineageId); }
+        @Override public void saveLineageState(String lineageId, String state) {
+            if (lineageId.equals(refused) || pending == null && lineageId.equals(refusedAlone)) throw new IllegalStateException("test write failure");
+            (pending != null ? pending : stored).put(lineageId, state);
+        }
+        @Override public boolean inOneTransaction(Runnable writes) {
+            transactions++;
+            pending = new HashMap<>();
+            try {
+                writes.run();
+                if (refuseTogether) throw new IllegalStateException("test commit failure");
+                stored.putAll(pending);
+                return true;
+            } finally { pending = null; }
+        }
+    }
+
+    @Test
+    void changedLineagesAreSavedTogetherAndDroppedOnlyOnceTheyAreStored() {
+        var together = new Transactional();
+        var registry = new LineageRegistry();
+        registry.setStateStore(together, QUIET);
+        for (String line : List.of("a", "b", "c")) experienced(registry, line);
+        registry.saveChanged(Set.of());
+        assertEquals(1, together.transactions);
+        assertEquals(Set.of("a", "b", "c"), together.stored.keySet());
+        assertTrue(registry.lineages().isEmpty());
+    }
+
+    @Test
+    void aLineageThatCannotBeWrittenHoldsUpOnlyItself() {
+        var together = new Transactional();
+        var registry = new LineageRegistry();
+        registry.setStateStore(together, QUIET);
+        for (String line : List.of("a", "b", "c")) experienced(registry, line);
+        together.refused = "b";
+        registry.saveChanged(Set.of());
+        assertEquals(Set.of("a", "c"), together.stored.keySet(), "the others were written one by one");
+        assertEquals(Set.of("b"), registry.lineages().keySet(), "the one that could not be written stays in memory");
+        together.refused = null;
+        registry.saveChanged(Set.of());
+        assertEquals(Set.of("a", "b", "c"), together.stored.keySet());
+        assertTrue(registry.lineages().isEmpty());
+    }
+
+    @Test
+    void aTransactionThatIsNotKeptCountsNothingAsStored() {
+        var together = new Transactional();
+        var registry = new LineageRegistry();
+        registry.setStateStore(together, QUIET);
+        for (String line : List.of("a", "b")) experienced(registry, line);
+        together.refuseTogether = true;
+        together.refusedAlone = "a";
+        registry.saveChanged(Set.of());
+        assertEquals(Set.of("b"), together.stored.keySet(), "what the transaction held is not stored; b was written by itself");
+        assertEquals(Set.of("a"), registry.lineages().keySet(), "a was in a transaction that was given up, so it stays in memory");
+        together.refusedAlone = null;
+        registry.saveChanged(Set.of());
+        assertEquals(Set.of("a", "b"), together.stored.keySet());
+        assertTrue(registry.lineages().isEmpty());
+    }
+
+    @Test
+    void aStoreOfFilesIsWrittenOneByOneAndOnce() {
+        var registry = registry();
+        for (String line : List.of("a", "b", "c")) experienced(registry, line);
+        registry.saveChanged(Set.of());
+        assertEquals(3, writes, "each lineage once: a store without transactions is not tried together first");
+        assertEquals(Set.of("a", "b", "c"), records.keySet());
     }
 
     @Test

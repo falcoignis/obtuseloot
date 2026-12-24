@@ -476,6 +476,12 @@ async function play() {
     await request('clear'); await sleep(300); const s0 = await request('snapshot'); await request('case', { role: 'cost' }); await request('hits', { label: 'empty hand' }); await sleep(8000); await request('switches'); await sleep(8000); const s = await request('snapshot');
     console.log('COST', JSON.stringify({ artifact: s0.notes['hits:artifact'], plain: s.notes['hits:empty hand'], switches: s.notes.switches })); results.push({ id: 'cost', passed: true, detail: s.notes });
   });
+  // A measurement, not an expectation (added 2026-12-24): what the periodic save holds the server for, with everything
+  // this run changed since the last one, and again straight after, when nothing has changed.
+  await scenario('save-cost', async () => {
+    await request('saves', { label: 'changed' }); await request('saves', { label: 'unchanged' }); const s = await request('snapshot');
+    console.log('SAVES', JSON.stringify({ changed: s.notes['saves:changed'], unchanged: s.notes['saves:unchanged'] })); results.push({ id: 'save-cost', passed: true, detail: { changed: s.notes['saves:changed'], unchanged: s.notes['saves:unchanged'] } });
+  });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
     await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);

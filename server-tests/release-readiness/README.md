@@ -22,6 +22,7 @@ probes where no Docker daemon is available; the server build, Java version and c
     ONLY='boots|copy' run.sh ...                     # only the matching client scenarios
     MINUTES=2 run.sh ... fights ...                  # stop fighting after two minutes instead of twelve
     COMPANIONS=<dir> run.sh ... play ...             # also copy that folder's contents into plugins/
+    AUTOSAVE=3600 run.sh ...                         # the plugin's save interval in seconds (300 as shipped)
 
 `<work-dir>/dl` holds the verified `purpur.jar`, `viaversion.jar`, `viabackwards.jar` and any companion plugins,
 `<work-dir>/base` the prepared server libraries, `<work-dir>/client` the installed client dependencies of
@@ -294,7 +295,11 @@ tests only.
 
 Measured without a pass mark: main-thread time of the move event of a chunk crossing (which only books the search; until
 2026-12-24 this was taken for the cost of the search), of the search itself in four cases (see "What a search costs"
-below), per melee hit with an artifact and with an empty hand, and per item switch.
+below), per melee hit with an artifact and with an empty hand, and per item switch. Since 2026-12-24 also what the
+plugin's periodic save holds the main thread for (`saves` in the probe, scenario `save-cost`, the last one of a `play`
+run): once with everything changed since the last save, and once more straight after, when nothing has changed. With
+`AUTOSAVE=3600` no save falls into the run, so the first of the two writes everything the run changed. The scenario is
+counted among the results and cannot fail, so a `play` run now has 131.
 
 ## Findings of the first runs (2026-12-22)
 
@@ -394,3 +399,53 @@ YAML and 7 of 7 after the restart; the one failure is E5. SQLite and MySQL were 
 after the restart; the one failure is E5 again (2 of 20 offspring keep the parent's sense). SQLite and MySQL were not
 run on this state. In this run the four search cases of the table above took 5.5 ms / 11.0 ms, 4.7 ms / 6.1 ms,
 2.9 ms / 4.6 ms and 2.1 ms / 4.1 ms.
+
+**On SQLite and MySQL (2026-12-24, state `87d8346`, two players, the save every five minutes as shipped):** 128 of 130
+on each and 7 of 7 after the restart. Both fail E5, as YAML does. Each failed one check more:
+
+- **D36 on SQLite: the preparation fell short; the ability did what is expected.** The check wants the cow more than 9.6
+  blocks off when it is called, and it had strolled to 9.54. Called, it came back to 3.1 blocks, with coming among its
+  goals. The expectation stays. The margin of the preparation is small and is on the list of later work.
+- **E8 on MySQL: no credit when asked after the walk back to the remembered place** (`back: false`). The plugin had been
+  enabled 300 seconds before, so its periodic save fell into the walk. E8 had failed once before on SQLite, cause
+  unknown. **Shown since:** a save by itself loses no credit (with a save every two seconds E8 held 3 times of 3). With
+  the main thread held for 4.5 seconds while the holder walks back (a scratch copy of the probe that sleeps on request;
+  not part of this kit), E8 failed 3 times of 3 with the same picture, and asked again 1.5 seconds later the credit was
+  there all 3 times; without the hold it held. Arrival is looked for once a second, and the check asks 3.4 seconds after
+  the walk begins, by the client's clock. So the credit came, later than the check asked for it. The expectation stays
+  as it is. What it found is the pause.
+
+In nine further full runs that day (states and saves as below) neither D36 nor E8 failed again. E5 failed in every run
+of the day: 0 to 9 of the 20 offspring kept the parent's sense.
+
+**What the periodic save holds the server for** (measured 2026-12-24; a measurement without a pass mark). The save runs
+on the main thread every five minutes. Timed here is one save of everything a full `play` run changed in about eleven
+minutes (`AUTOSAVE=3600`), which is far more than play changes in five: the run makes some 1,700 to 2,000 items.
+
+| One save of a whole run | MySQL | SQLite | YAML |
+|---|---|---|---|
+| State `87d8346`: in all | 6.1 s | 3.6 s | 2.0 s |
+| of that the changed items | 4.1 s (2,048 in memory) | 2.1 s (1,686) | 1.3 s (1,686) |
+| of that lineages and the rest of the evolution state | 2.0 s | 1.4 s | 0.7 s |
+| The same save again, nothing changed | 9 ms | 6 ms | 7 ms |
+| With the change below: in all | 2.6 s | 1.3 s | 2.5 s |
+| of that the changed items | 2.0 s (2,048) | 1.0 s (1,711) | 1.9 s (1,732) |
+| of that lineages and the rest | 0.6 s | 0.3 s | 0.6 s |
+
+On `87d8346` every changed item and every changed lineage was a database transaction of its own, so the server waited
+for the disk once for each. **Changed in the plugin:** a periodic save hands a database all changed items as one
+transaction and all changed lineages as another. If such a transaction cannot be kept, nothing of it counts as saved and
+the records are written one by one as before, so that one that cannot be written holds up only itself. Files (YAML) are
+written one by one as before; YAML's two figures, 2.0 s and 2.5 s, are the same code and show how much one run differs
+from the next. All of these are one run each.
+
+The same comparison outside the server, where nothing else differs: the 1,729 items of one run, changed and written
+eight times each way. One transaction each: 1,870 ms on SQLite (1,690 to 2,200) and 2,360 ms on MySQL (2,190 to 2,800),
+in the median. One transaction in all: 830 ms (790 to 990) and 1,490 ms (1,420 to 1,750). Of each of these about 700 ms
+is turning the items into text (0.4 ms for an item of 6.4 KB), which the change does not touch. So the writing itself
+fell from 0.68 ms to 0.08 ms an item on SQLite and from 0.95 ms to 0.45 ms on MySQL. **The save is still on the main
+thread.** What a save costs in ordinary play was not measured: there the changed items are the ones in use, a few for
+each player.
+
+**With that change (final state of the day, the save every five minutes as shipped):** 130 of 131 with two players on
+MySQL, SQLite and YAML alike, and 7 of 7 after the restart; the one failure is E5 (6, 8 and 2 of 20).

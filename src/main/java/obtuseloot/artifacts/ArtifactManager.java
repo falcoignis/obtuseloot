@@ -134,12 +134,37 @@ public class ArtifactManager {
                     artifact.setLastUtilityHistory(ObtuseLoot.get().getArtifactUsageTracker().utilityHistoryFor(artifact).encode()));
         }
         loadedArtifacts.forEach(this::saveOrKeepDirty);
-        for (String key : java.util.Set.copyOf(dirtyItemProfiles)) {
-            Artifact profile = itemProfiles.get(key);
-            if (profile != null) saveOrKeepDirty(profile.getOwnerId(), profile);
-        }
+        saveChangedItems();
         cache.saveAllDirty();
         stateStore.retryFailedWrites();
+    }
+
+    /**
+     * A periodic save may hold hundreds of changed items, and a database waits for the disk at every transaction: on a
+     * test server 2,048 items written one by one held the main thread for four seconds. So a database gets them as one
+     * transaction. If that cannot be kept, nothing of it counts as saved and they are written one by one as before, so
+     * that an item that cannot be written holds up only itself. Files are written one by one.
+     */
+    private void saveChangedItems() {
+        var changed = new java.util.ArrayList<Artifact>();
+        for (String key : java.util.Set.copyOf(dirtyItemProfiles)) {
+            Artifact profile = itemProfiles.get(key);
+            if (profile != null && !profile.isReplaced()) changed.add(profile);
+        }
+        if (changed.size() > 1) {
+            try {
+                if (stateStore.inOneTransaction(() -> changed.forEach(stateStore::saveArtifactProfile))) {
+                    synchronized (itemProfiles) {
+                        for (Artifact saved : changed) dirtyItemProfiles.remove(saved.getArtifactStorageKey());
+                        trimItemCache();
+                    }
+                    return;
+                }
+            } catch (RuntimeException together) {
+                logger().log(Level.WARNING, "[Persistence] Could not save " + changed.size() + " items together; saving them one by one.", together);
+            }
+        }
+        for (Artifact profile : changed) saveOrKeepDirty(profile.getOwnerId(), profile);
     }
 
     private boolean saveOrKeepDirty(UUID playerId, Artifact artifact) {
