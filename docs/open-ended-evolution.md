@@ -912,3 +912,61 @@ the first third to half of the run where items lead often, and has not caught up
 **Limits, as before:** this is a model and not a server. The selection aids are on in the plugin. The state measured holds
 the one line and the shared line, which the owner has not decided on; without them a server credits items for words
 nobody saw, and this run says nothing about that state. On a server the open finding E5 stays.
+
+### Why evolution stayed behind the kit in the living world (2026-12-24)
+
+Looked into after the registered run, on the development seeds (221 to 226, 48,000 turns, trips led per 1,000 player
+turns in the last third). Nothing here changes the registered result above.
+
+**The kit's lead there was its reach.** Every sense of the kit sees ten blocks, the farthest a sense can. Given the mixed
+reach that evolution's new readings started with (two to ten blocks, by chance), the kit leads 1.21 trips where the plugin
+leads 1.45. In that world things lie three times as far apart, so reach decides how often a sense finds what its holder
+wants.
+
+**Evolution did not lengthen reach, because most credit says nothing about reach.** After 48,000 turns the readings there
+still had a mean reach of about six blocks, which is what chance gave them. In one run looked at closely, an item earned
+21.9 credits per 1,000 player turns: 2.3 for a trip it led and 18.8 for a common thing its holder used in passing. Of the
+latter, 94 in 100 were for something already within arm's reach when it was told. (In the changing world: 8.0 and 12.8.)
+A sense that names the block at its holder's feet is paid for it nine times in ten, whether it sees two blocks or ten.
+
+**What that costs.** The model can leave out credit for things used in passing; no server can, because it does not know
+what a player wants. Without it the plugin leads 2.83 trips there instead of 1.45 and is still rising when the run ends
+(1.17, 2.16, 2.83 by thirds), and the kit 3.87 instead of 1.80. So evolution in that world is held back by what its credit
+cannot tell apart, not by a lack of variation.
+
+**Rules for credit that a server could apply were tried, and none is adopted.**
+
+| On the development seeds | living: plugin | living: kit | changing: plugin | steady: plugin |
+| --- | --- | --- | --- | --- |
+| As committed | 1.45 | 1.80 | 7.37 | 11.46 |
+| Nothing for a thing that was within reach when it was told | 1.30 | 2.26 | | |
+| That, and only when the holder went there about as fast as one walks | 0.85 | 2.61 | | |
+| A led trip counts as many blocks as the holder came since the latest telling | 1.90 | 2.22 | 6.31 | 10.99 |
+| The same from the first telling, built into the plugin with tests | 1.47 | | 6.55 | |
+
+The stricter the rule, the better the kit and the worse evolution. The kit needs no search and gains from cleaner credit.
+Evolution loses the feedback it feeds on, and it finds what coincidence is left: under the first rule it bred senses for
+marks on common things, which are seen from far off and then used in passing. Counting by distance moves credit from near
+things to far ones, which helps where things lie far apart and costs more where they lie near. All four were taken out
+again. A measure that can tell being led from coincidence for certain needs a control: withholding some of what items
+would say and seeing whether their holders act anyway. That costs players messages, so it is the owner's to decide, and it
+is not built.
+
+### New readings look as far as a sense can (2026-12-24)
+
+**What changes.** A search that is new, in a founder or in a reading that comes to an offspring, starts at ten blocks,
+the farthest a sense can see. Until now it started anywhere from two to ten. Reach still costs recovery, a copy keeps its
+parent's reach, and offspring still change reach two blocks at a time, so a line that does as well with less can shorten
+it (`SenseMutation.range`, test `aNewSearchLooksAsFarAsASenseCanAndOffspringChangeThatTwoBlocksAtATime`).
+
+**Why this and not something finer.** By the measure agreed for changes to how senses vary, trips led on the development
+seeds: living 1.45 to 2.39 (+0.95 ± 0.22), changing 7.37 to 8.57 (+1.20 ± 0.22), steady 11.46 to 13.45 (+1.99 ± 0.32).
+
+**What it is and is not.** It is a starting point set by hand, the same one the hand-made kit has. Evolution did not find
+long reach in the living world; it was given it, because there the credit is too coarse to find it. What evolution still
+does by itself is everything else: what to look for, in what state, from where, in how many readings, and whether to give
+reach up again.
+
+**On the server** a block search reads the cube around its holder once a tick for all readings and all items, widened to
+the longest reach asked for. With some fourteen readings an item, nearly every scan already read the full cube, so this
+changes little there; each reading goes through more of what was read.

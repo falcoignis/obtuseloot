@@ -277,6 +277,30 @@ class SenseTest {
         assertEquals(.5, replacedTurned / (double) replaced, .12, "and of those that take another's place");
     }
 
+    /** Where things lie far apart, credit says too little about reach for evolution to lengthen it; shortening is always open. */
+    @Test void aNewSearchLooksAsFarAsASenseCanAndOffspringChangeThatTwoBlocksAtATime() {
+        var mutation = new SenseMutation(new Random(5), 0.5, LIVED, SenseMutation.INPUTS);
+        var founders = new TreeSet<Integer>();
+        for (int founder = 0; founder < 300; founder++) founders.addAll(ranges(mutation.begin()));
+        assertEquals(Set.of(Sense.MAX_RANGE), founders);
+        var parent = Sense.parse("on_world_scan tell holder/near:wheat[age=7]:" + Sense.MAX_RANGE + ".where");
+        var seen = new TreeSet<Integer>();
+        for (int birth = 0; birth < 5000; birth++) seen.addAll(ranges(mutation.change(parent, 1)));
+        assertEquals(Set.of(Sense.MAX_RANGE - 2, Sense.MAX_RANGE), seen);
+        var short6 = Sense.parse("on_world_scan tell holder/near:wheat[age=7]:6.where");
+        seen.clear();
+        for (int birth = 0; birth < 5000; birth++) seen.addAll(ranges(mutation.change(short6, 1)));
+        assertEquals(Set.of(4, 6, 8, Sense.MAX_RANGE), seen, "what was shortened stays so in copies, and anything new starts far again");
+    }
+    private static Set<Integer> ranges(Sense sense) {
+        var ranges = new TreeSet<Integer>();
+        var places = new ArrayList<Sense.Place>();
+        sense.tell().forEach(reading -> places.add(reading.of()));
+        sense.when().forEach(condition -> places.add(condition.of().of()));
+        for (var place : places) for (var step : place.steps()) if (step instanceof Sense.Nearest near) ranges.add(near.range());
+        return ranges;
+    }
+
     @Test void wordsComeOnlyFromWhatWasLivedThrough() {
         var random = new Random(5);
         var none = new SenseMutation(random, 0.5, List.of(), SenseMutation.INPUTS);

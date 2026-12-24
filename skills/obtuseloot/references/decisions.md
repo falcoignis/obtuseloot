@@ -267,7 +267,13 @@ choices for review, not a new owner-confirmed balance policy. Read
   the count of changes must also leave lines of descent, which is the owner's second condition. One change for each
   sense drawn so that four children in ten are still copies was measured on 2026-12-24: it leads more often where wants
   change if a message may tell everything, makes no difference under the one line, and halves the families born. It is
-  not in the code and waits for the owner's decision about the line. No cap, floor or target size exists; a sense of one reading can only grow, so
+  not in the code and waits for the owner's decision about the line. A search that is new starts at the full reach of a
+  sense, ten blocks, and no longer anywhere from two to ten (2026-12-24, after the fourth registered run found evolution
+  behind the kit in the living world): reach was what the kit had, and where things lie far apart most credit is for what
+  a holder uses in passing and cannot select for it. This is a starting point set by hand, the same as the kit's, and is
+  said so wherever the kit is compared; offspring may shorten reach as before. Four changes to how credit is counted
+  (nothing for what was at hand, only direct trips, by distance in two forms) were tried first and taken out, because
+  they led players less often on the development seeds. No cap, floor or target size exists; a sense of one reading can only grow, so
   length drifts upward even without selection, and that drift is not counted as growth. This is ordinary mutation; wild
   mutation stays held.
 - **PROPOSED, NOT DECIDED: above the hotbar one firing of a sense tells one line of 80 characters, its name included**

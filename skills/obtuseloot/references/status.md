@@ -17,7 +17,13 @@
   speak at the same moment. The owner has not decided on it. If the answer is no, this run does not count for what ships.
 - **Open for the owner:** the line; and what growth is to mean. Claude's view, for the owner to judge: row 5 asks for
   more size than a readable line can pay for, so it cannot pass on this design however well evolution works.
-- **Next, without waiting:** why evolution stays behind the kit in the living world, where items lead rarely.
+- **Found since (same day, development seeds only, nothing registered):** the kit's lead in the living world was its
+  reach; evolution did not lengthen reach because nine tenths of the credit there is for things a holder uses in passing.
+  Four changes to how credit is counted were tried and taken out (they led players less often). **Adopted on the branch:
+  a new search starts at a sense's full reach, ten blocks.** Plugin alone on the development seeds: living 1.45 to 2.39
+  (kit 1.80), changing 7.37 to 8.57, steady 11.46 to 13.45. It is a starting point set by hand, like the kit's. Quick tier
+  1,053 pass. Not yet done on this state: the run with all controls, the server kit, a registered run (needs unused
+  seeds, 701 to 712). See `docs/open-ended-evolution.md`, "Why evolution stayed behind the kit in the living world".
 - Seeds used up: 101 to 106, 221 to 226 (development), 301 to 306, 501 to 512, 601 to 612.
 
 ## 2026-12-24: fourth round on the branch; level with the kit with the aids; growth still fails (superseded above)

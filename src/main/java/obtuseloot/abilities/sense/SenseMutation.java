@@ -264,7 +264,13 @@ public final class SenseMutation {
     }
 
     private List<Thing> outside() { return experience.stream().filter(thing -> !thing.kind().equals(Thing.HOLDER)).toList(); }
-    private int range() { return random.nextInt(2, Sense.MAX_RANGE + 1); }
+    /**
+     * A new search looks as far as a sense can. Reach costs recovery, and offspring change it two blocks at a time, so
+     * a line that does as well with less can shorten it. Starting anywhere between near and far left evolution without
+     * reach where things lie far apart: there most credit is for what a holder uses in passing, and says nothing about
+     * how far a sense sees.
+     */
+    private static int range() { return Sense.MAX_RANGE; }
     private <T> T pick(List<T> from) { return from.get(random.nextInt(from.size())); }
     private static <T> List<T> distinct(List<T> parts) { return parts.stream().distinct().toList(); }
 }

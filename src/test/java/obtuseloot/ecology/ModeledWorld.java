@@ -56,6 +56,8 @@ final class ModeledWorld implements AutoCloseable {
     }
     Ceiling ceiling;
     /** Exploration can let every item have a line of its own again, as before the line was shared. */
+    /** For looking only: without credit for the common things a holder uses in passing, which no server can tell apart. */
+    private static final boolean ROUTINE_CREDIT = !Boolean.getBoolean("obtuseloot.noRoutineCredit");
     private static final boolean SHARED = !Boolean.getBoolean("obtuseloot.ownLines");
     /** Exploration can take the marks away to see what they do. */
     private static final boolean MARKS = !Boolean.getBoolean("obtuseloot.withoutMarks");
@@ -175,6 +177,7 @@ final class ModeledWorld implements AutoCloseable {
     final Map<String, Integer> look = new TreeMap<>();
     int lookFrom = Integer.MAX_VALUE;
     private int looking;
+    private final Map<String, int[]> toldFrom = new HashMap<>();
     private void look(String what) { if (turn >= lookFrom) look.merge(what, 1, Integer::sum); }
     /** What players wear right now, in a line. */
     String wornNow() {
@@ -433,6 +436,7 @@ final class ModeledWorld implements AutoCloseable {
             if (distance <= 8) {
                 var goal = player.goal;
                 player.goal = null;
+                if (player.leader != null) look("arrived led: " + (goal.sort != player.need ? "no longer wanted" : ripe(goal) ? "ripe" : there(goal) ? "there, not ripe" : "gone"));
                 if (goal.sort == player.need && !ripe(goal) && there(goal) && tends(player, goal)) input(player, AbilityTrigger.ON_BLOCK_INSPECT, thing(goal));
                 if (goal.sort == player.need && ripe(goal)) { met.add(new Met(turn, goal.sort.name, player.leader != null)); player.last = goal.sort; use(player, goal); if (!terms.living) player.need = null; }
                 if (player.goal == null) { player.leader = null; player.form = null; }
@@ -464,12 +468,13 @@ final class ModeledWorld implements AutoCloseable {
         // Animals and things with a switch are clicked; everything else is broken, and nobody clicks it first.
         boolean click = spot.sort.creature || !spot.sort.property.isEmpty() && !spot.sort.crop;
         var acted = new Thing(before.id(), before.kind(), own(spot), 0, 0, 0);
-        founding.acted(player.id, acted, click, player.site.position(player.x, player.z));
-        for (var outcome : ecosystem.acted(player.id, acted, click, player.site.position(player.x, player.z))) {
+        if (ROUTINE_CREDIT || !spot.common) founding.acted(player.id, acted, click, player.site.position(player.x, player.z));
+        if (ROUTINE_CREDIT || !spot.common) for (var outcome : ecosystem.acted(player.id, acted, click, player.site.position(player.x, player.z))) {
             int item = numbers.get(outcome.context().artifact().getArtifactStorageKey());
             boolean marked = outcome.result().observationKey().startsWith(Thing.MARKED);
             boolean led = marked ? player.leader != null && outcome.context().artifact().getArtifactStorageKey().equals(player.marker) : (item + outcome.definition().id()).equals(player.leader);
             credits.add(new Credit(turn, item, outcome.definition().id(), before.kind(), !led ? null : marked ? player.markForm : player.form));
+            if (turn >= lookFrom) { var from = toldFrom.get(player.id + (marked ? Thing.MARKED : "") + before.id()); if (from != null) look("credit " + (led ? "led" : spot.common ? "in passing" : "other") + ": told " + Math.min(15, turn - from[0]) + " turns before; " + (from[1] <= 4 ? "within reach" : from[1] <= 10 ? "5 to 10 blocks away" : "farther") + " then"); }
             look(led ? "credit: led" + (marked ? " by a mark" : "") : "credit by coincidence: " + (marked ? "a mark on " : "") + (spot.common ? "a common block the holder uses in passing" : spot.sort == player.need ? "what the holder wanted and " + (player.leader != null ? "another item led them to" : "found without help") : "something else"));
         }
         spot.since = turn;
@@ -568,6 +573,7 @@ final class ModeledWorld implements AutoCloseable {
                 subjects = quiet ? List.of() : report.about().stream().map(Thing::id).toList();
                 if (!quiet && !report.text().isEmpty() && !Sense.click(trigger)) player.line += (player.line > 0 ? Sense.BETWEEN.length() : 0) + ability.name().length() + 2 + report.text().length();
                 look((quiet ? "quiet " : "told ") + trigger + " slot " + looking);
+                if (!quiet && turn >= lookFrom - 15) for (var thing : report.about()) toldFrom.put(player.id + thing.id(), new int[] {turn, (int) Math.round(Math.hypot(thing.x() - player.x, thing.z() - player.z))});
                 if (!quiet) look("told about " + Math.min(4, report.about().size()) + " things");
                 // A mark says what it is on, so a player who wants that goes there and may find it gone or not ripe.
                 if (!quiet) for (var thing : report.about()) if (player.need != null && player.goal == null
