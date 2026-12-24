@@ -670,10 +670,15 @@ seeds, turns and arms):
 
 ### New readings as copies turned to something else (2026-12-24)
 
-**Why.** A fresh reading is drawn part by part. What it asks about its place is one of six to eight things, of which only
-"where it is" leads a player anywhere, and its reach is anything from 2 to 10 blocks. So about one fresh reading in seven
-can lead a player at all, and few of those reach far. Every new way of the kit can, at full reach. A line of items that had
-found out how to look had to find it out again for every new thing, and where wants change that is what it is always doing.
+**Why.** A fresh reading is drawn part by part. Its reach is anything from 2 to 10 blocks, and reach is worth much: the
+kit with reaches drawn that way led 11.6 times where it leads 14.8 (table under "What was not the cause"). What a fresh
+reading asks is drawn anew too, and some of that a thing it finds cannot answer, and then nothing is told. So whatever a
+line of items had found out about how to look, how far, by which steps and for which state of a thing, it had to find out
+again for every new thing, and where wants change that is what it is always doing. Every new way of the kit says where its
+thing is, at full reach.
+
+(This paragraph first said that only one fresh reading in seven can lead a player at all. That was wrong: whatever a sense
+finds is told with the way to it, whatever else was asked. The commit message of `605992c` repeats the mistake.)
 
 **What changes.** A reading that comes or takes another's place is as often fresh as it is a copy turned to something else
 that the line's holders acted on: a copy of any reading of the sense when one comes, of the one that is replaced otherwise.
