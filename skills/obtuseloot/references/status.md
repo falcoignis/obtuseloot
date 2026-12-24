@@ -24,12 +24,16 @@
   Shown on a server (check E11 against `605992c`). Now they share the one line, and what finds no room stays silent and
   ready. In the model everybody leads a quarter to a half less often again, the kit as well; the plugin is then ahead of
   the kit in the changing and the steady world and a fifth behind it in the living one with the aids (about twice the
-  error). The five rows have not been judged on this state.
+  error). With all controls on the same seeds: rows 1 to 4 pass in all six cases, row 5 fails in five; in the steady
+  world the arm that may not grow leads more often than the plugin, by twice the error.
+- **The fourth registered run is fixed and started on this proposed state** (`172a6af`; seeds 601 to 612, 96,000 turns,
+  the same five rows, and a rule for "not behind the kit" written down before it). If the owner decides against the line
+  it does not count for what ships. Result: `docs/open-ended-evolution.md`, when it is in.
 - **Tests on `605992c`:** quick tier 1,050, slow tier 56, no failures. Server kit on YAML: 126 of 127 play checks and 7 of
   7 after the restart; the one failure is the open finding E5. SQLite and MySQL were not run on this state, and the
   server's time per tick was not measured.
-- **Next:** the owner's word on the line; then the pull request, the merge and the fourth registered run on unused seeds
-  (not 101 to 106, 221 to 226, 301 to 306, 501 to 512), same five rows.
+- **Next:** the result of the registered run, and the owner's word on the line and on what growth is to mean. Then the
+  pull request and the merge. Seeds used up: 101 to 106, 221 to 226 (development), 301 to 306, 501 to 512, 601 to 612.
 
 ## 2026-12-23 (night): fourth round; the cause of the gap to the kit found (superseded above)
 

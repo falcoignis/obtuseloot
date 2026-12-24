@@ -808,10 +808,26 @@ hands leave room or repeat themselves (a line told in the last half minute is no
 the same tick shares the line: a line sent half a second after another still takes its place. How long a line is to stand
 before the next may come would be one more number set by hand, so that is left alone.
 
-**What this is not.** Plugin arms and the kit only, on development seeds: no frozen, random or redrawn arm was run on this
-state when this was written, so there is no verdict on the five rows for it. In the living world the families born fall
-to 33 and 38 in the last third (no run under 20). Like the one line itself, this is a bound set by hand on what can be
-told at once, and it goes to the owner with it.
+**With the controls** (the same seeds, all eight arms, judged by the experiment's own rule; the plugin's first arm came out
+the same to the digit in both runs that made it):
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, with the aids / without | 5 / none | 5 / 5 | 5 / 5 |
+| Without further growth (frozen) | 7.00 | 12.19 | 1.46 |
+| Plugin less frozen | +0.37 ± 0.23 / +0.57 ± 0.28 | -0.73 ± 0.34 / -0.16 ± 0.40 | -0.01 ± 0.20 / +0.14 ± 0.26 |
+| Random and redrawn arms, trips led | 0.38, 0.12 | 0.65, 0.18 | 0.06, 0.03 |
+
+Rows 1 to 4 pass in all six cases. Row 5 fails in five and passes in the changing world without the aids, as on the state
+before. In the steady world the arm that may not grow past its first third leads **more** often than the plugin with the
+aids, by twice the error, and has more working parts (3.57 against 3.21): senses there hold many readings that speak only
+when the others find nothing, and on a shared line what they say takes room. So past a point more size is no longer just
+useless here but costs something. That is one world and twice the error on six seeds, so it is noted and nothing is
+changed for it.
+
+**What this is not.** Development seeds, so no registered result. In the living world the families born fall to 33 and 38
+in the last third (no run under 20). Like the one line itself, this is a bound set by hand on what can be told at once,
+and it goes to the owner with it.
 
 ### On a real server, fourth round
 
@@ -823,3 +839,29 @@ time per tick was not measured.
 
 The same again on `605992c`, with the copies of readings (2026-12-24): **126 of 127 checks, and 7 of 7 after the restart;**
 E5 as before, with 5 of the 20 offspring keeping the parent's sense. Quick tier 1,050 tests, slow tier 56, no failures.
+
+### The fourth registered run: fixed before it starts (2026-12-24)
+
+**One run** of 96,000 turns with seeds 601 to 612, which nobody has used, in the changing, the living and the steady world,
+made in pieces of six seeds. It measures the plugin and the model of `172a6af`: the state with the one line and the shared
+line, which the owner has not decided on. It is made on that state so that the decision about an alpha can rest on a
+registered result. Should the owner decide against the line, this run says nothing about the plugin that ships, and that
+state gets a run of its own on other seeds.
+
+**The five rows, and what follows from them, are those fixed for the third round** ("Criteria fixed on 2026-12-23"), word
+for word, with "lasts" and "beats" as defined there.
+
+**Added before the run, for the owner's second requirement** (2026-12-23: not behind the hand-made kit). In a world the
+plugin is **not behind the kit** when trips led in the last third, plugin with the aids less kit, taken seed by seed, are
+on average not below zero by more than twice their standard error. It is **ahead** when they are above zero by more than
+twice that error. The same without the aids is reported and decides nothing.
+
+**I expect:** rows 1 to 4 pass in all three worlds, with the aids and without. Row 5 fails in all three with the aids;
+without them it may pass in the changing world, as it did twice on the development seeds. Against the kit: ahead in the
+changing and the steady world; in the living world behind by about a fifth, which twelve seeds may or may not put beyond
+twice the error.
+
+Nothing in this is changed afterwards, and the run is not repeated to get another result.
+
+    TURNS=96000 SEEDS=6 FIRST_SEED=601 ./scripts/run-open-endedness-test.sh changing   # then living, steady; then FIRST_SEED=607
+    ROWS=directory-with-the-six-files ./scripts/run-open-endedness-test.sh              # the verdict
