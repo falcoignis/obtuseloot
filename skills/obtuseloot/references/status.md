@@ -1,6 +1,26 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-24: fourth round on the branch; level with the kit with the aids; growth still fails; the line awaits the owner
+## 2026-12-24 (later): the fourth registered run is made; four conditions hold; behind the kit in one world of three; no growth
+
+- **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
+  `ea24c58`.
+- **The run** (96,000 turns, seeds 601 to 612, three worlds, plugin and model of `172a6af`, fixed in writing before it
+  started): tables and caveats in `docs/open-ended-evolution.md`, "The fourth registered run"; numbers in
+  `docs/data/open-ended-evolution/registered-2026-12-24/`.
+- **Rows 1 to 4 pass in all three worlds, with and without the aids.** The owner's four conditions hold in the model.
+- **Row 5 (growth) fails in all six cases.** Say for every world: it keeps adapting and does not keep growing.
+- **Against the hand-made kit** (rule fixed before the run; with the aids): ahead in the changing world, only just
+  (+0.39 ± 0.19); ahead in the steady world (+1.87 ± 0.24); **behind in the living world** (-0.28 ± 0.09 of 1.81, about
+  a sixth). So of the owner's two requirements for an alpha (2026-12-23) neither is met in full: not behind the kit holds
+  in two worlds of three, growth in none.
+- **The state measured is the proposed one:** one line of 80 characters above the hotbar, shared by the worn items that
+  speak at the same moment. The owner has not decided on it. If the answer is no, this run does not count for what ships.
+- **Open for the owner:** the line; and what growth is to mean. Claude's view, for the owner to judge: row 5 asks for
+  more size than a readable line can pay for, so it cannot pass on this design however well evolution works.
+- **Next, without waiting:** why evolution stays behind the kit in the living world, where items lead rarely.
+- Seeds used up: 101 to 106, 221 to 226 (development), 301 to 306, 501 to 512, 601 to 612.
+
+## 2026-12-24: fourth round on the branch; level with the kit with the aids; growth still fails (superseded above)
 
 - **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
   `ea24c58`. The owner's decision stands: growth (row 5) and the gap to the kit before any alpha.

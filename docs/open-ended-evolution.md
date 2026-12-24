@@ -865,3 +865,50 @@ Nothing in this is changed afterwards, and the run is not repeated to get anothe
 
     TURNS=96000 SEEDS=6 FIRST_SEED=601 ./scripts/run-open-endedness-test.sh changing   # then living, steady; then FIRST_SEED=607
     ROWS=directory-with-the-six-files ./scripts/run-open-endedness-test.sh              # the verdict
+
+### The fourth registered run (2026-12-24)
+
+Made once, as fixed above: 96,000 turns, seeds 601 to 612, three worlds, plugin and model of `172a6af`, in six pieces of
+six seeds, none of which stopped or was made twice. The numbers and the computed verdict are in
+`docs/data/open-ended-evolution/registered-2026-12-24/`. Trips led are per 1,000 player turns in the last third; where two
+numbers stand, the first is with the selection aids and the second without.
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed | 5 / 5 | 5 / 5 | 5 / 5 |
+| Trips led | 7.39 / 7.39 | 12.16 / 12.30 | 1.53 / 1.50 |
+| Hand-made kit | 7.00 | 10.29 | 1.81 |
+| Plugin less kit, seed by seed | +0.39 ± 0.19 / +0.39 ± 0.21 | +1.87 ± 0.24 / +2.01 ± 0.31 | -0.28 ± 0.09 / -0.31 ± 0.14 |
+| By the rule, with the aids | ahead, by 2.01 times the error; 10 of 12 seeds | ahead; 12 of 12 seeds | **behind**; 3 of 12 seeds ahead |
+| Without further growth (frozen) | 7.37 | 11.92 | 1.45 |
+| Plugin less frozen | +0.02 ± 0.14 / +0.02 ± 0.18 | +0.24 ± 0.19 / +0.37 ± 0.37 | +0.08 ± 0.07 / +0.05 ± 0.09 |
+| Working parts, middle third, then last | 2.65, 2.70 / 2.77, 2.81 | 3.40, 3.71 / 3.39, 3.50 | 2.51, 2.59 / 2.51, 2.49 |
+| Families born in the last third | 222 / 241 | 353 / 337 | 82 / 71 |
+| Random and redrawn arms, trips led | 0.33, 0.13 | 0.76, 0.19 | 0.08, 0.04 |
+
+**What follows, by the rules fixed before the run:**
+
+- **Rows 1 to 4 pass in all three worlds, with the aids and without.** Diversity lasts, lineages are born and die, new
+  niches, survival driven by outcomes. The owner's four conditions hold in the model, for the second registered run in a
+  row and on a state in which a player is told only what a screen can show.
+- **Row 5 fails in all six cases.** No world may be called growing without end. For all three the text is: it keeps
+  adapting and does not keep growing. In the steady world with the aids the working parts do rise (3.40 to 3.71, four
+  times the error), but the arm that may not grow past its first third rises too and leads about as often, so growth past
+  what was reached early buys nothing that can be measured.
+- **Against the hand-made kit:** ahead in the changing world, though only just (2.01 times the error), clearly ahead in the
+  steady world, and **behind in the living world** by 0.28 of 1.81, about a sixth, at three times the error. The owner's
+  second requirement, not behind the kit, is met in two worlds of three.
+
+**Against what was expected:** rows 1 to 4 as expected. Row 5 as expected with the aids; without them it did not pass in
+the changing world, where it had passed twice on the development seeds. The kit as expected, and the living world's gap
+is beyond twice the error. One thing the development seeds had shown did not come back: in the steady world the arm that
+may not grow did not lead more often than the plugin (11.92 against 12.16). Nothing had been changed for it.
+
+**How the worlds ran over time** (trips led in the first, middle and last third, with the aids): changing 6.28, 7.25, 7.39,
+kit 7.01, 6.99, 7.00; steady 8.70, 11.46, 12.16, kit 9.49, 10.09, 10.29; living 1.32, 1.54, 1.53, kit 2.00, 1.91, 1.81. The
+kit starts ahead everywhere, because its first items already point to things at full reach. Evolution passes it within
+the first third to half of the run where items lead often, and has not caught up where they lead rarely.
+
+**Limits, as before:** this is a model and not a server. The selection aids are on in the plugin. The state measured holds
+the one line and the shared line, which the owner has not decided on; without them a server credits items for words
+nobody saw, and this run says nothing about that state. On a server the open finding E5 stays.
