@@ -27,7 +27,7 @@ public final class LocalInheritancePool {
         doings.values().removeIf(Map::isEmpty);
     }
     public void record(AbilityOutcomeObservation observation, long windowTicks) {
-        record(observation, ActionTarget.of(observation.context().liveEvent()), windowTicks);
+        record(observation, ActionTarget.of(observation.context().trigger(), observation.context().liveEvent()), windowTicks);
     }
     /** {@code target} is the kind of block or creature acted on. */
     public void record(AbilityOutcomeObservation observation, String target, long windowTicks) {

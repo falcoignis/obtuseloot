@@ -116,6 +116,9 @@ public final class LocalEcosystem {
         return null;
     }
 
+    /** Something a holder did or met that is no click and no broken block: a jump, a meal, a blow taken. */
+    public void did(UUID holder, String kind) { if (ActionTarget.valid(kind) && !kind.equals(ActionTarget.NONE)) pool.did(holder, kind); }
+
     /** A holder acted on something, by a click or by breaking or hitting it; returns the outcomes this settled. */
     public java.util.List<AbilityOutcomeObservation> acted(UUID holder, Thing thing, boolean click, WorldPosition where) {
         lately.addLast(new Act(where, thing.words()));

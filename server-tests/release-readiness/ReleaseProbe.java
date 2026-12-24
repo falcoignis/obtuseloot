@@ -508,7 +508,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             var tell = new ArrayList<String>();
             for (int reading = 0; reading < readings; reading++)
                 tell.add("holder/near:" + (reading < GROUND.size() ? GROUND.get(reading) : ABSENT.get((worn.size() * 7 + reading) % ABSENT.size()) + "[]") + ":" + range + ".where");
-            var item = sensing(player, "scan-" + label + "-" + slot, slot, "on_world_scan tell " + String.join(" + ", tell));
+            var item = sensing(player, "scan-" + label + "-" + slot, slot, null, "on_world_scan tell " + String.join(" + ", tell));
             put(player, slot, stack(item)); worn.add(item);
         }
         for (int x = 5; x <= 26; x++) for (int z = -10; z <= 10; z++) for (int y = 54; y <= 62; y++) player.getWorld().getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData("minecraft:deepslate[axis=y]"), false);

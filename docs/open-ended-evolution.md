@@ -1263,10 +1263,19 @@ each time, on any occasion that the holder brought about or that happened to the
 its holder travels still has to lead to something, as before. Shows never count, and what is kept while worn does not
 count either, like the eight worn base abilities. Two limits of this are known and not solved:
 
-1. **Counting uses favours what is cheap and frequent.** A leap of one block on every jump counts more often than a
-   ten-second view from an arrow. What a verb costs in recovery, and what a deed pays toward a charge, are numbers
-   Claude set by hand (they can be changed in the configuration); nothing has been measured to set them. Whether lines
-   drift to the cheapest act is the first thing the next experiment has to show.
+1. **Counting uses favours what is cheap.** A new item is meant for one of the kinds of thing its holder deals with,
+   each as likely as any other, and its parent is one that was of use for that kind. Until this round a kind was a
+   block clicked or broken, or a creature clicked; everything else was "moving about". All the new occasions would have
+   fallen under that one heading, where the most frequent wins: a leap on every jump against a ten-second view from an
+   arrow. Each use is now filed under what was done, and to what kind of thing where there is one
+   (`ActionTarget.of`): the kind of creature struck, slain, bred or met, what did the harm, what was eaten or made,
+   and for what has no thing the deed itself, a jump, a sneak, a shot. Whatever a player does is noted as something
+   they deal with, whether or not an item of theirs answers it yet. So jumping a thousand times is one kind of doing,
+   as breaking a thousand stones always was, and what answers a jump competes with what else answers a jump. Within
+   one kind the cheaper act is still ready more often than the dearer one. What a verb costs in recovery, and what a
+   deed pays toward a charge, are numbers Claude set by hand (they can be changed in the configuration); nothing has
+   been measured to set them. Whether lines drift to the cheapest act of each kind is the first thing the next
+   experiment has to show.
 2. **The test world cannot see any of it yet.** It brings about the five old occasions only and leaves the verbs out,
    so its items are born as before and the fifth run's findings stand unchanged. Until it brings about blows, shots, jumps and the rest, and
    models what the verbs do, there is no registered run for this round.

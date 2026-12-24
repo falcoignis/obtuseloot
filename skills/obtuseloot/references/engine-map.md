@@ -305,6 +305,14 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   `ON_SLAY`, `ON_BREED`, `ON_NOTICED`. A spear's jab arrives as an ordinary blow.
 - **Credit.** An act that changed something counts at once on any occasion the holder brought about
   (`Sense.happens`). Shows count for nothing and cost nothing. What is kept while worn earns nothing.
+- **Kinds of doing** (`ActionTarget.of(trigger, event)`, used by `LocalInheritancePool.record` for every measured
+  ability, base ones included): a click or a broken block is filed under the block, as before; a blow, a kill, a
+  breeding or a creature's notice under the creature's kind; harm taken under who or what did it (`zombie`, `fall`,
+  an effect's name); a meal or a crafted item under the item; a jump as `jump`, a sneak as `sneak`, everything about a
+  shot as `shot`. `ReactionAbilityListener.react` notes each of these as something the player deals with
+  (`LocalEcosystem.did`) before it asks whether any item listens. Parent choice gives each kind the same chance, so
+  an ability competes with what else answers the same kind of doing. Only "moving about" and "a place returned to"
+  are kinds everybody has without doing anything (`ActionTarget.EVERYONES`).
 - **The moved view** makes the viewer a spectator for its length: unseen `ItemDisplay` eyes glide there and back, a
   `Mannequin` in copies of the viewer's gear stands in their place and passes a blow on. Sneaking, a blow, a teleport,
   a change of mode by anything else, leaving and a stop of the plugin all end it. Other plugins see the change of mode.

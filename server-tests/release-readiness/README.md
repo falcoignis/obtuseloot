@@ -370,6 +370,9 @@ except where said:
 - F10, the arrow, third run: the player was put exactly where the game said the arrow struck (18.3 blocks east), and
   picked the arrow up by arriving on it. The script compared their place with a stuck arrow that an earlier check had
   left 35 blocks east. It now compares with where the game reported the hit, and asks that the bow rests.
+- The first full run with these checks stopped at the cost measurement ("sense-cost") after 83 results: the probe's
+  helper that makes an item with a sense had gained a parameter for the kind of item, and one older caller passed its
+  program in that place. Corrected; nothing of the plugin was involved.
 - F1 to F3: the test player struck with the spear as with a sword. The game's spear jabs with a packet of its own, along
   the way its holder looks and at two to four and a half blocks, and the server did nothing with the sword's blow. The
   player now jabs, and the cow stands three blocks east. F2 passed for that wrong reason; it now also asks that the cow

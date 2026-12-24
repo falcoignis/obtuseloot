@@ -35,6 +35,8 @@ public final class ReactionAbilityListener implements Listener {
         var plugin = ObtuseLoot.get();
         if (plugin == null || plugin.getEquipmentAbilities() == null) return;
         var service = plugin.getEquipmentAbilities();
+        // What a player does is what a new item of theirs is meant for, whether or not anything they hold answers it yet.
+        if (plugin.getLocalEcosystem() != null) plugin.getLocalEcosystem().did(player.getUniqueId(), obtuseloot.ecology.ActionTarget.of(trigger, event));
         if (!service.listens(player, trigger)) return;
         String world = player.getWorld().getName(), kind = player.getWorld().getEnvironment().name();
         service.dispatch(player, service.capture(player, AbilityInput.event()), trigger, value, AbilitySource.REACTION.id(),
