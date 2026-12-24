@@ -2,8 +2,9 @@
 
 ## 2026-12-24 (night): the owner decides for the one line; the server kit on SQLite and MySQL; the periodic save writes together
 
-- **Not released, no tag.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of `ea24c58`; with the owner's
-  decision below this round goes into one pull request, merged once its own build passes.
+- **Not released, no tag.** Rounds four and five are merged: pull request #450, merge commit `0caa5c2` on `main`, after
+  its own build passed (owner's standing permission for merges). The branch
+  `claude/phase-8-3-release-readiness-snXk4` starts again from there.
 - **Owner decision (2026-12-24): the one line of 80 characters above the hotbar, shared by the worn items that speak
   at the same moment.** Asked in full, answered "80 cahracters"; Claude read that as yes to the limit with the shared
   line and said so. In the ledger. So the fifth registered run counts for a state the owner has decided on, except for
