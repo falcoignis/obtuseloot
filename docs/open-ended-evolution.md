@@ -1076,3 +1076,71 @@ Nothing in this is changed afterwards, and the run is not repeated to get anothe
 
     TURNS=96000 SEEDS=6 FIRST_SEED=701 ./scripts/run-open-endedness-test.sh changing   # then living, steady; then FIRST_SEED=707
     ROWS=directory-with-the-six-files ./scripts/run-open-endedness-test.sh              # the verdict
+
+### The fifth registered run (2026-12-24)
+
+Made once, as fixed above: 96,000 turns, seeds 701 to 712, three worlds, plugin and model of `87d8346`, in six pieces of
+six seeds, none of which stopped or was made twice. The numbers and the computed verdict are in
+`docs/data/open-ended-evolution/registered-2026-12-24-fifth/`. Trips led are per 1,000 player turns in the last third;
+where two numbers stand, the first is with the selection aids and the second without.
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed | 5 / 5 | 5 / 5 | 5 / 5 |
+| Trips led | 8.99 / 9.04 | 13.66 / 13.58 | 2.40 / 2.32 |
+| Hand-made kit | 7.22 | 10.42 | 1.79 |
+| Plugin less kit, seed by seed | +1.77 ± 0.17 / +1.82 ± 0.23 | +3.24 ± 0.34 / +3.16 ± 0.15 | +0.61 ± 0.11 / +0.53 ± 0.12 |
+| By the rule, with the aids | ahead; 12 of 12 seeds | ahead; 12 of 12 seeds | ahead, by 5.4 times the error; 12 of 12 seeds |
+| Without further growth (frozen) | 9.27 | 13.45 | 2.38 |
+| Plugin less frozen | -0.28 ± 0.15 / -0.23 ± 0.27 | +0.21 ± 0.22 / +0.13 ± 0.18 | +0.02 ± 0.09 / -0.06 ± 0.14 |
+| Working parts, middle third, then last | 2.58, 2.63 / 2.60, 2.64 | 3.18, 3.36 / 3.14, 3.24 | 2.66, 2.63 / 2.56, 2.53 |
+| Families born in the last third | 245 / 255 | 380 / 388 | 119 / 106 |
+| Random and redrawn arms, trips led | 0.56, 0.18 | 1.04, 0.26 | 0.12, 0.07 |
+
+**What follows, by the rules fixed before the run:**
+
+- **Rows 1 to 4 pass in all three worlds, with the aids and without.** Diversity lasts, lineages are born and die, new
+  niches, survival driven by outcomes. The owner's four conditions hold in the model, for the third registered run in a
+  row.
+- **Row 5 fails in all six cases.** No world may be called growing without end. For all three the text is: it keeps
+  adapting and does not keep growing. In the steady world with the aids the working parts do rise (3.18 to 3.36, 2.7
+  times the error), as in the fourth run, but the arm that may not grow past its first third rises too (3.09 to 3.36)
+  and leads about as often, so growth past what was reached early buys nothing that can be measured.
+- **Against the hand-made kit: ahead in all three worlds,** in every one of the twelve seeds, with the aids. In the
+  changing world by 1.77 of the kit's 7.22, in the steady world by 3.24 of 10.42, in the living world by 0.61 of 1.79,
+  about a third, at 5.4 times the error. Without the aids the same (the living world in 11 of 12 seeds). The owner's
+  second requirement, not behind the kit, is met in all three worlds, on this state.
+
+**Against what was expected:** rows 1 to 4 as expected, row 5 as expected. The kit as expected in the changing and the
+steady world. For the living world I had written "not behind; whether ahead I cannot say": it is ahead, and by more than
+the development seeds had shown (+0.31 ± 0.12 at 48,000 turns, +0.41 ± 0.10 at 96,000). The frozen arm leads about as
+often as the plugin, as expected: none of the six differences is beyond twice its error. The nearest to it is the
+changing world with the aids, where the arm that may not grow leads more often by 0.28 ± 0.15, 1.9 times the error. On
+the development seeds that difference was 0.44 ± 0.16, which is beyond twice its error (2.8 times; six seeds, 48,000
+turns, and the one comparison of six that stood out). By the rule this run does not confirm it. So in the changing
+world, with the aids, growing past what had worked early may cost a little; nowhere is it shown to pay.
+
+**How the worlds ran over time** (trips led in the first, middle and last third, with the aids): changing 7.77, 8.63,
+8.99, kit 6.80, 6.94, 7.22; steady 10.49, 13.21, 13.66, kit 9.65, 10.24, 10.42; living 2.15, 2.41, 2.40, kit 2.07, 1.86,
+1.79. In the fourth run the kit started ahead everywhere, because its first items already pointed to things at full
+reach. Now the plugin's first items look as far, and with the aids it is ahead of the kit in the first third already
+where items lead often (+0.97 ± 0.18 changing, +0.84 ± 0.22 steady) and level with it in the living world (+0.08 ± 0.07);
+from the middle third on it is ahead, with the aids, in every seed of every world. In the living world the kit leads less often as the
+run goes on (last third less first, -0.27 ± 0.12), and the plugin does not (+0.25 ± 0.19).
+
+**What this run does not show.**
+
+- It is a model and not a server, and the selection aids are on in the plugin.
+- **The state measured is a proposal.** It holds the one line and the shared line, and new searches at full reach. The
+  owner has decided on none of the three. Without the line a server credits items for words nobody saw; without the
+  full reach the plugin is, in all the model measures, the one of the fourth run, which was behind the kit in the
+  living world.
+- **Full reach is set by hand, as the kit's reach is.** The fourth run's gap in the living world was the kit's reach, and
+  it was closed by giving new searches the same reach, not by selection finding it. What this run compares is
+  everything else: which things an item looks for, in which order and under which conditions, against six forms
+  written by hand. In effect reach is no longer something evolution varies.
+- **The kit is one kit, written by Claude.** Being ahead of it shows that evolution does better than those six forms in
+  this model. It does not show that nobody could write a better kit.
+- Growth stays as it was: no row 5 anywhere, and what growth is to mean for an alpha is the owner's to say.
+- On a server the open finding E5 stays, what a chunk crossing costs in ordinary play is not measured, and the server
+  kit was run on YAML only on this state.

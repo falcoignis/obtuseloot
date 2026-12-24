@@ -243,6 +243,9 @@ choices for review, not a new owner-confirmed balance policy. Read
   latter" (owner), that is, both growth and the gap to the kit, before any alpha. **No tag now. The alpha waits until
   growth goes on and evolution is no longer behind the hand-made kit, measured in a registered run, and then the tag
   needs a new approval.**
+  Where that stands (2026-12-24, fifth registered run, seeds 701 to 712): evolution is ahead of the kit in all three
+  worlds, on a state that holds two things the owner has not ruled on (the one line; new searches at full reach).
+  Growth (row 5) fails in every world. What growth is to mean for the alpha has been put to the owner and is open.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 

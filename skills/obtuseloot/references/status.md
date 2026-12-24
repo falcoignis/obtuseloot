@@ -1,6 +1,42 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-24 (later): the fourth registered run is made; four conditions hold; behind the kit in one world of three; no growth
+## 2026-12-24 (evening): the fifth registered run is made; four conditions hold; ahead of the kit in all three worlds; no growth
+
+- **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
+  `ea24c58`.
+- **The run** (96,000 turns, seeds 701 to 712, three worlds, plugin and model of `87d8346`, fixed in writing before it
+  started, made once): table and limits in `docs/open-ended-evolution.md`, "The fifth registered run"; numbers in
+  `docs/data/open-ended-evolution/registered-2026-12-24-fifth/`.
+- **Rows 1 to 4 pass in all three worlds, with and without the aids,** for the third registered run in a row. The
+  owner's four conditions hold in the model.
+- **Row 5 (growth) fails in all six cases.** Say for every world: it keeps adapting and does not keep growing. The arm
+  that may not grow past its first third leads about as often as the plugin everywhere (changing 9.27 against 8.99,
+  steady 13.45 against 13.66, living 2.38 against 2.40).
+- **Against the hand-made kit** (rule fixed before the fourth run; with the aids): **ahead in all three worlds, in every
+  seed.** Changing +1.77 ± 0.17 of the kit's 7.22, steady +3.24 ± 0.34 of 10.42, living +0.61 ± 0.11 of 1.79. Without
+  the aids also ahead in all three (+1.82 ± 0.23, +3.16 ± 0.15, +0.53 ± 0.12; the living world in 11 of 12 seeds).
+- **So of the owner's two requirements for an alpha (2026-12-23):** not behind the kit is met in all three worlds in a
+  registered run; growth is met in none. No alpha follows from this by itself, and a tag needs the owner's approval in
+  any case.
+- **What the result rests on, and the owner has ruled on none of it:** (1) the one line of 80 characters above the
+  hotbar, shared by the worn items that speak at the same moment; (2) new searches start at a sense's full reach, ten
+  blocks. Full reach is set by hand, as the kit's is; the gap of the fourth run was closed by that and not by selection
+  finding reach, and in effect reach no longer varies. If the owner says no to either, this run does not count for what
+  ships and that state needs a run of its own on unused seeds.
+- **Open for the owner:** the line; what growth is to mean; and whether the full reach stays. Claude's view on growth,
+  not measured and for the owner to judge: under one shared line there is little larger left to grow into that a holder
+  could be told, so row 5 cannot tell "stopped growing" from "grew early to what one line holds" and is unlikely to
+  pass with the aids. With the aids it has failed on every state that has the line. Without them it passed twice on the
+  development seeds, barely, in the changing world, before the full reach.
+- **Limits:** a model and not a server; selection aids on; the kit is one kit of six forms written by Claude, so being
+  ahead of it does not show that nobody could write a better one. On a server E5 stays open, the cost of a chunk
+  crossing in ordinary play is not measured, and the server kit ran on YAML only on this state.
+- Tests on this state (`87d8346`, nothing in the code changed since): quick tier 1,054 run, none failed, 5 skipped;
+  slow tier 56 run, none failed, 8 skipped; server kit on YAML 129 of 130 with two players and 7 of 7 after the
+  restart, the one failure being E5.
+- Seeds used up: 101 to 106, 221 to 226 (development), 301 to 306, 501 to 512, 601 to 612, 701 to 712.
+
+## 2026-12-24 (later): the fourth registered run is made; four conditions hold; behind the kit in one world of three; no growth (superseded above)
 
 - **Not released, no tag, nothing of this round merged.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of
   `ea24c58`.
@@ -16,7 +52,8 @@
 - **The state measured is the proposed one:** one line of 80 characters above the hotbar, shared by the worn items that
   speak at the same moment. The owner has not decided on it. If the answer is no, this run does not count for what ships.
 - **Open for the owner:** the line; and what growth is to mean. Claude's view, for the owner to judge: row 5 asks for
-  more size than a readable line can pay for, so it cannot pass on this design however well evolution works.
+  more size than a readable line can pay for, so it cannot pass on this design however well evolution works. (Worded
+  too strongly: row 5 had passed twice without the aids on the development seeds. See the entry above.)
 - **Found since (same day, development seeds only, nothing registered):** the kit's lead in the living world was its
   reach; selection did not lengthen reach, and most credit there (86 in 100 in the run looked at) is for things a holder
   uses in passing. Four changes to how credit is counted were tried and taken out: none led players more often in every
