@@ -77,12 +77,14 @@ public final class Stage implements Listener {
         holds.clear();
         for (var body : bodies.values()) scale(body.entity, 1);
         bodies.clear(); auras.clear(); kept.clear(); soft.clear(); shots.clear(); trails.clear();
+        for (var notice : notices.values()) notice.bar.removeAll();
+        notices.clear();
         org.bukkit.event.HandlerList.unregisterAll(this);
         if (live == this) live = null;
     }
     public void tick() {
         now++;
-        sizes(); holds(); views(); landings(); shots();
+        sizes(); holds(); views(); landings(); shots(); notices();
         if (now % 10 == 0) auras();
         if (now % 20 == 0) effects();
     }
@@ -112,6 +114,37 @@ public final class Stage implements Listener {
         var seen = source != null ? audience(source, at) : new ArrayList<>(at.getNearbyPlayers(32));
         puff(seen, at, particle, Motion.points(shape, about.getHeight(), now));
         play(seen, at, sound, pitch);
+    }
+
+    // ------------------------------------------------------------------ told at the top of the screen
+
+    /**
+     * What an item tells without having been asked stands at the top of the screen for a few seconds and runs out as it
+     * goes. The line above the hotbar is left to changes of state: on many servers it always shows health or mana.
+     */
+    private static final int NOTICE = 100;
+    private static final class Notice {
+        final org.bukkit.boss.BossBar bar; long until;
+        Notice(org.bukkit.boss.BossBar bar, long until) { this.bar = bar; this.until = until; }
+    }
+    private final Map<UUID, Notice> notices = new HashMap<>();
+    /** A new line takes the place of the one that stands there. */
+    public void notice(Player player, String text) {
+        var notice = notices.get(player.getUniqueId());
+        if (notice == null) {
+            var bar = Bukkit.createBossBar(text, org.bukkit.boss.BarColor.WHITE, org.bukkit.boss.BarStyle.SOLID);
+            bar.addPlayer(player);
+            notices.put(player.getUniqueId(), new Notice(bar, now + NOTICE));
+        } else { notice.bar.setTitle(text); notice.bar.setProgress(1); notice.until = now + NOTICE; }
+    }
+    private void notices() {
+        if (notices.isEmpty() || now % 2 != 0) return;
+        notices.values().removeIf(notice -> {
+            long left = notice.until - now;
+            if (left > 0 && !notice.bar.getPlayers().isEmpty()) { notice.bar.setProgress(Math.min(1, left / (double) NOTICE)); return false; }
+            notice.bar.removeAll();
+            return true;
+        });
     }
 
     // ------------------------------------------------------------------ shows
@@ -516,6 +549,8 @@ public final class Stage implements Listener {
         var body = bodies.remove(player.getUniqueId());
         if (body != null) scale(player, 1);
         auras.remove(player.getUniqueId()); kept.remove(player.getUniqueId()); soft.remove(player.getUniqueId()); trails.remove(player.getUniqueId());
+        var notice = notices.remove(player.getUniqueId());
+        if (notice != null) notice.bar.removeAll();
     }
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());

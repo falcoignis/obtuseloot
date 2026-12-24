@@ -265,6 +265,50 @@ and dated validation status; this is not proof of natural niche formation.
 - **The ecosystem's clock stands still while nobody is online** (`EngineScheduler.startEvolutionTask`), so evidence does not
   expire on an empty server.
 
+## 3b. Evolved abilities that do things (round 6, 2026-12-24; on the branch, not merged)
+
+The owner asked for abilities far beyond finding and telling; their words are in `decisions.md`. The design here is
+Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the reasons and the known limits.
+
+- **A `Sense` is now an occasion, a `Pace`, conditions and parts that tell or do.** `SenseMutation.INPUTS` lists twenty
+  occasions. `AbilityRegistry.occasions(item)` leaves an item only those its kind can set off, and
+  `AbilityRegistry.answering` narrows a catalog to the occasions a world brings about (the test world: five).
+  `Sense.WORN` is the occasion of being worn: `SenseEffect` keeps its parts up through `passiveEffect().contributions`
+  while the conditions hold.
+- **`abilities/verbs`**: `Verbs` holds the ten `Verb`s (push, toss, put, swap, hold, view, size, give, show, sound). Each
+  has dials (`Sense.Dial`: a range, or words), a reach and a cost in ticks (`verb_<name>` in the configuration).
+  `GameWords` reads the words from the server's registries (particles without data, sounds that end, status effects
+  except those that only move health, armor or damage) and falls back to short lists where there is no server. `Motion`
+  works out throws. `Stage` is the one place that touches the server for them and undoes what it did: it is ticked by
+  `EngineScheduler`, started in `ObtuseEngine`, stopped in `ObtuseLoot.onDisable`, and keeps what must survive a crash
+  in the entities' own data (held creatures, the viewer's mode and place). Each verb has a permission,
+  `obtuseloot.verb.<name>` (default true, `IntegrationSupport`).
+- **Any line can come by any verb** (`AbilityRegistry.skills`, since the first server run): the verbs are offered to
+  every `SenseMutation` beside what the line's own base abilities do. `withoutVerbs()` leaves them out for a world that
+  cannot bring about what they do; `ModeledWorld` uses it until it models them.
+- **`AbilityRegistry.starters()`**: eighteen programs in the same grammar, the owner's four examples first.
+  `AbilityInheritance.draw` draws from them as from any open template, for the kinds they fit (`Starter.fits`); a
+  catalog without the sense template has none.
+- **Pace.** `Sense.Pace(charges, by)`: zero charges means the item's shared recovery. Otherwise the ability holds its
+  own charges (`Charge`, saved with the item per ability id) and neither waits for nor delays the item's other
+  abilities (`Report.apart`). `Wait(away)` brings one back by the clock, or by time in play at twice the pace and per
+  holder; `Deed(on, when)` by something the holder does (`EquipmentAbilityService.watches`, `SenseEffect.watched`;
+  what a deed pays: `deed_<trigger>`). The time for one charge is what the ability costs (`Sense.price`), a fifth more
+  for each charge beyond the first (`Pace.dearer`). It is not a dial of its own.
+- **Seen, not told.** A verb returns an `Act` whose text is empty; `Sense.sense` does it, counts its part and adds no
+  word. Only the charge count is written, above the hotbar, as a change of state. What a travelling sense tells now
+  stands in a short-lived bar at the top of the screen (`Stage.notice`, owner's rule of 2026-12-24 for the line above
+  the hotbar); answers to a click stay in chat.
+- **Occasions on the server** (`ReactionAbilityListener`): `ON_BLOCKED` when the shield took the blow, `ON_SHOOT`,
+  `ON_PROJECTILE_APEX` (`Stage.watch` follows a rising shot and calls `ShotHighestEvent`), `ON_PROJECTILE_LAND` (a block
+  was hit; a shot that strikes a creature is no occasion yet), `ON_JUMP`, `ON_CRAFT`, `ON_EAT`, `ON_BLOCK_BREAK`,
+  `ON_SLAY`, `ON_BREED`, `ON_NOTICED`. A spear's jab arrives as an ordinary blow.
+- **Credit.** An act that changed something counts at once on any occasion the holder brought about
+  (`Sense.happens`). Shows count for nothing and cost nothing. What is kept while worn earns nothing.
+- **The moved view** makes the viewer a spectator for its length: unseen `ItemDisplay` eyes glide there and back, a
+  `Mannequin` in copies of the viewer's gear stands in their place and passes a blow on. Sneaking, a blow, a teleport,
+  a change of mode by anything else, leaving and a stop of the plugin all end it. Other plugins see the change of mode.
+
 ## 4. Ecology: niches, bifurcation, lineage, pressure
 
 - **Parent niches are fixed.** They are values of the `MechanicNicheTag` enum. Only child niches (`<PARENT>_A<n>`/`_B<n>`) are created at runtime.

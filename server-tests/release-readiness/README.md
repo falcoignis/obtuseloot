@@ -145,8 +145,11 @@ With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.s
 Senses and inheritance (`play`, added with inherited abilities, before their first run). The probe gives an item a sense with
 a known program; everything after that is ordinary play.
 
-- E1. After a chunk crossing, an item that looks for poppies names the nearest one in the action bar with its distance and
-  compass direction. Nothing appears in chat.
+- E1. After a chunk crossing, an item that looks for poppies names the nearest one with its distance and compass
+  direction, in a bar at the top of the screen. Nothing appears in chat or above the hotbar. (Until 2026-12-24 the line
+  stood above the hotbar. The owner then kept that line for changes of state, because their server always shows health
+  and mana there. E2, E10, E11 and E12 read the top of the screen since then, and ask that nothing stands above the
+  hotbar. Changed before the first run with the new place.)
 - E2. The same poppy behind a wall is not told.
 - E3. The item becomes a possible parent when its holder breaks that poppy, not when told, and not when they click another
   block.
@@ -176,8 +179,8 @@ a known program; everything after that is ordinary play.
   showed that such an act asks protection plugins for leave while its holder only walks past, so the rule and this
   expectation were changed before the next run.)
 - E11. Two worn items whose senses both answer one chunk crossing: the client gets the first line and then, in the same
-  tick, one line that holds both, joined by " · " and no longer than 80 characters. A new line above the hotbar takes the
-  place of the one before, so sent apart the first would never be seen. (Added 2026-12-24, before its first run.)
+  tick, one line that holds both, joined by " · " and no longer than 80 characters. A new line takes the place of the
+  one before, so sent apart the first would never be seen. (Added 2026-12-24, before its first run.)
 - E12. The same with a second line that finds no room beside the first: only the first is sent. With the first item gone
   the second tells its line at the next crossing. (Added 2026-12-24, before its first run.)
 - E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
@@ -300,6 +303,85 @@ plugin's periodic save holds the main thread for (`saves` in the probe, scenario
 run): once with everything changed since the last save, and once more straight after, when nothing has changed. With
 `AUTOSAVE=3600` no save falls into the run, so the first of the two writes everything the run changed. The scenario is
 counted among the results and cannot fail, so a `play` run now has 131.
+
+What evolved abilities do (`play`, scenarios `feats-vault`, `feats-size`, `feats-view`, `feats-charges`, `feats-shows`,
+`feats-creatures` and `feats-kept`; added 2026-12-24 with round 6, before their first run). The probe gives an item one
+evolved ability, written out as its program. The test players are protocol clients: they send what a game client sends
+and are sent what one is sent. Nobody looks at a screen, so "reaches" below means the packet arrived, and whether a
+motion looks right is not checked. Where the server's own state is meant, the probe reads it.
+
+- F1. The owner's vault. An iron spear with `on_strike tell target.do-push-over-2`; a cow stands three blocks east. One
+  strike: the server throws the striker up and east (a velocity for themselves reaches their client, upward and
+  eastward), cloud particles reach both players, and neither chat nor the line above
+  the hotbar says anything. The spear then rests and is a possible parent. A second strike while it rests throws nobody.
+  A fall of five blocks straight after a throw costs no health; the same fall without a throw costs 2.
+- F2. Without `obtuseloot.verb.push` a strike throws nobody and the spear does not rest.
+- F3. Of sixty iron spears found beside that spear that descend from it, at least one has the vault unchanged, and at
+  least one has a push that differs in its way, its reach, its occasion or how it comes back. How many still do
+  anything at all is recorded without a pass mark.
+- F4. The owner's two armors. A helmet with `on_worn tell holder.do-size-2-5`: within a second and a half the wearer is
+  0.556 times their size (one block tall) and was some size in between on the way. Taking it off brings 1.0 back the
+  same way. A helmet with `on_worn tell holder.do-size-6-5` makes them 1.667 times their size in the open. Under a
+  ceiling that leaves two blocks of room they stay 1.0, and grow once it is gone. Neither helmet rests or says anything.
+- F5. The owner's bow, as the plugin starts it: `on_projectile_apex tell target.do-hold-10 + target.do-view-10`. The
+  player shoots steeply upward. Four seconds later the arrow hangs (no gravity, no speed), the player is a spectator
+  looking through an item display, their client was told to look through another entity, and a likeness (a mannequin)
+  is in the world. Four seconds on, the arrow is at the same height. After the ten seconds and the way back the player
+  is in survival where they stood, their client looks through themselves again, likeness and display are gone, and the
+  arrow has its gravity back and comes down. Nothing was said in chat or above the hotbar. The bow rests.
+- F6. A view ended early, with `…do-hold-3 + …do-view-8`. The viewer sneaks: within a second they are in survival where
+  they stood and the likeness is gone. With a second such bow the other player strikes the likeness: within a second the
+  viewer is back, the likeness is gone, and the viewer has lost health.
+- F7. Charges by the clock. Boots with `on_jump holds 2 by clock tell holder.do-push-up-3`. `/ol info` says they hold 2
+  charges and after how many seconds one returns. First jump: thrown up, and the line above the hotbar ends in
+  `· 1 of 2 charges`. Second: thrown, `0 of 2`. Third: nothing. After half the named time a jump still does nothing;
+  after all of it and a second more a jump throws again. The boots never rest.
+- F8. Charges by a deed. A sword with `on_strike holds 1 by on_slay tell target.do-toss-up-2`. A strike throws the cow
+  more than a block up and leaves `0 of 1 charge`; a second strike throws nothing. Killing a chicken with the sword
+  brings the charge back, told above the hotbar as `1 of 1 charge`, and the next strike throws the cow again.
+- F9. Shows cost nothing. A chestplate with `on_worn tell holder.do-show-flame-spiral`: flame particles reach both
+  players again and again while it is worn and stop when it is taken off. Worn again by an invisible wearer they reach
+  the wearer and not the other player. A sword with `on_strike tell target.do-show-flame-burst +
+  target.do-sound-block.amethyst_block.chime-12`: a strike sends both players flame particles and a sound at that pitch,
+  the sword does not rest, and it is no possible parent afterwards.
+- F10. Creatures. `on_strike tell target.do-hold-3`: the cow has neither gravity nor a will of its own, and both again
+  four seconds later. `on_strike tell target.do-swap`: the striker stands where the cow stood and the cow where the
+  striker stood. `on_strike tell target.do-size-2-10`: the cow is 0.556 times its size within a second and a half. A bow
+  with `on_projectile_land tell target.do-put-48`: after a level shot along the lane the player stands where the arrow
+  struck.
+- F11. Kept while a condition holds. A helmet with `on_worn when holder.time is night tell
+  holder.do-give-night_vision-5`: no night vision by day, night vision within two seconds of nightfall, and none within
+  two seconds of the next day.
+- F12. After the restart the wearer of the first helmet of F4 is one block tall again within two seconds of joining,
+  and 1.0 once it is taken off. Items that had spent charges have spent the same after the restart (part of the item
+  comparison the probe makes).
+
+Script mistakes in their first run (2026-12-24), changed before the second; what is expected of the plugin is unchanged
+except where said:
+
+- F1, second run: the script asked the server how fast the thrown player was moving a third of a second later. A
+  server does not move a player through the air, their own game does, so that number says nothing. The check now reads
+  the throw as it reached the player's game: upward and eastward, not sideways.
+- F3, second run: "all descend from it" cannot be asked in a full run, where items of earlier checks have earned
+  something and stand within reach as possible parents. Spears are now found until sixty descend from the vault spear
+  (at most 400), and the rest of F3 is asked of those sixty.
+- F10, the arrow, second run: the second test player stood in the lane, four blocks ahead, and the arrow struck them. A
+  shot that strikes a creature does not land, as the plugin has it. They now stand behind the shooter.
+- F10, the arrow, third run: the player was put exactly where the game said the arrow struck (18.3 blocks east), and
+  picked the arrow up by arriving on it. The script compared their place with a stuck arrow that an earlier check had
+  left 35 blocks east. It now compares with where the game reported the hit, and asks that the bow rests.
+- F1 to F3: the test player struck with the spear as with a sword. The game's spear jabs with a packet of its own, along
+  the way its holder looks and at two to four and a half blocks, and the server did nothing with the sword's blow. The
+  player now jabs, and the cow stands three blocks east. F2 passed for that wrong reason; it now also asks that the cow
+  was struck.
+- F4: the game's own announcement of an advancement for the first iron armor was taken for something the plugin said.
+- F5: the player was looked at 0.8 seconds before the view was due to end (the eyes were back above their body, and the
+  arrow had its gravity back and was falling).
+- F7: the line about charges is wrapped over several lines of `/ol info`; the script read each line alone.
+- F8: a blow that throws nothing still knocks a cow 0.9 blocks up, as any blow does. Thrown now means more than a block
+  and a half, and not thrown less than 1.2. Added: the line above the hotbar says the charge count and nothing else.
+- F10, changing places: the blow lands after the two have changed places and knocks the cow on from where the striker
+  stood. Expected now: the striker stands where the cow stood, and the cow is west of where the striker stood or on it.
 
 ## Findings of the first runs (2026-12-22)
 

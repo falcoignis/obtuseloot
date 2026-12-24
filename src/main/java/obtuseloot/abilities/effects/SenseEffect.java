@@ -132,13 +132,15 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         return super.rests(definition) || sense != null && sense.tell().stream().anyMatch(reading -> reading.act() != null);
     }
 
-    /** What stands above a player's hotbar, and since when. */
+    /** What an item last told a player without being asked, and since when. */
     record Line(long tick, String text, int length) { }
     private final Map<Player, Line> lines = new java.util.WeakHashMap<>();
 
     /**
-     * What nobody asked for stays out of the chat. Above the hotbar a new line takes the place of the one before, so
-     * what several worn items tell in the same tick is sent as one line; {@link Sense#LINE} saw to it that it fits.
+     * What nobody asked for stays out of the chat, and off the line above the hotbar, which the owner keeps for changes
+     * of state (2026-12-24): it stands at the top of the screen for a few seconds. A new line takes the place of the one
+     * before, so what several worn items tell in the same tick is sent as one line; {@link Sense#LINE} saw to it that
+     * it fits.
      */
     @Override protected void tell(Player player, String text, AbilityEventContext context) {
         if (deliberate(context)) { super.tell(player, text, context); return; }
@@ -146,7 +148,9 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         var line = joined(before != null && before.tick() == context.gameTick() ? before : null, text, context.gameTick());
         if (line == null) return;
         lines.put(player, line);
-        player.sendActionBar(line.text());
+        var stage = obtuseloot.abilities.verbs.Stage.live();
+        // Without a running plugin there is no top of the screen to write on, as in a test.
+        if (stage != null) stage.notice(player, line.text()); else player.sendActionBar(line.text());
     }
     /** The line with {@code text} added; null when there is nothing to add. */
     static Line joined(Line before, String text, long tick) {

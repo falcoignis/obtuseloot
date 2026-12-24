@@ -576,6 +576,31 @@ class SenseTest {
         assertEquals("", only.text());
     }
 
+    /**
+     * On a server every plain verb is seen and says nothing. The first run there showed that such an act on the holder
+     * was passed over as something a holder knows anyway, and that one on anything else left the thing's name behind as
+     * the whole report ("Striking Heave: cow").
+     */
+    @Test void whatSaysNothingOfItselfIsStillDoneAndLeavesNoWord() {
+        var world = new Field(Map.of());
+        world.does("push", Thing.HOLDER, 100); world.free.add("push"); world.silent.add("push");
+        var leap = Sense.parse("on_jump tell holder.do-push-up-3").sense(world);
+        assertNotNull(leap, "the holder is thrown although nothing is told");
+        assertEquals("", leap.text());
+        assertEquals(1, leap.acts().size());
+        assertEquals(2, leap.parts(), "itself and the one part");
+        assertTrue(leap.did());
+        assertTrue(leap.about().isEmpty());
+        world.target = new Thing("c1", "cow", new TreeMap<>(), 2, 64, 0);
+        world.does("toss", "cow", 80); world.free.add("toss"); world.silent.add("toss");
+        var heave = Sense.parse("on_strike tell target.do-toss-up-2").sense(world);
+        assertEquals("", heave.text());
+        assertEquals(List.of("c1"), heave.about().stream().map(Thing::id).toList());
+        // Beside something that is told, the silent act adds nothing to the line.
+        world.does("hold", "cow", 60); world.free.add("hold");
+        assertEquals("cow hold 3", Sense.parse("on_strike tell target.do-toss-up-2 + target.do-hold-3").sense(world).text());
+    }
+
     @Test void anAbilityMayHoldChargesAndSaysWhatBringsOneBack() {
         var vault = Sense.parse("on_strike holds 3 by on_slay if target.kind is zombie & holder.time is night tell target.do-push-over-3");
         assertEquals(vault, Sense.parse(vault.encode()));
@@ -637,12 +662,12 @@ class SenseTest {
             Integer ticks = skills.get(name + " " + at.kind());
             return ticks == null ? null : new Sense.Act(name, at, at.kind().equals(Thing.HOLDER) ? "your eyes open" : "lit the " + at.kind(), ticks, () -> done.add(name + " " + at.id()));
         }
-        /** Acts that draw on nothing of the holder's, and acts that are only for show. */
-        final Set<String> free = new TreeSet<>(), shows = new TreeSet<>();
+        /** Acts that draw on nothing of the holder's, acts that are only for show, and acts that are seen and say nothing. */
+        final Set<String> free = new TreeSet<>(), shows = new TreeSet<>(), silent = new TreeSet<>();
         @Override public Sense.Act act(String name, List<String> args, Thing at) {
             if (args.isEmpty() && !free.contains(name) && !shows.contains(name)) return act(name, at);
-            Integer ticks = skills.get(name + " " + at.kind());
-            return ticks == null ? null : new Sense.Act(name, at, shows.contains(name) ? "" : name + (args.isEmpty() ? "" : " " + String.join(" ", args)), ticks,
+            Integer ticks = skills.get(name + " " + (at.id().equals(Thing.HOLDER) ? Thing.HOLDER : at.kind()));
+            return ticks == null ? null : new Sense.Act(name, at, shows.contains(name) || silent.contains(name) ? "" : name + (args.isEmpty() ? "" : " " + String.join(" ", args)), ticks,
                     () -> done.add(name + args + " " + at.id()), !free.contains(name) && !shows.contains(name), shows.contains(name));
         }
         /** What is being kept up right now. */

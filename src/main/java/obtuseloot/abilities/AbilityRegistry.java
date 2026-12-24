@@ -589,6 +589,7 @@ public class AbilityRegistry {
     public AbilityRegistry answering(java.util.Collection<AbilityTrigger> only) {
         var copy = new AbilityRegistry(registrations);
         copy.occasions = Set.copyOf(only);
+        copy.verbsOffered = verbsOffered;
         return copy;
     }
 
@@ -612,6 +613,14 @@ public class AbilityRegistry {
     /** Null when no ability of this catalog lends under that name: taking an ability out takes its act out of every evolved one. */
     public Lender lender(String name) { return lenders.get(name); }
     /** What a child's senses may learn to do: what the abilities its parent carried do, and what its senses did already. */
+    /**
+     * What a new part of an evolved ability may do, for the offspring of an item that holds these. What a base ability
+     * does has to be in the line: the item has that ability, or a sense of it has taken it over. The plain verbs are
+     * open to every line, as what a place has is open to every sense. At first a line could only vary verbs it had, and
+     * the first births on a server showed what that leads to: a line whose one act was replaced by something told had
+     * lost acting for good, while telling can begin anywhere, so over generations everything would have gone back to
+     * finding and telling.
+     */
     public List<obtuseloot.abilities.sense.Sense.Skill> skills(StoredAbilities held) {
         var skills = new ArrayList<obtuseloot.abilities.sense.Sense.Skill>();
         for (var entry : held.entries()) {
@@ -622,8 +631,12 @@ public class AbilityRegistry {
                 else if (reading.act() != null && verbs.get(reading.act()) != null) skills.add(verbs.get(reading.act()).skill());
             }
         }
+        if (verbsOffered) for (var verb : verbs.all()) skills.add(verb.skill());
         return skills.stream().distinct().toList();
     }
+    private boolean verbsOffered = true;
+    /** For a world that cannot bring about what the verbs do: there a part that acts would only ever be dead weight. */
+    public AbilityRegistry withoutVerbs() { verbsOffered = false; return this; }
 
     private static Map<String, AbilityRegistration> index(List<AbilityRegistration> registrations) {
         Map<String, AbilityRegistration> byId = new LinkedHashMap<>();
@@ -641,6 +654,7 @@ public class AbilityRegistry {
         var only = new AbilityRegistry(registrations.stream().filter(AbilityRegistration::implemented)
                 .filter(entry -> entry.liveEffect() == null || entry.liveEffect().enabledForSelection()).toList());
         only.occasions = occasions;
+        only.verbsOffered = verbsOffered;
         return only;
     }
     public AbilityRegistration registrationById(String id) { return byId.get(AbilityDefinition.catalogId(id)); }

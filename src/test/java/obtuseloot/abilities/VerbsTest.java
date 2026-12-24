@@ -130,7 +130,39 @@ class VerbsTest {
                 Sense.parse("on_world_scan tell holder/near:stone[]:8.where")))));
         var change = new obtuseloot.abilities.sense.SenseMutation(new Random(4), 0.5, List.of(), obtuseloot.abilities.sense.SenseMutation.INPUTS, catalog.skills(plain.getAbilities()));
         var sense = plain.getAbilities().entries().getFirst().sense();
-        for (int birth = 0; birth < 2000; birth++) { sense = change.mutate(sense); assertFalse(sense.encode().contains(Sense.DO), sense.encode()); }
+        // A line that only finds and tells can come by any plain verb, and by nothing that only a base ability does.
+        var gained = new TreeSet<String>();
+        for (int birth = 0; birth < 2000; birth++) {
+            sense = change.mutate(sense);
+            for (var reading : sense.tell()) if (reading.act() != null) {
+                assertNotNull(catalog.verbs().get(reading.act()), sense.encode());
+                gained.add(reading.act());
+            }
+        }
+        assertTrue(gained.size() >= 6, "most verbs turn up in a line that began with none: " + gained);
+        // A world that cannot bring about what they do can leave them out.
+        var without = new AbilityRegistry().withoutVerbs().implementedOnly();
+        change = new obtuseloot.abilities.sense.SenseMutation(new Random(4), 0.5, List.of(), obtuseloot.abilities.sense.SenseMutation.INPUTS, without.skills(plain.getAbilities()));
+        sense = plain.getAbilities().entries().getFirst().sense();
+        for (int birth = 0; birth < 500; birth++) { sense = change.mutate(sense); assertFalse(sense.encode().contains(Sense.DO), sense.encode()); }
+    }
+
+    /** A founder's first evolved ability is one part drawn like any new part, so it may do something from the start. */
+    @Test void aFoundersFirstPartMayDoSomething() {
+        var inheritance = new AbilityInheritance(catalog);
+        var sense = StoredAbilities.definition(StoredAbilities.entry(catalog.templateById(obtuseloot.abilities.effects.SenseEffect.ID)), catalog); // as the generator hands it over: chosen, not yet anything
+        var random = new Random(9);
+        var sword = new TreeSet<String>(); var helmet = new TreeSet<String>(); int telling = 0;
+        for (int birth = 0; birth < 600; birth++) {
+            var held = inheritance.begin(sense, item(EquipmentArchetype.IRON_SWORD), random).sense();
+            assertEquals(1, held.tell().size());
+            if (held.tell().getFirst().act() == null) telling++; else sword.add(held.tell().getFirst().act());
+            var worn = inheritance.begin(sense, item(EquipmentArchetype.IRON_HELMET), random).sense();
+            if (worn.input() == Sense.WORN) helmet.add(worn.tell().getFirst().act());
+        }
+        assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
+        assertTrue(telling > 60, "and many still find and tell: " + telling);
+        assertEquals(Set.of("give", "show", "size"), helmet, "what is worn keeps up what can be kept");
     }
 
     @Test void whatAnActCostsGrowsWithWhatItDoes() {

@@ -72,7 +72,7 @@ public final class AbilityInheritance {
     /** That many more abilities, each drawn evenly from what the item can use and does not have. */
     List<StoredAbilities.Entry> draw(Artifact item, List<StoredAbilities.Entry> held, int more, RandomGenerator random) {
         var entries = new ArrayList<>(held);
-        var change = new SenseMutation(random, 0, experience(item), inputs(item));
+        var change = new SenseMutation(random, 0, experience(item), inputs(item), registry.skills(new StoredAbilities("", held)));
         for (int i = 0; i < more; i++) {
             var added = draw(item, entries, change, random);
             if (added != null) add(entries, added);
@@ -83,7 +83,8 @@ public final class AbilityInheritance {
     /** The first sense of a founder: the generator chose that it has one, and this decides what it is. */
     AbilityDefinition begin(AbilityDefinition chosen, Artifact item, RandomGenerator random) {
         if (!chosen.id().equals(SenseEffect.ID)) return chosen;
-        return StoredAbilities.definition(sense(new SenseMutation(random, 0, experience(item), inputs(item)).begin()), registry);
+        // A founder's first part is drawn like any new part: from what its place has, the plain verbs among it.
+        return StoredAbilities.definition(sense(new SenseMutation(random, 0, experience(item), inputs(item), registry.skills(new StoredAbilities("", List.of()))).begin()), registry);
     }
 
     /** Null when the child cannot use it: a sense then listens to something else, any other ability is lost. */

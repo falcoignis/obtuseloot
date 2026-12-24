@@ -274,6 +274,14 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             if (reading.act() != null && (act == null || act.spends() && acts.stream().anyMatch(Act::spends))) continue;
             // A show is seen, not told: it takes no room on the line and is no part of what the ability costs.
             if (act != null && act.show()) { any = true; acts.add(act); continue; }
+            // So is anything else that says nothing of itself: it is done, it costs its part, and no word stands for it.
+            if (act != null && act.done().isEmpty()) {
+                any = true;
+                parts += reading.size();
+                acts.add(act);
+                if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
+                continue;
+            }
             String subject = thing.id().equals(holder.id()) ? "" : label(thing.kind());
             var news = new ArrayList<String>(2);
             // Hearing of something without the way to it helps nobody, so whatever a sense finds is told with it.

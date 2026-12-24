@@ -1208,3 +1208,80 @@ player is away), by a certain action, by crafting a certain item or by killing a
 show alone, and everything is to be seen to begin and end; and evolution is to come up with all of this itself, so no
 inherited trait is picked from a list written for the purpose. Steps (b) to (d) above are replaced by the plan below.
 
+
+### The plan, and what is built (2026-12-24)
+
+Everything in this section is Claude's design unless it is marked as the owner's. What the owner asked for is quoted
+in the decision ledger; what follows is one way to meet it, and its limits are said where they are known.
+
+**What an evolved ability is now.** Until this round it was a sense: an occasion, conditions, and parts that find
+something and tell about it. It is now an occasion, a pace, conditions, and parts that tell or do. Each of the four is
+inherited and varied at birth by the same operator as before (`SenseMutation`), one change per item, and nothing in it
+is picked from a list of finished abilities.
+
+- **Occasions, twenty instead of five.** The old five (travelling, a player in sight, a harvest, a click on a block, a
+  click on a creature) and: a blow struck, being hurt, a blow the shield took, a shot, a shot's highest point, a shot
+  that lands, a kill, crafting, sneaking, a jump, eating, breaking a block, breeding, being noticed by a creature, and
+  being worn. An item is only born with an occasion its kind can set off: shots for bows, crossbows and tridents, blows
+  for what is held and is not a bow or a shield, the shield's occasion for shields, being worn for armor.
+- **Ten plain verbs,** each with dials that are inherited and varied one at a time: push the holder (up, toward, away
+  from or over something, one to six blocks), toss a creature or one's own shot (up, toward, away), put the holder where
+  a thing is (within 4 to 48 blocks), swap places with a creature, hold the holder, a creature or one's own shot still in
+  the air (1 to 30 seconds), view from where a thing is (2 to 30 seconds), change the size of the holder or a creature
+  (half a block to four blocks tall, 5 to 120 seconds), give a status effect (2 to 60 seconds), show particles in a
+  shape, and play a sound. Where a dial is a word, the words are the game's own: every particle that needs no further
+  data, every sound that does not go on and on, every status effect except those that only add or take health, armor or
+  damage and the omens. A new game version brings its words with it.
+- **Kept while worn.** An ability whose occasion is being worn keeps its parts up for as long as its conditions hold:
+  a size, a status effect, a show. That is the owner's armor, and "effects can last … unlimited".
+- **A pace.** An ability either waits for its item's shared recovery, as all did, or holds one to five charges of its
+  own. What brings a charge back is inherited and varied too: time by the clock (it runs while the holder is away),
+  time in play (it stops while they are away, and runs twice as fast), or something the holder does, which is any
+  occasion narrowed by conditions about it, such as a kill of one kind of creature or crafting one kind of item. The
+  kinds are those the item's holders have met.
+- **Shows.** Particles and sounds cost nothing, earn nothing and never make an item wait. Every other verb begins and
+  ends with a cue of its own that whoever can see the holder sees and hears, and a change of size is eased over twelve
+  ticks. Nothing a verb does is written out: it is seen. The one exception is the count of charges, which is a change
+  of state and stands above the hotbar for a moment.
+
+**Where the verbs come from.** A new part of an evolved ability is drawn from what its place is known to have: what
+can be told about it, what the line's own base abilities do, and the ten verbs, each as likely as any other. So any line
+can come by any verb, with dials anywhere in their range. The first build let a line vary only the verbs it already
+had. The first births on a server showed where that leads: of the offspring of the vaulting spear, those that lost the
+push kept nothing that acts and had no way back, while telling can begin anywhere, so every line would have drifted
+back to finding and telling. What a base ability does is still only open to a line that has it.
+
+Eighteen starting abilities are written in the same grammar and drawn for a new item like any base ability. The first
+four are the owner's examples as given: a shot that hangs at its highest point for ten seconds while the shooter looks
+from there, a spear that vaults its holder over what it strikes, armor that makes its wearer one block tall, and armor
+that makes them three. The other fourteen are Claude's, in the same spirit, and between them use every verb and every
+way a charge comes back. From the first birth on they belong to their line. With the 54 base abilities that makes 72
+things a new item can start with.
+
+**What counts.** As for the base abilities that act: an evolved ability that did something to the world counts once
+each time, on any occasion that the holder brought about or that happened to them. What an item does by itself while
+its holder travels still has to lead to something, as before. Shows never count, and what is kept while worn does not
+count either, like the eight worn base abilities. Two limits of this are known and not solved:
+
+1. **Counting uses favours what is cheap and frequent.** A leap of one block on every jump counts more often than a
+   ten-second view from an arrow. What a verb costs in recovery, and what a deed pays toward a charge, are numbers
+   Claude set by hand (they can be changed in the configuration); nothing has been measured to set them. Whether lines
+   drift to the cheapest act is the first thing the next experiment has to show.
+2. **The test world cannot see any of it yet.** It brings about the five old occasions only and leaves the verbs out,
+   so its items are born as before and the fifth run's findings stand unchanged. Until it brings about blows, shots, jumps and the rest, and
+   models what the verbs do, there is no registered run for this round.
+
+**Decisions Claude took here, all open to the owner:** that what a charge costs follows from what the ability does and
+is not a free dial (a free dial would be varied toward zero at once, since nothing would hold it back); that an ability
+which holds charges neither waits for nor delays the item's other abilities; that another player is never held still or
+changed in size by a click, only by a blow that the server let land, and is never held still at all; that a view ends
+when the viewer sneaks, when their likeness is struck (the blow then lands on them), when they are moved or their mode
+is changed by anything else, when they leave, and when the plugin stops; and that the view is done by making the viewer
+a spectator for its length, because the game offers no other way to look from another place. Other plugins see that
+change of mode.
+
+**Steps.** 6a the grammar (done). 6b the verbs on a server (done, see the next section for what a server showed). 6c
+the starting abilities and what players read (done for names, descriptions and `/ol info`). 6d checks on a real server
+with two test players (YAML first). 6e a measure of variety, the test world extended to match, development on seeds
+221 to 226, then a registered run on 801 to 812. 6f one look for everything players see, with nothing to download. 6g
+close integration with PlaceholderAPI, LuckPerms and AuraSkills.
