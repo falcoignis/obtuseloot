@@ -9,7 +9,20 @@
   at the same moment.** Asked in full, answered "80 cahracters"; Claude read that as yes to the limit with the shared
   line and said so. In the ledger. So the fifth registered run counts for a state the owner has decided on, except for
   new searches at full reach, which is still not ruled on.
-- **Still open for the owner: what growth (row 5) is to mean for the alpha.** No tag follows from anything here.
+- **Owner on growth (2026-12-24): "Growth is desired, but too big would get unwieldy. we want to make sure we've got
+  plenty of different abilities. is everything curently doing this scavenger hunt thing?"** Read by Claude, and told to
+  the owner, as: growth means more different abilities, size kept manageable. In the ledger. Row 5 (ever more working
+  parts) is reported as before and no longer stands in the way by itself; a measure of variety in what abilities do is
+  to take its place, fixed in writing before the next registered run. No tag follows from anything here.
+- **The answer to the owner's question, with what it rests on:** what evolution makes new is all one kind, a sense that
+  finds the nearest thing and tells where it is. On development seed 221 (48,000 turns, with the aids) every trip an
+  item led in the last third was of that shape in all three worlds; 64 to 95 in a hundred had two working parts, and
+  the rest added a condition or a mark. Of the 54 base abilities one is the sense, 6 tell and 46 act; the 46 are
+  inherited as they are. A sense can take on what a base ability does for 7 of them (Shepherd's Call, Soothing Hand and
+  Mender's Touch on the creature clicked; Kindle, Nurture and Stoke on a block found; Night Eyes on the holder), and
+  did so in none of the fifth run's trips. The test world counts trips led and has something to act on for two of the
+  acting abilities, so everything measured so far is about the finding side. **Next: variety in what evolved abilities
+  do (round 6).**
 - **Server kit on SQLite and MySQL at `87d8346`:** 128 of 130 each, 7 of 7 after the restart. Beside E5, SQLite failed
   D36 once (the cow had strolled 9.54 of the 9.6 blocks the preparation wants; the ability worked) and MySQL failed E8
   once (no credit yet when asked after the walk back to the remembered place). Neither failed again in nine further

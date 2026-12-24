@@ -247,6 +247,20 @@ choices for review, not a new owner-confirmed balance policy. Read
   worlds, on a state with the one line (decided by the owner later that day, see below) and with new searches at full
   reach, which the owner has not ruled on. Growth (row 5) fails in every world. What growth is to mean for the alpha
   has been put to the owner and is open.
+- **What growth is to mean (owner, 2026-12-24).** Asked whether the alpha should keep waiting for abilities to keep
+  growing, or whether it is enough that evolution keeps adapting without abilities getting larger, and told that
+  "keep growing" meant abilities with ever more steps, conditions and marks, the owner answered: "Growth is desired, but
+  too big would get unwieldy. we want to make sure we've got plenty of different abilities. is everything curently doing
+  this scavenger hunt thing?" **So: growth is wanted as more different abilities, not as ever larger ones, and size is
+  to stay manageable.** The reading is Claude's and was told to the owner. What follows from it, also Claude's reading:
+  row 5 as registered (working parts per ability must keep rising and beat the arm that may not grow) asks for the thing
+  the owner does not want without end, and it is Claude's own addition; it is reported as before and no longer stands
+  between the project and an alpha by itself. What takes its place has to measure variety in what abilities do, and is
+  to be fixed in writing before the next registered run. The answer to the owner's question, given the same day: what
+  evolution makes new is all of one kind, a sense that finds the nearest thing and tells where it is; the 46 base
+  abilities that act are inherited as they are; a sense can take on what a base ability does for 7 of the 53 and did so
+  in none of the fifth run's trips; and the test world counts only trips led. **Variety in what evolved abilities do is
+  therefore the work before an alpha.** A tag still needs the owner's approval.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 
