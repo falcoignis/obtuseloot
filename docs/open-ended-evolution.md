@@ -764,6 +764,55 @@ middle third on. So in this state there is nothing larger left to grow into that
 ceiling binds nothing, and the row cannot tell "stopped growing" from "grew early to what one line holds". The row stands
 as registered; what follows from it is the owner's to decide.
 
+### One line at a time (2026-12-24, part of the proposal that awaits the owner)
+
+**What was wrong.** Checking the model against the server turned up a second way in which a holder was told things they
+never saw. When several worn items answer the same event, each sends its own line above the hotbar in the same tick, and
+there a new line takes the place of the one before. A test player with two such items got "Poppy Sense: poppy 4 blocks
+south-east" and "Biome Sense: biome plains" one after the other at one chunk crossing (server check E11 on `605992c`); a
+person sees the second only. Both items were charged their recovery and both could earn credit. The model let its players
+read every line, as it had let them read past the edge of the screen.
+
+**The rule.** The line belongs to the holder and not to the sense: what the worn items tell at the same moment shares
+the 80 characters, joined by " · ". The first to speak has the whole line, as before. A later one gets what is left, and
+there even its first thing must fit; what finds no room is not told, costs nothing and earns nothing, and that item stays
+ready for the next event. What a sense does it does all the same. Clicks are told in chat and are not touched. No item
+is put before another by this: they speak in the order they always did, hands first.
+
+**On a server** (checks E11 and E12, added before their first run, YAML, two test players): two lines that fit arrive
+as one, "Poppy Sense: poppy 4 blocks south-east · Biome Sense: biome plains"; a second that does not fit is not sent, and
+its item tells it at the next crossing once the first item is gone. The whole kit on this code: **129 of 130 checks,
+and 7 of 7 after the restart;** the one failure is E5 as before. Quick tier 1,052 tests, no failures.
+
+**In the model,** six development seeds, 48,000 turns, last third, the plugin's two arms and the kit only:
+
+| Trips led per 1,000 player turns | changing | steady | living |
+| --- | --- | --- | --- |
+| A line each (`605992c`): plugin with the aids / without | 9.59 / 10.03 | 15.32 / 15.37 | 2.82 / 2.32 |
+| A line each: kit | 9.74 | 14.72 | 2.97 |
+| One line: plugin with the aids / without | 7.37 / 7.57 | 11.46 / 12.03 | 1.45 / 1.60 |
+| One line: kit | 7.08 | 10.38 | 1.80 |
+| One line: plugin less kit, seed by seed | +0.30 ± 0.13 / +0.49 ± 0.25 | +1.07 ± 0.40 / +1.65 ± 0.52 | -0.35 ± 0.16 / -0.20 ± 0.25 |
+| One line: families born in the last third | 113 / 108 | 141 / 163 | 33 / 38 |
+| One line: working parts, middle third, then last | 2.70, 2.72 / 2.58, 2.78 | 2.93, 3.21 / 3.13, 3.48 | 2.30, 2.55 / 2.50, 2.48 |
+
+Everybody leads about a quarter less often in the first two worlds and a third to a half less often in the living one,
+the kit as well. By about that much the numbers of the earlier runs in this document were too high for a server: they
+counted lines that were sent and overwritten. Against the kit the plugin is now ahead in the changing and the steady
+world, by two to three times the error, and behind in the living world with the aids by about twice the error (0.35 of
+1.80) and within the error without them. The kit's hand-made lines are all long; what evolution finds is shorter where
+that pays.
+
+**What it leaves as it was.** Hands speak first, as they always did, so what is worn on the body now speaks when the
+hands leave room or repeat themselves (a line told in the last half minute is not told again and takes no room). And only
+the same tick shares the line: a line sent half a second after another still takes its place. How long a line is to stand
+before the next may come would be one more number set by hand, so that is left alone.
+
+**What this is not.** Plugin arms and the kit only, on development seeds: no frozen, random or redrawn arm was run on this
+state when this was written, so there is no verdict on the five rows for it. In the living world the families born fall
+to 33 and 38 in the last third (no run under 20). Like the one line itself, this is a bound set by hand on what can be
+told at once, and it goes to the owner with it.
+
 ### On a real server, fourth round
 
 Purpur 26.2 build 2633 with YAML, two test players, on the state with the one line (`947859f`): **126 of 127 checks, and 7

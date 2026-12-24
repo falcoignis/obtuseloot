@@ -224,6 +224,10 @@ and dated validation status; this is not proof of natural niche formation.
   are not told, cost no recovery and are not in `Report.about`, so they earn nothing, and they are not searched for. The
   first thing is always told. What a sense does (a borrowed act, remembering a place) it does whether or not there is room
   to say so, and that costs what it costs. Senses that answer a click are told in chat, which wraps, and are not limited.
+  The line is the holder's: `SenseEffect` keeps what it has sent to a player in the current tick, gives the next sense only
+  the room that is left (`Surroundings.taken`, `ServerSurroundings.beside`) and sends both as one line joined by
+  `Sense.BETWEEN`. Beside another line even the first thing must fit; a sense with nothing left to tell or do returns no
+  report and stays ready. The model's players have the same line (`ModeledWorld.Player.line`).
   The model runs the same code. Pending the owner's word (2026-12-23), see `decisions.md`. Ids are `perception.sense#<hash>`; recovery is 20 ticks for every
   part that had something to tell (`Sense.Report.parts`), so a silent part costs nothing. Whatever is found is told with the way to it.
 - **A sense may act (since 2026-12-23):** a reading with property `do-<name>` does to what it found what the base ability

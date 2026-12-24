@@ -50,6 +50,10 @@ public final class ServerSurroundings implements Surroundings {
                               java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders) {
         this.player = player; this.context = context; this.mark = mark; this.holder = holder(player); this.lenders = lenders;
     }
+    private int taken;
+    /** Other senses have put that many characters on the holder's line at this moment. */
+    public ServerSurroundings beside(int taken) { this.taken = taken; return this; }
+    @Override public int taken() { return taken; }
 
     /**
      * The base ability does it, under its own rules and its own permission. By itself an item does something only to its

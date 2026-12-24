@@ -125,11 +125,14 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
     }
 
     /**
-     * How many characters a sense tells at one time above the hotbar, its name included. That line does not wrap: at the
-     * usual interface size a screen shows about this much of it, and a longer one runs off both edges. Chat wraps, so what
-     * a click asked for is told in full.
+     * How many characters are told at one time above the hotbar, names included. That line does not wrap: at the usual
+     * interface size a screen shows about this much of it, and a longer one runs off both edges. A player sees one such
+     * line at a time, so the senses of all worn items that speak at the same moment share it, joined by {@link #BETWEEN}.
+     * Chat wraps, so what a click asked for is told in full.
      */
     public static final int LINE = 80;
+    /** Stands between what two senses tell on one line. */
+    public static final String BETWEEN = " \u00b7 ";
 
     /** Null when a condition fails or nothing it names is there. */
     public Report sense(Surroundings around) {
@@ -140,7 +143,7 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
         var about = new LinkedHashMap<String, Thing>();
         // Every part that had something to tell costs a second of recovery. What stays silent costs nothing, or every new
         // part would slow down those that already work.
-        int parts = 1, length = 0, room = click(input) ? Integer.MAX_VALUE : -1;
+        int parts = 1, length = 0, room = click(input) ? Integer.MAX_VALUE : -1, taken = click(input) ? 0 : around.taken();
         boolean any = false, full = false;
         var acts = new ArrayList<Act>();
         for (var reading : tell) {
@@ -167,10 +170,10 @@ public record Sense(AbilityTrigger input, List<Condition> when, List<Reading> te
             int more = news.stream().mapToInt(String::length).sum() + 2 * Math.max(0, news.size() - 1);
             if (told == null) more += (facts.isEmpty() ? 0 : 3) + subject.length() + (subject.isEmpty() || news.isEmpty() ? 0 : 1);
             else if (!news.isEmpty()) more += told.isEmpty() ? 1 : 2;
-            // What stands first in a sense comes first, and the first thing is told however long it is.
+            // What stands first in a sense comes first, and the first thing on an empty line is told however long it is.
             boolean fits = !full;
-            if (fits && more > 0 && !facts.isEmpty()) {
-                if (room < 0) room = Math.max(0, LINE - name().length() - 2);
+            if (fits && more > 0 && (!facts.isEmpty() || taken > 0)) {
+                if (room < 0) room = Math.max(0, LINE - name().length() - 2 - (taken > 0 ? taken + BETWEEN.length() : 0));
                 fits = length + more <= room;
             }
             if (!fits) full = true;

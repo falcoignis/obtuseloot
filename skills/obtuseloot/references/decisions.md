@@ -277,6 +277,12 @@ choices for review, not a new owner-confirmed balance policy. Read
   grown sense told four and more things at once, which runs off both edges of the screen. **It is a bound set by hand and
   trades away some emergence:** what one message tells can no longer grow past a line. On the development seed everybody
   led players a third to a half less often with it, evolution and the hand-made kit alike.
+  **Part of the same proposal since 2026-12-24: the line is the holder's, so what several worn items tell in the same
+  tick shares it,** joined by " · "; a later item gets what is left, and what finds no room is not told, costs nothing
+  and stays ready. Reason: above the hotbar a new line takes the place of the one before, so of two items that answered
+  one chunk crossing a player saw only the second, while both were charged and credited (shown on a server, check E11).
+  In the model everybody then leads a quarter to a half less often again, the kit as well; the earlier numbers counted
+  lines nobody saw. No item is put before another: the order of speaking is unchanged.
 
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 

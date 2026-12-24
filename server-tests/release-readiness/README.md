@@ -174,6 +174,11 @@ a known program; everything after that is ordinary play.
   2026-12-23. Its first form expected the travelling sense to light the campfire, and that passed on YAML; a review then
   showed that such an act asks protection plugins for leave while its holder only walks past, so the rule and this
   expectation were changed before the next run.)
+- E11. Two worn items whose senses both answer one chunk crossing: the client gets the first line and then, in the same
+  tick, one line that holds both, joined by " · " and no longer than 80 characters. A new line above the hotbar takes the
+  place of the one before, so sent apart the first would never be seen. (Added 2026-12-24, before its first run.)
+- E12. The same with a second line that finds no room beside the first: only the first is sent. With the first item gone
+  the second tells its line at the next crossing. (Added 2026-12-24, before its first run.)
 - E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
 
 Abilities that act (`play`, scenarios `wards`, `strikes`, `harvests`, `gestures`, `company` and `moves`; added 2026-12-23,
@@ -356,3 +361,7 @@ median, 0.94 ms at the 95th percentile and 2.7 ms at most (100 crossings).
 
 This is a controlled server and protocol test. It does not certify a graphical client, claim or anticheat plugins, natural
 balance, or long-running ecology. It grants no live deployment authority.
+
+**With the shared line (2026-12-24):** E11 and E12 run against the code before the change (`605992c`) failed as the fault
+predicts: two lines sent one after the other at one crossing. On the code with the change 129 of 130 with two players on
+YAML and 7 of 7 after the restart; the one failure is E5. SQLite and MySQL were not run on this state.

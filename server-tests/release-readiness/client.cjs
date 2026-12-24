@@ -288,6 +288,15 @@ async function play() {
     const s = await request('offspring'), kin = s.notes.offspring, own = s.items.poppies; const same = kin.filter(k => k.abilities.includes(own.abilities.slice(1, -1))).length;
     expect('E5:descend', kin.every(k => k.parent === own.key) && same > 0 && same < kin.length && kin.every(k => k.abilities !== '[]'), { own: own.abilities, same, abilities: kin.map(k => k.abilities) });
   });
+  await scenario('sense-one-line', async () => {
+    await place(14.5, 60.5); await poppy(); await request('at', { x: 19, y: 63, z: 5, data: 'minecraft:grass_block' }); await request('at', { x: 19, z: 5, data: 'minecraft:dandelion' });
+    await request('sense', { item: 'first', program: 'on_world_scan tell holder/near:poppy[]:8.where' }); await request('sense', { item: 'second', slot: 'OFF_HAND', program: 'on_world_scan tell holder.biome' }); await sleep(400);
+    let got = await crossing(); expect('E11:one-line', got.bar.length === 2 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.bar[0]) && got.bar[1].startsWith(got.bar[0] + ' \u00b7 ') && /: biome [a-z ]+$/.test(got.bar[1]) && got.bar[1].length <= 80 && got.chat.length === 0, got);
+    await request('sense', { item: 'third', program: 'on_world_scan tell holder/near:poppy[]:8.where' }); await request('sense', { item: 'fourth', slot: 'OFF_HAND', program: 'on_world_scan tell holder/near:dandelion[]:8.where' }); await sleep(1500);
+    got = await crossing(); expect('E12:no-room', got.bar.length === 1 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.bar[0]) && got.chat.length === 0, got);
+    await request('clear', { slot: 'HAND' }); await sleep(1500); got = await crossing(); expect('E12:told-later', got.bar.length === 1 && /^Dandelion Sense: dandelion \d blocks? [a-z-]+$/.test(got.bar[0]), got);
+    await request('clear', { slot: 'OFF_HAND' }); await request('at', { x: 19, z: 5, data: 'minecraft:air' }); await sleep(600);
+  });
   await scenario('sense-click', async () => {
     await place(.5, 60.5); await request('at', { x: 2, z: 0, data: 'minecraft:poppy' }); await request('sense', { item: 'namer', program: 'on_block_inspect tell target.kind' }); await sleep(400);
     const from = A.chat.length; await A.click(2, 64, 0); await settle('namer'); await A.click(2, 64, 0); await settle('namer'); const said = A.chat.slice(from).map(strip), clicked = await parent('namer'); await A.dig(2, 64, 0); const broken = await parent('namer');

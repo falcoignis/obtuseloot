@@ -85,6 +85,29 @@ class SenseTest {
         }
     }
 
+    /** A player sees one line at a time, so what another worn item told in the same moment leaves that much less room. */
+    @Test void whatWornItemsTellAtTheSameMomentSharesTheLine() {
+        var field = new Field(Map.of());
+        field.put(0, -5, "wheat[age=7]"); field.put(3, 0, "cow[]"); field.put(-2, 0, "poppy[]"); field.put(0, 4, "campfire[lit=false]");
+        var sense = Sense.parse("on_world_scan tell holder/near:cow[]:8.where + holder/near:wheat[]:8.where + holder/near:poppy[]:8.remember");
+        var alone = sense.sense(field);
+        assertEquals("cow 3 blocks east | wheat 5 blocks north | poppy marked", alone.text());
+        // "Cow Sense: cow 3 blocks east" is 28 characters, and " · " stands before it.
+        field.taken = Sense.LINE - 28 - Sense.BETWEEN.length();
+        var beside = sense.sense(field);
+        assertEquals("cow 3 blocks east", beside.text(), "exactly as much room as the first thing needs");
+        assertEquals(List.of("3,0"), beside.about().stream().map(Thing::id).toList());
+        assertEquals("-2,0", beside.remember().id(), "what a sense does, it does without a word");
+        assertTrue(beside.parts() < alone.parts(), "and what was not told costs nothing");
+        field.taken++;
+        var none = sense.sense(field);
+        assertEquals("", none.text(), "one character too many: beside another line even the first thing must fit");
+        assertTrue(none.about().isEmpty()); assertEquals("-2,0", none.remember().id());
+        assertNull(Sense.parse("on_world_scan tell holder/near:cow[]:8.where + holder/near:wheat[]:8.where").sense(field), "with nothing to tell and nothing to do it stays silent, which costs nothing");
+        var asked = Sense.parse("on_block_inspect tell holder/near:cow[]:8.where + holder/near:wheat[]:8.where");
+        assertEquals("cow 3 blocks east | wheat 5 blocks north", asked.sense(field).text(), "what a click asked for goes to the chat, which has room");
+    }
+
     /** Another plugin was asked whether the campfire may be lit, and said yes: then it is lit, whether or not the line has room to say so. */
     @Test void whatASenseDoesItDoesEvenWhenTheLineIsFull() {
         var field = new Field(Map.of());
@@ -369,6 +392,9 @@ class SenseTest {
             String id = (int) x + "," + (int) z;
             things.put(id, new Thing(id, thing.kind(), thing.state(), x, 64, z));
         }
+        /** Another worn item has already put that many characters above the hotbar. */
+        int taken;
+        @Override public int taken() { return taken; }
         @Override public Thing holder() { return holder; }
         @Override public Thing target() { return null; }
         @Override public Thing mark() { return null; }

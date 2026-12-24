@@ -55,6 +55,8 @@ final class ModeledWorld implements AutoCloseable {
         }
     }
     Ceiling ceiling;
+    /** Exploration can let every item have a line of its own again, as before the line was shared. */
+    private static final boolean SHARED = !Boolean.getBoolean("obtuseloot.ownLines");
     /** Exploration can take the marks away to see what they do. */
     private static final boolean MARKS = !Boolean.getBoolean("obtuseloot.withoutMarks");
     /**
@@ -123,6 +125,8 @@ final class ModeledWorld implements AutoCloseable {
             EquipmentArchetype.IRON_HELMET, EquipmentArchetype.IRON_CHESTPLATE, EquipmentArchetype.IRON_LEGGINGS, EquipmentArchetype.IRON_BOOTS);
     private final class Player {
         final UUID id; final Site site; double x, z; Sort need, last; Spot goal; String leader, marker; Form form, markForm; int patience;
+        /** How many characters the worn items have put above the hotbar at this moment. */
+        int line;
         final Worn[] worn = new Worn[SLOTS.size()];
         Player(UUID id, Site site) { this.id = id; this.site = site; }
     }
@@ -482,6 +486,8 @@ final class ModeledWorld implements AutoCloseable {
     private void input(Player player, AbilityTrigger trigger, Thing target) {
         boolean click = trigger == AbilityTrigger.ON_BLOCK_INSPECT || trigger == AbilityTrigger.ON_ENTITY_INSPECT;
         var claimed = new HashSet<String>();
+        // One moment, one line above the hotbar: what the worn items tell now shares it.
+        player.line = 0;
         int answers = trigger == AbilityTrigger.ON_WORLD_SCAN ? 2 : Integer.MAX_VALUE;
         boolean wanting = trigger == AbilityTrigger.ON_WORLD_SCAN && player.need != null && player.goal == null && turn >= lookFrom;
         if (wanting) {
@@ -548,8 +554,8 @@ final class ModeledWorld implements AutoCloseable {
                 if (ability.id().equals("engineering.redstone_sympathy") && !Set.of("powered", "lit").stream().anyMatch(target.state()::containsKey)) continue;
                 subjects = target == null ? List.of() : List.of(target.id());
             } else {
-                var around = new Around(player, item, target, Sense.click(trigger));
-                for (var condition : sense.when()) if (fails(sense, condition, around)) doubted.computeIfAbsent(ability.id(), ignored -> new HashSet<>()).add(condition);
+                var around = new Around(player, item, target, Sense.click(trigger)); var alone = around.alone();
+                for (var condition : sense.when()) if (fails(sense, condition, alone)) doubted.computeIfAbsent(ability.id(), ignored -> new HashSet<>()).add(condition);
                 var report = sense.sense(around);
                 if (report == null) { look("silent " + trigger); continue; }
                 recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
@@ -560,6 +566,7 @@ final class ModeledWorld implements AutoCloseable {
                 boolean quiet = trigger != AbilityTrigger.ON_BLOCK_INSPECT && trigger != AbilityTrigger.ON_ENTITY_INSPECT
                         && last != null && last.text().equals(report.text()) && turn - last.turn() <= 15;
                 subjects = quiet ? List.of() : report.about().stream().map(Thing::id).toList();
+                if (!quiet && !report.text().isEmpty() && !Sense.click(trigger)) player.line += (player.line > 0 ? Sense.BETWEEN.length() : 0) + ability.name().length() + 2 + report.text().length();
                 look((quiet ? "quiet " : "told ") + trigger + " slot " + looking);
                 if (!quiet) look("told about " + Math.min(4, report.about().size()) + " things");
                 // A mark says what it is on, so a player who wants that goes there and may find it gone or not ripe.
@@ -569,11 +576,11 @@ final class ModeledWorld implements AutoCloseable {
                     String spotted = mark ? thing.id().substring(Thing.MARKED.length()) : thing.id();
                     String way = Thing.way(thing.x() - player.x, 0, thing.z() - player.z);
                     if (way.isEmpty() || report.text().contains(way)) player.goal = player.site.byName.getOrDefault(player.need.name(), List.of()).stream().filter(spot -> id(spot).equals(spotted)).findFirst().orElse(null);
-                    if (player.goal != null) { look("led by " + trigger + " slot " + looking); player.leader = worn.number + ability.id(); player.marker = mark ? ecosystem.marks().on(spotted).maker().item() : null; player.markForm = marking.get(spotted); player.form = form(sense, around, thing.id(), doubted.getOrDefault(ability.id(), Set.of())); }
+                    if (player.goal != null) { look("led by " + trigger + " slot " + looking); player.leader = worn.number + ability.id(); player.marker = mark ? ecosystem.marks().on(spotted).maker().item() : null; player.markForm = marking.get(spotted); player.form = form(sense, alone, thing.id(), doubted.getOrDefault(ability.id(), Set.of())); }
                 }
             }
             if (remembered != null && MARKS && !creature(player, remembered) && stands(player.site, remembered)) {
-                marking.put(remembered.id(), marking(sense, new Around(player, item, target, false), remembered.id(), doubted.getOrDefault(ability.id(), Set.of())));
+                marking.put(remembered.id(), marking(sense, new Around(player, item, target, false).alone(), remembered.id(), doubted.getOrDefault(ability.id(), Set.of())));
                 ecosystem.marks().leave(WORLD, inWorld(player.site, remembered), new Marks.Maker(item.getArtifactStorageKey(), GenomeRevision.capture(item), ability.id()));
             }
             if (remembered != null) item.setAbilityWaypoint("perception.sense", new obtuseloot.artifacts.ArtifactWaypoint(WORLD, remembered.x(), 64, remembered.z()));
@@ -721,6 +728,10 @@ final class ModeledWorld implements AutoCloseable {
         final boolean asked;
         Around(Player player, Artifact item, Thing target, boolean asked) { this.player = player; this.item = item; this.target = target; this.asked = asked; holder = ModeledWorld.this.holder(player); }
         @Override public Thing holder() { return holder; }
+        /** Asked how a sense works, not what it tells now: then the line is empty. */
+        private boolean alone;
+        Around alone() { var free = new Around(player, item, target, asked); free.alone = true; return free; }
+        @Override public int taken() { return SHARED && !alone ? player.line : 0; }
         @Override public Thing target() { return target; }
         @Override public Thing mark() {
             var mark = item.abilityWaypoint("perception.sense");

@@ -19,6 +19,12 @@
   it a server credits an item for things that ran off the screen. One change for each sense was measured and helps only
   without the line; it is not in the code. (2) What growth is to mean when a screen bounds what can be told: row 5 stands
   as registered and fails; changing it is the owner's decision, not Claude's.
+- **Found and changed after that (on the branch, part of the same proposal):** several worn items that answered one
+  event each sent a line above the hotbar in the same tick, and a player saw only the last; all were charged and credited.
+  Shown on a server (check E11 against `605992c`). Now they share the one line, and what finds no room stays silent and
+  ready. In the model everybody leads a quarter to a half less often again, the kit as well; the plugin is then ahead of
+  the kit in the changing and the steady world and a fifth behind it in the living one with the aids (about twice the
+  error). The five rows have not been judged on this state.
 - **Tests on `605992c`:** quick tier 1,050, slow tier 56, no failures. Server kit on YAML: 126 of 127 play checks and 7 of
   7 after the restart; the one failure is the open finding E5. SQLite and MySQL were not run on this state, and the
   server's time per tick was not measured.
