@@ -51,7 +51,18 @@ public enum AbilityTrigger {
     ON_BREED,
     ON_SNEAK,
     /** The holder stepped on something that gives way, such as farmland. */
-    ON_TREAD;
+    ON_TREAD,
+    /** The holder let fly an arrow, a trident or anything else that is thrown or shot. */
+    ON_SHOOT,
+    /** A shot of the holder's has stopped rising. */
+    ON_PROJECTILE_APEX,
+    /** The holder's raised shield took a blow. */
+    ON_BLOCKED,
+    ON_JUMP,
+    /** The holder made something at a crafting grid. */
+    ON_CRAFT,
+    /** No event: what an evolved ability keeps up for as long as its item is worn. */
+    ON_WORN;
 
     /**
      * Each of these is one real event that the ability answers at once, and its own recovery paces it. A budget on top
@@ -59,7 +70,8 @@ public enum AbilityTrigger {
      */
     public boolean reaction() {
         return switch (this) {
-            case ON_HURT, ON_NOTICED, ON_STRIKE, ON_SLAY, ON_BLOCK_BREAK, ON_PROJECTILE_LAND, ON_EAT, ON_BREED, ON_SNEAK, ON_TREAD -> true;
+            case ON_HURT, ON_NOTICED, ON_STRIKE, ON_SLAY, ON_BLOCK_BREAK, ON_PROJECTILE_LAND, ON_EAT, ON_BREED, ON_SNEAK, ON_TREAD,
+                 ON_SHOOT, ON_PROJECTILE_APEX, ON_BLOCKED, ON_JUMP, ON_CRAFT -> true;
             default -> false;
         };
     }

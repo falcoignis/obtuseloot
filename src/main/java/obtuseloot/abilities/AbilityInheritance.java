@@ -96,17 +96,23 @@ public final class AbilityInheritance {
     private StoredAbilities.Entry draw(Artifact item, List<StoredAbilities.Entry> held, SenseMutation change, RandomGenerator random) {
         var open = registry.templatesFor(item).stream()
                 .filter(template -> template.id().equals(SenseEffect.ID) || held.stream().noneMatch(entry -> entry.id().equals(template.id()))).toList();
-        if (open.isEmpty()) return null;
-        var template = open.get(random.nextInt(open.size()));
+        // A starting ability that is written as an evolved one is drawn like any base ability, and is from then on its line's to change.
+        var occasions = inputs(item);
+        var starters = registry.templateById(SenseEffect.ID) == null ? List.<StoredAbilities.Entry>of() : registry.starters().stream().filter(starter -> occasions.contains(starter.sense().input()) && starter.fits(item))
+                .map(starter -> sense(starter.sense())).filter(starter -> held.stream().noneMatch(entry -> entry.id().equals(starter.id()))).toList();
+        if (open.isEmpty() && starters.isEmpty()) return null;
+        int drawn = random.nextInt(open.size() + starters.size());
+        if (drawn >= open.size()) return starters.get(drawn - open.size());
+        var template = open.get(drawn);
         return template.id().equals(SenseEffect.ID) ? sense(change.begin()) : StoredAbilities.entry(template);
     }
 
-    private StoredAbilities.Entry sense(Sense sense) { return StoredAbilities.entry(registry.templateById(SenseEffect.ID), sense); }
+    private StoredAbilities.Entry sense(Sense sense) { return StoredAbilities.entry(registry.templateById(SenseEffect.ID), sense, sense.name(registry.acts())); }
     private static void add(List<StoredAbilities.Entry> entries, StoredAbilities.Entry added) {
         if (entries.stream().noneMatch(entry -> entry.id().equals(added.id()))) entries.add(added);
     }
     private static List<Thing> experience(Artifact item) { return item.getExperience().stream().map(Thing::parse).toList(); }
-    private static List<AbilityTrigger> inputs(Artifact item) {
-        return SenseMutation.INPUTS.stream().filter(input -> AbilityActivationPolicy.defaults(input).usableOn(item)).toList();
+    private List<AbilityTrigger> inputs(Artifact item) {
+        return SenseMutation.INPUTS.stream().filter(input -> registry.occasions().contains(input) && AbilityActivationPolicy.fits(input, item)).toList();
     }
 }

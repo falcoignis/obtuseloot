@@ -248,6 +248,9 @@ public class ObtuseLoot extends JavaPlugin {
         try { integrationShutdown.run(); }
         catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Integration shutdown failed", exception); }
         if (equipmentAbilities != null) {
+            // Whoever looks from elsewhere is back in their body, and whatever hangs or is another size is as it was, before anything is saved.
+            try { var stage = obtuseloot.abilities.verbs.Stage.live(); if (stage != null) stage.stop(); }
+            catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Could not end what abilities had going", exception); }
             try { equipmentAbilities.shutdown(); }
             catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Equipment shutdown failed; continuing persistence cleanup", exception); }
         }

@@ -1,0 +1,224 @@
+package obtuseloot.abilities;
+
+import obtuseloot.abilities.sense.Charge;
+import obtuseloot.abilities.sense.Sense;
+import obtuseloot.abilities.verbs.Motion;
+import obtuseloot.artifacts.Artifact;
+import obtuseloot.artifacts.ArtifactStorageKeys;
+import obtuseloot.artifacts.EquipmentArchetype;
+import org.bukkit.util.Vector;
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** What evolved abilities can do, as the catalog has it; what it does on a server is checked there. */
+class VerbsTest {
+    private final AbilityRegistry catalog = new AbilityRegistry().implementedOnly();
+    private static Artifact item(EquipmentArchetype kind) {
+        var item = new Artifact(new UUID(0, 1), kind);
+        item.setArtifactStorageKey(ArtifactStorageKeys.create());
+        item.setArtifactSeed(12L);
+        return item;
+    }
+    private Sense.Acts acts() { return catalog.acts(); }
+
+    @Test void theOwnersExamplesAreStartingAbilitiesAndReadAsWhatTheyAre() {
+        var starters = catalog.starters().stream().map(starter -> starter.sense().encode()).toList();
+        var bow = Sense.parse("on_projectile_apex tell target.do-hold-10 + target.do-view-10");
+        assertTrue(starters.contains(bow.encode()));
+        assertEquals("Zenith Halt and Gaze", bow.name(acts()));
+        assertEquals("When your shot is at its highest: your shot (holds it where it is for 10 s, shows you the view from there for 10 s).", bow.explain(acts()));
+        var spear = Sense.parse("on_strike tell target.do-push-over-2");
+        assertTrue(starters.contains(spear.encode()));
+        assertEquals("Striking Vault", spear.name(acts()));
+        assertEquals("When you strike a creature: the creature you struck (vaults you over it).", spear.explain(acts()));
+        var small = Sense.parse("on_worn tell holder.do-size-2-5");
+        assertTrue(starters.contains(small.encode()));
+        assertEquals("Mantle of Dwindling", small.name(acts()));
+        assertEquals("While it is equipped: keeps you about 1 block tall.", small.explain(acts()));
+        var tall = Sense.parse("on_worn tell holder.do-size-6-5");
+        assertTrue(starters.contains(tall.encode()));
+        assertEquals("Mantle of Towering", tall.name(acts()));
+        assertEquals("While it is equipped: keeps you about 3 blocks tall.", tall.explain(acts()));
+        // A player stands 1.8 blocks tall, so one block is 0.556 of that and three blocks 1.667.
+        assertEquals("When you eat or drink: makes you about 3 blocks tall for 30 s.", Sense.parse("on_eat tell holder.do-size-6-30").explain(acts()));
+        assertEquals("When you are hurt: whoever hurt you (makes it 56% of its size for 10 s).", Sense.parse("on_hurt tell target.do-size-2-10").explain(acts()));
+    }
+
+    @Test void everyStartingAbilityIsWellFormedAndBetweenThemTheyUseEverything() {
+        var verbs = new TreeSet<String>(); var refills = new TreeSet<String>();
+        for (var starter : catalog.starters()) {
+            var sense = starter.sense();
+            String program = sense.encode();
+            assertEquals(sense, Sense.parse(program), program);
+            assertTrue(obtuseloot.abilities.sense.SenseMutation.INPUTS.contains(sense.input()), program);
+            assertFalse(sense.name(acts()).isBlank());
+            assertTrue(sense.explain(acts()).endsWith("."), sense.explain(acts()));
+            assertFalse(sense.explain(acts()).contains("no longer has"), sense.explain(acts()));
+            if (sense.pace().by() instanceof Sense.Wait wait) refills.add(wait.away() ? "clock" : "play");
+            if (sense.pace().by() instanceof Sense.Deed) refills.add("deed");
+            for (var reading : sense.tell()) {
+                assertNotNull(reading.act(), "a starting ability does things: " + program);
+                var verb = catalog.verbs().get(reading.act());
+                assertNotNull(verb, program);
+                verbs.add(verb.name());
+                assertEquals(verb.skill().settled(reading.args()), reading.args(), "every dial is set: " + program);
+                assertTrue(verb.skill().can(reading.of(), sense.input()), "it may be done there: " + program);
+                if (sense.input() == Sense.WORN) assertTrue(verb.skill().keeps() && Sense.self(reading.of()), program);
+            }
+        }
+        assertEquals(catalog.verbs().all().stream().map(obtuseloot.abilities.verbs.Verb::name).collect(java.util.stream.Collectors.toCollection(TreeSet::new)), verbs, "every verb starts somewhere");
+        assertEquals(Set.of("clock", "play", "deed"), refills);
+        assertEquals(catalog.starters().size(), catalog.starters().stream().map(starter -> starter.sense().encode()).distinct().count());
+        // The base abilities and these are what a new item can start with.
+        assertTrue(catalog.registrations().size() + catalog.starters().size() >= 70, catalog.registrations().size() + " and " + catalog.starters().size());
+    }
+
+    /** An occasion has to belong to what the item is: only what shoots has shots, and only what is worn on the body is worn all the time. */
+    @Test void anItemStartsOnlyWithWhatItsKindCanSetOff() {
+        var inheritance = new AbilityInheritance(catalog);
+        var drawn = new HashMap<EquipmentArchetype, Set<String>>();
+        for (var kind : List.of(EquipmentArchetype.BOW, EquipmentArchetype.IRON_SPEAR, EquipmentArchetype.IRON_HELMET, EquipmentArchetype.IRON_SWORD,
+                EquipmentArchetype.SHIELD, EquipmentArchetype.IRON_PICKAXE, EquipmentArchetype.TRIDENT))
+            for (int seed = 0; seed < 600; seed++) for (var entry : inheritance.draw(item(kind), List.of(), 2, new Random(seed)))
+                if (entry.sense() != null) drawn.computeIfAbsent(kind, made -> new TreeSet<>()).add(entry.sense().input() + " " + entry.sense().name(acts()));
+        assertTrue(drawn.get(EquipmentArchetype.BOW).contains("ON_PROJECTILE_APEX Zenith Halt and Gaze"), drawn.get(EquipmentArchetype.BOW).toString());
+        assertTrue(drawn.get(EquipmentArchetype.TRIDENT).contains("ON_PROJECTILE_APEX Zenith Halt and Gaze"));
+        assertTrue(drawn.get(EquipmentArchetype.IRON_SPEAR).contains("ON_STRIKE Striking Vault"));
+        assertTrue(drawn.get(EquipmentArchetype.TRIDENT).contains("ON_STRIKE Striking Vault"));
+        assertFalse(drawn.get(EquipmentArchetype.IRON_SWORD).contains("ON_STRIKE Striking Vault"), "the vault starts on spears; other lines may come by it");
+        assertTrue(drawn.get(EquipmentArchetype.IRON_HELMET).containsAll(Set.of("ON_WORN Mantle of Dwindling", "ON_WORN Mantle of Towering")));
+        assertTrue(drawn.get(EquipmentArchetype.SHIELD).stream().anyMatch(name -> name.startsWith("ON_BLOCKED Warding")), drawn.get(EquipmentArchetype.SHIELD).toString());
+        for (var entry : drawn.entrySet()) for (String name : entry.getValue()) {
+            var occasion = AbilityTrigger.valueOf(name.substring(0, name.indexOf(' ')));
+            assertTrue(AbilityActivationPolicy.fits(occasion, item(entry.getKey())), entry.getKey() + " " + name);
+        }
+        var bow = drawn.get(EquipmentArchetype.BOW).stream().map(name -> name.substring(0, name.indexOf(' '))).collect(java.util.stream.Collectors.toSet());
+        assertFalse(bow.contains("ON_STRIKE") || bow.contains("ON_WORN") || bow.contains("ON_BLOCKED") || bow.contains("ON_HURT"), bow.toString());
+        var helmet = drawn.get(EquipmentArchetype.IRON_HELMET).stream().map(name -> name.substring(0, name.indexOf(' '))).collect(java.util.stream.Collectors.toSet());
+        assertFalse(helmet.contains("ON_STRIKE") || helmet.contains("ON_SHOOT") || helmet.contains("ON_BLOCK_INSPECT"), helmet.toString());
+        assertTrue(helmet.contains("ON_HURT"));
+    }
+
+    /** A line that has a verb varies everything about it, and a line that has none never comes by one from nowhere. */
+    @Test void aLineTurnsWhatItStartedWithIntoOtherThings() {
+        var inheritance = new AbilityInheritance(catalog);
+        var vault = StoredAbilities.entry(catalog.templateById(obtuseloot.abilities.effects.SenseEffect.ID), Sense.parse("on_strike tell target.do-push-over-2"));
+        var seen = new TreeSet<String>(); var occasions = EnumSet.noneOf(AbilityTrigger.class); var paces = new TreeSet<String>();
+        for (int line = 0; line < 30; line++) {
+            var parent = item(EquipmentArchetype.IRON_SPEAR);
+            parent.setAbilities(new StoredAbilities("test", List.of(vault)));
+            var random = new Random(line);
+            for (int birth = 0; birth < 150; birth++) {
+                var child = item(EquipmentArchetype.IRON_SPEAR);
+                child.setAbilities(inheritance.inherit(parent, child, random));
+                for (var entry : child.getAbilities().entries()) if (entry.sense() != null) for (var reading : entry.sense().tell()) if ("push".equals(reading.act())) {
+                    seen.add(String.join("-", reading.args()));
+                    occasions.add(entry.sense().input());
+                    paces.add(entry.sense().pace().charges() == 0 ? "shared" : entry.sense().pace().by() instanceof Sense.Deed ? "deed" : "wait");
+                }
+                parent = child;
+            }
+        }
+        assertTrue(seen.size() > 12, "the way and how far both vary: " + seen);
+        assertTrue(occasions.size() > 4, "and so does what sets it off: " + occasions);
+        assertEquals(Set.of("shared", "deed", "wait"), paces);
+        var plain = item(EquipmentArchetype.IRON_PICKAXE);
+        plain.setAbilities(new StoredAbilities("test", List.of(StoredAbilities.entry(catalog.templateById(obtuseloot.abilities.effects.SenseEffect.ID),
+                Sense.parse("on_world_scan tell holder/near:stone[]:8.where")))));
+        var change = new obtuseloot.abilities.sense.SenseMutation(new Random(4), 0.5, List.of(), obtuseloot.abilities.sense.SenseMutation.INPUTS, catalog.skills(plain.getAbilities()));
+        var sense = plain.getAbilities().entries().getFirst().sense();
+        for (int birth = 0; birth < 2000; birth++) { sense = change.mutate(sense); assertFalse(sense.encode().contains(Sense.DO), sense.encode()); }
+    }
+
+    @Test void whatAnActCostsGrowsWithWhatItDoes() {
+        var acts = acts();
+        assertEquals(240, acts.ticks(Sense.parse("on_jump tell holder.do-hold-10").tell().getFirst()));
+        assertEquals(300, acts.ticks(Sense.parse("on_projectile_apex tell target.do-view-10").tell().getFirst()));
+        assertEquals(80, acts.ticks(Sense.parse("on_jump tell holder.do-push-up-2").tell().getFirst()));
+        assertEquals(160, acts.ticks(Sense.parse("on_jump tell holder.do-push-up-6").tell().getFirst()));
+        assertEquals(0, acts.ticks(Sense.parse("on_jump tell holder.do-show-flame-ring").tell().getFirst()));
+        assertTrue(acts.show(Sense.parse("on_jump tell holder.do-show-flame-ring").tell().getFirst()));
+        assertTrue(acts.show(Sense.parse("on_jump tell holder.do-sound-entity.cat.purr-10").tell().getFirst()));
+        assertFalse(acts.show(Sense.parse("on_jump tell holder.do-push-up-2").tell().getFirst()));
+        // The bow: itself, two parts, the hold and the view. Thirty seconds for ten of spectacle.
+        assertEquals(600, Sense.parse("on_projectile_apex tell target.do-hold-10 + target.do-view-10").price(acts::ticks, acts::show));
+        assertEquals(600, acts.pays(AbilityTrigger.ON_SLAY));
+        assertEquals(40, acts.pays(AbilityTrigger.ON_BLOCK_BREAK));
+        assertEquals("When you jump: throws you about 3 blocks up. Holds 3 charges; one returns after 5 s of play.",
+                Sense.parse("on_jump holds 3 by play tell holder.do-push-up-3").explain(acts));
+        assertEquals("When you strike a creature: the creature you struck (swaps your place with it). Holds 2 charges; one returns when you slay a creature.",
+                Sense.parse("on_strike holds 2 by on_slay tell target.do-swap").explain(acts));
+        assertEquals("While it is equipped: keeps night vision on you, keeps a halo of end rod about you. Only if you: time night.",
+                Sense.parse("on_worn when holder.time is night tell holder.do-give-night_vision-5 + holder.do-show-end_rod-halo").explain(acts));
+        assertEquals("Striking Flame Burst and Amethyst Block Call", Sense.parse("on_strike tell target.do-show-flame-burst + target.do-sound-block.amethyst_block.chime-12").name(acts));
+        assertEquals("Maker's Cat Call", Sense.parse("on_craft tell holder.do-sound-entity.cat.purr-10").name(acts));
+        // A base ability's act is still called by the ability's name, and costs what the ability costs.
+        assertEquals("Hold it and right-click a block: that block (uses Kindle on it if it can).", Sense.parse("on_block_inspect tell target.do-kindle").explain(acts));
+        assertTrue(acts.ticks(Sense.parse("on_block_inspect tell target.do-kindle").tell().getFirst()) > 0);
+    }
+
+    @Test void aThrowGetsWhereItShould() {
+        for (double blocks : new double[] {1, 2, 3, 6}) {
+            double speed = Motion.rise(blocks), height = 0;
+            for (double rising = speed; rising > 0; rising = (rising - 0.08) * 0.98) height += rising;
+            assertEquals(blocks, height, 0.1, "thrown up " + blocks);
+        }
+        assertEquals(0.42, Motion.rise(1.25), 0.02, "a jump is about a block and a quarter");
+        // Over something two blocks tall and five blocks along: the highest point clears it, and the way down ends that far away.
+        Vector thrown = Motion.arc(new Vector(1, 0, 0), 5, 3);
+        double x = 0, y = 0, top = 0, vx = thrown.getX(), vy = thrown.getY();
+        do { x += vx; y += vy; top = Math.max(top, y); vx *= 0.91; vy = (vy - 0.08) * 0.98; } while (y > 0);
+        assertEquals(5, x, 0.6);
+        assertTrue(top >= 3, "rose " + top);
+        for (String shape : List.of("burst", "ring", "column", "halo", "spiral", "trail")) {
+            var points = Motion.points(shape, 1.8, 7);
+            assertTrue(points.size() >= 6 && points.size() <= 16, shape);
+            for (var point : points) assertTrue(Math.abs(point.getX()) < 2 && point.getY() > -1 && point.getY() < 4 && Math.abs(point.getZ()) < 2, shape + " " + point);
+        }
+    }
+
+    @Test void chargesComeBackByTheClockByPlayOrByADeed() {
+        UUID holder = UUID.randomUUID(), other = UUID.randomUUID();
+        long price = 200;
+        var clock = new Sense.Pace(3, new Sense.Wait(true));
+        var used = Charge.FULL.settled(clock, price, 1_000_000, 0, holder);
+        assertEquals(3, used.left(clock));
+        used = used.spent().spent();
+        assertEquals(1, used.left(clock));
+        // 200 ticks are ten seconds by the clock, whoever holds it and whether or not anyone is there.
+        assertEquals(1, used.settled(clock, price, 1_009_000, 0, other).left(clock));
+        assertEquals(2, used.settled(clock, price, 1_010_000, 0, other).left(clock));
+        assertEquals(3, used.settled(clock, price, 1_500_000, 0, null).left(clock));
+        assertEquals(0, used.spent().left(clock));
+        // Play pays double and is somebody's: what another holder played before brings nothing back.
+        var play = new Sense.Pace(2, new Sense.Wait(false));
+        var played = Charge.FULL.settled(play, price, 0, 5000, holder).spent().spent();
+        assertEquals(0, played.left(play));
+        assertEquals(0, played.settled(play, price, 99_999_999, 5099, holder).left(play));
+        assertEquals(1, played.settled(play, price, 0, 5100, holder).left(play));
+        assertEquals(2, played.settled(play, price, 0, 5200, holder).left(play));
+        var handed = played.settled(play, price, 0, 90_000, other);
+        assertEquals(0, handed.left(play), "the new holder's play counts from now");
+        assertEquals(1, handed.settled(play, price, 0, 90_100, other).left(play));
+        // A deed pays what it is worth, and time brings nothing.
+        var deed = new Sense.Pace(2, new Sense.Deed(AbilityTrigger.ON_SLAY, List.of()));
+        var spent = Charge.FULL.spent().spent();
+        assertEquals(0, spent.settled(deed, price, 99_999_999, 99_999, holder).left(deed));
+        assertEquals(0, spent.paid(deed, 100, price).left(deed));
+        assertEquals(1, spent.paid(deed, 100, price).paid(deed, 100, price).left(deed));
+        assertEquals(2, spent.paid(deed, 600, price).left(deed), "never more than it holds");
+        assertEquals(spent, Charge.parse(spent.encode()));
+        assertEquals(handed, Charge.parse(handed.encode()));
+        // An item keeps them, and they are saved with it.
+        var item = item(EquipmentArchetype.BOW);
+        assertEquals(Charge.FULL, item.abilityCharge("perception.sense#1"));
+        item.setAbilityCharge("perception.sense#1", handed);
+        var read = obtuseloot.persistence.ArtifactProfileCodec.decode(item.getArtifactStorageKey(), obtuseloot.persistence.ArtifactProfileCodec.encode(item));
+        assertEquals(handed, read.abilityCharge("perception.sense#1"));
+        item.keepAbilityCharges(id -> false);
+        assertEquals(Charge.FULL, item.abilityCharge("perception.sense#1"));
+    }
+}

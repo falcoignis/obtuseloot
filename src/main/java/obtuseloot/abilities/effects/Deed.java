@@ -31,6 +31,7 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
         return did(definition, told, String.valueOf(context.gameTick()), AbilityOutcomeType.WORLD_INTERACTION, act);
     }
     @Override public boolean lends() { return false; }
+    @Override public long ticks() { return Math.max(0, setRecovery()); }
     @Override public obtuseloot.abilities.sense.Sense.Reach reach() { return obtuseloot.abilities.sense.Sense.Reach.FOUND; }
     @Override public obtuseloot.abilities.sense.Sense.Act lend(AbilityDefinition own, AbilityEventContext context, Player player, obtuseloot.abilities.sense.Thing at, Object thing) { return null; }
     /** A deed as part of an evolved ability: the same words without the name, at its own recovery. */

@@ -146,7 +146,7 @@ class SenseTest {
 
     /** Nobody can act on how they themselves are doing, or needs to be told what is right beside them. */
     @Test void aNewSenseLooksForSomethingOutsideItsHolder() {
-        var mutation = new SenseMutation(new Random(3), 0.1, LIVED, SenseMutation.INPUTS);
+        var mutation = new SenseMutation(new Random(3), 0.1, LIVED, FIVE);
         for (int i = 0; i < 2000; i++) {
             var reading = mutation.begin().tell().getFirst();
             if (reading.of().origin() == Sense.Origin.HOLDER && !reading.property().equals(Sense.REMEMBER))
@@ -195,14 +195,15 @@ class SenseTest {
         var inputs = EnumSet.noneOf(AbilityTrigger.class);
         for (long line = 0; line < 60; line++) {
             var random = new Random(line);
-            var mutation = new SenseMutation(random, 0, LIVED, SenseMutation.INPUTS);
+            var mutation = new SenseMutation(random, 0, LIVED, FIVE);
             var sense = mutation.begin();
             for (int birth = 0; birth < 500; birth++) {
                 int before = sense.tell().size();
                 sense = mutation.change(sense, 1);
                 assertEquals(sense, Sense.parse(sense.encode()));
                 assertFalse(sense.name().isBlank()); assertTrue(sense.describe().endsWith("."));
-                assertFalse(sense.input() == AbilityTrigger.ON_WORLD_SCAN && sense.encode().contains("target"), sense.encode());
+                // What brings a charge back may be about a thing; what the sense itself looks at while travelling is not.
+                assertFalse(sense.input() == AbilityTrigger.ON_WORLD_SCAN && sense.with(Sense.Pace.SHARED).encode().contains("target"), sense.encode());
                 // More than one can go at once only when a change leaves two readings the same, which then count as one.
                 assertTrue(sense.tell().size() - before <= 1, "one change brings one reading at most");
                 // With a single reading there is nothing to lose, so only longer senses are counted.
@@ -217,14 +218,14 @@ class SenseTest {
         // because these lines have lived through little, and a new reading that repeats an old one is no new reading.
         double mean = lengths / 60.0;
         assertTrue(mean > 4 && mean < 14, mean + " readings after 500 births, on average");
-        assertEquals(EnumSet.copyOf(SenseMutation.INPUTS), inputs);
+        assertEquals(EnumSet.copyOf(FIVE), inputs);
     }
 
     /** Small changes inside a reading mostly break it, so they are the rarer kind of change. */
     @Test void aChangeIsMostlyAWholeReadingThatComesGoesOrIsReplaced() {
         var parent = Sense.parse("on_world_scan when holder.time is day tell holder/near:wheat[age=7]:8.where + holder/near:cow[]:5.where"
                 + " + holder/near:lever[powered=true]:9.kind + holder/near:stone[]:4.light + holder/near:mark_of_wheat[]:7.where + holder/near:cow[baby=false]:3.kind");
-        var mutation = new SenseMutation(new Random(7), 0, LIVED, SenseMutation.INPUTS);
+        var mutation = new SenseMutation(new Random(7), 0, LIVED, FIVE);
         int came = 0, went = 0, replaced = 0, other = 0, births = 20000;
         int[] place = new int[7];
         for (int birth = 0; birth < births; birth++) {
@@ -237,19 +238,20 @@ class SenseTest {
             else if (kept == 5 && size == 6) replaced++;
             else other++;
         }
-        // One in four each for coming, going and being replaced. A detail of one reading, one change in twenty, also looks like a replacement.
+        // One in four each for coming, going and being replaced. A detail of one reading, one change in twenty-four, also looks like a replacement.
         assertEquals(.25, came / (double) births, .02);
         // Its place decides whether it is told before the others, so it comes at any place, the first as likely as the last.
         for (int at = 0; at < 7; at++) assertEquals(1 / 7.0, place[at] / (double) came, .03, "a new reading at place " + at);
         assertEquals(.25, went / (double) births, .02);
-        assertEquals(.30, replaced / (double) births, .02, came + " came, " + went + " went, " + replaced + " replaced, " + other + " other");
-        assertEquals(.20, other / (double) births, .02);
+        assertEquals(.29, replaced / (double) births, .02, came + " came, " + went + " went, " + replaced + " replaced, " + other + " other");
+        // The rest: what sets it off, a condition, or how it comes back.
+        assertEquals(.22, other / (double) births, .02);
         assertEquals(parent, mutation.change(parent, 0), "no change, no difference");
         assertEquals(parent, mutation.mutate(parent), "and with no chance of a change there is none");
         for (int birth = 0; birth < 200; birth++) assertTrue(parent.tell().stream().filter(mutation.change(parent, 2).tell()::contains).count() >= 4);
         // At a birth the number of changes is drawn as if each of the sense's chances changed by itself: often none.
         double mean = .5;
-        var born = new SenseMutation(new Random(9), mean / SenseMutation.chances(parent), LIVED, SenseMutation.INPUTS);
+        var born = new SenseMutation(new Random(9), mean / SenseMutation.chances(parent), LIVED, FIVE);
         int same = 0;
         for (int birth = 0; birth < births; birth++) if (born.mutate(parent).equals(parent)) same++;
         assertEquals(Math.exp(-mean), same / (double) births, .04, "the share of children that have the sense just as the parent had it");
@@ -258,7 +260,7 @@ class SenseTest {
     /** What a line has found out about how to look serves for the next thing too: the way, the reach and what is asked stay. */
     @Test void aNewReadingIsAsOftenACopyTurnedToSomethingElse() {
         var parent = Sense.parse("on_world_scan tell holder/near:wheat[age=7]:9.where");
-        var mutation = new SenseMutation(new Random(5), 0, LIVED, SenseMutation.INPUTS);
+        var mutation = new SenseMutation(new Random(5), 0, LIVED, FIVE);
         int came = 0, cameTurned = 0, replaced = 0, replacedTurned = 0;
         for (int birth = 0; birth < 20000; birth++) {
             var child = mutation.change(parent, 1);
@@ -283,7 +285,7 @@ class SenseTest {
      * shortened is checked with the copies above.
      */
     @Test void aNewSearchLooksAsFarAsASenseCanAndOffspringChangeThatTwoBlocksAtATime() {
-        var mutation = new SenseMutation(new Random(5), 0.5, LIVED, SenseMutation.INPUTS);
+        var mutation = new SenseMutation(new Random(5), 0.5, LIVED, FIVE);
         var founders = new TreeSet<Integer>();
         for (int founder = 0; founder < 300; founder++) founders.addAll(ranges(mutation.begin()));
         assertEquals(Set.of(Sense.MAX_RANGE), founders);
@@ -307,10 +309,10 @@ class SenseTest {
 
     @Test void wordsComeOnlyFromWhatWasLivedThrough() {
         var random = new Random(5);
-        var none = new SenseMutation(random, 0.5, List.of(), SenseMutation.INPUTS);
+        var none = new SenseMutation(random, 0.5, List.of(), FIVE);
         var sense = none.begin();
         for (int birth = 0; birth < 300; birth++) { sense = none.mutate(sense); assertFalse(sense.encode().contains("near:"), sense.encode()); }
-        var some = new SenseMutation(random, 0.5, LIVED, SenseMutation.INPUTS);
+        var some = new SenseMutation(random, 0.5, LIVED, FIVE);
         var kinds = new TreeSet<String>();
         for (int birth = 0; birth < 2000; birth++) {
             sense = some.mutate(sense);
@@ -322,6 +324,9 @@ class SenseTest {
 
     // ------------------------------------------------------------------ what a sense does with a borrowed ability
 
+    /** The occasions senses had before abilities could answer blows, shots and the rest; what these tests count on depends on how many there are. */
+    private static final List<AbilityTrigger> FIVE = List.of(AbilityTrigger.ON_WORLD_SCAN, AbilityTrigger.ON_PLAYER_WITNESS,
+            AbilityTrigger.ON_BLOCK_HARVEST, AbilityTrigger.ON_BLOCK_INSPECT, AbilityTrigger.ON_ENTITY_INSPECT);
     private static final List<Sense.Skill> SKILLS = List.of(new Sense.Skill("kindle", Sense.Reach.FOUND), new Sense.Skill("night_eyes", Sense.Reach.HOLDER),
             new Sense.Skill("soothing_hand", Sense.Reach.CLICKED));
 
@@ -362,16 +367,16 @@ class SenseTest {
         assertEquals(List.of("kindle"), one.acts().stream().map(Sense.Act::name).toList());
         assertEquals(60, one.extraTicks());
         assertEquals("Night Eyes Reflex", Sense.parse("on_world_scan when holder.light below 5 tell holder.do-night_eyes").name());
-        assertEquals("As you travel: you (uses Night Eyes if it can). Only if you: light below 5.", Sense.parse("on_world_scan when holder.light below 5 tell holder.do-night_eyes").describe());
+        assertEquals("As you travel: uses Night Eyes if it can. Only if you: light below 5.", Sense.parse("on_world_scan when holder.light below 5 tell holder.do-night_eyes").describe());
     }
 
     /** What is done to the holder is done to the holder, what is done to a thing needs a thing, and nothing comes from nowhere. */
     @Test void aLineOnlyLearnsToDoWhatItsParentsAbilitiesDo() {
         var random = new Random(11);
-        var without = new SenseMutation(random, 0, LIVED, SenseMutation.INPUTS);
+        var without = new SenseMutation(random, 0, LIVED, FIVE);
         var sense = without.begin();
         for (int birth = 0; birth < 500; birth++) { sense = without.change(sense, 1); assertFalse(sense.encode().contains(Sense.DO), sense.encode()); }
-        var with = new SenseMutation(random, 0, LIVED, SenseMutation.INPUTS, SKILLS);
+        var with = new SenseMutation(random, 0, LIVED, FIVE, SKILLS);
         var seen = new TreeSet<String>();
         for (int birth = 0; birth < 6000; birth++) {
             sense = with.change(sense, 1);
@@ -396,10 +401,230 @@ class SenseTest {
         // An act whose ability the catalog has lost is dropped at the next birth, and until then nothing promises it.
         var orphan = Sense.parse("on_block_inspect tell target.do-kindle");
         assertEquals("Hold it and right-click a block: that block (an ability this server no longer has).", orphan.describe(act -> null));
-        assertFalse(new SenseMutation(new Random(3), 0, LIVED, SenseMutation.INPUTS).mutate(orphan).encode().contains(Sense.DO));
-        assertTrue(new SenseMutation(new Random(3), 0, LIVED, SenseMutation.INPUTS, SKILLS).mutate(orphan).encode().contains(Sense.DO));
-        assertFalse(new SenseMutation(new Random(3), 0, LIVED, SenseMutation.INPUTS, SKILLS).mutate(Sense.parse("on_entity_inspect tell target.do-kindle")).encode().contains(Sense.DO));
-        assertFalse(new SenseMutation(new Random(3), 0, LIVED, SenseMutation.INPUTS, SKILLS).mutate(Sense.parse("on_block_inspect tell target.do-soothing_hand")).encode().contains(Sense.DO));
+        assertFalse(new SenseMutation(new Random(3), 0, LIVED, FIVE).mutate(orphan).encode().contains(Sense.DO));
+        assertTrue(new SenseMutation(new Random(3), 0, LIVED, FIVE, SKILLS).mutate(orphan).encode().contains(Sense.DO));
+        assertFalse(new SenseMutation(new Random(3), 0, LIVED, FIVE, SKILLS).mutate(Sense.parse("on_entity_inspect tell target.do-kindle")).encode().contains(Sense.DO));
+        assertFalse(new SenseMutation(new Random(3), 0, LIVED, FIVE, SKILLS).mutate(Sense.parse("on_block_inspect tell target.do-soothing_hand")).encode().contains(Sense.DO));
+    }
+
+    // ------------------------------------------------------------------ acts with arguments, charges, and what is kept up
+
+    /** Plain acts as a server offers them: what each may be done to, and what offspring may vary about it. */
+    private static final Sense.Skill PUSH = new Sense.Skill("push", Set.of(Sense.Reach.HOLDER, Sense.Reach.TOWARD),
+            List.of(Sense.Dial.of("way", List.of("up", "to", "from", "over")), Sense.Dial.count("far", 1, 6)), false, false, false);
+    private static final Sense.Skill HOLD = new Sense.Skill("hold", Set.of(Sense.Reach.HOLDER, Sense.Reach.MET, Sense.Reach.OWN),
+            List.of(Sense.Dial.count("lasts", 1, 30)), false, false, false);
+    private static final Sense.Skill VIEW = new Sense.Skill("view", Set.of(Sense.Reach.TOWARD), List.of(Sense.Dial.count("lasts", 1, 30)), false, false, false);
+    private static final Sense.Skill SIZE = new Sense.Skill("size", Set.of(Sense.Reach.HOLDER, Sense.Reach.MET),
+            List.of(Sense.Dial.count("tall", 1, 8), Sense.Dial.count("lasts", 1, 120)), false, false, true);
+    private static final Sense.Skill SHOW = new Sense.Skill("show", Set.of(Sense.Reach.HOLDER, Sense.Reach.TOWARD),
+            List.of(Sense.Dial.of("what", List.of("flame", "soul_fire_flame", "entity.zombie.ambient")), Sense.Dial.of("shape", List.of("burst", "ring"))), false, true, true);
+    private static final List<Sense.Skill> PLAIN = List.of(PUSH, HOLD, VIEW, SIZE, SHOW);
+    /** What a catalog would say of them. */
+    private static final Sense.Acts WORDS = new Sense.Acts() {
+        @Override public String says(Sense.Reading act) {
+            return switch (act.act()) {
+                case "hold" -> "holds it still for " + act.args().getFirst() + " s";
+                case "view" -> "moves your view there for " + act.args().getFirst() + " s";
+                case "push" -> "throws you " + act.args().getFirst() + " it";
+                case "size" -> "makes you " + Integer.parseInt(act.args().getFirst()) / 2.0 + " blocks tall";
+                case "show" -> "shows " + act.args().getFirst().replace('_', ' ');
+                default -> null;
+            };
+        }
+        @Override public String noun(Sense.Reading act) {
+            return switch (act.act()) {
+                case "hold" -> "Halt"; case "view" -> "Gaze"; case "push" -> "Vault"; case "show" -> "Glimmer";
+                case "size" -> Integer.parseInt(act.args().getFirst()) < 4 ? "Dwindling" : "Towering";
+                default -> null;
+            };
+        }
+        @Override public long ticks(Sense.Reading act) { return act.act().equals("push") ? 80 : 0; }
+        @Override public boolean show(Sense.Reading act) { return act.act().equals("show"); }
+        @Override public long pays(AbilityTrigger deed) { return 100; }
+    };
+
+    @Test void anActTakesArgumentsAndIsReadBackAsWritten() {
+        var bow = Sense.parse("on_projectile_apex tell target.do-hold-10 + target.do-view-10");
+        assertEquals(bow, Sense.parse(bow.encode()));
+        assertEquals("hold", bow.tell().getFirst().act());
+        assertEquals(List.of("10"), bow.tell().getFirst().args());
+        assertEquals("do-hold-10", HOLD.property(List.of("10")));
+        assertEquals(10, HOLD.count("lasts", List.of("10")));
+        // What is missing or cannot be read is the dial's first value, so an act written before it had dials still works.
+        assertEquals(List.of("1"), HOLD.settled(List.of()));
+        assertEquals(List.of("1"), HOLD.settled(List.of("99")));
+        assertEquals(List.of("up", "1"), PUSH.settled(List.of("sideways")));
+        // The game's own names may hold dots.
+        var show = Sense.parse("on_strike tell target.do-show-entity.zombie.ambient-ring");
+        assertEquals(show, Sense.parse(show.encode()));
+        assertEquals(List.of("entity.zombie.ambient", "ring"), show.tell().getFirst().args());
+        var old = Sense.parse("on_block_inspect tell target.do-kindle");
+        assertEquals("kindle", old.tell().getFirst().act());
+        assertEquals(List.of(), old.tell().getFirst().args());
+        assertNull(Sense.parse("on_world_scan tell holder.light").tell().getFirst().act());
+
+        assertEquals("Zenith Halt and Gaze", bow.name(WORDS));
+        assertEquals("When your shot is at its highest: your shot (holds it still for 10 s, moves your view there for 10 s).", bow.explain(WORDS));
+        assertEquals("Mantle of Dwindling", Sense.parse("on_worn tell holder.do-size-2-1").name(WORDS));
+        assertEquals("Mantle of Towering", Sense.parse("on_worn tell holder.do-size-6-1").name(WORDS));
+        assertEquals("While it is equipped: makes you 1.0 blocks tall.", Sense.parse("on_worn tell holder.do-size-2-1").explain(WORDS));
+        assertEquals("Striking Vault", Sense.parse("on_strike tell target.do-push-over-3").name(WORDS));
+        assertEquals("When you strike a creature: the creature you struck (throws you over it).", Sense.parse("on_strike tell target.do-push-over-3").explain(WORDS));
+        assertEquals("Crouching Zombie Vault", Sense.parse("on_sneak tell holder/near:zombie[]:10.do-push-over-3").name(WORDS));
+        // What changes something names an ability before what is only for show, and a show alone names it too.
+        assertEquals("Striking Vault", Sense.parse("on_strike tell target.do-show-flame-ring + target.do-push-over-3").name(WORDS));
+        assertEquals("Striking Glimmer", Sense.parse("on_strike tell target.do-show-flame-ring").name(WORDS));
+        // Without a catalog it still has a name and can be read.
+        assertEquals("Hold Reflex", bow.name());
+        assertEquals("When your shot is at its highest: your shot (uses Hold on it if it can, uses View on it if it can).", bow.describe());
+    }
+
+    /** Whatever a line turns into stays within what an act may be done to, on that occasion, and can be saved. */
+    @Test void aLineVariesEveryPartOfWhatItDoesAndStaysWithinWhatMayBeDone() {
+        var inputs = EnumSet.noneOf(AbilityTrigger.class);
+        var acts = new TreeSet<String>(); var refills = new TreeSet<String>(); var charges = new TreeSet<Integer>(); var ways = new TreeSet<String>();
+        var lasts = new TreeSet<Integer>();
+        for (long line = 0; line < 40; line++) {
+            var mutation = new SenseMutation(new Random(line), 0, LIVED, SenseMutation.INPUTS, PLAIN);
+            var sense = mutation.begin();
+            for (int birth = 0; birth < 3000; birth++) {
+                sense = mutation.change(sense, 1);
+                assertEquals(sense, Sense.parse(sense.encode()), sense.encode());
+                assertFalse(sense.name(WORDS).isBlank());
+                assertTrue(sense.explain(WORDS).endsWith("."), sense.explain(WORDS));
+                inputs.add(sense.input());
+                charges.add(sense.pace().charges());
+                if (sense.pace().by() instanceof Sense.Wait wait) refills.add(wait.away() ? "clock" : "play");
+                if (sense.pace().by() instanceof Sense.Deed deed) {
+                    assertTrue(Sense.DEEDS.contains(deed.on()), sense.encode());
+                    for (var condition : deed.when()) assertNull(condition.of().act(), sense.encode());
+                    refills.add(deed.when().isEmpty() ? "any deed" : "a deed with conditions");
+                }
+                boolean worn = sense.input() == Sense.WORN;
+                // What is kept up has no charges and looks at nothing but its holder.
+                if (worn) assertEquals(Sense.Pace.SHARED, sense.pace(), sense.encode());
+                if (worn) for (var condition : sense.when()) assertTrue(Sense.self(condition.of().of()), sense.encode());
+                for (var reading : sense.tell()) {
+                    if (worn) assertTrue(reading.act() != null && Sense.self(reading.of()), sense.encode());
+                    if (reading.act() == null) continue;
+                    var skill = PLAIN.stream().filter(known -> known.name().equals(reading.act())).findFirst().orElseThrow();
+                    acts.add(skill.name());
+                    assertTrue(skill.can(reading.of(), sense.input()), sense.encode());
+                    assertEquals(skill.settled(reading.args()), reading.args(), "every dial stands where it can: " + sense.encode());
+                    if (worn) assertTrue(skill.keeps(), sense.encode());
+                    boolean bare = reading.of().steps().isEmpty(), self = Sense.self(reading.of()), target = bare && reading.of().origin() == Sense.Origin.TARGET;
+                    switch (skill.name()) {
+                        // A look is from somewhere else.
+                        case "view" -> assertFalse(self, sense.encode());
+                        // Only the holder, a creature they met or a shot of their own can be held.
+                        case "hold" -> assertTrue(self || target && (Sense.Reach.MET.on(sense.input()) || Sense.Reach.OWN.on(sense.input())), sense.encode());
+                        case "size" -> assertTrue(self || target && Sense.Reach.MET.on(sense.input()), sense.encode());
+                        case "push" -> ways.add(skill.value("way", reading.args()));
+                        default -> { }
+                    }
+                    if (skill.name().equals("hold")) lasts.add(skill.count("lasts", reading.args()));
+                }
+            }
+        }
+        assertEquals(EnumSet.copyOf(SenseMutation.INPUTS), inputs, "every occasion is reached");
+        assertEquals(Set.of("push", "hold", "view", "size", "show"), acts);
+        assertEquals(Set.of("up", "to", "from", "over"), ways);
+        assertTrue(lasts.size() > 20, "how long something lasts takes many values: " + lasts);
+        assertEquals(Set.of(0, 1, 2, 3, 4, 5), charges);
+        assertEquals(Set.of("clock", "play", "any deed", "a deed with conditions"), refills);
+        // A line whose parents' abilities keep nothing up never comes to be worn that way.
+        var plain = new SenseMutation(new Random(5), 0, LIVED, SenseMutation.INPUTS, List.of(PUSH, HOLD, VIEW));
+        var sense = plain.begin();
+        for (int birth = 0; birth < 3000; birth++) { sense = plain.change(sense, 1); assertNotEquals(Sense.WORN, sense.input(), sense.encode()); }
+    }
+
+    @Test void oneFiringDoesSeveralThingsWhenTheyDrawOnNothingOfTheHolders() {
+        var bow = Sense.parse("on_projectile_apex tell target.do-hold-10 + target.do-view-10");
+        var world = new Field(Map.of());
+        world.target = new Thing("arrow1", "arrow", new TreeMap<>(), 3, 70, 0);
+        world.does("hold", "arrow", 200); world.does("view", "arrow", 100);
+        // Until it is known that they draw on nothing, one firing does one of them.
+        assertEquals(1, bow.sense(world).acts().size());
+        world.free.addAll(Set.of("hold", "view"));
+        var report = bow.sense(world);
+        assertEquals(2, report.acts().size());
+        assertEquals(300, report.extraTicks());
+        assertEquals(3, report.parts(), "itself and two parts");
+        assertTrue(report.did());
+        assertEquals("arrow hold 10, view 10", report.text());
+        report.acts().forEach(act -> act.commit().run());
+        assertEquals(List.of("hold[10] arrow1", "view[10] arrow1"), world.done);
+        // With nothing to do it to, nothing happens and nothing is owed.
+        world.target = null;
+        assertNull(bow.sense(world));
+
+        // A show is seen, not told, and is no part of what the ability costs.
+        var flash = Sense.parse("on_strike tell target.do-show-flame-ring + target.do-push-over-3");
+        world.target = new Thing("z1", "zombie", new TreeMap<>(), 1, 64, 0);
+        world.shows.add("show"); world.free.add("push");
+        world.does("show", "zombie", 0); world.does("push", "zombie", 80);
+        report = flash.sense(world);
+        assertEquals(2, report.acts().size());
+        assertEquals(2, report.parts());
+        assertEquals("zombie push over 3", report.text());
+        assertFalse(report.showOnly());
+        var only = Sense.parse("on_strike tell target.do-show-flame-ring").sense(world);
+        assertTrue(only.showOnly());
+        assertFalse(only.did());
+        assertEquals(1, only.parts());
+        assertEquals("", only.text());
+    }
+
+    @Test void anAbilityMayHoldChargesAndSaysWhatBringsOneBack() {
+        var vault = Sense.parse("on_strike holds 3 by on_slay if target.kind is zombie & holder.time is night tell target.do-push-over-3");
+        assertEquals(vault, Sense.parse(vault.encode()));
+        assertEquals("on_strike holds 3 by on_slay if target.kind is zombie & holder.time is night tell target.do-push-over-3", vault.encode());
+        assertEquals(3, vault.pace().charges());
+        var deed = (Sense.Deed) vault.pace().by();
+        assertEquals(AbilityTrigger.ON_SLAY, deed.on());
+        assertEquals(2, deed.when().size());
+        // One use costs itself, its one part and the act: 20 + 20 + 80 ticks. Three charges make each one two fifths dearer.
+        assertEquals(120, vault.price(WORDS::ticks, WORDS::show));
+        assertEquals(168, vault.pace().dearer(120));
+        assertEquals(120, new Sense.Pace(1, new Sense.Wait(true)).dearer(120));
+        assertEquals(216, new Sense.Pace(5, new Sense.Wait(true)).dearer(120));
+        assertEquals("When you strike a creature: the creature you struck (throws you over it). Holds 3 charges; one returns when you slay a creature"
+                + " (the creature you slew: zombie and you: time night), 2 times.", vault.explain(WORDS));
+        assertEquals("When you jump: throws you up it. Holds 1 charge; one returns after 6 s, also while you are away.",
+                Sense.parse("on_jump holds 1 by clock tell holder.do-push-up-2").explain(WORDS));
+        assertEquals(" Holds 2 charges; one returns after 4 s of play.", Sense.parse("on_jump holds 2 by play tell holder.do-push-up-2").charges(WORDS));
+        assertEquals("", Sense.parse("on_jump tell holder.do-push-up-2").charges(WORDS));
+        assertEquals(Sense.Pace.SHARED, Sense.parse("on_jump tell holder.do-push-up-2").pace());
+        // A show is no part of the price.
+        assertEquals(120, Sense.parse("on_strike tell target.do-show-flame-ring + target.do-push-over-3").price(WORDS::ticks, WORDS::show));
+        assertEquals("45 s", Sense.time(900)); assertEquals("1 s", Sense.time(1)); assertEquals("3 min", Sense.time(3600)); assertEquals("2 h", Sense.time(144000));
+        for (String wrong : List.of("on_worn holds 1 by clock tell holder.do-size-2-1", "on_jump holds 0 by clock tell holder.light",
+                "on_jump holds 6 by clock tell holder.light", "on_jump holds 2 tell holder.light", "on_jump holds 2 by tell holder.light",
+                "on_jump holds 2 by on_nothing tell holder.light", "on_jump holds 2 by clock holds 3 by play tell holder.light"))
+            assertThrows(IllegalArgumentException.class, () -> Sense.parse(wrong), wrong);
+    }
+
+    @Test void aWornAbilityKeepsThingsUpWhileItsConditionsHold() {
+        var small = Sense.parse("on_worn when holder.time is night tell holder.do-size-2-1 + holder.do-show-flame-ring + holder.do-size-2-1");
+        var night = new Field(Map.of("time", "night"));
+        night.does("size", Thing.HOLDER, 0); night.does("show", Thing.HOLDER, 0);
+        var kept = small.keep(night);
+        assertEquals(List.of("size[2, 1]", "show[flame, ring]"), kept.stream().map(Sense.Kept::key).toList(), "each thing once");
+        var ends = kept.stream().map(keeps -> keeps.begin().get()).toList();
+        assertEquals(Set.of("size[2, 1]", "show[flame, ring]"), night.up);
+        ends.forEach(Runnable::run);
+        assertTrue(night.up.isEmpty());
+        var day = new Field(Map.of("time", "day"));
+        day.does("size", Thing.HOLDER, 0);
+        assertEquals(List.of(), small.keep(day), "by day it keeps nothing up");
+        // What the server cannot keep up is passed over, and an ability that answers an occasion keeps nothing up.
+        var other = new Field(Map.of("time", "night"));
+        assertEquals(List.of(), small.keep(other));
+        assertEquals(List.of(), Sense.parse("on_jump tell holder.do-size-2-1").keep(night));
+        // It looks at nothing but the holder: whatever else it names is passed over, and a condition about anything else never holds.
+        assertEquals(1, Sense.parse("on_worn tell holder.do-size-2-1 + holder/near:wheat[]:10.do-size-2-1").keep(night).size());
+        assertEquals(List.of(), Sense.parse("on_worn when holder/near:wheat[]:10.kind is wheat tell holder.do-size-2-1").keep(night));
     }
 
     /** A flat field at height 64, seen from its middle. */
@@ -412,6 +637,22 @@ class SenseTest {
             Integer ticks = skills.get(name + " " + at.kind());
             return ticks == null ? null : new Sense.Act(name, at, at.kind().equals(Thing.HOLDER) ? "your eyes open" : "lit the " + at.kind(), ticks, () -> done.add(name + " " + at.id()));
         }
+        /** Acts that draw on nothing of the holder's, and acts that are only for show. */
+        final Set<String> free = new TreeSet<>(), shows = new TreeSet<>();
+        @Override public Sense.Act act(String name, List<String> args, Thing at) {
+            if (args.isEmpty() && !free.contains(name) && !shows.contains(name)) return act(name, at);
+            Integer ticks = skills.get(name + " " + at.kind());
+            return ticks == null ? null : new Sense.Act(name, at, shows.contains(name) ? "" : name + (args.isEmpty() ? "" : " " + String.join(" ", args)), ticks,
+                    () -> done.add(name + args + " " + at.id()), !free.contains(name) && !shows.contains(name), shows.contains(name));
+        }
+        /** What is being kept up right now. */
+        final Set<String> up = new TreeSet<>();
+        @Override public Sense.Kept keep(String name, List<String> args) {
+            if (!skills.containsKey(name + " " + Thing.HOLDER)) return null;
+            String key = name + args;
+            return new Sense.Kept(name, key, 1, () -> { up.add(key); return () -> up.remove(key); });
+        }
+        Thing target;
         private final Map<String, Thing> things = new LinkedHashMap<>();
         private final Thing holder;
         Field(Map<String, String> holder) { this.holder = new Thing(Thing.HOLDER, Thing.HOLDER, new TreeMap<>(holder), 0, 64, 0); }
@@ -424,7 +665,7 @@ class SenseTest {
         int taken;
         @Override public int taken() { return taken; }
         @Override public Thing holder() { return holder; }
-        @Override public Thing target() { return null; }
+        @Override public Thing target() { return target; }
         @Override public Thing mark() { return null; }
         @Override public Thing at(double x, double y, double z) { return things.get((int) x + "," + (int) z); }
         @Override public Thing nearest(Thing from, Sense.Nearest near) {

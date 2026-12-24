@@ -33,6 +33,9 @@ public final class ArtifactProfileCodec {
             yaml.set(path + "id", entry.getKey()); yaml.set(path + "world", point.world().toString());
             yaml.set(path + "x", point.x()); yaml.set(path + "y", point.y()); yaml.set(path + "z", point.z());
         }
+        // Written only when there are any, so an item without charged abilities is stored as it always was.
+        if (!artifact.abilityChargesSnapshot().isEmpty()) yaml.set("ability-charges", artifact.abilityChargesSnapshot().entrySet().stream()
+                .map(entry -> entry.getKey() + "=" + entry.getValue().encode()).toList());
         yaml.set("ability-recovery.count", artifact.abilityRecoverySnapshot().size());
         int recoveryIndex = 0;
         for (var entry : artifact.abilityRecoverySnapshot().entrySet()) {
@@ -103,6 +106,11 @@ public final class ArtifactProfileCodec {
                 throw new IllegalArgumentException("Invalid parent genome attribution");
             artifact.setGenomeFitnessHistory(obtuseloot.evolution.GenomeFitnessHistory.readFrom(yaml, "genome.fitness"));
             artifact.setInheritanceGeneration(yaml.getInt("inheritance.generation"));
+            for (String row : yaml.getStringList("ability-charges")) {
+                int cut = row.lastIndexOf('=');
+                if (cut <= 0) throw new IllegalArgumentException("Invalid ability charge state");
+                artifact.setAbilityCharge(row.substring(0, cut), obtuseloot.abilities.sense.Charge.parse(row.substring(cut + 1)));
+            }
             var recovery = yaml.getConfigurationSection("ability-recovery.entries");
             int recoveryCount = recovery == null ? 0 : recovery.getKeys(false).size();
             if (!yaml.isInt("ability-recovery.count") || yaml.getInt("ability-recovery.count") != recoveryCount)

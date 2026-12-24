@@ -30,22 +30,25 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
     /** A report such as "Weather Omen: clear sky | no thunder" with its title and separators told apart by color. */
     static String chat(String report) {
         int title = report.indexOf(": ");
+        if (title < 0) return "§7" + report;
         return "§b" + report.substring(0, title + 1) + "§7" + report.substring(title + 1).replace(" | ", " §8| §7");
     }
     protected record Report(String text, String key, double benefit, AbilityOutcomeType type,
-                            Runnable commit, Runnable rollback, List<String> subjects, int parts, long extra) {
+                            Runnable commit, Runnable rollback, List<String> subjects, int parts, long extra, boolean apart) {
         protected Report(String text, String key, double benefit, AbilityOutcomeType type, Runnable commit, Runnable rollback) {
-            this(text, key, benefit, type, commit, rollback, List.of(), 1, 0);
+            this(text, key, benefit, type, commit, rollback, List.of(), 1, 0, false);
         }
+        /** It pays for itself, with a charge of its own: the item's other abilities need not wait for it. */
+        protected Report apart(boolean apart) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart); }
         protected Report(String text, String key, double benefit, AbilityOutcomeType type) {
             this(text, key, benefit, type, () -> { }, () -> { });
         }
         /** The blocks, creatures or places the text is about. The report earns credit when the holder acts on one. */
-        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things, parts, extra); }
+        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things, parts, extra, apart); }
         /** Recovery is per part; only an ability made of parts has more than one. */
-        protected Report costing(int parts) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra); }
+        protected Report costing(int parts) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart); }
         /** Recovery in ticks on top of the parts, whatever a part is set to cost. */
-        protected Report plus(long ticks) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, ticks); }
+        protected Report plus(long ticks) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, ticks, apart); }
     }
     protected static Report information(String title, List<String> facts, double output, String key) {
         return information(title, facts, facts, output, key);
@@ -134,14 +137,15 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             long readyAt = Math.addExact(context.gameTick(), recovery);
             var result = AbilityExecutionResult.observed(definition, context, report.type(), report.benefit(), null, report.text())
                     .withObservationKey(report.key()).withPerformance(new AbilityPerformanceMeasurement(report.benefit(), recovery));
-            artifact.setAbilityReadyAt(definition.id(), readyAt);
+            if (!report.apart()) artifact.setAbilityReadyAt(definition.id(), readyAt);
             try {
                 report.commit().run();
                 // Kept per holder: whoever takes the item over has not heard any of it yet.
                 var listener = new Listener(artifact.getArtifactStorageKey(), player.getUniqueId(), definition.id());
                 long quiet = repeatQuietTicks(context);
                 if (shouldAnnounce(listener, report.key(), context.gameTick(), quiet)) {
-                    tell(player, chat(report.text()), context);
+                    // What is seen to happen needs no line of text.
+                    if (!report.text().isBlank()) tell(player, chat(report.text()), context);
                     // Being at a place already is not going there.
                     result = result.withSubjects(report.subjects().stream().filter(subject -> !subject.startsWith("place:")
                             || !ServerSurroundings.arrived(player.getLocation(), subject)).toList());
@@ -150,7 +154,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
                     lastAnnounced.put(listener, new Announced(report.key(), context.gameTick()));
             } catch (RuntimeException | Error failure) {
                 try { report.rollback().run(); } catch (RuntimeException | Error rollback) { failure.addSuppressed(rollback); }
-                if (artifact.abilityReadyAt(definition.id()) == readyAt) artifact.setAbilityReadyAt(definition.id(), previous);
+                if (!report.apart() && artifact.abilityReadyAt(definition.id()) == readyAt) artifact.setAbilityReadyAt(definition.id(), previous);
                 throw failure;
             }
             return result;

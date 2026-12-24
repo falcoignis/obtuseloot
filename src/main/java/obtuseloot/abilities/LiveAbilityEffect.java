@@ -8,6 +8,10 @@ public interface LiveAbilityEffect {
     default java.util.Set<AbilityTrigger> otherTriggers() { return java.util.Set.of(); }
     /** Input applicability is checked before an attempt or budget is recorded. */
     default boolean applicable(AbilityEventContext context) { return true; }
+    /** Whether something that happens on this occasion matters to the ability although it does not answer it. */
+    default boolean watches(AbilityDefinition definition, AbilityTrigger occasion) { return false; }
+    /** Such an occasion came about for the holder of an item that has the ability on. */
+    default void watched(AbilityDefinition definition, AbilityEventContext context, org.bukkit.entity.Player player) { }
     /** The holder left the server; anything remembered about what they were told can go. */
     default void forget(java.util.UUID holder) { }
     default AbilityExecutionResult execute(AbilityDefinition definition, AbilityEventContext context, int stage,

@@ -151,7 +151,13 @@ final class ModeledWorld implements AutoCloseable {
     private final Terms terms;
     private final Heredity heredity;
     private final Random random, terrain;
-    private final AbilityRegistry catalog = new AbilityRegistry().implementedOnly();
+    /**
+     * This world brings about five occasions: travelling, company, a harvest and the two clicks. An ability that answered
+     * a blow or a shot would never be set off here, so no item is born with one. A server brings about all of them.
+     */
+    private final AbilityRegistry catalog = new AbilityRegistry().implementedOnly().answering(java.util.List.of(obtuseloot.abilities.AbilityTrigger.ON_WORLD_SCAN,
+            obtuseloot.abilities.AbilityTrigger.ON_PLAYER_WITNESS, obtuseloot.abilities.AbilityTrigger.ON_BLOCK_HARVEST,
+            obtuseloot.abilities.AbilityTrigger.ON_BLOCK_INSPECT, obtuseloot.abilities.AbilityTrigger.ON_ENTITY_INSPECT));
     private final SeededAbilityResolver resolver = new SeededAbilityResolver(catalog, new obtuseloot.memory.ArtifactMemoryEngine(),
             new obtuseloot.ecosystem.ArtifactEcosystemSelfBalancingEngine(), new obtuseloot.lineage.LineageRegistry(),
             new obtuseloot.lineage.LineageInfluenceResolver(), null);

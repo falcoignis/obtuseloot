@@ -20,6 +20,13 @@ public final class IntegrationSupport {
                 manager.addPermission(permission); created.add(permission);
             }
         }
+        // Each plain thing an evolved ability can do has a node of its own, so a server can take one away and leave the rest.
+        for (var verb : catalog.verbs().all()) {
+            if (manager.getPermission(verb.permission()) == null) {
+                var permission = new Permission(verb.permission(), PermissionDefault.TRUE);
+                manager.addPermission(permission); created.add(permission);
+            }
+        }
         boolean aura = manager.isPluginEnabled("AuraSkills");
         boolean luck = manager.isPluginEnabled("LuckPerms");
         boolean papi = manager.isPluginEnabled("PlaceholderAPI");

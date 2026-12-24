@@ -493,8 +493,103 @@ public class AbilityRegistry {
 
     /** A sense borrows from the abilities of the catalog it is in, so each catalog has its own. */
     private List<AbilityRegistration> bound(List<AbilityRegistration> registrations) {
-        return registrations.stream().map(entry -> entry.liveEffect() instanceof obtuseloot.abilities.effects.SenseEffect
-                ? entry.withLiveEffect(new obtuseloot.abilities.effects.SenseEffect(this::lender)) : entry).toList();
+        return registrations.stream().map(entry -> {
+            if (!(entry.liveEffect() instanceof obtuseloot.abilities.effects.SenseEffect)) return entry;
+            var effect = new obtuseloot.abilities.effects.SenseEffect(this::lender, verbs, acts);
+            // The one ability that both answers occasions and, for a program that is worn, keeps things up.
+            return new AbilityRegistration(entry.template(), effect, entry.activation(), effect.worn(), entry.performanceModel(), entry.playerHint());
+        }).toList();
+    }
+
+    /** The plain things an evolved ability can do besides borrowing from a base ability. */
+    private final obtuseloot.abilities.verbs.Verbs verbs = new obtuseloot.abilities.verbs.Verbs(obtuseloot.abilities.verbs.GameWords.LIVE);
+    public obtuseloot.abilities.verbs.Verbs verbs() { return verbs; }
+    /** What this catalog knows of everything an evolved ability may do: how it reads, what it costs, what to call it. */
+    private final obtuseloot.abilities.sense.Sense.Acts acts = new obtuseloot.abilities.sense.Sense.Acts() {
+        @Override public String says(obtuseloot.abilities.sense.Sense.Reading act) { return says(act, null); }
+        @Override public String says(obtuseloot.abilities.sense.Sense.Reading act, AbilityTrigger input) {
+            var verb = verbs.get(act.act());
+            if (verb == null) return obtuseloot.abilities.sense.Sense.lent(AbilityRegistry.this::lent).says(act);
+            return verb.says(verb.skill().settled(act.args()), obtuseloot.abilities.sense.Sense.self(act.of()), input == obtuseloot.abilities.sense.Sense.WORN);
+        }
+        @Override public String noun(obtuseloot.abilities.sense.Sense.Reading act) {
+            var verb = verbs.get(act.act());
+            return verb == null ? null : verb.noun(verb.skill().settled(act.args()));
+        }
+        @Override public long ticks(obtuseloot.abilities.sense.Sense.Reading act) {
+            var verb = verbs.get(act.act());
+            if (verb != null) return verb.ticks(verb.skill().settled(act.args()));
+            var lender = lenders.get(act.act());
+            return lender == null ? 0 : lender.effect().ticks();
+        }
+        @Override public boolean show(obtuseloot.abilities.sense.Sense.Reading act) {
+            var verb = verbs.get(act.act());
+            return verb != null && verb.skill().show();
+        }
+        /**
+         * Set by hand, and a server can set them otherwise: how much waiting a deed is worth. Nothing measures what a
+         * slain creature is worth against a loaf of bread.
+         */
+        @Override public long pays(AbilityTrigger deed) {
+            long worth = switch (deed) { case ON_SLAY, ON_BREED -> 600; case ON_EAT -> 300; case ON_CRAFT -> 200; case ON_BLOCK_HARVEST -> 100; default -> 40; };
+            return Math.max(1, obtuseloot.config.RuntimeSettings.get().utilityRecovery("deed_" + deed.name().toLowerCase(java.util.Locale.ROOT), worth));
+        }
+    };
+    public obtuseloot.abilities.sense.Sense.Acts acts() { return acts; }
+
+    /**
+     * A starting ability that is written the way evolved ones are: an occasion and what is done on it. It is drawn for a
+     * new item like any base ability and belongs to that item's line from then on, which may turn every part of it into
+     * something else. {@code only} narrows the kinds of item it starts on beyond what its occasion already asks for.
+     */
+    public record Starter(obtuseloot.abilities.sense.Sense sense, Set<obtuseloot.artifacts.EquipmentRole> only) {
+        public boolean fits(obtuseloot.artifacts.Artifact item) {
+            if (only.isEmpty() || !obtuseloot.artifacts.EquipmentArchetype.isEquipment(item.getItemCategory())) return only.isEmpty();
+            var kind = obtuseloot.artifacts.EquipmentArchetype.fromId(item.getItemCategory());
+            return only.stream().anyMatch(kind::hasRole);
+        }
+    }
+    private Starter starter(String program, obtuseloot.artifacts.EquipmentRole... only) {
+        var written = obtuseloot.abilities.sense.Sense.parse(program);
+        // Every dial is set to something this server has: a name the game no longer knows gives way to one it does.
+        var tell = written.tell().stream().map(reading -> reading.act() == null || verbs.get(reading.act()) == null ? reading
+                : new obtuseloot.abilities.sense.Sense.Reading(reading.of(), verbs.get(reading.act()).skill().property(reading.args()))).toList();
+        return new Starter(new obtuseloot.abilities.sense.Sense(written.input(), written.pace(), written.when(), tell), Set.of(only));
+    }
+    /**
+     * The first four are the owner's own examples (2026-12-24): a shot that hangs at its highest point while its holder
+     * looks from there, a spear that vaults over what it strikes, armor that makes its wearer one block tall, and armor
+     * that makes them three. The rest are in the same spirit, and between them use every verb and every way an ability
+     * can come back, so that all of it is there for lines to recombine.
+     */
+    private final List<Starter> starters = List.of(
+            starter("on_projectile_apex tell target.do-hold-10 + target.do-view-10"),
+            starter("on_strike tell target.do-push-over-2", obtuseloot.artifacts.EquipmentRole.SPEAR),
+            starter("on_worn tell holder.do-size-2-5"),
+            starter("on_worn tell holder.do-size-6-5"),
+            starter("on_projectile_land holds 2 by clock tell target.do-put-48"),
+            starter("on_shoot tell holder.do-push-from-2 + holder.do-show-cloud-burst"),
+            starter("on_jump holds 3 by play tell holder.do-push-up-3"),
+            starter("on_sneak holds 1 by clock tell holder.do-hold-4 + holder.do-show-end_rod-ring"),
+            starter("on_blocked tell target.do-toss-from-3 + target.do-show-cloud-burst"),
+            starter("on_strike holds 2 by on_slay tell target.do-swap"),
+            starter("on_strike tell target.do-toss-up-2 + target.do-give-slow_falling-4"),
+            starter("on_hurt tell target.do-size-2-10"),
+            starter("on_eat tell holder.do-size-6-30"),
+            starter("on_block_break holds 3 by on_craft tell holder.do-give-haste-8"),
+            starter("on_worn when holder.time is night tell holder.do-give-night_vision-5 + holder.do-show-end_rod-halo"),
+            starter("on_worn tell holder.do-show-flame-spiral"),
+            starter("on_strike tell target.do-show-flame-burst + target.do-sound-block.amethyst_block.chime-12"),
+            starter("on_slay tell holder.do-give-speed-6 + holder.do-show-happy_villager-column"));
+    public List<Starter> starters() { return starters; }
+
+    /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */
+    private Set<AbilityTrigger> occasions = Set.copyOf(obtuseloot.abilities.sense.SenseMutation.INPUTS);
+    public Set<AbilityTrigger> occasions() { return occasions; }
+    public AbilityRegistry answering(java.util.Collection<AbilityTrigger> only) {
+        var copy = new AbilityRegistry(registrations);
+        copy.occasions = Set.copyOf(only);
+        return copy;
     }
 
     /** A base ability that lends what it does, with the ability as items carry it. */
@@ -517,12 +612,15 @@ public class AbilityRegistry {
     /** Null when no ability of this catalog lends under that name: taking an ability out takes its act out of every evolved one. */
     public Lender lender(String name) { return lenders.get(name); }
     /** What a child's senses may learn to do: what the abilities its parent carried do, and what its senses did already. */
-    List<obtuseloot.abilities.sense.Sense.Skill> skills(StoredAbilities held) {
+    public List<obtuseloot.abilities.sense.Sense.Skill> skills(StoredAbilities held) {
         var skills = new ArrayList<obtuseloot.abilities.sense.Sense.Skill>();
         for (var entry : held.entries()) {
             var lender = entry.sense() == null ? lenders.get(Lender.name(entry.id())) : null;
             if (lender != null && lender.own().id().equals(entry.id())) skills.add(lender.skill());
-            if (entry.sense() != null) for (var reading : entry.sense().tell()) if (reading.act() != null && lenders.containsKey(reading.act())) skills.add(lenders.get(reading.act()).skill());
+            if (entry.sense() != null) for (var reading : entry.sense().tell()) {
+                if (reading.act() != null && lenders.containsKey(reading.act())) skills.add(lenders.get(reading.act()).skill());
+                else if (reading.act() != null && verbs.get(reading.act()) != null) skills.add(verbs.get(reading.act()).skill());
+            }
         }
         return skills.stream().distinct().toList();
     }
@@ -540,20 +638,22 @@ public class AbilityRegistry {
 
     public List<AbilityRegistration> registrations() { return registrations; }
     public AbilityRegistry implementedOnly() {
-        return new AbilityRegistry(registrations.stream().filter(AbilityRegistration::implemented)
+        var only = new AbilityRegistry(registrations.stream().filter(AbilityRegistration::implemented)
                 .filter(entry -> entry.liveEffect() == null || entry.liveEffect().enabledForSelection()).toList());
+        only.occasions = occasions;
+        return only;
     }
     public AbilityRegistration registrationById(String id) { return byId.get(AbilityDefinition.catalogId(id)); }
     /** The text telling a player how to use an ability, in full, or null when the ability has none. */
     public String playerHint(AbilityDefinition ability) {
         var sense = ability.sense();
         AbilityRegistration registration = registrationById(ability.id());
-        return sense != null ? sense.describe(this::lent) : registration == null ? null : registration.playerHint();
+        return sense != null ? sense.explain(acts) : registration == null ? null : registration.playerHint();
     }
     /** The same on an item, where a long sense is told in short; {@code more} says where to read all of it. */
     public String itemHint(AbilityDefinition ability, String more) {
         var sense = ability.sense();
-        return sense != null ? sense.brief(this::lent, more) : playerHint(ability);
+        return sense != null ? sense.brief(acts, this::lent, more) : playerHint(ability);
     }
     private String lent(String act) { return lenders.containsKey(act) ? lenders.get(act).own().name() : null; }
     public AbilityTemplate templateById(String id) {

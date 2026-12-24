@@ -52,6 +52,7 @@ public record AbilityRegistration(AbilityTemplate template, LiveAbilityEffect li
     }
     /** Where and how this ability acts; one that answers another trigger follows that trigger's rules. */
     public AbilityActivationPolicy activationFor(AbilityDefinition definition) {
+        if (definition.sense() != null) return AbilityActivationPolicy.evolved(definition.trigger());
         return template.trigger() == definition.trigger() ? activation : AbilityActivationPolicy.defaults(definition.trigger());
     }
 }

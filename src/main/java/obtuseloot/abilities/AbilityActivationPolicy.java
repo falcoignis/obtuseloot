@@ -18,6 +18,34 @@ public record AbilityActivationPolicy(Mode mode, Set<EquipmentSlot> slots) {
     public boolean usableOn(Artifact item) {
         return mode != Mode.ACTION || !ArtifactEligibility.isArmorEligible(item);
     }
+    /**
+     * Whether an evolved ability of this item can answer that occasion: it has to belong to what the item is and how it
+     * is used. Only what shoots has shots, only what is struck with has blows, only a shield blocks, and only what is
+     * worn on the body is worn all the time.
+     */
+    public static boolean fits(AbilityTrigger occasion, Artifact item) {
+        if (!obtuseloot.artifacts.EquipmentArchetype.isEquipment(item.getItemCategory())) return evolved(occasion).usableOn(item);
+        var kind = obtuseloot.artifacts.EquipmentArchetype.fromId(item.getItemCategory());
+        boolean armor = kind.hasRole(obtuseloot.artifacts.EquipmentRole.ARMOR), shield = kind.hasRole(obtuseloot.artifacts.EquipmentRole.SHIELD),
+                shoots = kind.hasRole(obtuseloot.artifacts.EquipmentRole.RANGED_WEAPON) || kind == obtuseloot.artifacts.EquipmentArchetype.TRIDENT;
+        return switch (occasion) {
+            case ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_LAND -> shoots;
+            case ON_STRIKE -> !armor && !shield && !kind.hasRole(obtuseloot.artifacts.EquipmentRole.RANGED_WEAPON);
+            case ON_BLOCKED -> shield;
+            case ON_WORN -> armor;
+            case ON_HURT, ON_NOTICED -> armor || shield;
+            default -> evolved(occasion).usableOn(item);
+        };
+    }
+    /** Where an evolved ability has to be to answer: a blow belongs to the hand that struck, a shot or a block to either hand. */
+    public static AbilityActivationPolicy evolved(AbilityTrigger trigger) {
+        return switch (trigger) {
+            case ON_STRIKE -> new AbilityActivationPolicy(Mode.REACTION, Set.of(EquipmentSlot.HAND));
+            case ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_LAND, ON_BLOCKED -> new AbilityActivationPolicy(Mode.REACTION, Set.of(EquipmentSlot.HAND, EquipmentSlot.OFF_HAND));
+            case ON_WORN -> new AbilityActivationPolicy(Mode.PASSIVE, Set.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET));
+            default -> defaults(trigger);
+        };
+    }
     public static AbilityActivationPolicy defaults(AbilityTrigger trigger) {
         return switch (trigger) {
             case ON_BLOCK_INSPECT, ON_ENTITY_INSPECT, ON_RITUAL_INTERACT, ON_SOCIAL_INTERACT ->

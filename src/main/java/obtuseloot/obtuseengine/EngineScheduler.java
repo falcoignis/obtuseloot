@@ -137,6 +137,8 @@ public class EngineScheduler {
                 obtuseloot.events.FollowThroughListener.checkArrivals(main);
             if (plugin instanceof obtuseloot.ObtuseLoot main && main.getEquipmentAbilities() != null)
                 main.getEquipmentAbilities().tick();
+            var stage = obtuseloot.abilities.verbs.Stage.live();
+            if (stage != null) stage.tick();
             if (plugin instanceof obtuseloot.ObtuseLoot main && main.getAirJumps() != null) main.getAirJumps().tick();
             evolutionQueue.tick(RuntimeSettings.get().noncombatUpdateIntervalTicks(),
                     update -> applyEvolution(update, true), this::logEvolutionFailure);

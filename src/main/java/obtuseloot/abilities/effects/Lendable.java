@@ -16,6 +16,8 @@ public interface Lendable {
     boolean lends();
     /** What it may be done to. */
     Sense.Reach reach();
+    /** What doing it costs, in ticks of recovery. */
+    default long ticks() { return 0; }
     /**
      * What it would do now to {@code thing}, a block, a creature or the holder; null when there is nothing to do or
      * whoever guards the thing says no. For a block that was not clicked the ability asks that itself.

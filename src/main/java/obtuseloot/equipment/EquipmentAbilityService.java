@@ -144,8 +144,8 @@ public final class EquipmentAbilityService {
                 display.add(definition.name());
                 if (registration.passiveEffect() == null || player.isDead()) continue;
                 try {
-                    var contribution = registration.passiveEffect().contribution(player, binding.artifact(), definition);
-                    if (contribution != null) requests.add(new PassiveEffectController.Request(binding.key(), definition.id(), contribution));
+                    for (var contribution : registration.passiveEffect().contributions(player, binding.artifact(), definition))
+                        requests.add(new PassiveEffectController.Request(binding.key(), definition.id(), contribution));
                 } catch (RuntimeException exception) { logger.log(Level.SEVERE, "Passive evaluation failed for " + definition.id(), exception); }
             }
             names.put(slot, List.copyOf(display));
@@ -199,8 +199,13 @@ public final class EquipmentAbilityService {
         var worn = equipped(player.getUniqueId());
         if (worn == null || worn.isEmpty() || !abilities.registry().hasLiveEffect(trigger)) return false;
         for (var binding : worn.values())
-            for (var definition : definitions(player.getUniqueId(), binding.artifact())) if (definition.trigger() == trigger) return true;
+            for (var definition : definitions(player.getUniqueId(), binding.artifact())) if (definition.trigger() == trigger || watches(definition, trigger)) return true;
         return false;
+    }
+    /** An ability may care about an occasion it does not answer: a charge that returns when its holder slays something, for one. */
+    private boolean watches(AbilityDefinition definition, AbilityTrigger trigger) {
+        var registration = abilities.registry().registrationById(definition.id());
+        return registration != null && registration.liveEffect() != null && registration.liveEffect().watches(definition, trigger);
     }
     public Token capture(Player player, AbilityInput input) {
         reconcile(player);
@@ -223,6 +228,16 @@ public final class EquipmentAbilityService {
             var binding = equipped(token.player).get(slot);
             if (binding == null || !binding.sameIdentity(token.bindings.get(slot))) continue;
             var allowed = new HashSet<String>();
+            for (var definition : definitions(token.player, binding.artifact())) {
+                if (watches(definition, trigger)) {
+                    var registration = abilities.registry().registrationById(definition.id());
+                    if (registration.supports(definition) && registration.activationFor(definition).slots().contains(slot) && permitted(player, registration)) {
+                        var watching = new AbilityEventContext(trigger, binding.artifact(), binding.artifact().getItemReputation(), value, source, runtime, event, true);
+                        try { registration.liveEffect().watched(definition, watching, player); artifacts.markDirty(binding.artifact()); }
+                        catch (RuntimeException exception) { logger.log(Level.SEVERE, "Could not tell " + definition.id() + " of " + trigger, exception); }
+                    }
+                }
+            }
             for (var definition : definitions(token.player, binding.artifact())) {
                 var registration = abilities.registry().registrationById(definition.id());
                 if (definition.trigger() != trigger || registration == null || registration.liveEffect() == null
