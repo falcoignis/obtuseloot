@@ -638,6 +638,34 @@ shared among its senses by how much each holds (`AbilityInheritance.rate`, `Sens
 bring no change at all. What a change is stays as this round made it. A change that cannot be made (the only reading would
 go, a condition would go where there is none) is drawn again, so that a short sense changes as often as a long one.
 
+**After the correction, without the line** (`da0fb9f` with the line out of reach, in a copy that was never pushed; same
+seeds, turns and arms):
+
+| | changing | steady | living |
+| --- | --- | --- | --- |
+| Rows failed, plugin with the aids | 5 | 5 | 5 |
+| Rows failed, plugin without the aids | 5 | 5 | 5 |
+| Trips led: plugin with the aids | 11.26 | 21.96 | 3.35 |
+| Trips led: plugin without the aids | 11.80 | 21.39 | 3.17 |
+| Trips led: kit | 13.30 | 19.79 | 4.41 |
+| Trips led: frozen | 10.98 | 21.41 | 3.05 |
+| Plugin with the aids less kit, seed by seed | -2.03 ± 0.44 | +2.17 ± 0.45 | -1.06 ± 0.18 |
+| Plugin without the aids less kit, seed by seed | -1.50 ± 0.38 | +1.59 ± 0.41 | -1.24 ± 0.25 |
+| Plugin with the aids less frozen, seed by seed | +0.28 ± 0.36 | +0.55 ± 0.32 | +0.30 ± 0.34 |
+| Families born, plugin with the aids | 96 | 123 | 58 |
+| Working parts per ability, middle third, then last | 3.15, 3.18 | 4.01, 4.29 | 2.79, 2.65 |
+| Trips led by thirds, plugin with the aids | 8.0, 11.6, 11.3 | 11.7, 19.8, 22.0 | 2.1, 3.7, 3.4 |
+| Trips led by thirds, kit | 12.6, 13.2, 13.3 | 17.3, 19.7, 19.8 | 5.0, 4.8, 4.4 |
+
+- **Lines of descent are back,** and rows 1 to 4 pass in all six cases.
+- **Without the line the plugin is ahead of the kit in the steady world and behind it where wants change.** The single
+  runs above, which had the plugin level with the kit or ahead of it in all three worlds, were made with one change for
+  each sense. The corrected count brings fewer changes to each sense, and the trials above had shown that fewer changes
+  lead more rarely in the changing world. So lines of descent and the speed of adapting pull against each other here.
+- **Growth does not go on by row 5 in any world.** In the steady world abilities in use do gain working parts, but the
+  frozen copy keeps up: what had worked by the end of the first third was already as large as what pays later. In the
+  other two worlds the plugin levels off by the middle third, below the kit.
+
 ### On a real server, fourth round
 
 Purpur 26.2 build 2633 with YAML, two test players, on the state with the one line (`947859f`): **126 of 127 checks, and 7

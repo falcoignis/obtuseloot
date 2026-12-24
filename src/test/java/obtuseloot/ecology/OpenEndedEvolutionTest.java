@@ -43,8 +43,13 @@ class OpenEndedEvolutionTest {
     }
     /** Selection comes first, because random breeding needs its share of founders. */
     private static final List<ModeledWorld.Heredity> ARMS = List.of(ModeledWorld.Heredity.values());
-    /** Runs every arm with one seed, in a process of its own: worlds in one process would influence each other. */
+    /**
+     * Runs every arm with one seed, in a process of its own: worlds in one process would influence each other. A fourth
+     * argument, which the experiment never gives, names the only arms to run when something is looked into; they run in the
+     * experiment's order, and what an arm measures depends on the arms before it in the same process.
+     */
     public static void main(String[] args) {
+        var only = args.length > 3 ? List.of(args[3].toUpperCase(Locale.ROOT).split(",")) : null;
         String name = args[0];
         int turns = Integer.parseInt(args[1]);
         long seed = Long.parseLong(args[2]);
@@ -59,6 +64,7 @@ class OpenEndedEvolutionTest {
         };
         double[] founders = new double[0];
         for (var arm : ARMS) {
+            if (only != null && !only.contains(arm.name())) continue;
             var world = run(terms, arm, founders, turns);
             if (arm == ModeledWorld.Heredity.SELECTION) founders = world.foundersByTime();
             var thirds = OpenEndedness.measure(world, turns).thirds();
