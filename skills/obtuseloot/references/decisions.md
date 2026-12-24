@@ -244,8 +244,9 @@ choices for review, not a new owner-confirmed balance policy. Read
   growth goes on and evolution is no longer behind the hand-made kit, measured in a registered run, and then the tag
   needs a new approval.**
   Where that stands (2026-12-24, fifth registered run, seeds 701 to 712): evolution is ahead of the kit in all three
-  worlds, on a state that holds two things the owner has not ruled on (the one line; new searches at full reach).
-  Growth (row 5) fails in every world. What growth is to mean for the alpha has been put to the owner and is open.
+  worlds, on a state with the one line (decided by the owner later that day, see below) and with new searches at full
+  reach, which the owner has not ruled on. Growth (row 5) fails in every world. What growth is to mean for the alpha
+  has been put to the owner and is open.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 
@@ -282,15 +283,19 @@ choices for review, not a new owner-confirmed balance policy. Read
   development seeds. No cap, floor or target size exists; a sense of one reading can only grow, so
   length drifts upward even without selection, and that drift is not counted as growth. This is ordinary mutation; wild
   mutation stays held.
-- **PROPOSED, NOT DECIDED: above the hotbar one firing of a sense tells one line of 80 characters, its name included**
-  (Claude, fourth round, 2026-12-23; **the owner decides**, and until then it is a separate commit that is not merged).
+- **DECIDED (owner, 2026-12-24): above the hotbar one firing of a sense tells one line of 80 characters, its name
+  included, and worn items that speak at the same moment share that line.** Asked: "Do you want the one-line limit of 80
+  characters on messages above the hotbar, with items that speak at the same moment sharing that line, or should a sense
+  keep telling everything it finds even though long lines run off the screen?" Answer: "80 cahracters" (owner). Claude
+  read that as yes to the limit together with the shared line, said so, and proceeded on it. (Proposed by Claude in the
+  fourth round, 2026-12-23, and kept as a separate commit until this answer.)
   What finds no room is not told, costs nothing and earns nothing, and nothing after it is told. What a sense does it does
   all the same. Senses that answer a click are told in chat and are not limited. Reason: that line does not wrap, and a
   grown sense told four and more things at once, which runs off both edges of the screen. **It is a bound set by hand and
   trades away some emergence:** what one message tells can no longer grow past a line. On the development seed everybody
   led players a third to a half less often with it, evolution and the hand-made kit alike.
-  **Part of the same proposal since 2026-12-24: the line is the holder's, so what several worn items tell in the same
-  tick shares it,** joined by " · "; a later item gets what is left, and what finds no room is not told, costs nothing
+  **Part of the same decision: the line is the holder's, so what several worn items tell in the same tick shares
+  it,** joined by " · "; a later item gets what is left, and what finds no room is not told, costs nothing
   and stays ready. Reason: above the hotbar a new line takes the place of the one before, so of two items that answered
   one chunk crossing a player saw only the second, while both were charged and credited (shown on a server, check E11).
   In the model everybody then leads a quarter to a half less often again, the kit as well; the earlier numbers counted

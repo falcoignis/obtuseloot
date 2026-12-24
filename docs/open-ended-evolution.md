@@ -1132,7 +1132,8 @@ run goes on (last third less first, -0.27 ± 0.12), and the plugin does not (+0.
 
 - It is a model and not a server, and the selection aids are on in the plugin.
 - **The state measured is a proposal.** It holds the one line and the shared line, and new searches at full reach. The
-  owner has decided on none of the three. Without the line a server credits items for words nobody saw; without the
+  owner has decided on none of the three. (Later the same day the owner decided for the line and the shared line; the
+  full reach is still not ruled on.) Without the line a server credits items for words nobody saw; without the
   full reach the plugin is, in all the model measures, the one of the fourth run, which was behind the kit in the
   living world.
 - **Full reach is set by hand, as the kit's reach is.** The fourth run's gap in the living world was the kit's reach, and
@@ -1143,4 +1144,5 @@ run goes on (last third less first, -0.27 ± 0.12), and the plugin does not (+0.
   this model. It does not show that nobody could write a better kit.
 - Growth stays as it was: no row 5 anywhere, and what growth is to mean for an alpha is the owner's to say.
 - On a server the open finding E5 stays, what a chunk crossing costs in ordinary play is not measured, and the server
-  kit was run on YAML only on this state.
+  kit was run on YAML only on this state. (Run on SQLite and MySQL later the same day; results and two findings in
+  `server-tests/release-readiness/README.md`.)
