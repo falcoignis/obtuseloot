@@ -13,6 +13,10 @@ import java.util.stream.IntStream;
  * for ever. So growth is measured on its own: how many parts work together in an ability, and new <em>ways</em> to lead
  * somebody. A way is what is listened to and every step from there to the thing, as {@link ModeledWorld.Form} tells it,
  * without the names, values and distances that the world supplies, and without conditions and mixtures.
+ *
+ * <p>Since abilities also do things, and the owner asked for plenty of different ones in place of ever larger ones,
+ * variety in what they do is measured as well. Nothing in the game says whether a holder wanted a leap, so nothing here
+ * counts how often one came about: an ability counts once for each way of doing that works for it.
  */
 final class OpenEndedness {
     /** An ability, one of its parts or a kind of thing counts from this many trips, and a family from this many carriers. */
@@ -29,9 +33,10 @@ final class OpenEndedness {
      * the way to a thing, every condition that matters and every mark left is one.
      */
     record Third(double met, double led, double acted, double abilities, double kinds, double served, double ways, double evenWays, double parts,
-                 double born, double lost, double newcomers) {
-        double[] cells() { return new double[]{met, led, acted, abilities, kinds, served, ways, evenWays, parts, born, lost, newcomers}; }
-        static Third of(double[] v) { return new Third(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11]); }
+                 double born, double lost, double newcomers, double doing, double doers, double fresh) {
+        double[] cells() { return new double[]{met, led, acted, abilities, kinds, served, ways, evenWays, parts, born, lost, newcomers, doing, doers, fresh}; }
+        /** Numbers written before abilities did anything have twelve cells. */
+        static Third of(double[] v) { return new Third(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v.length > 12 ? v[12] : 0, v.length > 12 ? v[13] : 0, v.length > 12 ? v[14] : 0); }
     }
     record Result(List<Third> thirds) { }
 
@@ -65,10 +70,33 @@ final class OpenEndedness {
         int fewer = Math.min(trips.get(1).size(), trips.get(2).size());
         for (int i = 1; i < 3; i++) even[i] = newWays(trips.subList(0, i), trips.get(i), fewer);
         double thousands = turns / 3000.0, players = world.players(), items = world.population();
+        var doing = doing(world, turns);
         return new Result(IntStream.range(0, 3).mapToObj(i -> new Third(met[i] / thousands / players, led[i] / thousands / players, acted[i] / thousands / items,
                 effective(trips.get(i), ModeledWorld.Credit::ability), effective(trips.get(i), ModeledWorld.Credit::kind),
                 trips.get(i).stream().collect(Collectors.groupingBy(ModeledWorld.Credit::kind, Collectors.counting())).values().stream().filter(count -> count >= WORKS).count(),
-                ways[i] / thousands, even[i] / thousands, working[i] == 0 ? 0 : parts[i] / working[i], born[i], lost[i], newcomers[i] / thousands)).toList());
+                ways[i] / thousands, even[i] / thousands, working[i] == 0 ? 0 : parts[i] / working[i], born[i], lost[i], newcomers[i] / thousands,
+                doing.get(i)[0], doing.get(i)[1] / thousands / players, doing.get(i)[2] / thousands)).toList());
+    }
+    /**
+     * What abilities did besides telling, for each third: the effective number of ways of doing among {@link #SAMPLE}
+     * abilities that do something, how many abilities do something, and how many ways work that worked for nobody in an
+     * earlier third. An ability does something in a way when one item did it at least {@link #WORKS} times in the third.
+     * A way is the occasion, whom or what it was done to, and what was done, without how far or how long: a leap at a
+     * jump, a halt in the air at a blow taken, a shove of the creature a shot struck.
+     */
+    private static List<double[]> doing(ModeledWorld world, int turns) {
+        List<Map<List<Object>, Integer>> counts = List.of(new HashMap<>(), new HashMap<>(), new HashMap<>());
+        for (var done : world.done) if (done.turn() < turns) counts.get(third(done.turn(), turns)).merge(List.of(done.item(), done.ability(), done.way()), 1, Integer::sum);
+        var known = new HashSet<String>();
+        var result = new ArrayList<double[]>();
+        for (var third : counts) {
+            var works = third.entrySet().stream().filter(entry -> entry.getValue() >= WORKS).map(Map.Entry::getKey).toList();
+            var ways = works.stream().map(key -> (String) key.get(2)).sorted().toList();
+            long fresh = ways.stream().distinct().filter(way -> !known.contains(way)).count();
+            known.addAll(ways);
+            result.add(new double[] {ways.isEmpty() ? 0 : effective(ways, way -> way), works.stream().map(key -> key.subList(0, 2)).distinct().count(), fresh});
+        }
+        return result;
     }
     /** How many ways work in this third and never led anybody before it, in {@code most} random trips of it. */
     private static double newWays(List<List<ModeledWorld.Credit>> before, List<ModeledWorld.Credit> third, int most) {
@@ -105,7 +133,7 @@ final class OpenEndedness {
     }
     private static int third(int turn, int turns) { return Math.min(2, (int) (turn * 3L / turns)); }
     /** The mean over random samples, always the same ones for the same trips. */
-    static double effective(List<ModeledWorld.Credit> trips, java.util.function.Function<ModeledWorld.Credit, String> of) {
+    static <T> double effective(List<T> trips, java.util.function.Function<T, String> of) {
         int size = Math.min(SAMPLE, trips.size());
         var random = new Random(SAMPLE);
         double sum = 0;
@@ -128,10 +156,33 @@ final class OpenEndedness {
      * taken seed by seed, is on average more than twice its standard error; arms are compared in the last third. Rows 1 to 4
      * are the owner's four conditions. A system that cannot grow can meet those, so row 5 asks whether growth goes on.
      */
-    static List<Verdict> judge(List<Result> arm, Arms all, boolean changing) {
+    /**
+     * As many ways of doing, in even use, as count for plenty: with ten verbs, fewer would mean less than one way for each
+     * verb's worth. Row 5 asks besides that the number lasts, that it does not need the aids, that ways nobody used before
+     * still come into use in the last third, and that more abilities do something than when parents are chosen at random.
+     */
+    static final double PLENTY = 10;
+    static List<Verdict> judge(List<Result> arm, Arms all, boolean changing) { return judge(arm, all, changing, false); }
+    /**
+     * In a world where players do things besides looking for them, row 5 asks for plenty of different things done, as the
+     * owner decided on 2026-12-24, and growth is told without being judged. The worlds without deeds keep row 5 as it was.
+     */
+    static List<Verdict> judge(List<Result> arm, Arms all, boolean changing, boolean deeds) {
         var own = mean(arm); var middle = own.get(1); var last = own.get(2);
         var chance = mean(all.neutral).get(2); var anew = mean(all.redrawn).get(2);
         double withAids = mean(all.aided).get(2).abilities();
+        var rows = new ArrayList<>(judged(arm, all, changing, own, middle, last, chance, anew, withAids));
+        if (deeds) {
+            double aided = mean(all.aided).get(2).doing();
+            rows.set(4, new Verdict("5. Plenty of different things done", last.doing() >= PLENTY && lasts(middle.doing(), last.doing()) && lasts(aided, last.doing()) && last.fresh() > 0
+                    && beats(arm, all.neutral, Third::doers),
+                    text("%.1f, then %.1f ways of doing among 100 abilities that do something; with the aids %.1f; random %.1f; redrawn %.1f; new ways per 1,000 turns %.2f, then %.2f; abilities that do something for each player in 1,000 turns %.1f, random %.1f, redrawn %.1f",
+                            middle.doing(), last.doing(), aided, chance.doing(), anew.doing(), middle.fresh(), last.fresh(), last.doers(), chance.doers(), anew.doers())));
+            rows.add(new Verdict("Not judged: growth", grows(arm) && beats(arm, all.frozen, Third::led), growth(arm)));
+        }
+        return List.copyOf(rows);
+    }
+    private static List<Verdict> judged(List<Result> arm, Arms all, boolean changing, List<Third> own, Third middle, Third last, Third chance, Third anew, double withAids) {
         return List.of(
                 new Verdict("1. Diversity lasts", last.abilities() >= 2 && lasts(middle.abilities(), last.abilities()) && lasts(withAids, last.abilities()),
                         text("%.1f, then %.1f abilities in 100 trips; with the aids %.1f", middle.abilities(), last.abilities(), withAids)),
@@ -150,6 +201,8 @@ final class OpenEndedness {
     /** Whether the abilities in use have more working parts in the last third than in the middle one. */
     static boolean grows(List<Result> arm) { return clear(growths(arm)); }
     private static double[] growths(List<Result> arm) { return arm.stream().mapToDouble(result -> result.thirds().get(2).parts() - result.thirds().get(1).parts()).toArray(); }
+    /** How far this arm is ahead of another in the last third, with the error of that difference over the seeds. */
+    static String ahead(List<Result> arm, List<Result> other, java.util.function.ToDoubleFunction<Third> of) { return spread(differences(arm, other, of)); }
     static String growth(List<Result> arm) {
         var middle = mean(arm).get(1); var last = mean(arm).get(2);
         return text("working parts per ability %.2f, then %.2f, difference %s; new ways per 1,000 turns in equally many trips %.3f, then %.3f", middle.parts(), last.parts(), spread(growths(arm)), middle.evenWays(), last.evenWays());

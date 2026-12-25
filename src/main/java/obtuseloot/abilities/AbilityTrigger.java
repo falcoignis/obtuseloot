@@ -51,7 +51,20 @@ public enum AbilityTrigger {
     ON_BREED,
     ON_SNEAK,
     /** The holder stepped on something that gives way, such as farmland. */
-    ON_TREAD;
+    ON_TREAD,
+    /** The holder let fly an arrow, a trident or anything else that is thrown or shot. */
+    ON_SHOOT,
+    /** A shot of the holder's has stopped rising. */
+    ON_PROJECTILE_APEX,
+    /** The holder's raised shield took a blow. */
+    ON_BLOCKED,
+    ON_JUMP,
+    /** The holder made something at a crafting grid. */
+    ON_CRAFT,
+    /** No event: what an evolved ability keeps up for as long as its item is worn. */
+    ON_WORN,
+    /** A shot of the holder's struck a creature and the server let it hurt. */
+    ON_PROJECTILE_HIT;
 
     /**
      * Each of these is one real event that the ability answers at once, and its own recovery paces it. A budget on top
@@ -59,7 +72,21 @@ public enum AbilityTrigger {
      */
     public boolean reaction() {
         return switch (this) {
-            case ON_HURT, ON_NOTICED, ON_STRIKE, ON_SLAY, ON_BLOCK_BREAK, ON_PROJECTILE_LAND, ON_EAT, ON_BREED, ON_SNEAK, ON_TREAD -> true;
+            case ON_HURT, ON_NOTICED, ON_STRIKE, ON_SLAY, ON_BLOCK_BREAK, ON_PROJECTILE_LAND, ON_EAT, ON_BREED, ON_SNEAK, ON_TREAD,
+                 ON_SHOOT, ON_PROJECTILE_APEX, ON_PROJECTILE_HIT, ON_BLOCKED, ON_JUMP, ON_CRAFT -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * Whether the holder asks for something by it: a click with the item on a block or a creature, or a jump pressed in
+     * the air, which does nothing else. Only then does what an ability does count as of use at once. Whatever an item
+     * does by itself, in answer to a jump from the ground, a blow or a broken block, came unasked, and nothing in the
+     * game says whether its holder wanted it.
+     */
+    public boolean asked() {
+        return switch (this) {
+            case ON_BLOCK_INSPECT, ON_ENTITY_INSPECT, ON_RITUAL_INTERACT, ON_SOCIAL_INTERACT, ON_AIR_JUMP -> true;
             default -> false;
         };
     }

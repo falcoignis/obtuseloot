@@ -15,8 +15,31 @@ public class Artifact {
     private Map<String, Long> abilityRecovery = new TreeMap<>();
     private Set<String> executingAbilities = new HashSet<>();
     private Map<String, ArtifactWaypoint> abilityWaypoints = new TreeMap<>();
+    private Map<String, obtuseloot.abilities.sense.Charge> abilityCharges = new TreeMap<>();
+    /** What is spent of the charges an ability holds for itself; an ability that was never used holds all of them. */
+    public obtuseloot.abilities.sense.Charge abilityCharge(String ability) { return abilityCharges.getOrDefault(ability, obtuseloot.abilities.sense.Charge.FULL); }
+    public Map<String, obtuseloot.abilities.sense.Charge> abilityChargesSnapshot() { return Collections.unmodifiableMap(new TreeMap<>(abilityCharges)); }
+    public void setAbilityCharge(String ability, obtuseloot.abilities.sense.Charge charge) {
+        if (ability == null || ability.isBlank() || charge == null) throw new IllegalArgumentException("Invalid ability charge");
+        if (charge.used() <= 0 && charge.stamp() == 0) abilityCharges.remove(ability); else abilityCharges.put(ability, charge);
+    }
+    private Rarity rarity; private int rarityMuch;
+    /** Common until it has been ranked. */
+    public Rarity getRarity() { return rarity == null ? Rarity.COMMON : rarity; }
+    /** How much it told or did when it was ranked; 0 when it never was. */
+    public int getRarityMuch() { return rarity == null ? 0 : rarityMuch; }
+    /** Whether it was ranked as an item that tells or does this much. */
+    public boolean ranked(int much) { return rarity != null && rarityMuch == much; }
+    public void setRarity(Rarity rarity, int much) {
+        if (rarity == null || much < 1) throw new IllegalArgumentException("Invalid rarity");
+        this.rarity = rarity; this.rarityMuch = much;
+    }
+    void continueRarityFrom(Artifact previous) { rarity = previous.rarity; rarityMuch = previous.rarityMuch; }
+    /** An item changes what it can do as it evolves, and what it no longer has needs no charges. */
+    public void keepAbilityCharges(java.util.function.Predicate<String> held) { abilityCharges.keySet().removeIf(held.negate()); }
     // A new genome instance for the same physical identity continues even an in-flight lease.
     void continueAbilityRuntimeFrom(Artifact previous) {
+        abilityCharges = previous.abilityCharges;
         abilityRecovery = previous.abilityRecovery;
         executingAbilities = previous.executingAbilities;
         abilityWaypoints = previous.abilityWaypoints;

@@ -46,6 +46,15 @@ Items (`play`):
 - I2. An item enchanted at a table by the client keeps its new enchantments and receives the same text.
 - I3. After the client takes a found item, `/ol info` prints the same name and lines as the item shows.
 - I4. A name set in an anvil is kept when the abilities are rendered again; other lore lines are kept.
+- L1. The look of an item (added 2026-12-25 with the look, before its first run). The held artifact's name begins with
+  the colour of its rarity; the first line of its text is the rarity with its sign in that colour (`◇ Common`,
+  `◆ Uncommon`, `✦ Rare` or `★ Epic`), a dot and what the item is; the game's own rarity on the item is the same one;
+  the second line names three traits; and under `Abilities` every ability is listed in gold after `▸`.
+  Two script mistakes in its first two runs (2026-12-25), changed before the third; what is expected of the plugin is
+  unchanged. The probe asked the item whether it carries a rarity of its own, and the game keeps none on an item whose
+  rarity is the one its material has anyway (a common axe), so it now reads the rarity the item has in effect. And the
+  check took the second line of a wrapped hint for an ability, because that line begins with its colour and then the
+  indent; it now looks at the text without colours.
 - I5. `/ol force-awaken` and `/ol force-converge` keep the material, enchantments, damage and storage key. A second later,
   and after the restart, the item is still awakened and converged, and its text names no other equipment and no internal id.
 - I6. An ordinary melee kill by an item with enough history awakens and converges it, with the same guarantees.
@@ -141,12 +150,39 @@ With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.s
 - X3. PlaceholderAPI shows the worn boots' abilities and an equipped count of 1.
 - X4. AuraSkills leaves the walking speed alone: 0.1 without the boots, 0.105 with them, 0.1 again afterwards.
 - X5. Every other expectation above still holds.
+- X6. More placeholders (added 2026-12-24 with the closer integration, before their first run). Boots whose ability
+  holds two charges: `%obtuseloot_feet_charges%` ends in ` 2/2`, `feet_ready` is `true`, `feet_recovery` is `0`,
+  `feet_awakened` and `feet_converged` are `false`; after one jump the charges end in ` 1/2`. An empty slot gives an
+  empty string for its charges and `false` for `ready`.
+- X7. The line above the hotbar with AuraSkills installed (added with X6). AuraSkills owns that line for health and
+  mana and writes it all the time; what the plugin has to say is sent through it. That jump throws the player and puts a
+  line ending in `· 1 of 2 charges` above the hotbar; for two and a half seconds after it nothing else is written
+  there, and within six seconds AuraSkills writes its own line again. (Corrected 2026-12-25 after the first runs: the
+  script had asked for exactly one line in the second after the jump, and AuraSkills' own line, written just before
+  ours, was counted against it. Ours had arrived. The corrected script then read "nothing else for two and a half
+  seconds" after three commands that together took longer than that; it now goes by the time each line arrived.
+  The arrival times of that run already showed what is expected: AuraSkills' line every quarter of a second before
+  ours, then nothing for 3.0 seconds, then its line again.)
+- X8. A LuckPerms context (added with X6). A permission set to false in the context `obtuseloot:equipped=true` is
+  refused to an operator who wears an artifact and held by the same operator once the boots are off.
+
+Results beside LuckPerms 5.5.95, PlaceholderAPI 2.12.3 and AuraSkills 2.4.2 (2026-12-25, YAML, the `companions`
+scenarios alone): X1 to X4 and X6 to X8 pass, 8 of 8 before the restart and 8 of 8 after. X6: `Springing Leap 2/2`,
+`true`, `0`, `false`, `false`, then `Springing Leap 1/2`; an empty slot gives an empty string and `false`. X7:
+AuraSkills wrote its line every quarter of a second, then ours arrived, then nothing for 3.2 seconds, then its line
+again. X8: the permission was refused with the boots on and held with them off. X5, the whole kit beside the three,
+was not run on this state. LuckPerms and AuraSkills fetch their libraries when they first start and the kit's server
+has no network, so the first run found both disabled; the libraries were fetched once by starting them outside the
+kit, and LuckPerms' `libs` folder is given with the plugins.
 
 Senses and inheritance (`play`, added with inherited abilities, before their first run). The probe gives an item a sense with
 a known program; everything after that is ordinary play.
 
-- E1. After a chunk crossing, an item that looks for poppies names the nearest one in the action bar with its distance and
-  compass direction. Nothing appears in chat.
+- E1. After a chunk crossing, an item that looks for poppies names the nearest one with its distance and compass
+  direction, in a bar at the top of the screen. Nothing appears in chat or above the hotbar. (Until 2026-12-24 the line
+  stood above the hotbar. The owner then kept that line for changes of state, because their server always shows health
+  and mana there. E2, E10, E11 and E12 read the top of the screen since then, and ask that nothing stands above the
+  hotbar. Changed before the first run with the new place.)
 - E2. The same poppy behind a wall is not told.
 - E3. The item becomes a possible parent when its holder breaks that poppy, not when told, and not when they click another
   block.
@@ -176,8 +212,8 @@ a known program; everything after that is ordinary play.
   showed that such an act asks protection plugins for leave while its holder only walks past, so the rule and this
   expectation were changed before the next run.)
 - E11. Two worn items whose senses both answer one chunk crossing: the client gets the first line and then, in the same
-  tick, one line that holds both, joined by " · " and no longer than 80 characters. A new line above the hotbar takes the
-  place of the one before, so sent apart the first would never be seen. (Added 2026-12-24, before its first run.)
+  tick, one line that holds both, joined by " · " and no longer than 80 characters. A new line takes the place of the
+  one before, so sent apart the first would never be seen. (Added 2026-12-24, before its first run.)
 - E12. The same with a second line that finds no room beside the first: only the first is sent. With the first item gone
   the second tells its line at the next crossing. (Added 2026-12-24, before its first run.)
 - E6. After the restart a sense has the same program, and `/ol info` prints the same lines.
@@ -300,6 +336,132 @@ plugin's periodic save holds the main thread for (`saves` in the probe, scenario
 run): once with everything changed since the last save, and once more straight after, when nothing has changed. With
 `AUTOSAVE=3600` no save falls into the run, so the first of the two writes everything the run changed. The scenario is
 counted among the results and cannot fail, so a `play` run now has 131.
+
+What evolved abilities do (`play`, scenarios `feats-vault`, `feats-size`, `feats-view`, `feats-charges`, `feats-shows`,
+`feats-creatures` and `feats-kept`; added 2026-12-24 with round 6, before their first run). The probe gives an item one
+evolved ability, written out as its program. The test players are protocol clients: they send what a game client sends
+and are sent what one is sent. Nobody looks at a screen, so "reaches" below means the packet arrived, and whether a
+motion looks right is not checked. Where the server's own state is meant, the probe reads it.
+
+- F1. The owner's vault. An iron spear with `on_strike tell target.do-push-over-2`; a cow stands three blocks east. One
+  strike: the server throws the striker up and east (a velocity for themselves reaches their client, upward and
+  eastward), cloud particles reach both players, and neither chat nor the line above
+  the hotbar says anything. The spear then rests and is no possible parent yet. A second strike while it rests throws
+  nobody, and makes the spear a possible parent: its holder went on with the creature. (Changed 2026-12-25 with the
+  counting rule, before its next run. Until then the throw itself made the spear a possible parent.)
+  A fall of five blocks straight after a throw costs no health; the same fall without a throw costs 2.
+- F2. Without `obtuseloot.verb.push` a strike throws nobody and the spear does not rest.
+- F3. Iron spears are found beside that spear until sixty descend from it, or two hundred are found. At least one of
+  its descendants has the vault unchanged. If forty or more descend from it, at least one has a push that differs in
+  its way, its reach, its occasion or how it comes back; with fewer, how many do is recorded. How many still do
+  anything at all is recorded without a pass mark.
+- F4. The owner's two armors. A helmet with `on_worn tell holder.do-size-2-5`: within a second and a half the wearer is
+  0.556 times their size (one block tall) and was some size in between on the way. Taking it off brings 1.0 back the
+  same way. A helmet with `on_worn tell holder.do-size-6-5` makes them 1.667 times their size in the open. Under a
+  ceiling that leaves two blocks of room they stay 1.0, and grow once it is gone. Neither helmet rests or says anything.
+- F5. The owner's bow, as the plugin starts it: `on_projectile_apex tell target.do-hold-10 + target.do-view-10`. The
+  player shoots steeply upward. Four seconds later the arrow hangs (no gravity, no speed), the player is a spectator
+  looking through an item display, their client was told to look through another entity, and a likeness (a mannequin)
+  is in the world. Four seconds on, the arrow is at the same height. After the ten seconds and the way back the player
+  is in survival where they stood, their client looks through themselves again, likeness and display are gone, and the
+  arrow has its gravity back and comes down. Nothing was said in chat or above the hotbar. The bow rests.
+- F6. A view ended early, with `…do-hold-3 + …do-view-8`. The viewer sneaks: within a second they are in survival where
+  they stood and the likeness is gone. With a second such bow the other player strikes the likeness: within a second the
+  viewer is back, the likeness is gone, and the viewer has lost health.
+- F7. Charges by the clock. Boots with `on_jump holds 2 by clock tell holder.do-push-up-3`. `/ol info` says they hold 2
+  charges and after how many seconds one returns. First jump: thrown up, and the line above the hotbar ends in
+  `· 1 of 2 charges`. Second: thrown, `0 of 2`. Third: nothing. After half the named time a jump still does nothing;
+  after all of it and a second more a jump throws again. The boots never rest.
+- F8. Charges by a deed. A sword with `on_strike holds 1 by on_slay tell target.do-toss-up-2`. A strike throws the cow
+  more than a block up and leaves `0 of 1 charge`; a second strike throws nothing. Killing a chicken with the sword
+  brings the charge back, told above the hotbar as `1 of 1 charge`, and the next strike throws the cow again.
+- F9. Shows cost nothing. A chestplate with `on_worn tell holder.do-show-flame-spiral`: flame particles reach both
+  players again and again while it is worn and stop when it is taken off. Worn again by an invisible wearer they reach
+  the wearer and not the other player. A sword with `on_strike tell target.do-show-flame-burst +
+  target.do-sound-block.amethyst_block.chime-12`: a strike sends both players flame particles and a sound at that pitch,
+  the sword does not rest, and it is no possible parent afterwards.
+- F10. Creatures. `on_strike tell target.do-hold-3`: the cow has neither gravity nor a will of its own, and both again
+  four seconds later. `on_strike tell target.do-swap`: the striker stands where the cow stood and the cow where the
+  striker stood. `on_strike tell target.do-size-2-10`: the cow is 0.556 times its size within a second and a half. A bow
+  with `on_projectile_land tell target.do-put-48`: after a level shot along the lane the player stands where the arrow
+  struck.
+- F13. A shot that strikes a creature (added 2026-12-24 with the occasion, before its first run). A bow with
+  `on_projectile_hit tell target.do-toss-up-3`; a cow stands seven blocks east in the lane. After one level shot the
+  cow is hurt and is thrown more than a block and a half up, nothing is said, the bow rests and is no possible parent
+  yet. A second shot that strikes the same cow makes it one. (Changed 2026-12-25 with the counting rule, before its
+  next run. Until then the lift itself made the bow a possible parent, and a shot was no way of going on with a
+  creature.)
+  (First run, on MySQL and YAML: failed, and rightly. The plugin took the shooter for what the occasion is about, as
+  it does for a blow taken, so there was nothing to throw. Fixed in `ServerSurroundings`. The script also asked for a
+  creature's health, which the probe did not report; it does now.)
+- F11. Kept while a condition holds. A helmet with `on_worn when holder.time is night tell
+  holder.do-give-night_vision-5`: no night vision by day, night vision within two seconds of nightfall, and none within
+  two seconds of the next day.
+- F12. After the restart the wearer of the first helmet of F4 is one block tall again within two seconds of joining,
+  and 1.0 once it is taken off. Items that had spent charges have spent the same after the restart (part of the item
+  comparison the probe makes).
+
+Script mistakes in their first run (2026-12-24), changed before the second; what is expected of the plugin is unchanged
+except where said:
+
+- F1, second run: the script asked the server how fast the thrown player was moving a third of a second later. A
+  server does not move a player through the air, their own game does, so that number says nothing. The check now reads
+  the throw as it reached the player's game: upward and eastward, not sideways.
+- F3, second run: "all descend from it" cannot be asked in a full run, where items of earlier checks have earned
+  something and stand within reach as possible parents. Spears are now found until sixty descend from the vault spear
+  (at most 400), and the rest of F3 is asked of those sixty.
+- F10, the arrow, second run: the second test player stood in the lane, four blocks ahead, and the arrow struck them. A
+  shot that strikes a creature does not land, as the plugin has it. They now stand behind the shooter.
+- F10, the arrow, third run: the player was put exactly where the game said the arrow struck (18.3 blocks east), and
+  picked the arrow up by arriving on it. The script compared their place with a stuck arrow that an earlier check had
+  left 35 blocks east. It now compares with where the game reported the hit, and asks that the bow rests.
+- F3, first full run to reach it: 16 of 400 spears descended from the vault spear (8 unchanged, 3 with another push),
+  because after a full run the finder deals with many kinds of thing and many items have earned something. Sixty
+  descendants cannot be had there without storing over a thousand items before the checks that measure saving. The
+  variation is therefore only asked for when forty or more descend from it, which a run of these checks alone gives.
+- The same run stopped at its time limit of 800 seconds during F8: the new checks take about five minutes. The limit
+  for a full run is now 1150 seconds.
+- The first full run with these checks stopped at the cost measurement ("sense-cost") after 83 results: the probe's
+  helper that makes an item with a sense had gained a parameter for the kind of item, and one older caller passed its
+  program in that place. Corrected; nothing of the plugin was involved.
+- F1 to F3: the test player struck with the spear as with a sword. The game's spear jabs with a packet of its own, along
+  the way its holder looks and at two to four and a half blocks, and the server did nothing with the sword's blow. The
+  player now jabs, and the cow stands three blocks east. F2 passed for that wrong reason; it now also asks that the cow
+  was struck.
+- F4: the game's own announcement of an advancement for the first iron armor was taken for something the plugin said.
+- F5: the player was looked at 0.8 seconds before the view was due to end (the eyes were back above their body, and the
+  arrow had its gravity back and was falling).
+- F7: the line about charges is wrapped over several lines of `/ol info`; the script read each line alone.
+- F8: a blow that throws nothing still knocks a cow 0.9 blocks up, as any blow does. Thrown now means more than a block
+  and a half, and not thrown less than 1.2. Added: the line above the hotbar says the charge count and nothing else.
+- F10, changing places: the blow lands after the two have changed places and knocks the cow on from where the striker
+  stood. Expected now: the striker stands where the cow stood, and the cow is west of where the striker stood or on it.
+
+What these checks found in the plugin (2026-12-24), both fixed before the run recorded below:
+
+- An act that says nothing of itself (every plain verb) was passed over when it was on the holder, so a leap on a jump
+  never happened (F7), and it left the bare name of the thing as its report when it was on anything else ("Zenith Halt
+  and Gaze: arrow", "Striking Heave: cow"; F5, F8).
+- Of the offspring of the vault spear, those that lost the push kept nothing that acts and could not come by an act
+  again (F3, second run). Every line can now come by any of the ten verbs.
+
+Results on the state committed as `f6af3e2` plus these scripts (2026-12-24, late):
+
+- YAML, every check of the kit: 160 of 161 before the restart, 8 of 8 after, item comparison passed, no unexpected log
+  lines. The one failure is E5, the open finding from before this round (only part of twenty offspring descend from
+  the one parent). All of F1 to F12 passed. F3 there: 7 of 200 spears descended from the vault spear, 2 unchanged, 3
+  with another push, 5 that still do something.
+- The new checks alone, YAML (third run, before the last script correction): 30 of 31 and 8 of 8; F3 with sixty
+  descendants: 37 unchanged, 15 with another push, 53 that still do something.
+- The new checks alone on that state, SQLite: 31 of 31 and 8 of 8.
+
+Results on the state after it, which adds the occasion of a shot that strikes a creature (F13) and drops the charges
+of abilities an item no longer has (2026-12-24, late): the new checks alone, F1 to F13, on YAML, SQLite and MySQL:
+32 of 32 before the restart and 8 of 8 after on each, no unexpected log lines. F13 on MySQL: the cow lost 8 of 100
+health, was thrown three blocks up, and the bow rested.
+
+The full kit was not run again on this last state; what changed since the full run on YAML is that occasion and the
+pruning.
 
 ## Findings of the first runs (2026-12-22)
 
@@ -449,3 +611,17 @@ each player.
 
 **With that change (final state of the day, the save every five minutes as shipped):** 130 of 131 with two players on
 MySQL, SQLite and YAML alike, and 7 of 7 after the restart; the one failure is E5 (6, 8 and 2 of 20).
+
+**2026-12-25, with the counting rule and the look (YAML, two players):** the whole kit 163 of 165 and 8 of 8 after the
+restart. The two failures: E5 again (7 of 20 offspring keep the parent's sense), and L1 in its first run, by the two
+script mistakes noted at L1; run again alone with its scenario, 4 of 4 and 8 of 8. F1 and F13, rewritten for the
+counting rule before this run, passed: a leap at a blow and a lift at a shot leave the item no possible parent, and
+it becomes one when its holder strikes or shoots the creature again. SQLite and MySQL were not run on this state.
+
+**2026-12-25, final state of the day (`8440790`, two players):** SQLite 164 of 165 and 8 of 8 after the restart; the
+one failure is E5 (9 of 20). MySQL 163 of 165 and 8 of 8; the failures are E5 (3 of 20) and **D23**: the farther cow
+came from seven blocks to five and a half while it held the goal of coming, with its path ending at the caller, and
+stopped there, so it never came within four and a half. The other cow came. D23 last failed before the fix of
+2026-12-23. Its scenario run alone on MySQL twice afterwards: 10 of 10 and 8 of 8 both times, the cow at three and a
+half blocks. The cause is not known; nothing in this state touches the ability. The logs of the failed run are kept.
+Beside LuckPerms, PlaceholderAPI and AuraSkills on YAML, the companion scenarios alone: 8 of 8 and 8 of 8.

@@ -244,8 +244,15 @@ and dated validation status; this is not proof of natural niche formation.
   nothing (`MeasuredUtilityEffect.execute`). One firing
   does one act, and its ticks are added to the recovery (`Report.plus`). An act asked for by a click counts at once as
   `WORLD_INTERACTION`. See `docs/abilities-that-act.md`.
+- **What counts as of use (since 2026-12-25; Claude's decision, the owner's to overturn).** `LocalEcosystem.observe`
+  records an outcome at once only when its trigger is one the holder asks by (`AbilityTrigger.asked`: a click on a block
+  or a creature, the ritual click, a jump pressed in the air). Every other outcome, from a base ability or an evolved
+  one, goes to `FollowThrough` like a report and counts when the holder goes on with what it named. 28 of the 54 base
+  abilities answer a happening by themselves and name nothing, so they are no longer counted and not selected for.
+  Reason and numbers: `docs/open-ended-evolution.md`, "What counts, measured".
 - **`FollowThrough`** holds each report for 600 ticks. It becomes a measured outcome when the holder clicks, breaks, hits or
-  reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). Not credited: clicking the asked thing again,
+  reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). A shot of the holder's that strikes a
+  creature is a hit (since 2026-12-25). Not credited: clicking the asked thing again,
   a punch that breaks nothing, a remembered place the holder already stands on, an item that changed hands.
 - **Parent choice (since 2026-12-23):** `LocalInheritancePool.selectionCandidates` gives each kind of thing the holder deals with
   the same chance (`did` and `kindsOf`: acts within the evidence window, not saved) and shares it among the parents by the
@@ -264,6 +271,58 @@ and dated validation status; this is not proof of natural niche formation.
   picks it up or closes an inventory with it (`onPickup`, `onInventoryClosed`, for what a hopper collected).
 - **The ecosystem's clock stands still while nobody is online** (`EngineScheduler.startEvolutionTask`), so evidence does not
   expire on an empty server.
+
+## 3b. Evolved abilities that do things (round 6, 2026-12-24; on the branch, not merged)
+
+The owner asked for abilities far beyond finding and telling; their words are in `decisions.md`. The design here is
+Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the reasons and the known limits.
+
+- **A `Sense` is now an occasion, a `Pace`, conditions and parts that tell or do.** `SenseMutation.INPUTS` lists twenty-one
+  occasions. `AbilityRegistry.occasions(item)` leaves an item only those its kind can set off, and
+  `AbilityRegistry.answering` narrows a catalog to the occasions a world brings about (the test world: five).
+  `Sense.WORN` is the occasion of being worn: `SenseEffect` keeps its parts up through `passiveEffect().contributions`
+  while the conditions hold.
+- **`abilities/verbs`**: `Verbs` holds the ten `Verb`s (push, toss, put, swap, hold, view, size, give, show, sound). Each
+  has dials (`Sense.Dial`: a range, or words), a reach and a cost in ticks (`verb_<name>` in the configuration).
+  `GameWords` reads the words from the server's registries (particles without data, sounds that end, status effects
+  except those that only move health, armor or damage) and falls back to short lists where there is no server. `Motion`
+  works out throws. `Stage` is the one place that touches the server for them and undoes what it did: it is ticked by
+  `EngineScheduler`, started in `ObtuseEngine`, stopped in `ObtuseLoot.onDisable`, and keeps what must survive a crash
+  in the entities' own data (held creatures, the viewer's mode and place). Each verb has a permission,
+  `obtuseloot.verb.<name>` (default true, `IntegrationSupport`).
+- **Any line can come by any verb** (`AbilityRegistry.skills`, since the first server run): the verbs are offered to
+  every `SenseMutation` beside what the line's own base abilities do. `withoutVerbs()` leaves them out for a world that
+  cannot bring about what they do; `ModeledWorld` uses it until it models them.
+- **`AbilityRegistry.starters()`**: eighteen programs in the same grammar, the owner's four examples first.
+  `AbilityInheritance.draw` draws from them as from any open template, for the kinds they fit (`Starter.fits`); a
+  catalog without the sense template has none.
+- **Pace.** `Sense.Pace(charges, by)`: zero charges means the item's shared recovery. Otherwise the ability holds its
+  own charges (`Charge`, saved with the item per ability id) and neither waits for nor delays the item's other
+  abilities (`Report.apart`). `Wait(away)` brings one back by the clock, or by time in play at twice the pace and per
+  holder; `Deed(on, when)` by something the holder does (`EquipmentAbilityService.watches`, `SenseEffect.watched`;
+  what a deed pays: `deed_<trigger>`). The time for one charge is what the ability costs (`Sense.price`), a fifth more
+  for each charge beyond the first (`Pace.dearer`). It is not a dial of its own.
+- **Seen, not told.** A verb returns an `Act` whose text is empty; `Sense.sense` does it, counts its part and adds no
+  word. Only the charge count is written, above the hotbar, as a change of state. What a travelling sense tells now
+  stands in a short-lived bar at the top of the screen (`Stage.notice`, owner's rule of 2026-12-24 for the line above
+  the hotbar); answers to a click stay in chat.
+- **Occasions on the server** (`ReactionAbilityListener`): `ON_BLOCKED` when the shield took the blow, `ON_SHOOT`,
+  `ON_PROJECTILE_APEX` (`Stage.watch` follows a rising shot and calls `ShotHighestEvent`), `ON_PROJECTILE_LAND` (a block
+  was hit), `ON_PROJECTILE_HIT` (a shot struck a creature and the server let it hurt), `ON_JUMP`, `ON_CRAFT`, `ON_EAT`, `ON_BLOCK_BREAK`,
+  `ON_SLAY`, `ON_BREED`, `ON_NOTICED`. A spear's jab arrives as an ordinary blow.
+- **Credit.** An act that changed something counts at once on any occasion the holder brought about
+  (`Sense.happens`). Shows count for nothing and cost nothing. What is kept while worn earns nothing.
+- **Kinds of doing** (`ActionTarget.of(trigger, event)`, used by `LocalInheritancePool.record` for every measured
+  ability, base ones included): a click or a broken block is filed under the block, as before; a blow, a kill, a
+  breeding or a creature's notice under the creature's kind; harm taken under who or what did it (`zombie`, `fall`,
+  an effect's name); a meal or a crafted item under the item; a jump as `jump`, a sneak as `sneak`, everything about a
+  shot as `shot`. `ReactionAbilityListener.react` notes each of these as something the player deals with
+  (`LocalEcosystem.did`) before it asks whether any item listens. Parent choice gives each kind the same chance, so
+  an ability competes with what else answers the same kind of doing. Only "moving about" and "a place returned to"
+  are kinds everybody has without doing anything (`ActionTarget.EVERYONES`).
+- **The moved view** makes the viewer a spectator for its length: unseen `ItemDisplay` eyes glide there and back, a
+  `Mannequin` in copies of the viewer's gear stands in their place and passes a blow on. Sneaking, a blow, a teleport,
+  a change of mode by anything else, leaving and a stop of the plugin all end it. Other plugins see the change of mode.
 
 ## 4. Ecology: niches, bifurcation, lineage, pressure
 

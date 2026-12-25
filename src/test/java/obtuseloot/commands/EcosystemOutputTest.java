@@ -69,7 +69,7 @@ class EcosystemOutputTest {
         var engine = new EnvironmentPressureEngine();
         List<String> lines = ObtuseLootCommand.environmentLines(engine.currentEvent(), engine.currentModifiers());
         assertEquals(3, lines.size(), lines.toString());
-        assertTrue(lines.getFirst().matches("§dEnvironment: §f[A-Z][a-z]+ [A-Z][a-z]+ §7\\(\\d+ more Minecraft days?\\)"), lines.getFirst());
+        assertTrue(lines.getFirst().matches("§6Environment: §f[A-Z][a-z]+ [A-Z][a-z]+ §7\\(\\d+ more Minecraft days?\\)"), lines.getFirst());
         assertTrue(lines.get(1).matches("§7Favors: §a[a-z ]+ \\+\\d+%(, [a-z ]+ \\+\\d+%)*"), lines.get(1));
         assertTrue(lines.get(2).matches("§7Holds back: §c[a-z ]+ -\\d+%(, [a-z ]+ -\\d+%)*"), lines.get(2));
     }

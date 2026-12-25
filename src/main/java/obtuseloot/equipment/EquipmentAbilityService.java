@@ -32,6 +32,9 @@ public final class EquipmentAbilityService {
     private record Carried(UUID player, EquippedArtifact binding) { }
     private final List<Carried> justEquipped = new ArrayList<>();
     private long ticks;
+    /** The clock that item recovery is counted on; -1 while there is none. */
+    private java.util.function.LongSupplier gameClock = () -> -1;
+    void gameClock(java.util.function.LongSupplier clock) { gameClock = clock; }
     private final Set<UUID> initialized = new HashSet<>();
     private final Set<UUID> suspended = new HashSet<>();
     public EquipmentAbilityService(ObtuseLoot plugin) {
@@ -39,6 +42,7 @@ public final class EquipmentAbilityService {
                 plugin.getCombatContextManager(), plugin.getArtifactUsageTracker(), plugin.getArtifactItemStorage()::readStorageKey,
                 plugin.getEngineScheduler()::flushEvolution, plugin.getArtifactItemStorage()::refreshCarried,
                 plugin.getLogger(), () -> plugin.getServer().getOnlinePlayers());
+        gameClock(() -> plugin.getLocalEcosystem() == null ? -1 : plugin.getLocalEcosystem().pool().gameTick());
     }
     public EquipmentAbilityService(ArtifactManager artifacts, ItemAbilityManager abilities,
             obtuseloot.reputation.ReputationManager reputations, obtuseloot.combat.CombatContextManager combat,
@@ -133,25 +137,37 @@ public final class EquipmentAbilityService {
         bindMainHand(player, current.get(EquipmentSlot.HAND));
         var requests = new ArrayList<PassiveEffectController.Request>();
         var names = new EnumMap<EquipmentSlot, List<String>>(EquipmentSlot.class);
+        var status = new EnumMap<EquipmentSlot, EquipmentViews.Status>(EquipmentSlot.class);
+        long now = gameClock.getAsLong();
         for (var slot : EquipmentBindings.SLOTS) {
             var binding = current.get(slot);
             if (binding == null) continue;
             var display = new ArrayList<String>();
-            for (var definition : definitions(id, binding.artifact())) {
+            var charges = new ArrayList<String>();
+            var held = definitions(id, binding.artifact());
+            // An item changes what it can do as it evolves, and what it no longer has needs no charges. Nothing is asked of an item that holds none.
+            binding.artifact().keepAbilityCharges(ability -> held.stream().anyMatch(definition -> definition.id().equals(ability)));
+            for (var definition : held) {
                 var registration = abilities.registry().registrationById(definition.id());
                 if (registration == null || !registration.supports(definition)
                         || !registration.activationFor(definition).slots().contains(slot) || !permitted(player, registration)) continue;
                 display.add(definition.name());
+                if (registration.liveEffect() != null) try {
+                    String own = registration.liveEffect().heldCharges(definition, binding.artifact(), player);
+                    if (own != null) charges.add(own);
+                } catch (RuntimeException exception) { logger.log(Level.SEVERE, "Could not read the charges of " + definition.id(), exception); }
                 if (registration.passiveEffect() == null || player.isDead()) continue;
                 try {
-                    var contribution = registration.passiveEffect().contribution(player, binding.artifact(), definition);
-                    if (contribution != null) requests.add(new PassiveEffectController.Request(binding.key(), definition.id(), contribution));
+                    for (var contribution : registration.passiveEffect().contributions(player, binding.artifact(), definition))
+                        requests.add(new PassiveEffectController.Request(binding.key(), definition.id(), contribution));
                 } catch (RuntimeException exception) { logger.log(Level.SEVERE, "Passive evaluation failed for " + definition.id(), exception); }
             }
             names.put(slot, List.copyOf(display));
+            long recovery = now < 0 ? 0 : Math.max(0, binding.artifact().abilitiesReadyAt() - now);
+            status.put(slot, new EquipmentViews.Status(recovery, List.copyOf(charges)));
         }
         passives.reconcile(id, requests);
-        views.publish(id, current, names, passives.activeAbilities(id));
+        views.publish(id, current, names, passives.activeAbilities(id), status);
         candidates.forEach((slot, artifact) -> {
             if (!current.containsKey(slot) && artifact.getArtifactSeed() != 0) reportDormantCopy(player, slot, artifact);
         });
@@ -166,7 +182,7 @@ public final class EquipmentAbilityService {
         if (active == null || !ownCopy && EquipmentBindings.SLOTS.stream()
                 .noneMatch(worn -> key.equals(keyReader.apply(active.getInventory().getItem(worn))))) return;
         if (!dormantCopies.observe(player.getUniqueId(), key, ticks)) return;
-        player.sendMessage(dormantMessage(ArtifactPresentation.NAME_STYLE + artifact.getDisplayName()));
+        player.sendMessage(dormantMessage(ArtifactPresentation.name(artifact)));
         logger.warning("Duplicated artifact '" + artifact.getDisplayName() + "' (" + key + "): "
                 + (ownCopy ? player.getName() + " has two copies equipped" : active.getName() + " is using one copy and "
                 + player.getName() + " has another equipped") + "; the copy in " + player.getName() + "'s " + slot + " slot is dormant.");
@@ -199,8 +215,13 @@ public final class EquipmentAbilityService {
         var worn = equipped(player.getUniqueId());
         if (worn == null || worn.isEmpty() || !abilities.registry().hasLiveEffect(trigger)) return false;
         for (var binding : worn.values())
-            for (var definition : definitions(player.getUniqueId(), binding.artifact())) if (definition.trigger() == trigger) return true;
+            for (var definition : definitions(player.getUniqueId(), binding.artifact())) if (definition.trigger() == trigger || watches(definition, trigger)) return true;
         return false;
+    }
+    /** An ability may care about an occasion it does not answer: a charge that returns when its holder slays something, for one. */
+    private boolean watches(AbilityDefinition definition, AbilityTrigger trigger) {
+        var registration = abilities.registry().registrationById(definition.id());
+        return registration != null && registration.liveEffect() != null && registration.liveEffect().watches(definition, trigger);
     }
     public Token capture(Player player, AbilityInput input) {
         reconcile(player);
@@ -223,6 +244,16 @@ public final class EquipmentAbilityService {
             var binding = equipped(token.player).get(slot);
             if (binding == null || !binding.sameIdentity(token.bindings.get(slot))) continue;
             var allowed = new HashSet<String>();
+            for (var definition : definitions(token.player, binding.artifact())) {
+                if (watches(definition, trigger)) {
+                    var registration = abilities.registry().registrationById(definition.id());
+                    if (registration.supports(definition) && registration.activationFor(definition).slots().contains(slot) && permitted(player, registration)) {
+                        var watching = new AbilityEventContext(trigger, binding.artifact(), binding.artifact().getItemReputation(), value, source, runtime, event, true);
+                        try { registration.liveEffect().watched(definition, watching, player); artifacts.markDirty(binding.artifact()); }
+                        catch (RuntimeException exception) { logger.log(Level.SEVERE, "Could not tell " + definition.id() + " of " + trigger, exception); }
+                    }
+                }
+            }
             for (var definition : definitions(token.player, binding.artifact())) {
                 var registration = abilities.registry().registrationById(definition.id());
                 if (definition.trigger() != trigger || registration == null || registration.liveEffect() == null
@@ -255,7 +286,7 @@ public final class EquipmentAbilityService {
         for (var part : click) for (var result : part.executions()) {
             if (!"ability-recovering".equals(result.suppressionReason())) continue;
             var item = part.context().artifact();
-            player.sendActionBar(recoveringMessage(ArtifactPresentation.NAME_STYLE + item.getDisplayName(),
+            obtuseloot.integrations.StateLine.send(player, recoveringMessage(ArtifactPresentation.name(item),
                     item.abilitiesReadyAt() - part.context().gameTick()));
             return;
         }

@@ -7,6 +7,7 @@ import obtuseloot.ecology.WorldPosition;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -35,7 +36,9 @@ public final class FollowThroughListener implements Listener {
     public void onClickCreature(PlayerInteractEntityEvent event) { acted(event.getPlayer(), event.getRightClicked(), true); }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onHit(EntityDamageByEntityEvent event) {
+        // Their shot that strikes a creature is as much a dealing with it as a blow. Without it nothing a bow does or tells could ever be seen to matter.
         if (event.getDamager() instanceof Player player) acted(player, event.getEntity(), false);
+        else if (event.getDamager() instanceof Projectile shot && shot.getShooter() instanceof Player player) acted(player, event.getEntity(), false);
     }
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {

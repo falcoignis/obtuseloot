@@ -20,6 +20,13 @@ public final class IntegrationSupport {
                 manager.addPermission(permission); created.add(permission);
             }
         }
+        // Each plain thing an evolved ability can do has a node of its own, so a server can take one away and leave the rest.
+        for (var verb : catalog.verbs().all()) {
+            if (manager.getPermission(verb.permission()) == null) {
+                var permission = new Permission(verb.permission(), PermissionDefault.TRUE);
+                manager.addPermission(permission); created.add(permission);
+            }
+        }
         boolean aura = manager.isPluginEnabled("AuraSkills");
         boolean luck = manager.isPluginEnabled("LuckPerms");
         boolean papi = manager.isPluginEnabled("PlaceholderAPI");
@@ -33,9 +40,23 @@ public final class IntegrationSupport {
                 logger.log(java.util.logging.Level.SEVERE, "PlaceholderAPI integration unavailable; core plugin remains enabled", exception);
             }
         }
-        Runnable expansionShutdown = unregister;
+        Runnable contexts = () -> { };
+        if (luck) {
+            try { contexts = LuckPermsContexts.register(views); }
+            catch (RuntimeException | LinkageError exception) {
+                logger.log(java.util.logging.Level.SEVERE, "LuckPerms contexts unavailable; core plugin remains enabled", exception);
+            }
+        }
+        if (aura) {
+            try { StateLine.owner(new AuraSkillsStateLine()); }
+            catch (RuntimeException | LinkageError exception) {
+                logger.log(java.util.logging.Level.SEVERE, "AuraSkills action bar unavailable; the plain line is used", exception);
+            }
+        }
+        Runnable expansionShutdown = unregister, contextShutdown = contexts;
         return () -> {
-            try { expansionShutdown.run(); }
+            StateLine.owner(null);
+            try { expansionShutdown.run(); contextShutdown.run(); }
             finally { for (var permission : created) if (manager.getPermission(permission.getName()) == permission) manager.removePermission(permission); }
         };
     }

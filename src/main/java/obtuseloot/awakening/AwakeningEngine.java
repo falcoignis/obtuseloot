@@ -91,7 +91,7 @@ public class AwakeningEngine {
         }
         Artifact replacement = createReplacement(artifact, reputation, memoryProfile, resolution);
         if (player != null) {
-            player.sendMessage(TransitionMessage.of("§d", artifact, "awakened", resolution.path(),
+            TransitionMessage.mark(player, TransitionMessage.of(obtuseloot.text.Look.STEP, artifact, "awakened", resolution.path(),
                     textResolver.compose(replacement, ArtifactTextChannel.AWAKENING, resolution.path())));
         }
         var transition = new ArtifactIdentityTransition(artifact, replacement,

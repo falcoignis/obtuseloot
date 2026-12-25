@@ -211,7 +211,7 @@ class UtilityAbilityEffectsTest {
             var definition = f.definition(REDSTONE);
             var result = f.executor.execute(definition, f.context(definition, f.item(1), 100, f.blockEvent(EquipmentSlot.HAND), clicked), 1);
             assertEquals(AbilityExecutionStatus.SUCCESS, result.status());
-            assertEquals("§bRedstone Sympathy:§7 repeater §8| §7not powered §8| §7delay 1 of 4 §8| §7not locked §8| §7facing east", f.messages.getLast());
+            assertEquals("§6Redstone Sympathy§8:§7 repeater §8| §7not powered §8| §7delay 1 of 4 §8| §7not locked §8| §7facing east", f.messages.getLast());
             var replaced = Fixture.api(Repeater.class, (name, args) -> switch (name) {
                 case "getMaterial" -> Material.LEVER; default -> Fixture.unexpected(name);
             });
@@ -400,7 +400,7 @@ class UtilityAbilityEffectsTest {
             f.companions.add(f.companion("Unseen", 7, GameMode.SURVIVAL));
             var seen = f.execute(WITNESS, f.item(1), 100, null);
             assertEquals(2, seen.observedAmount());
-            assertEquals("§bWitness Imprint:§7 Amy shares this chunk §8| §7zed shares this chunk", f.messages.getLast());
+            assertEquals("§6Witness Imprint§8:§7 Amy shares this chunk §8| §7zed shares this chunk", f.messages.getLast());
             var shallow = f.execute(WITNESS, f.item(0), 100, null);
             assertEquals(1, shallow.observedAmount());
         }

@@ -28,6 +28,30 @@ separate facts. Keep existing adapters and absent-plugin tests working as new ad
 are added. Reuse established server/protection APIs where sufficient; PacketEvents is an
 input adapter of last resort, not a replacement for server validation or protection checks.
 
+## What the adapters offer
+
+All three plugins stay optional; an adapter's classes are only touched with its plugin enabled.
+
+**PlaceholderAPI.** `%obtuseloot_equipped_count%`, `%obtuseloot_integration_<auraskills|luckperms|placeholderapi>%` and, per
+slot (`mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`), `%obtuseloot_<slot>_<field>%` with the fields `present`,
+`name`, `key`, `seed`, `lineage`, `generation`, `rarity`, `traits`, `evolution`, `reputation`, `abilities`, `passives` and:
+
+| Field | Value |
+| --- | --- |
+| `ready` | `true` when the item's shared recovery is over |
+| `recovery` | Whole seconds until then, `0` when ready |
+| `charges` | `Name 1/2` for each ability holding charges of its own, joined by ", "; empty when none |
+| `awakened`, `converged` | `true` or `false` |
+
+An empty slot gives `false`, `0` or an empty string. Values are as of the last equipment check, a few ticks old at most.
+
+**LuckPerms contexts.** `obtuseloot:equipped`, `obtuseloot:awakened` and `obtuseloot:converged`, each `true` or `false`,
+over the artifacts active in the hands and armor slots (a dormant duplicate does not count). A server may grant
+permissions by them; ObtuseLoot writes no grants.
+
+**AuraSkills action bar.** What ObtuseLoot shows above the hotbar is sent through AuraSkills for three seconds, which
+holds back its own health and mana line. If the user is not loaded or the call fails, the plain action bar is used.
+
 ## AuraSkills findings
 
 This review used the local gameplay/QoL skill and upstream documentation/source on

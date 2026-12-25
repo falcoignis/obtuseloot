@@ -31,6 +31,7 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
         return did(definition, told, String.valueOf(context.gameTick()), AbilityOutcomeType.WORLD_INTERACTION, act);
     }
     @Override public boolean lends() { return false; }
+    @Override public long ticks() { return Math.max(0, setRecovery()); }
     @Override public obtuseloot.abilities.sense.Sense.Reach reach() { return obtuseloot.abilities.sense.Sense.Reach.FOUND; }
     @Override public obtuseloot.abilities.sense.Sense.Act lend(AbilityDefinition own, AbilityEventContext context, Player player, obtuseloot.abilities.sense.Thing at, Object thing) { return null; }
     /** A deed as part of an evolved ability: the same words without the name, at its own recovery. */
@@ -41,7 +42,7 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
                 Math.max(0, setRecovery()), report.commit());
     }
     /** What happens to the holder goes above the hotbar, not into the chat. */
-    @Override protected void tell(Player player, String text, AbilityEventContext context) { if (!quiet) player.sendActionBar(text); }
+    @Override protected void tell(Player player, String text, AbilityEventContext context) { if (!quiet) obtuseloot.integrations.StateLine.send(player, text); }
 
     /** Whether {@code by} may know that {@code other} is there. Nobody learns of a hidden player through an ability. */
     static boolean seen(Player by, Player other) {

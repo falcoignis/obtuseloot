@@ -145,7 +145,7 @@ public final class EcosystemMapRenderer {
         }
 
         String overlay = hotspots.isEmpty() ? "no artifacts in use" : "strongest spot " + whereIs(player.getLocation(), hotspots.getFirst().location());
-        player.sendActionBar("§bEcosystem map: §f" + overlay + " §8(" + modeLabel(session.mode, session.trait) + ")");
+        obtuseloot.integrations.StateLine.send(player, "§bEcosystem map: §f" + overlay + " §8(" + modeLabel(session.mode, session.trait) + ")");
     }
 
     /** Where to look, in words; the console list shows the internal label instead. */

@@ -35,6 +35,8 @@ public final class ReactionAbilityListener implements Listener {
         var plugin = ObtuseLoot.get();
         if (plugin == null || plugin.getEquipmentAbilities() == null) return;
         var service = plugin.getEquipmentAbilities();
+        // What a player does is what a new item of theirs is meant for, whether or not anything they hold answers it yet.
+        if (plugin.getLocalEcosystem() != null) plugin.getLocalEcosystem().did(player.getUniqueId(), obtuseloot.ecology.ActionTarget.of(trigger, event));
         if (!service.listens(player, trigger)) return;
         String world = player.getWorld().getName(), kind = player.getWorld().getEnvironment().name();
         service.dispatch(player, service.capture(player, AbilityInput.event()), trigger, value, AbilitySource.REACTION.id(),
@@ -43,7 +45,54 @@ public final class ReactionAbilityListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onHurt(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player) react(player, AbilityTrigger.ON_HURT, false, event.getFinalDamage(), event);
+        if (!(event.getEntity() instanceof Player player)) return;
+        // A blow the shield took is no hurt: it is an occasion of its own, for the shield.
+        if (blocked(event)) react(player, AbilityTrigger.ON_BLOCKED, true, event.getDamage(), event);
+        else react(player, AbilityTrigger.ON_HURT, false, event.getFinalDamage(), event);
+    }
+    @SuppressWarnings("deprecation") // the game says in no other way that a shield took the blow
+    private static boolean blocked(EntityDamageEvent event) {
+        return event instanceof EntityDamageByEntityEvent && event.isApplicable(EntityDamageEvent.DamageModifier.BLOCKING)
+                && event.getDamage(EntityDamageEvent.DamageModifier.BLOCKING) < 0;
+    }
+
+    /** A bow, a crossbow or a trident: whatever the holder sent flying with the item in their hand. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onShoot(org.bukkit.event.entity.EntityShootBowEvent event) {
+        if (event.getEntity() instanceof Player player && event.getProjectile() instanceof org.bukkit.entity.Projectile shot) shot(player, shot, event);
+    }
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onThrow(com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent event) {
+        if (event.getProjectile() instanceof org.bukkit.entity.Trident) shot(event.getPlayer(), event.getProjectile(), event);
+    }
+    private static void shot(Player player, org.bukkit.entity.Projectile shot, Event event) {
+        react(player, AbilityTrigger.ON_SHOOT, true, 1, event);
+        var plugin = ObtuseLoot.get();
+        var stage = obtuseloot.abilities.verbs.Stage.live();
+        // Only a shot that goes up has a highest point, and only the shots of those whose items care are watched.
+        if (stage != null && plugin != null && plugin.getEquipmentAbilities() != null && shot.getVelocity().getY() > 0
+                && plugin.getEquipmentAbilities().listens(player, AbilityTrigger.ON_PROJECTILE_APEX)) stage.watch(player, shot);
+    }
+    /** Called by the plugin itself once a watched shot has stopped rising. */
+    public static void highest(Player player, org.bukkit.entity.Projectile shot) {
+        var event = new obtuseloot.events.ShotHighestEvent(player, shot);
+        org.bukkit.Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled()) react(player, AbilityTrigger.ON_PROJECTILE_APEX, true, 1, event);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onJump(com.destroystokyo.paper.event.player.PlayerJumpEvent event) { react(event.getPlayer(), AbilityTrigger.ON_JUMP, true, 1, event); }
+
+    /** Watched only. What was made is something the holder has met, so an item can come to ask for it by name. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onCraft(org.bukkit.event.inventory.CraftItemEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player) || event.getRecipe().getResult().getType().isAir()) return;
+        var plugin = ObtuseLoot.get();
+        if (plugin == null || plugin.getEquipmentAbilities() == null) return;
+        String made = event.getRecipe().getResult().getType().name().toLowerCase(java.util.Locale.ROOT) + "[]";
+        for (var item : plugin.getEquipmentAbilities().equipped(player.getUniqueId()).values())
+            if (item.artifact().addExperience(made)) plugin.getArtifactManager().markDirty(item.artifact());
+        react(player, AbilityTrigger.ON_CRAFT, true, 1, event);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
@@ -63,6 +112,10 @@ public final class ReactionAbilityListener implements Listener {
     public void onStrike(EntityDamageByEntityEvent event) {
         if (event.getDamager() instanceof Player player && event.getEntity() instanceof LivingEntity && event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK)
             react(player, AbilityTrigger.ON_STRIKE, true, event.getFinalDamage(), event);
+        // A shot that struck: this is the blow as the server let it land, not the touch that a protected creature shrugs off.
+        else if (event.getDamager() instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof Player shooter
+                && event.getEntity() instanceof LivingEntity struck && struck != shooter)
+            react(shooter, AbilityTrigger.ON_PROJECTILE_HIT, true, event.getFinalDamage(), event);
     }
 
     private static final java.util.Set<org.bukkit.event.entity.EntityTargetEvent.TargetReason> FINDING = java.util.EnumSet.of(

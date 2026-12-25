@@ -54,7 +54,7 @@ final class CommandHelp {
 
     static List<String> linesFor(CommandSender sender, String label) {
         List<String> lines = new ArrayList<>();
-        lines.add("§dObtuseLoot commands:");
+        lines.add(obtuseloot.text.Look.heading("ObtuseLoot commands") + obtuseloot.text.Look.DIM + ":");
         // Permission nodes help the people who hand them out and mean nothing to a player.
         boolean showNodes = sender.hasPermission(PERMISSION_ADMIN);
         for (Entry entry : ENTRIES) {

@@ -8,21 +8,25 @@ const plain = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(plain).j
 const text = tag => plain(tag && typeof tag === 'object' && 'type' in tag && 'value' in tag ? nbt.simplify(tag) : tag);
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], particles: 0, pushes: 0, gone: new Set(), struck: new Set(), deaths: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, kinds: {}, tones: [], cameras: [], modes: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     const c = this.client = mc.createClient({ host: '127.0.0.1', port: 25598, username: this.name, auth: 'offline', version: '26.1' });
     c.on('position', p => { this.x = p.x; this.y = p.y; this.z = p.z; c.write('teleport_confirm', { teleportId: p.teleportId }); });
     c.on('chunk_batch_finished', () => c.write('chunk_batch_received', { chunksPerTick: 20 }));
     c.on('login', p => { this.entityId = p.entityId; });
-    c.on('system_chat', p => (p.isActionBar ? this.bar : this.chat).push(text(p.content)));
-    c.on('action_bar', p => this.bar.push(text(p.text)));
-    c.on('world_particles', () => { this.particles++; });
+    c.on('system_chat', p => { (p.isActionBar ? this.bar : this.chat).push(text(p.content)); if (p.isActionBar) this.barAt.push(Date.now()); });
+    c.on('action_bar', p => { this.bar.push(text(p.text)); this.barAt.push(Date.now()); });
+    c.on('boss_bar', p => { if (p.title !== undefined && p.title !== null) this.top.push(text(p.title)); }); // a bar at the top of the screen, when it appears and when its words change
+    c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1; });
+    c.on('sound_effect', p => this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]));
+    c.on('camera', p => { this.camera = p.cameraId; this.cameras.push(p.cameraId); });
+    c.on('game_state_change', p => { if (p.reason === 'change_game_mode' || p.reason === 3) this.modes.push(p.gameMode); });
     c.on('open_window', p => { this.window = { id: p.windowId, items: [] }; });
     c.on('window_items', p => { if (this.window && p.windowId === this.window.id) Object.assign(this.window, { items: p.items.map(slotText), stateId: p.stateId }); });
     c.on('set_slot', p => { if (this.window && p.windowId === this.window.id) { this.window.items[p.slot] = slotText(p.item); this.window.stateId = p.stateId; } });
     c.on('entity_update_attributes', p => { if (p.entityId === this.entityId) for (const a of p.properties) this.attributes[a.key] = a; });
     c.on('damage_event', p => { this.struck.add(p.entityId); });
-    c.on('entity_velocity', p => { if (p.entityId === this.entityId) this.pushes++; });
+    c.on('entity_velocity', p => { if (p.entityId === this.entityId) { this.pushes++; this.thrown = p.velocity; } });
     c.on('entity_status', p => { if (p.entityStatus === 3) this.gone.add(p.entityId); });
     c.on('entity_destroy', p => p.entityIds.forEach(id => this.gone.add(id)));
     c.on('update_health', p => { if (p.health <= 0) { this.fallen = true; this.deaths++; c.write('client_command', { actionId: 'perform_respawn' }); } });
@@ -33,7 +37,7 @@ class Player {
     for (let i = 0; i < 400 && c.state !== 'play'; i++) await sleep(50);
     if (c.state !== 'play') throw Error('login failed ' + this.name);
     c.write('player_loaded', {});
-    this.loop = setInterval(() => { if (c.state === 'play') { c.write('position', { x: this.x, y: this.y, z: this.z, flags: { onGround: this.y === 64 || !this.jumping, hasHorizontalCollision: false } }); c.write('tick_end', {}); } }, 50);
+    this.loop = setInterval(() => { if (c.state === 'play' && (this.camera ?? this.entityId) === this.entityId) { c.write('position', { x: this.x, y: this.y, z: this.z, flags: { onGround: this.y === 64 || !this.jumping, hasHorizontalCollision: false } }); c.write('tick_end', {}); } }, 50);
     await sleep(600);
   }
   async leave() { clearInterval(this.loop); this.client.end(); await sleep(600); }
@@ -181,6 +185,11 @@ async function play() {
   });
   await scenario('names', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'info' }); const before = (await request('snapshot')).players.OLAlpha;
+    // Added 2026-12-25 with the look, before its first run: the name has the colour of the item's rarity, the first line says the rarity with its sign in that colour, the game's own rarity agrees, the traits follow, and each ability is listed in gold.
+    const SHADES = { COMMON: ['§f', '◇ Common'], UNCOMMON: ['§e', '◆ Uncommon'], RARE: ['§b', '✦ Rare'], EPIC: ['§d', '★ Epic'] }, shade = SHADES[before.rarity] || [];
+    const listed = before.lore.slice(before.lore.indexOf('§8Abilities') + 1).filter(l => !l.replace(/§./g, '').startsWith('  '));
+    expect('L1:look', before.name.startsWith(shade[0]) && before.lore[0].startsWith(shade[0] + shade[1] + ' §8· §7') && /^§8Traits §7[a-z]+ §8· §7[a-z]+ §8· §7[a-z]+$/.test(before.lore[1])
+      && listed.length > 0 && listed.every(l => l.startsWith('§6▸ ')), { name: before.name, rarity: before.rarity, lore: before.lore });
     const s = await request('rename', { name: 'Grandfathers Blade' }), now = s.players.OLAlpha;
     expect('I4:name', strip(now.name) === 'Grandfathers Blade' && now.lore.at(-1) === '§aKept by another plugin', now.lore);
     expect('I4:abilities', before.lore.every((l, i) => now.lore[i] === l) && now.lore.length === before.lore.length + 1, { before: before.lore, after: now.lore });
@@ -276,13 +285,14 @@ async function play() {
     await place(.5, 30.5); await request('fixture', { abilities: 'engineering.redstone_sympathy', trait: 'PRECISION_AFFINITY', gene: 1, item: 'circuit' }); await request('block', { data: 'minecraft:comparator[facing=east,mode=compare,powered=false]' }); const a = A.chat.length; await A.click(2, 64, 0); const s = await request('snapshot'), got = told(A, a, 'Redstone Sympathy: ');
     expect('A3:comparator', got.length === 1 && got[0] === 'Redstone Sympathy: comparator | not powered | compare mode | facing east' && s.block.includes('mode=subtract'), { got, block: s.block });
   });
-  const crossing = async () => { await request('goto', { player: A.name, x: 14.5 }); await sleep(500); const chat = A.chat.length, bar = A.bar.length; await A.walk(3); return { bar: A.bar.slice(bar).map(strip), chat: A.chat.slice(chat).map(strip) }; };
+  // What an item tells while its holder travels stands at the top of the screen; the line above the hotbar stays empty (the owner's rule of 2026-12-24).
+  const crossing = async () => { await request('goto', { player: A.name, x: 14.5 }); await sleep(500); const chat = A.chat.length, bar = A.bar.length, top = A.top.length; await A.walk(3); return { top: A.top.slice(top).map(strip), chat: A.chat.slice(chat).map(strip), bar: A.bar.slice(bar).map(strip) }; };
   const parent = async item => { const s = await request('parents'); return s.notes.parents.includes(s.items[item].key); };
   const poppy = async (wall = 'air') => { await request('at', { x: 19, y: 63, z: 3, data: 'minecraft:grass_block' }); await request('at', { x: 19, z: 3, data: 'minecraft:poppy' }); for (let z = 0; z <= 5; z++) for (const y of [64, 65, 66]) await request('at', { x: 18, y, z, data: 'minecraft:' + wall }); };
   await scenario('sense-travel', async () => {
     await place(14.5, 60.5); await poppy('stone'); await request('sense', { item: 'poppies', program: 'on_world_scan tell holder/near:poppy[]:8.where' }); await sleep(400);
-    let got = await crossing(); expect('E2:walled', got.bar.length === 0 && got.chat.length === 0, got);
-    await poppy(); got = await crossing(); expect('E1:told', got.bar.length === 1 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.bar[0]) && got.chat.length === 0, got);
+    let got = await crossing(); expect('E2:walled', got.top.length === 0 && got.bar.length === 0 && got.chat.length === 0, got);
+    await poppy(); got = await crossing(); expect('E1:told', got.bar.length === 0 && got.top.length === 1 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.top[0]) && got.chat.length === 0, got);
     const before = await parent('poppies'); await A.click(17, 63, 1); const other = await parent('poppies'); await A.dig(19, 64, 3); const after = await parent('poppies'), left = (await request('snapshot')).drops;
     expect('E3:credit', !before && !other && after, { before, other, after, left });
     const s = await request('offspring'), kin = s.notes.offspring, own = s.items.poppies; const same = kin.filter(k => k.abilities.includes(own.abilities.slice(1, -1))).length;
@@ -291,10 +301,10 @@ async function play() {
   await scenario('sense-one-line', async () => {
     await place(14.5, 60.5); await poppy(); await request('at', { x: 19, y: 63, z: 5, data: 'minecraft:grass_block' }); await request('at', { x: 19, z: 5, data: 'minecraft:dandelion' });
     await request('sense', { item: 'first', program: 'on_world_scan tell holder/near:poppy[]:8.where' }); await request('sense', { item: 'second', slot: 'OFF_HAND', program: 'on_world_scan tell holder.biome' }); await sleep(400);
-    let got = await crossing(); expect('E11:one-line', got.bar.length === 2 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.bar[0]) && got.bar[1].startsWith(got.bar[0] + ' \u00b7 ') && /: biome [a-z ]+$/.test(got.bar[1]) && got.bar[1].length <= 80 && got.chat.length === 0, got);
+    let got = await crossing(); expect('E11:one-line', got.bar.length === 0 && got.top.length === 2 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.top[0]) && got.top[1].startsWith(got.top[0] + ' \u00b7 ') && /: biome [a-z ]+$/.test(got.top[1]) && got.top[1].length <= 80 && got.chat.length === 0, got);
     await request('sense', { item: 'third', program: 'on_world_scan tell holder/near:poppy[]:8.where' }); await request('sense', { item: 'fourth', slot: 'OFF_HAND', program: 'on_world_scan tell holder/near:dandelion[]:8.where' }); await sleep(1500);
-    got = await crossing(); expect('E12:no-room', got.bar.length === 1 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.bar[0]) && got.chat.length === 0, got);
-    await request('clear', { slot: 'HAND' }); await sleep(1500); got = await crossing(); expect('E12:told-later', got.bar.length === 1 && /^Dandelion Sense: dandelion \d blocks? [a-z-]+$/.test(got.bar[0]), got);
+    got = await crossing(); expect('E12:no-room', got.bar.length === 0 && got.top.length === 1 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.top[0]) && got.chat.length === 0, got);
+    await request('clear', { slot: 'HAND' }); await sleep(1500); got = await crossing(); expect('E12:told-later', got.bar.length === 0 && got.top.length === 1 && /^Dandelion Sense: dandelion \d blocks? [a-z-]+$/.test(got.top[0]), got);
     await request('clear', { slot: 'OFF_HAND' }); await request('at', { x: 19, z: 5, data: 'minecraft:air' }); await sleep(600);
   });
   await scenario('sense-click', async () => {
@@ -330,7 +340,7 @@ async function play() {
     const fire = async () => (await request('look', { x: 19, z: 3 })).notes.look;
     await place(14.5, 60.5); await poppy(); await request('at', { x: 19, z: 3, data: 'minecraft:campfire[lit=false]' });
     await request('sense', { item: 'walker', program: 'on_world_scan tell holder/near:campfire[lit=false]:8.do-kindle' }); await sleep(400);
-    const alone = await crossing(), untouched = await fire(); expect('E10:alone', alone.bar.length === 0 && alone.chat.length === 0 && untouched.includes('lit=false'), { alone, untouched });
+    const alone = await crossing(), untouched = await fire(); expect('E10:alone', alone.top.length === 0 && alone.bar.length === 0 && alone.chat.length === 0 && untouched.includes('lit=false'), { alone, untouched });
     await request('sense', { item: 'kindler', program: 'on_block_inspect tell target/near:campfire[lit=false]:8.do-kindle' }); await request('permit', { ability: 'survival.kindle', value: 'false' }); await sleep(1200);
     let from = A.chat.length; await A.click(17, 63, 1); await sleep(500); const refused = A.chat.slice(from).map(strip), cold = await fire(); await request('permit', { ability: 'survival.kindle', value: 'true' }); await sleep(1200);
     expect('E10:refused', refused.length === 0 && cold.includes('lit=false'), { refused, cold });
@@ -462,6 +472,118 @@ async function play() {
     }
     expect('D28:worn', seen.every(row => row.ok), seen);
   });
+  // What evolved abilities do: F1 to F11. Each item has one ability, written out as its program.
+  const feat = (item, program, extra = {}) => request('sense', { item, program, ...extra }), cowAt = async (extra = {}) => (await request('mob', { type: 'COW', health: 100, name: 'cow', ...extra })).notes['mob:cow'];
+  const hit = async (p, id) => { p.client.write('attack', { entityId: id }); p.client.write('arm_animation', { hand: 'main_hand' }); };
+  const jab = async p => { p.client.write('look', { yaw: -90, pitch: 12, flags: { onGround: true, hasHorizontalCollision: false } }); await sleep(120); p.client.write('block_dig', { status: 7, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 }); p.client.write('arm_animation', { hand: 'main_hand' }); };
+  const quiet = (p, from) => p.chat.slice(from[0]).concat(p.bar.slice(from[1])).map(strip).filter(l => !l.startsWith('<chat.type.advancement')), mark = p => [p.chat.length, p.bar.length];
+  const rests = (s, item) => s.items[item].readyAt > s.tick, sizes = async (count = 14) => { const seen = []; for (let i = 0; i < count; i++) { seen.push(me(await request('snapshot')).scale); await sleep(70); } return seen; };
+  const between = (seen, a, b) => seen.some(v => v > Math.min(a, b) + .01 && v < Math.max(a, b) - .01), hop = async p => { p.jumping = true; p.y += .42; await sleep(120); p.y -= .42; p.jumping = false; await sleep(450); };
+  const drop5 = async p => { p.jumping = true; for (let i = 0; i < 10; i++) { p.y += .5; await sleep(50); } await p.fall(64); await sleep(300); };
+  await scenario('feats-vault', async () => {
+    await place(.5, 4.5); await request('state', { health: 20 }); const cow = await cowAt({ x: 3.5 }); await feat('vault', 'on_strike tell target.do-push-over-2', { type: 'iron_spear' }); await sleep(900);
+    let pushes = A.pushes, clouds = [A.kinds.cloud || 0, B.kinds.cloud || 0], from = mark(A); await jab(A); await sleep(350); let s = await request('snapshot'); const v = me(s).velocity, said = quiet(A, from);
+    expect('F1:thrown', A.pushes > pushes && A.thrown && A.thrown.y > .3 && A.thrown.x > .3 && Math.abs(A.thrown.z) < .05, { pushes: A.pushes - pushes, server: v, client: A.thrown });
+    expect('F1:seen-not-told', (A.kinds.cloud || 0) > clouds[0] && (B.kinds.cloud || 0) > clouds[1] && said.length === 0, { clouds, now: [A.kinds.cloud, B.kinds.cloud], said });
+    // Changed 2026-12-25 with the counting rule, before its next run: a throw at a blow came unasked and counts for nothing by itself. It counts when its holder goes on with the creature, here by the second blow.
+    const unasked = await parent('vault'); expect('F1:rests-uncounted', rests(s, 'vault') && !unasked, { parent: unasked, readyAt: s.items.vault.readyAt, tick: s.tick });
+    pushes = A.pushes; await sleep(700); await jab(A); await sleep(400); expect('F1:resting', A.pushes === pushes, A.pushes - pushes);
+    const went = await parent('vault'); expect('F1:counts-when-gone-on', went, went);
+    const own = (await request('snapshot')).items.vault, vault = 'on_strike tell target.do-push-over-2', kin = []; let born = 0; // other items that earned something stand within reach in a full run, so spears are found until sixty descend from this one, or two hundred are found
+    while (kin.length < 60 && born < 200) { const found = (await request('offspring', { type: 'iron_spear' })).notes.offspring; born += found.length; kin.push(...found.filter(k => k.parent === own.key)); }
+    const tally = {}; for (const k of kin) { const p = k.programs.join(' ; '); tally[p] = (tally[p] || 0) + 1; }
+    const same = kin.filter(k => k.programs.includes(vault)).length, varied = kin.filter(k => k.programs.some(p => p.includes('.do-push') && p !== vault)).length, acting = kin.filter(k => k.programs.some(p => p.includes('.do-'))).length;
+    expect('F3:lines', kin.length > 0 && same > 0 && (varied > 0 || kin.length < 40), { born, kin: kin.length, same, varied, acting, programs: Object.entries(tally).sort((a, b) => b[1] - a[1]) });
+    await settle('vault'); await request('state', { health: 20 }); await sleep(700); pushes = A.pushes; await jab(A); await sleep(150); await drop5(A); const again = A.pushes - pushes; const soft = me(await request('snapshot')).health;
+    await request('clear'); await sleep(900); await request('state', { health: 20 }); await drop5(A); const hard = me(await request('snapshot')).health; expect('F1:landing', again > 0 && soft === 20 && hard === 18, { again, soft, hard });
+    await request('state', { health: 20 }); await feat('barred', 'on_strike tell target.do-push-over-2', { type: 'iron_spear' }); await request('permit', { node: 'obtuseloot.verb.push', value: 'false' }); await sleep(1200);
+    pushes = A.pushes; A.struck.clear(); await jab(A); await sleep(400); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.push', value: 'true' }); expect('F2:refused', A.pushes === pushes && !rests(s, 'barred') && A.struck.has(cow), { pushes: A.pushes - pushes, readyAt: s.items.barred.readyAt, tick: s.tick, struck: A.struck.has(cow) });
+  });
+  await scenario('feats-size', async () => {
+    await place(.5, 4.5); let from = mark(A); const before = me(await request('snapshot')).scale; await feat('small', 'on_worn tell holder.do-size-2-5', { slot: 'HEAD' }); const down = await sizes(); await sleep(600); let s = await request('snapshot');
+    expect('F4:small', near(before, 1) && Math.abs(me(s).scale - 1 / 1.8) < .001 && between(down, 1, 1 / 1.8), { before, down, now: me(s).scale });
+    expect('F4:quiet', !rests(s, 'small') && quiet(A, from).length === 0, { readyAt: s.items.small.readyAt, said: quiet(A, from) });
+    await request('clear', { slot: 'HEAD' }); const up = await sizes(); await sleep(600); s = await request('snapshot'); expect('F4:back', near(me(s).scale, 1) && between(up, 1 / 1.8, 1), { up, now: me(s).scale });
+    await feat('tall', 'on_worn tell holder.do-size-6-5', { slot: 'HEAD' }); await sleep(1500); const open = me(await request('snapshot')).scale; await request('clear', { slot: 'HEAD' }); await sleep(1500);
+    for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) await request('at', { x, y: 66, z, data: 'minecraft:glass' });
+    await request('give', { item: 'tall', slot: 'HEAD' }); await sleep(1500); const under = me(await request('snapshot')).scale; for (const x of [-1, 0, 1]) for (const z of [-1, 0, 1]) await request('at', { x, y: 66, z, data: 'minecraft:air' });
+    await sleep(1500); const freed = me(await request('snapshot')).scale; expect('F4:tall', Math.abs(open - 3 / 1.8) < .001 && near(under, 1) && Math.abs(freed - 3 / 1.8) < .001, { open, under, freed });
+    await request('clear', { slot: 'HEAD' }); await sleep(1200);
+  });
+  await scenario('feats-view', async () => {
+    const seeing = s => ({ mode: me(s).mode, through: me(s).through, likeness: s.likeness.length, display: s.entities.includes('ITEM_DISPLAY'), x: me(s).x, y: me(s).y, shots: s.shots });
+    await place(.5, 2.5); await request('state', { health: 20 }); await feat('zenith', 'on_projectile_apex tell target.do-hold-10 + target.do-view-10', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    let from = mark(A), cameras = A.cameras.length; await shoot(A, -80); await sleep(3800); let s = await request('snapshot'); const hung = seeing(s), high = s.shots[0]?.y;
+    expect('F5:hangs', s.shots.length === 1 && s.shots[0].gravity === false && s.shots[0].speed < 1e-6 && high > 80, s.shots);
+    expect('F5:looks', hung.mode === 'SPECTATOR' && hung.through === 'ITEM_DISPLAY' && hung.likeness === 1 && A.cameras.slice(cameras).some(id => id !== A.entityId), { ...hung, cameras: A.cameras.slice(cameras), self: A.entityId });
+    expect('F5:rests', rests(s, 'zenith'), { readyAt: s.items.zenith.readyAt, tick: s.tick }); await sleep(4000); s = await request('snapshot'); expect('F5:still', s.shots.length === 1 && Math.abs(s.shots[0].y - high) < .01 && me(s).mode === 'SPECTATOR', { high, shots: s.shots, mode: me(s).mode });
+    await sleep(6800); s = await request('snapshot'); const back = seeing(s);
+    expect('F5:back', back.mode === 'SURVIVAL' && back.likeness === 0 && !back.display && Math.abs(back.x - .5) < .1 && near(back.y, 64) && A.cameras.at(-1) === A.entityId && quiet(A, from).length === 0, { ...back, cameras: A.cameras.slice(cameras), said: quiet(A, from) });
+    await sleep(5000); s = await request('snapshot'); expect('F5:falls', s.shots.every(shot => shot.gravity && (shot.stuck || shot.y < high - 5)), s.shots);
+    await request('case', { role: 'feats-view' }); await place(.5, 2.5); await request('state', { health: 20 }); await feat('glance', 'on_projectile_apex tell target.do-hold-3 + target.do-view-8', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    await shoot(A, -80); await sleep(3800); const viewing = seeing(await request('snapshot')); await A.sneak(true); await sleep(800); const left = seeing(await request('snapshot')); await A.sneak(false);
+    expect('F6:sneak', viewing.mode === 'SPECTATOR' && left.mode === 'SURVIVAL' && left.likeness === 0 && Math.abs(left.x - .5) < .1 && near(left.y, 64), { viewing, left });
+    await sleep(6000); await feat('glance-2', 'on_projectile_apex tell target.do-hold-3 + target.do-view-8', { type: 'bow' }); await sleep(900); await shoot(A, -80); await sleep(3800); s = await request('snapshot'); const stood = seeing(s);
+    if (s.likeness.length) await hit(B, s.likeness[0]); await sleep(800); s = await request('snapshot'); const struck = seeing(s);
+    expect('F6:struck', stood.mode === 'SPECTATOR' && stood.likeness === 1 && struck.mode === 'SURVIVAL' && struck.likeness === 0 && Math.abs(struck.x - .5) < .1 && me(s).health < 20, { stood, struck, health: me(s).health });
+    await sleep(6000);
+  });
+  await scenario('feats-charges', async () => {
+    await place(.5, 4.5); await feat('hops', 'on_jump holds 2 by clock tell holder.do-push-up-3', { type: 'iron_boots' }); await sleep(500); const info = (await A.command('ol info')).map(strip), named = /Holds 2 charges; one returns after (\d+) s, also while you are away\./.exec(info.map(l => l.trim()).join(' '));
+    await request('clear'); await request('give', { item: 'hops', slot: 'FEET' }); await sleep(900); const jump = async () => { const pushes = A.pushes, bar = A.bar.length; await hop(A); return { thrown: A.pushes > pushes, bar: A.bar.slice(bar).map(strip) }; };
+    const first = await jump(), second = await jump(), third = await jump(), wait = named ? Number(named[1]) * 1000 : 9000; let s = await request('snapshot');
+    expect('F7:told', !!named, info); expect('F7:spent', first.thrown && first.bar.some(l => l.endsWith('· 1 of 2 charges')) && second.thrown && second.bar.some(l => l.endsWith('· 0 of 2 charges')) && !third.thrown && third.bar.length === 0, { first, second, third });
+    await sleep(wait / 2 - 1000); const early = await jump(); await sleep(wait / 2 + 1500); const late = await jump(); s = await request('snapshot');
+    expect('F7:returns', !early.thrown && late.thrown && !rests(s, 'hops'), { wait, early, late, readyAt: s.items.hops.readyAt, tick: s.tick, charges: s.items.hops.charges });
+    await request('case', { role: 'feats-charges' }); await place(.5, 4.5); const cow = await cowAt(); await feat('heave', 'on_strike holds 1 by on_slay tell target.do-toss-up-2', { type: 'iron_sword' }); await sleep(900);
+    const strike = async () => { const bar = A.bar.length; await hit(A, cow); let top = 64; for (let i = 0; i < 9; i++) { top = Math.max(top, (await request('snapshot')).mobs.cow.y); await sleep(60); } await sleep(1300); return { top, bar: A.bar.slice(bar).map(strip) }; };
+    const thrown = await strike(), spent = await strike(); const hen = (await request('mob', { type: 'CHICKEN', name: 'hen', z: 1.5 })).notes['mob:hen']; await sleep(700); const bar = A.bar.length; await hit(A, hen); await sleep(900); const told = A.bar.slice(bar).map(strip), again = await strike();
+    expect('F8:deed', thrown.top > 65.5 && thrown.bar.length === 1 && thrown.bar[0].endsWith('· 0 of 1 charge') && spent.top < 65.2 && spent.bar.length === 0 && told.length === 1 && told[0].endsWith('· 1 of 1 charge') && again.top > 65.5, { thrown, spent, told, again, hen: A.gone.has(hen) });
+  });
+  await scenario('feats-shows', async () => {
+    const flames = () => [A.kinds.flame || 0, B.kinds.flame || 0], over = async ms => { const from = flames(); await sleep(ms); const to = flames(); return [to[0] - from[0], to[1] - from[1]]; };
+    await place(.5, 4.5); await feat('aura', 'on_worn tell holder.do-show-flame-spiral', { slot: 'CHEST' }); await sleep(600); const worn = await over(2000), s = await request('snapshot'); await request('clear', { slot: 'CHEST' }); await sleep(800); const off = await over(1500);
+    await request('give', { item: 'aura', slot: 'CHEST' }); await request('invisible'); await sleep(800); const unseen = await over(2000); await request('clear', { slot: 'CHEST' });
+    expect('F9:aura', worn[0] >= 32 && worn[1] >= 32 && off[0] === 0 && off[1] === 0 && unseen[0] >= 32 && unseen[1] === 0 && !rests(s, 'aura'), { worn, off, unseen });
+    await request('case', { role: 'feats-shows' }); await place(.5, 4.5); const cow = await cowAt(); await feat('spark', 'on_strike tell target.do-show-flame-burst + target.do-sound-block.amethyst_block.chime-12', { type: 'iron_sword' }); await sleep(900);
+    const tone = p => p.tones.filter(t => t[0] === .6 && t[1] === 1.2).length, heard = [tone(A), tone(B)], lit = flames(); await hit(A, cow); await sleep(500); const s2 = await request('snapshot'), now = flames();
+    expect('F9:strike', now[0] > lit[0] && now[1] > lit[1] && tone(A) > heard[0] && tone(B) > heard[1] && !rests(s2, 'spark') && !(await parent('spark')), { lit, now, heard, tones: [tone(A), tone(B)], readyAt: s2.items.spark.readyAt, tick: s2.tick });
+  });
+  await scenario('feats-creatures', async () => {
+    await place(.5, 4.5); let cow = await cowAt(); await feat('halt', 'on_strike tell target.do-hold-3', { type: 'iron_sword' }); await sleep(900); await hit(A, cow); await sleep(500); const held = (await request('snapshot')).mobs.cow; await sleep(3500); const free = (await request('snapshot')).mobs.cow;
+    expect('F10:hold', held.ai === false && held.gravity === false && free.ai === true && free.gravity === true, { held: [held.ai, held.gravity], free: [free.ai, free.gravity] });
+    await request('case', { role: 'feats-creatures' }); await place(.5, 4.5); cow = await cowAt(); await feat('trade', 'on_strike tell target.do-swap', { type: 'iron_sword' }); await sleep(900); await hit(A, cow); await sleep(600); let s = await request('snapshot');
+    expect('F10:swap', Math.abs(me(s).x - 2.5) < .3 && s.mobs.cow.x < .8, { player: me(s).x, cow: s.mobs.cow.x });
+    await request('case', { role: 'feats-creatures' }); await place(.5, 4.5); cow = await cowAt(); await feat('shrink', 'on_strike tell target.do-size-2-10', { type: 'iron_sword' }); await sleep(900); await hit(A, cow); await sleep(1500); s = await request('snapshot');
+    expect('F10:size', Math.abs(s.mobs.cow.scale - 1 / 1.8) < .001, s.mobs.cow.scale);
+    await request('case', { role: 'feats-creatures' }); await place(.5, -3.5); await feat('step', 'on_projectile_land tell target.do-put-48', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900); await shoot(A); await sleep(2500); s = await request('snapshot');
+    const landed = s.notes.landed; expect('F10:put', !!landed && landed.block && me(s).x > 6 && Math.abs(me(s).x - landed.x) < .5 && rests(s, 'step'), { player: [me(s).x, me(s).y], shots: s.shots, landed, readyAt: s.items.step.readyAt, tick: s.tick });
+    // Added 2026-12-24 with the occasion, before its first run: a shot that strikes a creature.
+    await request('case', { role: 'feats-creatures' }); await place(.5, -3.5); cow = await cowAt({ x: 7.5 }); await feat('lift', 'on_projectile_hit tell target.do-toss-up-3', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    const from = mark(A); await shoot(A); let top = 64, hurt = 100; for (let i = 0; i < 10; i++) { const mob = (await request('snapshot')).mobs.cow; top = Math.max(top, mob.y); hurt = Math.min(hurt, mob.health); await sleep(90); } s = await request('snapshot');
+    // Changed 2026-12-25 with the counting rule, before its next run: the lift came unasked, so the bow is no possible parent yet. A second shot that strikes the same cow is going on with it.
+    const lifted = await parent('lift'); expect('F13:shot-strikes', hurt < 100 && top > 65.5 && rests(s, 'lift') && quiet(A, from).length === 0 && !lifted, { top, hurt, parent: lifted, readyAt: s.items.lift.readyAt, tick: s.tick, said: quiet(A, from) });
+    await sleep(600); await shoot(A); await sleep(1500); const after = (await request('snapshot')).mobs.cow.health, again = await parent('lift'); expect('F13:counts-when-shot-again', after < hurt && again, { hurt, after, parent: again });
+  });
+  await scenario('feats-kept', async () => {
+    await place(.5, 4.5); const sees = async () => me(await request('snapshot')).effects.includes('night_vision'); await request('time', { at: 6000 }); await feat('owl', 'on_worn when holder.time is night tell holder.do-give-night_vision-5', { slot: 'HEAD' }); await sleep(1500); const day = await sees();
+    await request('time', { at: 18000 }); await sleep(2000); const night = await sees(); await request('time', { at: 6000 }); await sleep(2000); const morning = await sees(); expect('F11:night', !day && night && !morning, { day, night, morning });
+  });
+  // Added 2026-12-24 with the closer integration, before its first run: what the three plugins are shown and asked.
+  if (process.env.COMPANIONS) await scenario('companions-state', async () => {
+    await place(.5, 30.5); await request('op'); await request('clear'); const papi = async name => (await A.command(`papi parse me %obtuseloot_${name}%`)).join('|');
+    await feat('paced', 'on_jump holds 2 by clock tell holder.do-push-up-3', { type: 'iron_boots' }); await request('clear'); await request('give', { item: 'paced', slot: 'FEET' }); await sleep(1200);
+    const full = []; for (const field of ['charges', 'ready', 'recovery', 'awakened', 'converged']) full.push(await papi('feet_' + field));
+    const bar = A.bar.length, pushes = A.pushes; await hop(A); let at = -1; for (let i = 0; i < 20 && at < 0; i++) { at = A.bar.slice(bar).map(strip).findIndex(l => l.endsWith('· 1 of 2 charges')); if (at < 0) await sleep(100); }
+    const shown = bar + at + 1, since = at < 0 ? Date.now() : A.barAt[bar + at], after = await papi('feet_charges'), none = await papi('head_charges') + '/' + await papi('head_ready');
+    await sleep(Math.max(0, 6000 - (Date.now() - since))); const later = A.barAt.slice(shown).map(t => t - since), held = later.filter(t => t < 2500), back = later.filter(t => t >= 2500 && t < 6000), before = A.barAt.slice(Math.max(0, bar - 4), bar + at).map(t => t - since);
+    expect('X6:placeholders', / 2\/2$/.test(full[0]) && full[1] === 'true' && full[2] === '0' && full[3] === 'false' && full[4] === 'false' && / 1\/2$/.test(after) && none === '/false', { full, after, none });
+    expect('X7:state-line', A.pushes > pushes && at >= 0 && held.length === 0 && back.length > 0, { shown: at >= 0, before, held, back: back.slice(0, 3), pushed: A.pushes > pushes });
+    const node = 'lp user OLAlpha permission ', id = 'obtuseloot.probe.context', has = async () => (await request('has', { permission: id })).notes.has;
+    await request('console', { command: `${node}set ${id} false obtuseloot:equipped=true` }); await sleep(1500); const worn = await has(); await request('clear', { slot: 'FEET' }); await sleep(1500); const bare = await has();
+    await request('console', { command: `${node}unset ${id} obtuseloot:equipped=true` }); await sleep(600);
+    expect('X8:context', worn === false && bare === true, { worn, bare });
+  });
   await scenario('commands', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'command' }); const help = (await B.command('ol help')).join('\n'), usage = u => help.includes('/ol ' + u + ' ');
     expect('C1:help', usage('help') && usage('info') && !['give', 'reload', 'debug'].some(u => help.includes('/ol ' + u)), help.split('\n')); const refused = await B.command('ol ecosystem map'); expect('C3:refused', refused.length === 1 && /permission/i.test(refused[0]), refused);
@@ -485,7 +607,7 @@ async function play() {
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
     await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);
-    await request('give', { item: 'kept' }); await sleep(400); const info = await A.command('ol info'), s = await request('snapshot');
+    await request('give', { item: 'kept' }); await request('sense', { item: 'kept-small', slot: 'HEAD', program: 'on_worn tell holder.do-size-2-5' }); await sleep(400); const info = await A.command('ol info'), s = await request('snapshot');
     fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify({ marker: s.items['kept-marker'].key, info, senseInfo, sense: s.items['kept-sense'].abilities, key: s.players.OLAlpha.key, speed: s.players.OLAlpha.speed }));
     const odd = s.warnings.filter(w => !w.text.startsWith("Duplicated artifact '")); expect('R2:warnings', odd.length === 0 && (process.env.ONLY ? s.warnings.length <= 2 : s.warnings.length === 2), s.warnings);
   });
@@ -504,8 +626,8 @@ async function strike(f, target) { // one swing, sometimes a falling one, which 
   p.struck.clear(); p.client.write('attack', { entityId: target }); p.client.write('arm_animation', { hand: 'main_hand' }); await sleep(120); const hit = p.struck.has(target) || p.gone.has(target);
   if (p.jumping) { for (const y of [64.7, 64.3]) { p.y = y; await sleep(50); } p.y = 64; p.jumping = false; } return hit;
 }
-async function shoot(p) { // a full draw along the lane
-  p.client.write('look', { yaw: -90, pitch: 2, flags: { onGround: true, hasHorizontalCollision: false } }); p.client.write('use_item', { hand: 'main_hand', sequence: ++p.sequence, rotation: { x: -90, y: 2 } }); await sleep(1100);
+async function shoot(p, pitch = 2) { // a full draw along the lane, or up
+  p.client.write('look', { yaw: -90, pitch, flags: { onGround: true, hasHorizontalCollision: false } }); p.client.write('use_item', { hand: 'main_hand', sequence: ++p.sequence, rotation: { x: -90, y: pitch } }); await sleep(1100);
   p.client.write('block_dig', { status: 5, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 }); await sleep(250);
 }
 async function fight(f, home, extra) {
@@ -551,7 +673,8 @@ async function afterFights() {
   const s = await request('snapshot'); expect('N5:restart-warnings', s.warnings.length === 0, s.warnings); await request('finish');
 }
 async function restart() {
-  await A.join(); const kept = JSON.parse(fs.readFileSync(path.join(root, 'kept.json'))); const info = await A.command('ol info'); let s = await request('snapshot');
+  await A.join(); const kept = JSON.parse(fs.readFileSync(path.join(root, 'kept.json'))); const info = await A.command('ol info'); await sleep(1400); const small = (await request('snapshot')).players.OLAlpha.scale; await request('clear', { slot: 'HEAD' }); await sleep(1400); let s = await request('snapshot');
+  expect('F12:small-again', Math.abs(small - 1 / 1.8) < .001 && Math.abs(s.players.OLAlpha.scale - 1) < 1e-6, [small, s.players.OLAlpha.scale]);
   expect('R1:same-item', s.players.OLAlpha.key === kept.key && JSON.stringify(own(info)) === JSON.stringify(own(kept.info)), { before: kept.info, after: info }); expect('R1:boots', Math.abs(kept.speed - .105) < 1e-6 && Math.abs(s.players.OLAlpha.speed - .105) < 1e-6, [kept.speed, s.players.OLAlpha.speed]);
   await request('clear', { slot: 'FEET' }); await sleep(300); s = await request('snapshot'); expect('R1:speed', Math.abs(s.players.OLAlpha.speed - .1) < 1e-6, s.players.OLAlpha.speed);
   await request('goto', { player: A.name, x: .5 }); await request('block', { data: 'minecraft:stone' }); await sleep(400); const from = A.chat.length; await A.click(2, 64, 0); expect('R1:works', told(A, from, 'Material Insight: ').length === 1, told(A, from, 'Material Insight: '));

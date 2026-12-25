@@ -1,5 +1,6 @@
 package obtuseloot.ecosystem;
 
+import obtuseloot.text.Look;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -166,7 +167,7 @@ public final class EcosystemHealthMonitor {
         ProductionSafetySnapshot snap = captureSnapshot();
         List<String> lines = new ArrayList<>();
 
-        lines.add("§d=== Ecosystem Safety Metrics ===");
+        lines.add(Look.NAMED + "=== Ecosystem Safety Metrics ===");
         if (snap.windowFill() == 0 && guards.poolCollapseEventCount() == 0) {
             lines.add("§7Nothing recorded: only the offline ecosystem simulator feeds these metrics, live play does not.");
             return lines;

@@ -25,9 +25,15 @@ import java.util.random.RandomGenerator;
  * instead of telling of it. So what evolution puts together is made of what the item's line has carried, not of a list here.
  */
 public final class SenseMutation {
-    /** The inputs the server delivers cheaply enough for any item to listen to. */
+    /**
+     * The occasions an evolved ability may answer: every one the server delivers cheaply enough for any item to listen
+     * to. Which of them an item can use depends on what it is; a bow has shots, a helmet has none.
+     */
     public static final List<AbilityTrigger> INPUTS = List.of(AbilityTrigger.ON_WORLD_SCAN, AbilityTrigger.ON_PLAYER_WITNESS,
-            AbilityTrigger.ON_BLOCK_HARVEST, AbilityTrigger.ON_BLOCK_INSPECT, AbilityTrigger.ON_ENTITY_INSPECT);
+            AbilityTrigger.ON_BLOCK_HARVEST, AbilityTrigger.ON_BLOCK_INSPECT, AbilityTrigger.ON_ENTITY_INSPECT,
+            AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_BLOCKED, AbilityTrigger.ON_SHOOT, AbilityTrigger.ON_PROJECTILE_APEX,
+            AbilityTrigger.ON_PROJECTILE_LAND, AbilityTrigger.ON_PROJECTILE_HIT, AbilityTrigger.ON_SLAY, AbilityTrigger.ON_CRAFT, AbilityTrigger.ON_SNEAK, AbilityTrigger.ON_JUMP,
+            AbilityTrigger.ON_EAT, AbilityTrigger.ON_BLOCK_BREAK, AbilityTrigger.ON_BREED, AbilityTrigger.ON_NOTICED, Sense.WORN);
     /** What every place has, before an item has lived through anything. */
     private static final List<String> EVERYWHERE = List.of(Sense.KIND, Sense.WHERE, "light", "biome", "height", Sense.REMEMBER);
 
@@ -50,14 +56,23 @@ public final class SenseMutation {
     /** The simplest sense: one reading, no conditions. */
     public Sense begin() {
         var input = pick(inputs);
+        if (input == Sense.WORN) {
+            // What is kept up has to be something that can be: a line that knows nothing of the kind begins elsewhere.
+            var kept = skills.stream().filter(skill -> skill.keeps() && skill.reaches().contains(Sense.Reach.HOLDER)).toList();
+            var others = inputs.stream().filter(other -> other != Sense.WORN).toList();
+            if (!kept.isEmpty()) return new Sense(input, List.of(), List.of(new Reading(SELF, fresh(pick(kept)))));
+            if (others.isEmpty()) throw new IllegalStateException("Nothing to begin with");
+            input = pick(others);
+        }
         return new Sense(input, List.of(), List.of(settled(reading(origins(input, false)), input)));
     }
+    private static final Place SELF = new Place(Origin.HOLDER, List.of());
 
-    /** Travelling points at nothing, and a remembered place exists only for a sense that remembers. */
+    /** Not every occasion is about some thing, and a remembered place exists only for a sense that remembers. */
     private static List<Origin> origins(AbilityTrigger input, boolean remembers) {
         var origins = new ArrayList<>(List.of(Origin.HOLDER));
-        if (input != AbilityTrigger.ON_WORLD_SCAN) origins.add(Origin.TARGET);
-        if (remembers) origins.add(Origin.MARK);
+        if (Sense.targeted(input)) origins.add(Origin.TARGET);
+        if (remembers && input != Sense.WORN) origins.add(Origin.MARK);
         return origins;
     }
 
@@ -85,6 +100,7 @@ public final class SenseMutation {
     /** The sense after that many changes. A change that cannot be made, as when the only reading would go, is drawn again. */
     Sense change(Sense parent, int times) {
         var input = inputs.contains(parent.input()) ? parent.input() : pick(inputs);
+        var pace = parent.pace();
         var when = new ArrayList<>(parent.when());
         var tell = new ArrayList<>(parent.tell());
         for (int left = times, draws = 0; left > 0 && draws < 16 * times; draws++) {
@@ -102,9 +118,10 @@ public final class SenseMutation {
                     if (next != null) tell.set(at, next);
                 }
                 default -> {
-                    switch (random.nextInt(5)) {
+                    switch (random.nextInt(6)) {
                         case 0 -> { int at = random.nextInt(tell.size()); tell.set(at, vary(tell.get(at), origins)); }
                         case 1 -> input = pick(inputs);
+                        case 5 -> { var next = vary(pace); if (next.equals(pace)) made = false; else pace = next; }
                         case 2 -> { var added = condition(origins); if (added != null) when.add(added); else made = false; }
                         case 3 -> { if (!when.isEmpty()) when.remove(random.nextInt(when.size())); else made = false; }
                         default -> {
@@ -120,12 +137,65 @@ public final class SenseMutation {
             }
             if (made) left--;
         }
+        if (input == Sense.WORN && !kept(tell)) {
+            // Nothing in it can be kept up, so it goes on answering what its parent answered, or something else.
+            var others = inputs.stream().filter(other -> other != Sense.WORN).toList();
+            input = parent.input() != Sense.WORN && inputs.contains(parent.input()) || others.isEmpty() ? parent.input() : pick(others);
+        }
+        if (input == Sense.WORN) {
+            // Such an ability looks at nothing but its holder, and what it does not keep up it has no use for.
+            pace = Sense.Pace.SHARED;
+            when.replaceAll(condition -> new Condition(new Reading(SELF, condition.of().property()), condition.test(), condition.value()));
+            tell.removeIf(reading -> !keeps(reading));
+            tell.replaceAll(reading -> new Reading(SELF, reading.property()));
+        }
         // Whatever starts from something this input does not offer, or from a place no reading remembers any more, starts elsewhere.
         var heard = input;
         var origins = origins(input, tell);
         when.replaceAll(condition -> new Condition(plain(from(condition.of(), origins)), condition.test(), condition.value()));
         tell.replaceAll(reading -> settled(from(reading, origins), heard));
-        return new Sense(input, distinct(when), distinct(tell));
+        return new Sense(input, pace, distinct(when), distinct(tell));
+    }
+    private Skill skill(String name) { return skills.stream().filter(known -> known.name().equals(name)).findFirst().orElse(null); }
+    private boolean keeps(Reading reading) {
+        var skill = reading.act() == null ? null : skill(reading.act());
+        return skill != null && skill.keeps() && skill.reaches().contains(Sense.Reach.HOLDER);
+    }
+    private boolean kept(List<Reading> tell) { return tell.stream().anyMatch(this::keeps); }
+
+    /** One thing about how it comes back changes: it gets charges of its own or gives them up, holds one more or fewer, or they return another way. */
+    private Sense.Pace vary(Sense.Pace pace) {
+        if (pace.charges() == 0) return new Sense.Pace(1, refill());
+        return switch (random.nextInt(4)) {
+            case 0 -> pace.charges() < Sense.Pace.MOST ? new Sense.Pace(pace.charges() + 1, pace.by()) : pace;
+            case 1 -> pace.charges() > 1 ? new Sense.Pace(pace.charges() - 1, pace.by()) : Sense.Pace.SHARED;
+            case 2 -> new Sense.Pace(pace.charges(), refill());
+            default -> new Sense.Pace(pace.charges(), pace.by() instanceof Sense.Deed deed ? vary(deed) : refill());
+        };
+    }
+    private Sense.Refill refill() {
+        return switch (random.nextInt(3)) { case 0 -> new Sense.Wait(true); case 1 -> new Sense.Wait(false); default -> deed(); };
+    }
+    /** Something the holder does, as often narrowed to what the line's holders have met as left open. */
+    private Sense.Deed deed() {
+        var on = pick(Sense.DEEDS);
+        var about = random.nextBoolean() ? condition(origins(on, false)) : null;
+        return new Sense.Deed(on, about == null ? List.of() : List.of(about));
+    }
+    private Sense.Deed vary(Sense.Deed deed) {
+        var when = new ArrayList<>(deed.when());
+        switch (random.nextInt(4)) {
+            case 0 -> { return new Sense.Deed(pick(Sense.DEEDS), when); }
+            case 1 -> { var added = condition(origins(deed.on(), false)); if (added != null) when.add(added); }
+            case 2 -> { if (!when.isEmpty()) when.remove(random.nextInt(when.size())); }
+            default -> {
+                if (when.isEmpty()) break;
+                int at = random.nextInt(when.size());
+                var condition = when.get(at);
+                when.set(at, new Condition(condition.of(), pick(tests(condition.value())), condition.value()));
+            }
+        }
+        return new Sense.Deed(deed.on(), distinct(when));
     }
     private static List<Origin> origins(AbilityTrigger input, List<Reading> tell) {
         return origins(input, tell.stream().anyMatch(reading -> reading.property().equals(Sense.REMEMBER)));
@@ -140,8 +210,26 @@ public final class SenseMutation {
      */
     private Reading settled(Reading reading, AbilityTrigger input) {
         if (reading.act() == null) return reading;
-        var skill = skills.stream().filter(known -> known.name().equals(reading.act())).findFirst().orElse(null);
-        return skill != null && skill.reach().can(reading.of(), input) ? reading : plain(reading);
+        var skill = skill(reading.act());
+        if (skill == null || !skill.can(reading.of(), input) || input == Sense.WORN && !skill.keeps()) return plain(reading);
+        return new Reading(reading.of(), skill.property(reading.args()));
+    }
+    /** An act as a line first has it: every dial anywhere it can stand. */
+    private String fresh(Skill skill) {
+        var args = new ArrayList<String>();
+        for (var dial : skill.dials()) args.add(dial.words().isEmpty() ? Integer.toString(random.nextInt(dial.least(), dial.most() + 1)) : pick(dial.words()));
+        return skill.property(args);
+    }
+    /** One dial of an act turns: a number by about a quarter, a word to another. */
+    private Reading turned(Reading reading, Skill skill) {
+        var args = new ArrayList<>(skill.settled(reading.args()));
+        int at = random.nextInt(args.size());
+        var dial = skill.dials().get(at);
+        if (dial.words().isEmpty()) {
+            int value = Integer.parseInt(args.get(at)), step = Math.max(1, value / 4);
+            args.set(at, Integer.toString(Math.clamp(value + (random.nextBoolean() ? step : -step), dial.least(), dial.most())));
+        } else args.set(at, pick(dial.words()));
+        return new Reading(reading.of(), skill.property(args));
     }
     private Reading plain(Reading reading) { return reading.act() == null ? reading : new Reading(reading.of(), property(reading.of(), false)); }
 
@@ -177,6 +265,9 @@ public final class SenseMutation {
         var steps = new ArrayList<>(reading.of().steps());
         int which = random.nextInt(3 + steps.size());
         if (which == 0) return new Reading(new Place(pick(origins), steps), reading.property());
+        var skill = reading.act() == null ? null : skill(reading.act());
+        // What an act is done with changes as often as the act itself.
+        if (which == 1 && skill != null && !skill.dials().isEmpty() && random.nextBoolean()) return turned(reading, skill);
         if (which == 1) return new Reading(reading.of(), property(reading.of()));
         if (which == 2) steps.add(random.nextInt(steps.size() + 1), step());
         else if (random.nextBoolean()) steps.set(which - 3, steps.get(which - 3) instanceof Nearest near ? vary(near) : step());
@@ -259,7 +350,7 @@ public final class SenseMutation {
         var known = new ArrayList<>(EVERYWHERE);
         for (var thing : experience) if (kind == null ? !thing.kind().equals(Thing.HOLDER) : thing.kind().equals(kind))
             for (String property : thing.state().keySet()) if (!known.contains(property)) known.add(property);
-        if (acts) for (var skill : skills) if (skill.reach().at(place)) known.add(Sense.DO + skill.name());
+        if (acts) for (var skill : skills) if (skill.at(place)) known.add(fresh(skill));
         return pick(known);
     }
 

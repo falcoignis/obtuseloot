@@ -116,6 +116,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         row.put("kills", item.getItemReputation().getKills() + "/" + item.getItemReputation().getBossKills()); row.put("memories", item.getMemory().snapshot().toString());
         row.put("name", item.getDisplayName()); row.put("lineage", item.getLatentLineage()); row.put("species", item.getSpeciesId()); row.put("holder", String.valueOf(item.getOwnerId()));
         row.put("parent", item.getParentStorageKey()); row.put("readyAt", item.abilitiesReadyAt());
+        var charges = new TreeMap<String, String>(); item.abilityChargesSnapshot().forEach((id, charge) -> charges.put(id, charge.encode())); row.put("charges", charges);
+        row.put("programs", core().getItemAbilityManager().profileFor(item, item.getItemReputation()).abilities().stream().map(a -> a.sense() == null ? a.id() : a.sense().encode()).toList());
         row.put("abilities", core().getItemAbilityManager().profileFor(item, item.getItemReputation()).abilities().stream()
                 .map(a -> a.id() + "@" + a.trigger()).toList().toString());
         return row;
@@ -227,6 +229,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             act(request.getProperty("action"), player, request); snapshot(id);
         } catch (Throwable failure) { fail(failure); }
     }
+    @EventHandler(priority = EventPriority.LOWEST) public void onLanded(org.bukkit.event.entity.ProjectileHitEvent event) {
+        if (!(event.getEntity().getShooter() instanceof Player shooter)) return;
+        var at = event.getEntity().getLocation(); var row = new LinkedHashMap<String, Object>(); row.put("block", event.getHitBlock() != null); row.put("hit", event.getHitEntity() == null ? null : event.getHitEntity().getType().name()); row.put("x", at.getX()); row.put("y", at.getY());
+        row.put("listens", core().getEquipmentAbilities().listens(shooter, AbilityTrigger.ON_PROJECTILE_LAND)); row.put("fits", !shooter.collidesAt(at)); row.put("cancelled", event.isCancelled()); notes.put("landed", row);
+    }
     private EquipmentSlot slot(Properties request) { return EquipmentSlot.valueOf(request.getProperty("slot", "HAND")); }
     private void put(Player player, EquipmentSlot slot, ItemStack stack) {
         player.getInventory().setItem(slot, stack); core().getEquipmentAbilities().reconcile(player);
@@ -319,11 +326,12 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "weather" -> { world.setStorm(Boolean.parseBoolean(request.getProperty("rain"))); world.setThundering(false); world.setClearWeatherDuration(0); world.setWeatherDuration(12000); world.setThunderDuration(24000); }
             case "at" -> world.getBlockAt(Integer.parseInt(request.getProperty("x")), Integer.parseInt(request.getProperty("y", "64")), Integer.parseInt(request.getProperty("z")))
                     .setBlockData(Bukkit.createBlockData(request.getProperty("data")), false);
-            case "sense" -> put(player, slot(request), stack(sensing(player, request.getProperty("item", role), slot(request), request.getProperty("program").split(";"))));
+            case "sense" -> put(player, slot(request), stack(sensing(player, request.getProperty("item", role), slot(request), request.getProperty("type"), request.getProperty("program").split(";"))));
+            case "time" -> world.setTime(Long.parseLong(request.getProperty("at")));
             case "parents" -> notes.put("parents", core().getLocalEcosystem().pool().candidates(obtuseloot.ecology.WorldPosition.from(player.getLocation()), 20, 24_000).stream().map(p -> p.storageKey()).toList());
             case "offspring" -> { // found beside the player, as the plugin makes any found item
                 var born = new ArrayList<Map<String, Object>>();
-                for (int i = 0; i < 20; i++) born.add(describe(core().getLocalEcosystem().createEquipment(player.getUniqueId(), EquipmentArchetype.IRON_PICKAXE, obtuseloot.ecology.WorldPosition.from(player.getLocation()))));
+                for (int i = 0; i < 20; i++) born.add(describe(core().getLocalEcosystem().createEquipment(player.getUniqueId(), EquipmentArchetype.fromId(request.getProperty("type", "iron_pickaxe")), obtuseloot.ecology.WorldPosition.from(player.getLocation()))));
                 notes.put("offspring", born);
             }
             case "crossings" -> crossings(player);
@@ -387,6 +395,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             }
             case "block" -> world.getBlockAt(2, Integer.parseInt(request.getProperty("y", "64")), 0).setBlockData(Bukkit.createBlockData(request.getProperty("data")), false);
             case "op" -> player.setOp(true);
+            case "has" -> notes.put("has", player.hasPermission(request.getProperty("permission")));
             case "mode" -> player.setGameMode(GameMode.valueOf(request.getProperty("mode")));
             case "invisible" -> player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 2000, 0, false, false));
             case "hide" -> player.hidePlayer(this, Bukkit.getPlayerExact(request.getProperty("other")));
@@ -404,7 +413,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             }
             case "permit" -> { var attachment = permissions.get(player.getUniqueId());
                 if (attachment == null || attachment.getPermissible() != player) permissions.put(player.getUniqueId(), attachment = player.addAttachment(this));
-                attachment.setPermission("obtuseloot.ability." + request.getProperty("ability"), Boolean.parseBoolean(request.getProperty("value"))); }
+                attachment.setPermission(request.getProperty("node") != null ? request.getProperty("node") : "obtuseloot.ability." + request.getProperty("ability"), Boolean.parseBoolean(request.getProperty("value"))); }
             case "hits" -> hits(player, request.getProperty("label"));
             case "switches" -> switches(player);
             case "saves" -> saves(request.getProperty("label"));
@@ -455,8 +464,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     private final Map<String, Mob> mobs = new LinkedHashMap<>();
     private static final List<String> READ = List.of("step_height", "water_movement_efficiency", "block_interaction_range", "sneaking_speed", "oxygen_bonus",
             "submerged_mining_speed", "movement_efficiency");
-    private Artifact sensing(Player player, String name, EquipmentSlot slot, String... programs) throws Exception {
-        var item = new Artifact(player.getUniqueId(), slot == EquipmentSlot.HAND ? EquipmentArchetype.IRON_PICKAXE : EquipmentArchetype.fromId(GEAR.get(slot).getKey().getKey()));
+    private Artifact sensing(Player player, String name, EquipmentSlot slot, String type, String... programs) throws Exception {
+        var item = new Artifact(player.getUniqueId(), type != null ? EquipmentArchetype.fromId(type) : slot == EquipmentSlot.HAND ? EquipmentArchetype.IRON_PICKAXE : EquipmentArchetype.fromId(GEAR.get(slot).getKey().getKey()));
         item.setArtifactStorageKey(ArtifactStorageKeys.create()); new ArtifactSeedFactory().applySeedProfile(item, seed--);
         item.setLatentLineage("lineage-" + ArtifactStorageKeys.itemId(item.getArtifactStorageKey()));
         var entry = StoredAbilities.class.getDeclaredMethod("entry", AbilityTemplate.class, obtuseloot.abilities.sense.Sense.class); entry.setAccessible(true);
@@ -469,7 +478,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             EquipmentSlot.CHEST, Material.IRON_CHESTPLATE, EquipmentSlot.LEGS, Material.IRON_LEGGINGS, EquipmentSlot.FEET, Material.IRON_BOOTS, EquipmentSlot.HAND, Material.IRON_PICKAXE);
     // The move event of a crossing. It only books the search for four ticks later (see scans), so this is the cost of noticing a crossing.
     private void crossings(Player player) throws Exception {
-        for (var slot : GEAR.keySet()) put(player, slot, stack(sensing(player, "crossing-" + slot, slot, "on_world_scan tell holder/near:diamond_ore[]:10.where",
+        for (var slot : GEAR.keySet()) put(player, slot, stack(sensing(player, "crossing-" + slot, slot, null, "on_world_scan tell holder/near:diamond_ore[]:10.where",
                 "on_world_scan tell holder/near:deepslate[axis=x]:10.where", "on_world_scan tell holder/near:deepslate[axis=z]:10.where")));
         for (int x = 5; x <= 26; x++) for (int z = -10; z <= 10; z++) for (int y = 54; y <= 62; y++) player.getWorld().getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData("minecraft:deepslate[axis=y]"), false);
         var nanos = new ArrayList<Long>(); var task = new org.bukkit.scheduler.BukkitTask[1]; var here = new Location(player.getWorld(), 15.5, 64, .5); var there = new Location(player.getWorld(), 16.5, 64, .5);
@@ -500,7 +509,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             var tell = new ArrayList<String>();
             for (int reading = 0; reading < readings; reading++)
                 tell.add("holder/near:" + (reading < GROUND.size() ? GROUND.get(reading) : ABSENT.get((worn.size() * 7 + reading) % ABSENT.size()) + "[]") + ":" + range + ".where");
-            var item = sensing(player, "scan-" + label + "-" + slot, slot, "on_world_scan tell " + String.join(" + ", tell));
+            var item = sensing(player, "scan-" + label + "-" + slot, slot, null, "on_world_scan tell " + String.join(" + ", tell));
             put(player, slot, stack(item)); worn.add(item);
         }
         for (int x = 5; x <= 26; x++) for (int z = -10; z <= 10; z++) for (int y = 54; y <= 62; y++) player.getWorld().getBlockAt(x, y, z).setBlockData(Bukkit.createBlockData("minecraft:deepslate[axis=y]"), false);
@@ -569,12 +578,16 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("awakening", artifact == null ? null : artifact.getAwakeningPath()); row.put("convergence", artifact == null ? null : artifact.getConvergencePath());
             row.put("name", held.hasItemMeta() && held.getItemMeta().hasDisplayName() ? held.getItemMeta().getDisplayName() : null);
             row.put("lore", held.hasItemMeta() ? held.getItemMeta().getLore() : null);
+            row.put("rarity", held.hasData(io.papermc.paper.datacomponent.DataComponentTypes.RARITY) ? held.getData(io.papermc.paper.datacomponent.DataComponentTypes.RARITY).name() : null);
             if (artifact != null) { var rep = artifact.getItemReputation(); row.put("progress", Map.of("kills", rep.getKills(), "bossKills", rep.getBossKills(), "brutality", rep.getBrutality(), "precision", rep.getPrecision(),
                     "survival", rep.getSurvival(), "mobility", rep.getMobility(), "chaos", rep.getChaos(), "consistency", rep.getConsistency(), "memories", artifact.getMemory().snapshot().toString(), "archetype", artifact.getArchetypePath())); }
             row.put("equipped", core().getEquipmentAbilities().equipped(player.getUniqueId()).keySet().toString());
             row.put("fleetfootAllowed", player.hasPermission("obtuseloot.ability.mobility.fleetfoot")); row.put("speed", player.getAttribute(Attribute.MOVEMENT_SPEED).getValue()); row.put("chunkPlayers",
                     obtuseloot.abilities.effects.WitnessImprintEffect.playersInSameChunk(player).size());
             row.put("health", player.getHealth()); row.put("food", player.getFoodLevel()); row.put("air", player.getRemainingAir()); row.put("fire", player.getFireTicks());
+            row.put("y", player.getLocation().getY()); row.put("z", player.getLocation().getZ()); row.put("mode", player.getGameMode().name()); row.put("scale", player.getAttribute(Attribute.SCALE).getValue());
+            row.put("velocity", List.of(player.getVelocity().getX(), player.getVelocity().getY(), player.getVelocity().getZ())); row.put("fall", player.getFallDistance());
+            row.put("through", player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() != null ? player.getSpectatorTarget().getType().name() : null);
             row.put("effects", player.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);
             players.put(player.getName(), row);
@@ -585,6 +598,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("players", players); result.put("loot", loot); result.put("notes", notes);
         var seen = new LinkedHashMap<String, Object>();
         for (var entry : mobs.entrySet()) { var mob = entry.getValue(); var row = new LinkedHashMap<String, Object>(); row.put("valid", mob.isValid()); row.put("x", mob.getLocation().getX()); row.put("z", mob.getLocation().getZ());
+            row.put("y", mob.getLocation().getY()); row.put("scale", mob.getAttribute(Attribute.SCALE).getValue()); row.put("ai", mob.hasAI()); row.put("health", mob.getHealth()); row.put("gravity", mob.hasGravity()); row.put("rising", mob.getVelocity().getY());
             row.put("glowing", mob.isGlowing()); row.put("effects", mob.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             row.put("target", mob.getTarget() == null ? null : mob.getTarget().getName()); row.put("sitting", mob instanceof Sittable sits && sits.isSitting());
             row.put("angry", mob instanceof Wolf wolf && wolf.isAngry());
@@ -595,6 +609,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());
         result.put("drops", world.getEntitiesByClass(Item.class).stream().map(i -> List.of(i.getItemStack().getType().name(), i.getItemStack().getAmount(), i.getLocation().getX())).toList());
+        result.put("shots", world.getEntitiesByClass(AbstractArrow.class).stream().map(shot -> { var row = new LinkedHashMap<String, Object>(); row.put("x", shot.getLocation().getX()); row.put("y", shot.getLocation().getY());
+            row.put("gravity", shot.hasGravity()); row.put("speed", shot.getVelocity().length()); row.put("stuck", shot.isInBlock()); return row; }).toList());
+        result.put("likeness", world.getEntitiesByClass(Mannequin.class).stream().map(Entity::getEntityId).toList());
         result.put("entities", world.getEntities().stream().filter(e -> !(e instanceof Player)).map(e -> e.getType().name()).sorted().toList());
         synchronized (warnings) { result.put("warnings", List.copyOf(warnings)); }
         write("snapshot.json", result);

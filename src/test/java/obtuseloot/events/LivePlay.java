@@ -190,6 +190,7 @@ final class LivePlay implements AutoCloseable {
     private static final class Stack extends ItemStack {
         String name;
         List<String> lore = List.of();
+        org.bukkit.inventory.ItemRarity rarity;
         private final Map<NamespacedKey, Object> tags = new HashMap<>();
         private final org.bukkit.persistence.PersistentDataContainer data = api(org.bukkit.persistence.PersistentDataContainer.class,
                 (method, args) -> switch (method) {
@@ -200,6 +201,7 @@ final class LivePlay implements AutoCloseable {
             case "getPersistentDataContainer" -> data;
             case "hasDisplayName" -> name != null; case "getDisplayName" -> name; case "setDisplayName" -> { name = (String) args[0]; yield null; }
             case "hasLore" -> !lore.isEmpty(); case "getLore" -> lore; case "setLore" -> { lore = castLore(args[0]); yield null; }
+            case "hasRarity" -> rarity != null; case "getRarity" -> rarity; case "setRarity" -> { rarity = (org.bukkit.inventory.ItemRarity) args[0]; yield null; }
             default -> unexpected(method);
         });
         @SuppressWarnings("unchecked") private static List<String> castLore(Object value) { return (List<String>) value; }

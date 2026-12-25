@@ -28,6 +28,22 @@ class EquipmentPlaceholdersTest {
         CompletableFuture.runAsync(() -> {
             for (int i = 0; i < 500; i++) assertEquals("A real item", expansion.onRequest(player, "chest_name"));
         }).join();
+        assertEquals("true", expansion.onRequest(player, "chest_ready"));
+        assertEquals("0", expansion.onRequest(player, "chest_recovery"));
+        assertEquals("", expansion.onRequest(player, "chest_charges"));
+        assertEquals("false", expansion.onRequest(player, "chest_awakened"));
+        item.setAwakeningPath("some path"); item.setConvergencePath("some recipe");
+        views.publish(owner, Map.of(EquipmentSlot.CHEST, new EquippedArtifact(EquipmentSlot.CHEST, item)), Map.of(), Set.of(),
+                Map.of(EquipmentSlot.CHEST, new EquipmentViews.Status(21, List.of("Vault 1/2", "Leap 0/1"))));
+        assertEquals("false", expansion.onRequest(player, "chest_ready"));
+        assertEquals("2", expansion.onRequest(player, "chest_recovery"), "a started second counts as one");
+        assertEquals("Vault 1/2, Leap 0/1", expansion.onRequest(player, "chest_charges"));
+        assertEquals("true", expansion.onRequest(player, "chest_awakened"));
+        assertEquals("true", expansion.onRequest(player, "chest_converged"));
+        assertEquals("false", expansion.onRequest(player, "offhand_ready"));
+        assertEquals("0", expansion.onRequest(player, "offhand_recovery"));
+        assertEquals("", expansion.onRequest(player, "offhand_charges"));
+        assertEquals("false", expansion.onRequest(player, "offhand_converged"));
         views.remove(owner); assertEquals("", expansion.onRequest(player, "chest_name"));
         assertEquals("0", expansion.onRequest(player, "equipped_count"));
     }

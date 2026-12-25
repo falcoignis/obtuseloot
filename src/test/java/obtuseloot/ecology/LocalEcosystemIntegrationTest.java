@@ -55,6 +55,45 @@ class LocalEcosystemIntegrationTest {
         assertEquals(childPerformance, model.express(replay.getGenome()));
     }
 
+    /**
+     * An effect that came by itself is no sign that its holder wanted it. Counted each time, such effects took all
+     * parenthood from the abilities whose use can be seen.
+     */
+    @Test void whatAnItemDoesUnaskedCountsOnlyWhenItsHolderGoesOnWithWhatItConcerned() throws Exception {
+        var store = store();
+        var manager = new ArtifactManager(store);
+        var ecosystem = new LocalEcosystem(store, manager);
+        var item = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_PICKAXE, origin, new Random(4));
+        manager.saveItem(item);
+        long window = RuntimeSettings.get().inheritanceOutcomeWindowTicks();
+        java.util.function.Supplier<Integer> uses = () -> ecosystem.pool().recentEvidence(origin, 8, window).stream().mapToInt(local -> local.individual().attempts()).sum();
+
+        for (var unasked : List.of(obtuseloot.abilities.AbilityTrigger.ON_JUMP, obtuseloot.abilities.AbilityTrigger.ON_BLOCK_BREAK,
+                obtuseloot.abilities.AbilityTrigger.ON_STRIKE, obtuseloot.abilities.AbilityTrigger.ON_HURT, obtuseloot.abilities.AbilityTrigger.ON_BLOCK_HARVEST))
+            ecosystem.observe(did(item, unasked, List.of()));
+        assertEquals(0, uses.get(), "a leap at every jump and a replanted crop at every harvest are nobody's request");
+
+        ecosystem.observe(did(item, obtuseloot.abilities.AbilityTrigger.ON_STRIKE, List.of("creature:7")));
+        assertEquals(0, uses.get(), "what was done to a creature counts for nothing yet");
+        ecosystem.advanceTick();
+        ecosystem.acted(owner, new obtuseloot.abilities.sense.Thing("creature:7", "zombie", new TreeMap<>(), 0, 64, 0), false, origin);
+        assertEquals(1, uses.get(), "the holder went on to deal with it");
+
+        ecosystem.observe(did(item, obtuseloot.abilities.AbilityTrigger.ON_BLOCK_INSPECT, List.of()));
+        ecosystem.observe(did(item, obtuseloot.abilities.AbilityTrigger.ON_AIR_JUMP, List.of()));
+        assertEquals(3, uses.get(), "a click and a jump pressed in the air ask for it");
+    }
+    private obtuseloot.abilities.AbilityOutcomeObservation did(Artifact item, obtuseloot.abilities.AbilityTrigger on, List<String> to) {
+        var t = new obtuseloot.abilities.AbilityRegistry().templateById("mobility.double_jump");
+        var definition = new obtuseloot.abilities.AbilityDefinition(t.id(), t.name(), t.family(), on, t.mechanic(), "", "", "", "", "", "",
+                List.of(), List.of(), t.metadata(), "1", "2", "3", "4", "5");
+        var context = new obtuseloot.abilities.AbilityEventContext(on, item, item.getItemReputation(), 1, "test",
+                obtuseloot.abilities.AbilityRuntimeContext.intentional(obtuseloot.abilities.AbilitySource.OTHER), null, true).withPosition(origin);
+        var result = obtuseloot.abilities.AbilityExecutionResult.observed(definition, context, obtuseloot.abilities.AbilityOutcomeType.WORLD_INTERACTION, 1, null, "done")
+                .withObservationKey(on + ":" + to).withPerformance(new obtuseloot.abilities.AbilityPerformanceMeasurement(1, 40)).withSubjects(to);
+        return new obtuseloot.abilities.AbilityOutcomeObservation(context, result, definition, 0);
+    }
+
     @Test void noNearbySuccessCreatesFounderAndDistantSuccessCannotLeakIn() throws Exception {
         var store = store();
         var ecosystem = new LocalEcosystem(store, new ArtifactManager(store));

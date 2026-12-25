@@ -30,7 +30,7 @@ class OpenEndedEvolutionTest {
 
     /** One third of one run. */
     private record Row(String world, int turns, ModeledWorld.Heredity arm, long seed, int third, OpenEndedness.Third value) {
-        static final String HEAD = "world,turns,arm,seed,third,wants_met,trips_led,acted_per_item_life,abilities_in_100,kinds_in_100,kinds_served,new_ways,new_ways_at_equal_trips,working_parts,families_born,families_lost,newcomers";
+        static final String HEAD = "world,turns,arm,seed,third,wants_met,trips_led,acted_per_item_life,abilities_in_100,kinds_in_100,kinds_served,new_ways,new_ways_at_equal_trips,working_parts,families_born,families_lost,newcomers,ways_of_doing_in_100,abilities_that_do,new_ways_of_doing";
         @Override public String toString() {
             return String.join(",", world, "" + turns, arm.name().toLowerCase(Locale.ROOT), "" + seed, "" + third,
                     java.util.Arrays.stream(value.cells()).mapToObj(Double::toString).collect(java.util.stream.Collectors.joining(",")));
@@ -53,7 +53,9 @@ class OpenEndedEvolutionTest {
         String name = args[0];
         int turns = Integer.parseInt(args[1]);
         long seed = Long.parseLong(args[2]);
-        var terms = switch (name) {
+        // "living-doing" is the living world with players who also jump, fight, shoot, eat and make things.
+        boolean deeds = name.endsWith("-doing");
+        var terms = switch (deeds ? name.substring(0, name.length() - "-doing".length()) : name) {
             case "steady" -> ModeledWorld.Terms.steady(seed);
             case "sparse" -> ModeledWorld.Terms.sparse(seed);
             case "changing" -> ModeledWorld.Terms.changing(seed);
@@ -62,12 +64,14 @@ class OpenEndedEvolutionTest {
             case "village10" -> ModeledWorld.Terms.village(seed, 10);
             default -> throw new IllegalArgumentException(name);
         };
+        if (deeds) terms = terms.withDeeds();
         double[] founders = new double[0];
         for (var arm : ARMS) {
             if (only != null && !only.contains(arm.name())) continue;
             var world = run(terms, arm, founders, turns);
             if (arm == ModeledWorld.Heredity.SELECTION) founders = world.foundersByTime();
             var thirds = OpenEndedness.measure(world, turns).thirds();
+            if (deeds) System.err.println("doing " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + ": " + world.doingNow(turns));
             for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, turns, arm, seed, i + 1, thirds.get(i)));
             // Beside the criteria, to see what the abilities that act are doing: none of this is judged.
             var late = world.births.subList(Math.max(0, world.births.size() - 500), world.births.size());
@@ -77,6 +81,15 @@ class OpenEndedEvolutionTest {
                     world.births.stream().filter(birth -> birth.abilities().stream().anyMatch(id -> world.programs.getOrDefault(id, "").contains(obtuseloot.abilities.sense.Sense.DO))).count(), late.size(),
                     late.stream().filter(birth -> birth.abilities().stream().anyMatch(world.programs::containsKey)).count(),
                     late.stream().filter(birth -> birth.abilities().stream().anyMatch(id -> world.programs.getOrDefault(id, "").contains(obtuseloot.abilities.sense.Sense.DO))).count());
+            if (world.asks > 0) {
+                int from = turns - turns / 3;
+                long led = world.credits.stream().filter(credit -> credit.led() && credit.turn() >= from).count();
+                System.err.printf(Locale.ROOT, "also %s %d %s: players asked the item in hand %d times; in the last third %d of %d trips were led by an answer to a click, %d by a mark; of the last %d births %d carry a sense that answers a click%n",
+                        name, seed, arm.name().toLowerCase(Locale.ROOT), world.asks,
+                        world.credits.stream().filter(credit -> credit.led() && credit.turn() >= from && credit.form().way().startsWith("ON_BLOCK_INSPECT")).count(), led,
+                        world.credits.stream().filter(credit -> credit.led() && credit.turn() >= from && credit.form().way().contains("mark")).count(), late.size(),
+                        late.stream().filter(birth -> birth.abilities().stream().anyMatch(id -> world.programs.getOrDefault(id, "").startsWith("on_block_inspect"))).count());
+            }
         }
     }
 
@@ -137,15 +150,22 @@ class OpenEndedEvolutionTest {
             var all = new OpenEndedness.Arms(of.apply(ModeledWorld.Heredity.SELECTION), of.apply(ModeledWorld.Heredity.NEUTRAL), of.apply(ModeledWorld.Heredity.REDRAWN), of.apply(ModeledWorld.Heredity.FROZEN));
             for (var arm : List.of(ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.UNAIDED)) {
                 report.addAll(List.of("", "| " + arm.name().toLowerCase(Locale.ROOT) + " | Result | Measured |", "| --- | --- | --- |"));
-                for (var verdict : OpenEndedness.judge(of.apply(arm), all, !world.equals("steady"))) report.add("| " + verdict.criterion() + " | " + (verdict.passed() ? "passed" : "**failed**") + " | " + verdict.measured() + " |");
+                for (var verdict : OpenEndedness.judge(of.apply(arm), all, !world.startsWith("steady"), world.endsWith("-doing"))) report.add("| " + verdict.criterion() + " | " + (verdict.passed() ? "passed" : "**failed**") + " | " + verdict.measured() + " |");
             }
             // None of these can grow without end. If one of them still grows here, row 5 does not tell them from what can.
             report.addAll(List.of("", "| For comparison | Rows 1 to 4 passed | Trips led | Still grows |", "| --- | --- | --- | --- |"));
             for (var arm : List.of(ModeledWorld.Heredity.FROZEN, ModeledWorld.Heredity.SMALL, ModeledWorld.Heredity.TRACKER, ModeledWorld.Heredity.KIT, ModeledWorld.Heredity.NEUTRAL, ModeledWorld.Heredity.REDRAWN)) {
                 var own = of.apply(arm);
-                report.add("| " + arm.name().toLowerCase(Locale.ROOT) + " | " + OpenEndedness.judge(own, all, !world.equals("steady")).stream().limit(4).filter(OpenEndedness.Verdict::passed).map(verdict -> verdict.criterion().substring(0, 1)).toList()
+                report.add("| " + arm.name().toLowerCase(Locale.ROOT) + " | " + OpenEndedness.judge(own, all, !world.startsWith("steady")).stream().limit(4).filter(OpenEndedness.Verdict::passed).map(verdict -> verdict.criterion().substring(0, 1)).toList()
                         + " | " + String.format(Locale.ROOT, "%.2f", OpenEndedness.mean(own).get(2).led()) + " | " + (OpenEndedness.grows(own) ? "**yes**" : "no") + ": " + OpenEndedness.growth(own) + " |");
             }
+            // The owner's other condition: not behind items made by hand for this world. Told beside the rows, as before.
+            var kit = of.apply(ModeledWorld.Heredity.KIT);
+            if (!kit.isEmpty()) for (var arm : List.of(ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.UNAIDED)) if (of.apply(arm).size() == kit.size())
+                report.addAll(List.of("", "Against the hand-made kit, " + arm.name().toLowerCase(Locale.ROOT) + ": "
+                        + (OpenEndedness.beats(of.apply(arm), kit, OpenEndedness.Third::led) ? "ahead" : OpenEndedness.beats(kit, of.apply(arm), OpenEndedness.Third::led) ? "**behind**" : "not behind")
+                        + ". Trips led " + OpenEndedness.ahead(of.apply(arm), kit, OpenEndedness.Third::led) + ", wants met " + OpenEndedness.ahead(of.apply(arm), kit, OpenEndedness.Third::met)
+                        + " (this arm less the kit, seed by seed in the last third, for each player in 1,000 turns; the word goes by trips led, as fixed for the fourth run: more than twice the error above zero is ahead, more than twice below is behind)."));
             report.add("");
         }
         return report;

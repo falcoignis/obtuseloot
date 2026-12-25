@@ -31,10 +31,11 @@ public record StoredAbilities(String profileId, List<Entry> entries) {
                         template.convergenceVariant()), List.of(), template.supportModifiers());
     }
     /** The id names the program, because an item can hold several senses and each recovers on its own. */
-    static Entry entry(AbilityTemplate template, Sense sense) {
+    static Entry entry(AbilityTemplate template, Sense sense) { return entry(template, sense, sense.name()); }
+    static Entry entry(AbilityTemplate template, Sense sense, String name) {
         String program = sense.encode();
         return new Entry(template.id() + "#" + String.format("%08x", program.hashCode()), sense.input(), template.mechanic(), program,
-                template.memoryVariant(), java.util.Collections.nCopies(5, sense.name()), List.of(), template.supportModifiers());
+                template.memoryVariant(), java.util.Collections.nCopies(5, name), List.of(), template.supportModifiers());
     }
 
     public StoredAbilities {
@@ -72,7 +73,7 @@ public record StoredAbilities(String profileId, List<Entry> entries) {
         AbilityTemplate template = registry.templateById(entry.id());
         if (template == null) return null;
         Sense sense = entry.sense();
-        return new AbilityDefinition(entry.id(), sense == null ? template.name() : sense.name(), template.family(), entry.trigger(), entry.mechanic(),
+        return new AbilityDefinition(entry.id(), sense == null ? template.name() : sense.name(registry.acts()), template.family(), entry.trigger(), entry.mechanic(),
                 entry.effectPattern(), template.evolutionVariant(), template.driftVariant(), template.awakeningVariant(),
                 template.convergenceVariant(), entry.memoryVariant(), entry.modifiers(), entry.effects(),
                 sense == null ? template.metadata() : registry.withBudgetDefaults(entry.trigger(), template.metadata()),

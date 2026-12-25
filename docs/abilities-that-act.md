@@ -56,8 +56,11 @@ right-click a block: the nearest campfire with not lit within 6 blocks of you (w
 - **Cost:** the base ability's recovery in ticks is added to the sense's, on the item's one shared recovery, whatever a
   part of a sense is set to cost. A sense that can act always waits for the shared recovery. A part that finds nothing to
   do costs nothing, like every other part.
-- **Credit:** what the holder asked for with a click counts at once, like the base ability. What an item does to its
+- **Credit:** what the holder asked for with a click counts at once. What an item does to its
   holder by itself is told like anything else a sense tells and earns nothing by itself.
+  Since 2026-12-25 the base abilities are counted the same way: one that answers a happening by itself (a blow, a
+  harvest, a fall) earns nothing unless it names something its holder then goes on with. See "What counts, measured"
+  in `docs/open-ended-evolution.md`.
 
 ## Settings
 

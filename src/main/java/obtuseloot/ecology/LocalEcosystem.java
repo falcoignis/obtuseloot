@@ -95,9 +95,14 @@ public final class LocalEcosystem {
     }
     public void advanceTick() { pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks()); }
     public Marks marks() { return marks; }
-    /** A physical effect counts at once. A report counts when its holder acts on what it named. */
+    /**
+     * What an ability did counts at once when its holder asked for it by a click. Anything else counts when the holder
+     * goes on to deal with what it named or was done to, as a report does. An effect that came by itself is no sign that
+     * anyone wanted it, however real it is: counted each time it happened, such effects took all parenthood from the
+     * abilities whose use can be seen, and items led their holders to a third as much.
+     */
     public void observe(AbilityOutcomeObservation observation) {
-        if (FollowThrough.isReport(observation)) observe(observation, asked(observation.context().liveEvent()));
+        if (FollowThrough.isReport(observation) || !observation.context().trigger().asked()) observe(observation, asked(observation.context().liveEvent()));
         else pool.record(observation, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
     }
     /** A report asked for on that thing, or on nothing when null. */
@@ -115,6 +120,9 @@ public final class LocalEcosystem {
         if (event instanceof org.bukkit.event.block.BlockEvent block) return obtuseloot.abilities.effects.ServerSurroundings.subject(block.getBlock());
         return null;
     }
+
+    /** Something a holder did or met that is no click and no broken block: a jump, a meal, a blow taken. */
+    public void did(UUID holder, String kind) { if (ActionTarget.valid(kind) && !kind.equals(ActionTarget.NONE)) pool.did(holder, kind); }
 
     /** A holder acted on something, by a click or by breaking or hitting it; returns the outcomes this settled. */
     public java.util.List<AbilityOutcomeObservation> acted(UUID holder, Thing thing, boolean click, WorldPosition where) {

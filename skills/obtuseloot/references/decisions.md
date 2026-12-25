@@ -247,6 +247,119 @@ choices for review, not a new owner-confirmed balance policy. Read
   worlds, on a state with the one line (decided by the owner later that day, see below) and with new searches at full
   reach, which the owner has not ruled on. Growth (row 5) fails in every world. What growth is to mean for the alpha
   has been put to the owner and is open.
+- **What growth is to mean (owner, 2026-12-24).** Asked whether the alpha should keep waiting for abilities to keep
+  growing, or whether it is enough that evolution keeps adapting without abilities getting larger, and told that
+  "keep growing" meant abilities with ever more steps, conditions and marks, the owner answered: "Growth is desired, but
+  too big would get unwieldy. we want to make sure we've got plenty of different abilities. is everything curently doing
+  this scavenger hunt thing?" **So: growth is wanted as more different abilities, not as ever larger ones, and size is
+  to stay manageable.** The reading is Claude's and was told to the owner. What follows from it, also Claude's reading:
+  row 5 as registered (working parts per ability must keep rising and beat the arm that may not grow) asks for the thing
+  the owner does not want without end, and it is Claude's own addition; it is reported as before and no longer stands
+  between the project and an alpha by itself. What takes its place has to measure variety in what abilities do, and is
+  to be fixed in writing before the next registered run. The answer to the owner's question, given the same day: what
+  evolution makes new is all of one kind, a sense that finds the nearest thing and tells where it is; the 46 base
+  abilities that act are inherited as they are; a sense can take on what a base ability does for 7 of the 53 and did so
+  in none of the fifth run's trips; and the test world counts only trips led. **Variety in what evolved abilities do is
+  therefore the work before an alpha.** A tag still needs the owner's approval.
+- **How varied (owner, 2026-12-24, after that answer): "yeah, we want extremely varied abilities and we want to think
+  way outside the box".** So evolved abilities are not to stay inside "find a thing and say where": evolution is to
+  combine very different occasions, conditions and effects. What stays in force while doing so: no plain bonus to armor
+  or damage; nothing in the world is changed without the holder's own act on it and the say of whoever guards it; no
+  top-down control; wild mutation stays held; abilities stay easy to add and remove.
+- **The owner's examples of what is meant (2026-12-24): "yeah, we want things like bows that pause the arrow at it's
+  apex for ten seconds and transition the players camera to that spot for that time. javelins that allow you to vault
+  overtop of enemies, etc".** These set the bar: abilities that belong to what the item is and how it is used (a shot,
+  a thrust), and that do something to the projectile, to the holder's view or to the holder's own movement. Claude's
+  reading: such things are to exist as abilities, and their parts (the occasion, what it is done to, what is done) are
+  to be building blocks that evolution combines into further ones.
+- **Two more examples from the owner (2026-12-24): "what about armor that changes the wearers size to a single block
+  tall and another to three blocks tall".** Both are to exist, and changing the wearer's size is to be one of the
+  building blocks.
+- **How long effects last (owner, 2026-12-24): "effects can last a limited or unlimited ammount of time too with varied
+  recharge rates".** So what an ability does may be over in a moment, last a set time, or last as long as the item is
+  worn, and abilities are to differ in how long they take to recharge.
+- **How it is to look (owner, 2026-12-24): "we can also do some cosmetic only stuff like particle effects on attack/block
+  or constantly to show effects etc. everything should be visually apealing and use transition effects where possible
+  etc".** So an ability may be for show alone, on an occasion or all the time, and whatever an ability does is to be
+  seen to begin and to end, with a transition where the game allows one.
+- **Charges and how they come back (owner, 2026-12-24), in three messages:** "maybe some effects with instant durations
+  could carry a limited number of charges with varied recharge conditions from waiting a specified length of time to
+  performing a specific action/crafting a specific item"; "killing a specific mob could also be a condiiton"; "waiting a
+  length of time should allow for both keeping the timer running when a player is logged out and pausing the timer".
+  So an ability may hold a limited number of charges, and a charge comes back by waiting (one kind of waiting goes on
+  while the player is logged out, another stops then), by a certain action, by crafting a certain item or by killing a
+  certain kind of mob.
+- **Evolution is to come up with these itself (owner, 2026-12-24): "we want the plugin to come up with it's own
+  conditions via evolution/mutation too"; "not just recharge conditions, but all inherited traits should get the same
+  treatmenet".** So nothing an ability inherits is picked from a list written for the purpose: the occasion, what it is
+  done to, what is done, how long it lasts, how many charges it holds, what brings a charge back and how it looks are all
+  put together from parts that mutation recombines, using what the line's holders have met and what the game itself has.
+- **One look for everything players see, with nothing to download (owner, 2026-12-24): "we also need to come up witha
+  good consistent look for the player facing side of things. we don't want to require players download anythign
+  specific, so no custom resource packs or anything, but we need nice looking player facing info showing item rarity
+  and traits and name and lore etc".** So: no resource pack and no client mod, ever; one style for an item's name,
+  rarity, traits and lore wherever a player meets them.
+- **What was built for it (Claude's design, 2026-12-25; all of it open to the owner).** `docs/look.md` describes it.
+  One palette, `text/Look`, for the item, chat, the line above the hotbar and the commands: a name in the colour of
+  its rarity, gold for what the plugin names (an ability, a heading), dark aqua for a step in an item's own life, grey
+  for what is told, white for what it is told about, dark grey for what holds a line together. An item's text reads:
+  rarity with a sign and what the item is; three traits; awakened and converged when it is; its story; its abilities.
+  Three choices in it are Claude's and not the owner's:
+  1. **Rarity is how much an item tells or does, set beside the last 256 items the server made**, in the game's four
+     rarities and colours (at most one in two is uncommon, one in eight rare, one in thirty-two epic; nothing is rare
+     until 32 items were made). There was no rarity before, and the plugin has no drop table to take one from. It is
+     worked out when an item's abilities are first known and when they change, and kept with the item, so it stays
+     true in a chest. It is a label: no ability and no choice of a parent reads it, so it steers nothing. A rarity by
+     how few items share an ability was considered and left, because every new line would start as the rarest thing
+     there is and every proven one would be common.
+  2. **"Traits" are the three inherited traits an item has most of**, in one word each. The owner's message names
+     traits without saying which; the nine genes are the only inherited traits an item has.
+  3. **The name an item was given by the plugin is recorded on the item**, since its colour now changes with its
+     rarity and can no longer mark it. A name that reads otherwise was given in an anvil and is kept, as before.
+- **The line above the hotbar is for changes only (owner, 2026-12-24): "the line above the hotbar should only be used
+  to show state changes etc since we already use it for sontant health/mana info on the server".** So nothing stands
+  there for long and nothing is repeated there: a brief word when something begins, ends, is spent or comes back.
+  This narrows the decision for the one shared line of 80 characters taken earlier the same day: the limit and the
+  sharing stay, and what a sense tells its holder while travelling is to move somewhere else.
+- **Close integration with PlaceholderAPI, LuckPerms and AuraSkills (owner, 2026-12-24): "ok, we want to closely
+  integrate with all three of those wherever possible. placeholderapi and luckperms can become ful dependencies if
+  needed, but try to keep auraskills optional while still tightly integrating wherever you can".** This replaces the
+  ruling of 2026-10-21 that the core must also work standalone: PlaceholderAPI and LuckPerms may be required where that
+  buys something; AuraSkills stays optional and is used fully when it is there.
+  What was built for it (implementation choices, 2026-12-25, open to the owner): none of the three became required,
+  because nothing built so far needs one of them to work. PlaceholderAPI gets, for each slot, whether it is ready, how
+  long it recovers, its charges, and whether it is awakened or converged. LuckPerms gets three contexts,
+  `obtuseloot:equipped`, `obtuseloot:awakened` and `obtuseloot:converged`, so that a server can grant or refuse
+  anything by them; the plugin still writes no permissions. With AuraSkills installed, everything the plugin puts
+  above the hotbar is sent through AuraSkills, which holds its own health and mana line back for three seconds.
+  **Not built, and the owner's to decide:** abilities that cost AuraSkills mana, and skill experience for using them.
+  The compatibility contract in `docs/plugin-compatibility.md` forbids duplicating another plugin's rewards and
+  replacing its accounting, and either coupling would touch that.
+- **Sub-agents (owner, 2026-12-24): "make use of subagents to keep things moving along. be judicious about what type of
+  agent since i've still got a 5 hourly limit to worry about".** A few at a time, the light read-only kind for
+  surveys, full ones only for work that has to write or test.
+- **What counts as of use (Claude's decision, 2026-12-25; the owner's to overturn).** What an ability does counts at
+  once only when its holder asked for it: a click with the item on a block or a creature, or a jump pressed in the
+  air. Anything else, told or done, counts when the holder goes on with what it concerned (breaks, clicks or strikes
+  it; a shot that strikes counts as a strike). Until this day whatever a base ability did counted every time, and so
+  did what evolved abilities did since 2026-12-24. Measured in the test world with deeds, any credit for what an item
+  does by itself brought finding down to about a third of the hand-made kit's level (trips led 0.41 to 0.52 against
+  1.34); with this rule it is level with the kit (1.40). It is also the owner's fourth requirement read strictly:
+  survival by what is measured in the game, and an effect nobody asked for is not a measured wish. **What it costs,
+  which is why it is the owner's to overturn:** the 28 base abilities that answer a happening by themselves (the
+  replanting hoe, the magnet hands, the soft landing and the like) are no longer selected for, and neither is any
+  evolved leap, shove or change of size that names nothing its holder then deals with. They vary by mutation and
+  travel with items that earn their place by finding or by something asked for. Nothing in the plugin can tell a
+  liked leap from an unwanted one. The alternative the owner may prefer is to count them and accept that they crowd
+  out finding. Numbers and the other rules tried: `docs/open-ended-evolution.md`, "What counts, measured".
+- **Row 5 in a world where abilities act (Claude's reading of the owner's answer on growth, 2026-12-25).** "Plenty of
+  different things done" takes the place of growth: at least ten ways of doing in even use among a hundred abilities
+  that do something, lasting, not owed to the aids, new ways still coming into use, and more acting abilities than
+  random parents give. The threshold of ten is Claude's. Growth is printed and not judged. The sixth registered run
+  is 24,000 turns long, a quarter of the earlier ones, because a turn in these worlds does several times as much.
+- **Fewer sub-agents (owner, 2026-12-25): "reduce your use of sub-agents by 20-30%".** Said after the usage limit
+  was reached during the work. So: work alone as the rule, and a helper only where it clearly saves more than it
+  costs.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 

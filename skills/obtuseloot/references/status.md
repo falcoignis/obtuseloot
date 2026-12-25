@@ -1,14 +1,147 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-25 (night): the sixth registered run is made; all five conditions hold in all three worlds with deeds; not behind the kit
+
+- **Not released, no tag.** The run measured `a142901` on `claude/phase-8-3-release-readiness-snXk4`.
+- **Result** (seeds 801 to 812, 24,000 turns, three worlds with deeds, all controls;
+  `docs/data/open-ended-evolution/registered-2026-12-25-sixth/`): rows 1 to 4 and the new row 5 ("plenty of different
+  things done") **passed in all three worlds, with the selection aids and without**. Against the hand-made kit by
+  trips led, with the aids, which is what decides: not behind in the changing world (+0.12 ± 0.42) and the living
+  world (-0.10 ± 0.14), ahead in the steady world (+3.13 ± 0.65). Without the aids, reported only: not behind, **behind
+  in the living world (-0.32 ± 0.10)**, ahead.
+- **Not shown by it:** anything beyond 24,000 turns (a quarter of the earlier runs); that players like what abilities
+  do (the test world values only finding); that what abilities do unasked is selected for (it is not; it varies by
+  mutation and rides along); growth, which is no longer judged and would have failed again.
+- **Whether this is an alpha is the owner's decision.** Their two conditions of 2026-12-23 and 2026-12-24, variety in
+  place of growth and not behind the kit, are met by the rule fixed before the run.
+- **Checks on the final state `8440790`:** quick tier 1,088 tests, no failures, 5 skipped. Server kit with two
+  players: SQLite 164 of 165 and 8 of 8 after the restart (E5, the open finding); MySQL 163 of 165 and 8 of 8 (E5, and
+  **D23 once**: a called cow stopped a block short; its scenario alone then passed twice on MySQL, cause not known,
+  recorded in the kit's README); beside LuckPerms, PlaceholderAPI and AuraSkills 8 of 8 and 8 of 8. YAML ran on
+  `a142901`: 163 of 165 and 8 of 8. The slow test tier was not run on this state.
+
+## 2026-12-25 (later): what counts as of use is narrowed; a measure of variety in what abilities do; one look for what players read; the sixth registered run is fixed in writing
+
+- **Not released, no tag, nothing merged since #450.** On `claude/phase-8-3-release-readiness-snXk4`.
+- **What counts (Claude's decision, the owner's to overturn; ledger).** What an ability does counts at once only when
+  its holder asked for it by a click or by a jump pressed in the air. Anything else counts when the holder goes on
+  with what it concerned; a shot of theirs that strikes a creature now counts as going on with it. Measured in the
+  new test worlds with deeds, any credit for what items do by themselves brought finding to about a third of the
+  hand-made kit's level; with this rule it is level with the kit. **The cost:** 28 of the 54 base abilities, and every
+  evolved act that names nothing its holder then deals with, are no longer selected for; they vary by mutation and
+  ride along.
+- **Row 5 in worlds with deeds** is "Plenty of different things done" in place of growth, as the owner decided on
+  2026-12-24; growth is printed and not judged. Definition and thresholds: `docs/open-ended-evolution.md`, "A measure
+  of variety in what abilities do".
+- **Development seeds 221 to 223, 24,000 turns, all controls** (`docs/data/open-ended-evolution/development-2026-12-25-deeds/`):
+  rows 1 to 5 passed with the aids and without in the changing and the steady world with deeds. In the living world
+  with deeds row 3 (new niches) **failed with the aids** and passed without. Against the kit by trips led: ahead in
+  the steady world both ways; ahead with the aids and **behind without them** in the changing world; not behind in
+  the living world. Three seeds; nothing was tuned on these.
+- **The sixth registered run is fixed in writing** ("The sixth registered run: fixed before it starts"): three worlds
+  with deeds, seeds 801 to 812, 24,000 turns, a quarter of the earlier length. **Not made yet at this entry; see above.** The
+  test world gives what an ability does no value to players, so no run in it can show that players like the acts.
+- **The look (Claude's design; all of it the owner's to change; `docs/look.md`).** One palette (`text/Look`). Four
+  rarities, the game's own (Common, Uncommon, Rare, Epic), by how much an item tells or does compared with the last
+  256 items made on the server; a label only, nothing reads it. The name has the rarity's colour; the first line of
+  the item's text says rarity and what the item is; the second names its three strongest traits in words; abilities
+  are listed in gold. A name a player gave on an anvil is kept. Awakening and convergence play a chime with sparks.
+  New placeholders `%obtuseloot_<slot>_rarity%` and `_traits%`. Nothing to download.
+- **Checks.** Quick tier: 1,088 tests, no failures, 5 skipped. Server kit on YAML with two players, the whole of it:
+  163 of 165 and 8 of 8 after the restart. The two: E5, the open finding from before; and the new look check L1,
+  which read the game's rarity wrongly (a script mistake, noted in the kit's README) and passed when its scenario was
+  run again, 4 of 4 and 8 of 8. The checks rewritten for the counting rule (F1, F13) passed in their first run.
+  SQLite, MySQL and the run beside the three other plugins were not repeated on this state.
+
+## 2026-12-25: closer integration with PlaceholderAPI, LuckPerms and AuraSkills, seen beside all three
+
+- **Not released, no tag, nothing merged since #450.** On `claude/phase-8-3-release-readiness-snXk4`.
+- **What the three are given now.** PlaceholderAPI: `%obtuseloot_<slot>_ready%`, `_recovery`, `_charges`, `_awakened`
+  and `_converged` for each of the six slots, beside the earlier ones. LuckPerms: the contexts `obtuseloot:equipped`,
+  `obtuseloot:awakened` and `obtuseloot:converged`, true or false for each player, told to LuckPerms when they change.
+  AuraSkills: every line the plugin puts above the hotbar goes through `StateLine`, which hands it to AuraSkills when
+  that is installed, so that AuraSkills' own health and mana line does not overwrite it at once. All three stay
+  optional (`softdepend`); without them the plugin behaves as before.
+- **Checks.** Quick tier on this state: 1,083 tests, no failures, 5 skipped. On a server beside LuckPerms 5.5.95,
+  PlaceholderAPI 2.12.3 and AuraSkills 2.4.2 (YAML, the companion scenarios alone): 8 of 8 and 8 of 8 after the
+  restart; the new checks are X6 to X8 in `server-tests/release-readiness/README.md`. AuraSkills held its line back
+  for 3.2 seconds after ours. The whole kit beside the three was not rerun on this state, and neither were SQLite and
+  MySQL beside them.
+- **Script mistakes corrected, listed in the kit's README:** twice in X7 (it counted AuraSkills' own line against
+  ours, then read too late). The first run found LuckPerms and AuraSkills disabled because they fetch libraries when
+  first started and the kit's server has no network; that is the kit's doing, not the plugin's.
+- **Left to the owner:** mana costs and skill experience through AuraSkills (see the ledger).
+
+## 2026-12-24 (late night): round 6 on the branch: evolved abilities do things; seen on a real server; no registered run yet
+
+- **Not released, no tag, nothing merged since #450.** Round 6 is on `claude/phase-8-3-release-readiness-snXk4`.
+  `main` is `0caa5c2`.
+- **Owner's direction (2026-12-24), in the ledger:** abilities far beyond finding and telling (the bow whose arrow
+  hangs while the shooter looks from there, the vaulting spear, armor that makes its wearer one or three blocks tall),
+  effects that last a moment, a while or as long as worn, charges that come back by waiting or by a deed, effects for
+  show alone, everything assembled by evolution from parts, one look for everything players see with nothing to
+  download, the line above the hotbar for changes of state only, close integration with PlaceholderAPI, LuckPerms and
+  AuraSkills, and sub-agents used sparingly.
+- **Built (Claude's design; `docs/open-ended-evolution.md`, "The plan, and what is built"; engine map 3b):** an evolved
+  ability is an occasion (twenty-one), a pace (shared recovery, or one to five charges that come back by the clock, by
+  time in play or by a deed), conditions, and parts that tell or do. Ten plain verbs with dials: push, toss, put, swap,
+  hold, view, size, give, show, sound. Words for particles, sounds and status effects come from the game's registries.
+  Eighteen starting abilities in that grammar, the owner's four examples first; with the 54 base abilities a new item
+  can start with 72 things. Any line can come by any verb. What a travelling sense tells stands in a short bar at the
+  top of the screen; the line above the hotbar only shows a charge count when it changes.
+- **Each use is filed under what was done** (`ActionTarget.of`): a jump competes with jumps, a blow on a cow with
+  what else is of use on cows. Before, every new occasion would have fallen under "moving about". Base abilities are
+  filed the same way.
+- **Found on a real server and fixed:** an act that says nothing (every verb) never happened when it was on the
+  holder, and left the thing's bare name as its report otherwise; a line that lost its only act could never act again.
+- **Seen working on Purpur 26.2 with two test players.** Every check of the kit on YAML: 160 of 161 before the
+  restart, 8 of 8 after, no unexpected log lines; the one failure is E5, the open finding from before this round. All
+  twelve new checks (F1 to F12) passed there. The scripts for the new checks were corrected after each of their first
+  three runs; every correction is listed with its reason in `server-tests/release-readiness/README.md`. The vault throws the striker up and over (a spear's jab
+  arrives as an ordinary blow), both armors change the wearer's size with steps in between and give way under a low
+  ceiling, the bow's arrow hangs for ten seconds while the shooter looks from it and falls afterwards, sneaking or a
+  blow on the likeness ends the view, charges are spent and come back by the clock and by a kill, shows reach only
+  those who can see the wearer, a creature is held, shrunk and swapped with, night vision is kept only at night, and
+  the small wearer is small again after a restart. Of sixty offspring of the vault spear 37 kept it unchanged, 15 had
+  another push, and 53 still did something.
+- **Decisions Claude took, open to the owner:** the cost of a charge follows from what the ability does and is no
+  dial of its own; an ability with charges neither waits for nor delays the item's others; another player is never
+  held still, and is changed in size only by a blow the server let land; the view makes the viewer a spectator for its
+  length (other plugins see the change of mode); verb costs and what deeds pay are set by hand (`config.yml` says
+  how to change them); what is kept while worn earns nothing.
+- **Not done:** the test world brings about five occasions and leaves the verbs out, so there is **no registered run
+  for this round** and the fifth run's findings are about the state before it. A measure of variety is to be fixed
+  in writing before that run (it replaces the growth row, owner 2026-12-24). The consistent look and the integrations are not
+  begun. Quick tier: 1,077 tests, 0 failures, 5 skipped.
+- **After the full run:** a bow had no occasion for the commonest thing a bow does, so a shot that strikes a creature
+  became the twenty-first occasion (`ON_PROJECTILE_HIT`), and charges of abilities an item no longer has are dropped
+  when its abilities are read. Its server check failed on the first run and rightly (the shooter was taken for the
+  target), was fixed, and the new checks alone then passed on YAML, SQLite and MySQL: 32 of 32 and 8 of 8 on each.
+  The full kit was not run again on this last state.
+
 ## 2026-12-24 (night): the owner decides for the one line; the server kit on SQLite and MySQL; the periodic save writes together
 
-- **Not released, no tag.** Branch `claude/phase-8-3-release-readiness-snXk4` on top of `ea24c58`; with the owner's
-  decision below this round goes into one pull request, merged once its own build passes.
+- **Not released, no tag.** Rounds four and five are merged: pull request #450, merge commit `0caa5c2` on `main`, after
+  its own build passed (owner's standing permission for merges). The branch
+  `claude/phase-8-3-release-readiness-snXk4` starts again from there.
 - **Owner decision (2026-12-24): the one line of 80 characters above the hotbar, shared by the worn items that speak
   at the same moment.** Asked in full, answered "80 cahracters"; Claude read that as yes to the limit with the shared
   line and said so. In the ledger. So the fifth registered run counts for a state the owner has decided on, except for
   new searches at full reach, which is still not ruled on.
-- **Still open for the owner: what growth (row 5) is to mean for the alpha.** No tag follows from anything here.
+- **Owner on growth (2026-12-24): "Growth is desired, but too big would get unwieldy. we want to make sure we've got
+  plenty of different abilities. is everything curently doing this scavenger hunt thing?"** Read by Claude, and told to
+  the owner, as: growth means more different abilities, size kept manageable. In the ledger. Row 5 (ever more working
+  parts) is reported as before and no longer stands in the way by itself; a measure of variety in what abilities do is
+  to take its place, fixed in writing before the next registered run. No tag follows from anything here.
+- **The answer to the owner's question, with what it rests on:** what evolution makes new is all one kind, a sense that
+  finds the nearest thing and tells where it is. On development seed 221 (48,000 turns, with the aids) every trip an
+  item led in the last third was of that shape in all three worlds; 64 to 95 in a hundred had two working parts, and
+  the rest added a condition or a mark. Of the 54 base abilities one is the sense, 6 tell and 46 act; the 46 are
+  inherited as they are. A sense can take on what a base ability does for 7 of them (Shepherd's Call, Soothing Hand and
+  Mender's Touch on the creature clicked; Kindle, Nurture and Stoke on a block found; Night Eyes on the holder), and
+  did so in none of the fifth run's trips. The test world counts trips led and has something to act on for two of the
+  acting abilities, so everything measured so far is about the finding side. **Next: variety in what evolved abilities
+  do (round 6).**
 - **Server kit on SQLite and MySQL at `87d8346`:** 128 of 130 each, 7 of 7 after the restart. Beside E5, SQLite failed
   D36 once (the cow had strolled 9.54 of the 9.6 blocks the preparation wants; the ability worked) and MySQL failed E8
   once (no credit yet when asked after the walk back to the remembered place). Neither failed again in nine further

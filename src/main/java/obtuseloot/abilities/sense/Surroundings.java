@@ -12,6 +12,10 @@ public interface Surroundings {
     Thing nearest(Thing from, Sense.Nearest wanted);
     /** What the base ability of that name would do to the thing now; null when there is nothing to do, or nobody may. */
     default Sense.Act act(String name, Thing at) { return null; }
+    /** The same for an act that takes arguments, such as how far or how long. */
+    default Sense.Act act(String name, java.util.List<String> args, Thing at) { return args.isEmpty() ? act(name, at) : null; }
+    /** What that act would keep up on the holder for as long as the item is worn; null when it cannot, or nobody may. */
+    default Sense.Kept keep(String name, java.util.List<String> args) { return null; }
     /**
      * How many characters other senses have put on the holder's line above the hotbar at this very moment. A player sees
      * one such line at a time, so what several worn items tell at once shares it.

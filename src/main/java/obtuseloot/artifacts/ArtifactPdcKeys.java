@@ -12,6 +12,7 @@ public final class ArtifactPdcKeys {
     private final NamespacedKey memoryPressureKey;
     private final NamespacedKey legacyBlobKey;
     private final NamespacedKey renderedLoreLinesKey;
+    private final NamespacedKey renderedNameKey;
     private final NamespacedKey monsterDropKey;
 
     public ArtifactPdcKeys(ObtuseLoot plugin) {
@@ -23,6 +24,7 @@ public final class ArtifactPdcKeys {
         this.memoryPressureKey = new NamespacedKey(plugin, "memory-pressure");
         this.legacyBlobKey = new NamespacedKey(plugin, "artifact-state");
         this.renderedLoreLinesKey = new NamespacedKey(plugin, "rendered-lore-lines");
+        this.renderedNameKey = new NamespacedKey(plugin, "rendered-name");
         this.monsterDropKey = new NamespacedKey(plugin, "monster-drop");
     }
 
@@ -37,4 +39,6 @@ public final class ArtifactPdcKeys {
     public NamespacedKey monsterDropKey() { return monsterDropKey; }
     /** How many leading lore lines ObtuseLoot wrote; the rest belong to other plugins or players. */
     public NamespacedKey renderedLoreLinesKey() { return renderedLoreLinesKey; }
+    /** The name ObtuseLoot wrote, without its colour. A name that reads otherwise was given by a player and is kept. */
+    public NamespacedKey renderedNameKey() { return renderedNameKey; }
 }

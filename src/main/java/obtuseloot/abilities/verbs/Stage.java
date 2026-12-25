@@ -1,0 +1,617 @@
+package obtuseloot.abilities.verbs;
+
+import com.destroystokyo.paper.ParticleBuilder;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Registry;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+
+/**
+ * Everything a verb sets going that lasts: who hangs in the air, who looks from somewhere else, who is another size, what
+ * glitters about whom. Each of them begins and ends where others can see it, ends by itself, and ends at once when a
+ * player leaves or the plugin stops. What a stopped server could leave behind is written on the player or creature
+ * itself and undone when they are next seen.
+ *
+ * <p>Nothing here decides whether something may be done; whoever calls has asked. Everything runs on the server thread.
+ */
+public final class Stage implements Listener {
+    private static Stage live;
+    /** Null where there is no server, as in tests: then no verb can do anything. */
+    public static Stage live() { return live; }
+
+    private final Plugin plugin;
+    private long now;
+
+    private Stage(Plugin plugin) { this.plugin = plugin; }
+    public static Stage start(Plugin plugin) {
+        if (live != null) live.stop();
+        live = new Stage(plugin);
+        Bukkit.getPluginManager().registerEvents(live, plugin);
+        for (Player player : Bukkit.getOnlinePlayers()) live.seenAgain(player);
+        return live;
+    }
+    public void stop() {
+        for (var viewing : new ArrayList<>(views.values())) end(viewing, true);
+        for (var hold : new ArrayList<>(holds.values())) release(hold);
+        holds.clear();
+        for (var body : bodies.values()) scale(body.entity, 1);
+        bodies.clear(); auras.clear(); kept.clear(); soft.clear(); shots.clear(); trails.clear();
+        for (var notice : notices.values()) notice.bar.removeAll();
+        notices.clear();
+        org.bukkit.event.HandlerList.unregisterAll(this);
+        if (live == this) live = null;
+    }
+    public void tick() {
+        now++;
+        sizes(); holds(); views(); landings(); shots(); notices();
+        if (now % 10 == 0) auras();
+        if (now % 20 == 0) effects();
+    }
+
+    // ------------------------------------------------------------------ who sees and hears
+
+    /** Whoever is near and may know the player is there. Nobody learns of a hidden player from what their item shows. */
+    private static List<Player> audience(Player source, Location at) {
+        var seen = new ArrayList<Player>();
+        if (!source.isOnline() || !at.getWorld().equals(source.getWorld())) return seen;
+        seen.add(source);
+        if (source.isInvisible() || source.getGameMode() == GameMode.SPECTATOR) return seen;
+        for (Player other : at.getWorld().getPlayers())
+            if (other != source && other.canSee(source) && other.getLocation().distanceSquared(at) < 32 * 32) seen.add(other);
+        return seen;
+    }
+    private static void puff(List<Player> seen, Location at, Particle particle, List<Vector> points) {
+        if (seen.isEmpty()) return;
+        for (Vector point : points) new ParticleBuilder(particle).location(at.clone().add(point)).count(1).offset(0, 0, 0).extra(0).receivers(seen).spawn();
+    }
+    private static void play(List<Player> heard, Location at, Sound sound, float pitch) {
+        for (Player player : heard) player.playSound(at, sound, SoundCategory.PLAYERS, 0.6f, pitch);
+    }
+    /** A cue for something that begins or ends on a creature: seen and heard by whoever can see the one whose item did it. */
+    private void cue(Entity about, Player source, Particle particle, String shape, Sound sound, float pitch) {
+        var at = about.getLocation();
+        var seen = source != null ? audience(source, at) : new ArrayList<>(at.getNearbyPlayers(32));
+        puff(seen, at, particle, Motion.points(shape, about.getHeight(), now));
+        play(seen, at, sound, pitch);
+    }
+
+    // ------------------------------------------------------------------ told at the top of the screen
+
+    /**
+     * What an item tells without having been asked stands at the top of the screen for a few seconds and runs out as it
+     * goes. The line above the hotbar is left to changes of state: on many servers it always shows health or mana.
+     */
+    private static final int NOTICE = 100;
+    private static final class Notice {
+        final org.bukkit.boss.BossBar bar; long until;
+        Notice(org.bukkit.boss.BossBar bar, long until) { this.bar = bar; this.until = until; }
+    }
+    private final Map<UUID, Notice> notices = new HashMap<>();
+    /** A new line takes the place of the one that stands there. */
+    public void notice(Player player, String text) {
+        var notice = notices.get(player.getUniqueId());
+        if (notice == null) {
+            var bar = Bukkit.createBossBar(text, org.bukkit.boss.BarColor.WHITE, org.bukkit.boss.BarStyle.SOLID);
+            bar.addPlayer(player);
+            notices.put(player.getUniqueId(), new Notice(bar, now + NOTICE));
+        } else { notice.bar.setTitle(text); notice.bar.setProgress(1); notice.until = now + NOTICE; }
+    }
+    private void notices() {
+        if (notices.isEmpty() || now % 2 != 0) return;
+        notices.values().removeIf(notice -> {
+            long left = notice.until - now;
+            if (left > 0 && !notice.bar.getPlayers().isEmpty()) { notice.bar.setProgress(Math.min(1, left / (double) NOTICE)); return false; }
+            notice.bar.removeAll();
+            return true;
+        });
+    }
+
+    // ------------------------------------------------------------------ shows
+
+    private final Map<String, Long> shown = new HashMap<>();
+    private boolean often(Player source, String what, int ticks) {
+        String key = source.getUniqueId() + what;
+        Long last = shown.get(key);
+        if (last != null && now - last < ticks) return true;
+        if (shown.size() > 4096) shown.clear();
+        shown.put(key, now);
+        return false;
+    }
+    public void show(Player source, Location at, double tall, String particle, String shape) {
+        var type = Registry.PARTICLE_TYPE.get(NamespacedKey.minecraft(particle));
+        if (type == null || type.getDataType() != Void.class || often(source, "show:" + particle + shape, 5)) return;
+        puff(audience(source, at), at, type, Motion.points(shape, tall, now));
+    }
+    public void sound(Player source, Location at, String sound, float pitch) {
+        var type = Registry.SOUND_EVENT.get(NamespacedKey.minecraft(sound));
+        if (type == null || often(source, "sound", 10)) return;
+        play(audience(source, at), at, type, pitch);
+    }
+    private record Aura(String particle, String shape) { }
+    private final Map<UUID, Set<Aura>> auras = new HashMap<>();
+    /** At most this many shows are kept up about one player, whatever they wear. */
+    private static final int AURAS = 4;
+    public Runnable keepShow(Player player, String particle, String shape) {
+        var aura = new Aura(particle, shape);
+        UUID id = player.getUniqueId();
+        auras.computeIfAbsent(id, made -> new java.util.LinkedHashSet<>()).add(aura);
+        return () -> { var held = auras.get(id); if (held != null && held.remove(aura) && held.isEmpty()) auras.remove(id); };
+    }
+    private void auras() {
+        for (var entry : auras.entrySet()) {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) continue;
+            int count = 0;
+            for (var aura : entry.getValue()) {
+                if (++count > AURAS) break;
+                var type = Registry.PARTICLE_TYPE.get(NamespacedKey.minecraft(aura.particle));
+                if (type != null && type.getDataType() == Void.class) puff(audience(player, player.getLocation()), player.getLocation(), type, Motion.points(aura.shape, player.getHeight(), now / 10));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ status effects
+
+    private static PotionEffectType effect(String name) { return Registry.MOB_EFFECT.get(NamespacedKey.minecraft(name)); }
+    /** Not when the creature has it already for at least as long. */
+    public boolean canGive(LivingEntity on, String name, int ticks) {
+        var type = effect(name);
+        if (type == null) return false;
+        var held = on.getPotionEffect(type);
+        return held == null || !held.isInfinite() && held.getDuration() < ticks;
+    }
+    public void give(LivingEntity on, String name, int ticks) {
+        var type = effect(name);
+        if (type != null && on.isValid()) on.addPotionEffect(new PotionEffect(type, ticks, 0, false, true, true));
+    }
+    private final Map<UUID, Set<String>> kept = new HashMap<>();
+    /** A kept effect is given for a little while again and again, so that it wears off by itself whatever happens to the server. */
+    private static final int KEPT_FOR = 400, RENEWED_BELOW = 260;
+    public Runnable keepEffect(Player player, String name) {
+        UUID id = player.getUniqueId();
+        kept.computeIfAbsent(id, made -> new HashSet<>()).add(name);
+        renew(player, name);
+        return () -> {
+            var held = kept.get(id);
+            if (held == null || !held.remove(name)) return;
+            if (held.isEmpty()) kept.remove(id);
+            var type = effect(name);
+            var current = type == null || !player.isOnline() ? null : player.getPotionEffect(type);
+            // Only what this kept up is taken away: a potion the player drank lasts longer or is stronger.
+            if (current != null && current.getAmplifier() == 0 && !current.isInfinite() && current.getDuration() <= KEPT_FOR && current.isAmbient()) player.removePotionEffect(type);
+        };
+    }
+    private static void renew(Player player, String name) {
+        var type = effect(name);
+        if (type == null) return;
+        var current = player.getPotionEffect(type);
+        if (current == null || current.getAmplifier() == 0 && !current.isInfinite() && current.getDuration() < RENEWED_BELOW)
+            player.addPotionEffect(new PotionEffect(type, KEPT_FOR, 0, true, false, true));
+    }
+    private void effects() {
+        for (var entry : kept.entrySet()) {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player != null && !player.isDead()) for (String name : entry.getValue()) renew(player, name);
+        }
+    }
+
+    // ------------------------------------------------------------------ size
+
+    private static final NamespacedKey SIZE = new NamespacedKey("obtuseloot", "size");
+    /** A change of size takes this many ticks, so that it is seen to happen. */
+    private static final int EASE = 12;
+    private static final class Body {
+        final LivingEntity entity;
+        double kept = 1, timed = 1, from = 1, goal = 1, shown = 1;
+        long until = -1, began;
+        Body(LivingEntity entity) { this.entity = entity; }
+    }
+    private final Map<UUID, Body> bodies = new HashMap<>();
+    private static void scale(LivingEntity entity, double factor) {
+        var attribute = entity.getAttribute(Attribute.SCALE);
+        if (attribute == null) return;
+        attribute.removeModifier(SIZE);
+        if (Math.abs(factor - 1) > 1e-6) attribute.addTransientModifier(new AttributeModifier(SIZE, factor - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+    }
+    private double shownSize(LivingEntity entity) { var body = bodies.get(entity.getUniqueId()); return body == null ? 1 : body.shown; }
+    /** Whether the creature could be that many times its usual size where it stands. Shrinking always fits. */
+    public boolean roomFor(LivingEntity entity, double factor) {
+        if (entity.getAttribute(Attribute.SCALE) == null) return false;
+        double ratio = factor / shownSize(entity);
+        if (ratio <= 1) return true;
+        var box = entity.getBoundingBox();
+        double wide = box.getWidthX() * ratio / 2, edge = 0.02;
+        var at = entity.getLocation();
+        return !entity.wouldCollideUsing(new BoundingBox(at.getX() - wide + edge, box.getMinY() + edge, at.getZ() - wide + edge,
+                at.getX() + wide - edge, box.getMinY() + box.getHeight() * ratio - edge, at.getZ() + wide - edge));
+    }
+    public void size(LivingEntity entity, double factor, long ticks) {
+        var body = bodies.computeIfAbsent(entity.getUniqueId(), id -> new Body(entity));
+        body.timed = factor; body.until = now + ticks;
+    }
+    public Runnable keepSize(Player player, double factor) {
+        UUID id = player.getUniqueId();
+        bodies.computeIfAbsent(id, made -> new Body(player)).kept = factor;
+        return () -> { var body = bodies.get(id); if (body != null && body.kept == factor) body.kept = 1; };
+    }
+    private void sizes() {
+        for (var each = bodies.values().iterator(); each.hasNext();) {
+            var body = each.next();
+            var entity = body.entity;
+            if (!entity.isValid() || entity instanceof Player player && !player.isOnline()) { scale(entity, 1); each.remove(); continue; }
+            if (body.until >= 0 && now >= body.until) body.until = -1;
+            double want = body.until >= 0 ? body.timed : body.kept;
+            // Growing waits for room, back to the usual size as well: nobody ends up inside a wall.
+            if (want != body.goal && roomFor(entity, want)) {
+                body.from = body.shown; body.goal = want; body.began = now;
+                boolean grows = want > body.shown;
+                cue(entity, entity instanceof Player player ? player : null, Particle.POOF, "burst",
+                        grows ? Sound.ENTITY_PUFFER_FISH_BLOW_UP : Sound.ENTITY_PUFFER_FISH_BLOW_OUT, grows ? 0.8f : 1.3f);
+            }
+            if (body.shown != body.goal) {
+                double done = Math.min(1, (now - body.began) / (double) EASE);
+                body.shown = done >= 1 ? body.goal : body.from + (body.goal - body.from) * done * done * (3 - 2 * done);
+                scale(entity, body.shown);
+            } else if (body.goal == 1 && body.kept == 1 && body.until < 0) { scale(entity, 1); each.remove(); }
+        }
+    }
+
+    // ------------------------------------------------------------------ holding still
+
+    private static final NamespacedKey HELD = new NamespacedKey("obtuseloot", "held");
+    private record Hold(Entity entity, Vector velocity, boolean gravity, boolean ai, long until) { }
+    private final Map<UUID, Hold> holds = new HashMap<>();
+    public boolean holding(Entity entity) { return holds.containsKey(entity.getUniqueId()); }
+    public void hold(Entity entity, long ticks) {
+        if (!entity.isValid() || holding(entity)) return;
+        boolean ai = entity instanceof LivingEntity living && !(entity instanceof Player) && living.hasAI();
+        holds.put(entity.getUniqueId(), new Hold(entity, entity.getVelocity(), entity.hasGravity(), ai, now + ticks));
+        // Written on the thing itself: should the server stop before it is let go, it is let go when it is next seen.
+        entity.getPersistentDataContainer().set(HELD, PersistentDataType.BYTE, (byte) ((entity.hasGravity() ? 1 : 0) | (ai ? 2 : 0)));
+        entity.setGravity(false);
+        entity.setVelocity(new Vector());
+        if (ai) ((LivingEntity) entity).setAI(false);
+        cue(entity, owner(entity), Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f);
+    }
+    private static Player owner(Entity entity) {
+        return entity instanceof Player player ? player : entity instanceof Projectile shot && shot.getShooter() instanceof Player shooter ? shooter : null;
+    }
+    private void holds() {
+        for (var each = holds.values().iterator(); each.hasNext();) {
+            var hold = each.next();
+            var entity = hold.entity;
+            if (!entity.isValid() || entity instanceof Player player && !player.isOnline()) { each.remove(); continue; }
+            if (now >= hold.until) { release(hold); each.remove(); continue; }
+            if (entity instanceof Projectile) entity.setVelocity(new Vector());
+            if ((hold.until - now) % 10 == 0) {
+                var at = entity.getLocation();
+                var owner = owner(entity);
+                puff(owner != null ? audience(owner, at) : new ArrayList<>(at.getNearbyPlayers(32)), at, Particle.END_ROD, Motion.points("ring", entity.getHeight(), now));
+            }
+        }
+    }
+    private void release(Hold hold) {
+        var entity = hold.entity;
+        entity.setGravity(hold.gravity);
+        if (hold.ai) ((LivingEntity) entity).setAI(true);
+        // A shot goes on as it was going.
+        if (entity instanceof Projectile) entity.setVelocity(hold.velocity);
+        entity.setFallDistance(0);
+        entity.getPersistentDataContainer().remove(HELD);
+        if (entity.isValid()) cue(entity, owner(entity), Particle.POOF, "burst", Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1.2f);
+    }
+    /** After a stop nothing here saw coming. */
+    private void letGo(Entity entity) {
+        Byte was = entity.getPersistentDataContainer().get(HELD, PersistentDataType.BYTE);
+        if (was == null || holding(entity)) return;
+        entity.setGravity((was & 1) != 0);
+        if ((was & 2) != 0 && entity instanceof LivingEntity living) living.setAI(true);
+        entity.getPersistentDataContainer().remove(HELD);
+    }
+    @EventHandler public void onLoaded(org.bukkit.event.world.EntitiesLoadEvent event) { for (Entity entity : event.getEntities()) letGo(entity); }
+
+    // ------------------------------------------------------------------ being thrown
+
+    private record Landing(long since, double fall) { }
+    private final Map<UUID, Landing> soft = new HashMap<>();
+    private final Map<UUID, Long> trails = new HashMap<>();
+    /** Next tick, once the game has finished with the blow or the jump at hand. The fall this brings about does not hurt, up to {@code fall} blocks. */
+    public void push(Player player, Vector velocity, double fall) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline() || player.isDead()) return;
+            player.setVelocity(velocity);
+            player.setFallDistance(0);
+            soft.put(player.getUniqueId(), new Landing(now, fall));
+            trails.put(player.getUniqueId(), now + 12);
+            cue(player, player, Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_JUMP, 1.1f);
+        });
+    }
+    public void toss(Entity thrown, Vector velocity) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!thrown.isValid()) return;
+            thrown.setVelocity(velocity);
+            cue(thrown, owner(thrown), Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_SHOOT, 0.9f);
+        });
+    }
+    private void landings() {
+        soft.entrySet().removeIf(entry -> {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            long flown = now - entry.getValue().since;
+            return player == null || flown > 400 || flown > 10 && player.isOnGround() && player.getFallDistance() == 0;
+        });
+        trails.entrySet().removeIf(entry -> {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null || now > entry.getValue()) return true;
+            puff(audience(player, player.getLocation()), player.getLocation(), Particle.CLOUD, Motion.points("trail", player.getHeight(), now));
+            return false;
+        });
+    }
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    public void onLanding(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player player)) return;
+        var landing = soft.remove(player.getUniqueId());
+        if (landing != null && player.getFallDistance() <= landing.fall) event.setCancelled(true);
+    }
+
+    // ------------------------------------------------------------------ being somewhere else
+
+    /** Where the holder's own feet would fit at or just above a place; null when they fit nowhere there. */
+    static Location standing(Player player, Location near) {
+        for (int up = 0; up <= 2; up++) {
+            var spot = near.clone().add(0, up, 0);
+            if (spot.getWorld().isChunkLoaded(spot.getBlockX() >> 4, spot.getBlockZ() >> 4) && spot.getY() < spot.getWorld().getMaxHeight() && !player.collidesAt(spot)) return spot;
+        }
+        return null;
+    }
+    private void blink(Location at, Player source) {
+        var seen = audience(source, at);
+        puff(seen, at, Particle.REVERSE_PORTAL, Motion.points("burst", 1.8, now));
+        play(seen, at, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f);
+    }
+    /** As an ender pearl would take them, so that ground closed to pearls is closed to this as well. */
+    public void put(Player player, Location spot) {
+        var from = player.getLocation();
+        if (!player.isOnline() || player.isDead() || !player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return;
+        player.setFallDistance(0);
+        blink(from, player); blink(spot, player);
+    }
+    public void swap(Player player, LivingEntity other) {
+        if (!other.isValid() || !player.isOnline() || player.isDead() || !other.getWorld().equals(player.getWorld())) return;
+        Location mine = player.getLocation(), theirs = other.getLocation();
+        var spot = standing(player, theirs.clone().setDirection(mine.getDirection()));
+        if (spot == null || !player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return;
+        player.setFallDistance(0);
+        other.teleport(mine.setDirection(theirs.getDirection()));
+        blink(mine, player); blink(spot, player);
+    }
+
+    // ------------------------------------------------------------------ looking from somewhere else
+
+    /**
+     * The game lets a player look from another place only as a spectator. So for the time of a view the holder is one:
+     * their eyes follow a thing nobody sees, which glides to the place and back, and a likeness stands where they stood.
+     * Whatever hurts the likeness ends the view and hurts them instead. They cannot fly off: leaving the view by any
+     * means puts them back in their body.
+     */
+    static final double FARTHEST_VIEW = 96;
+    private static final NamespacedKey VIEW = new NamespacedKey("obtuseloot", "view"), LIKENESS = new NamespacedKey("obtuseloot", "likeness");
+    private static final int GLIDE = 15;
+    private static final class Viewing {
+        final Player player; final GameMode mode; final Location home, place; final Entity eyes, likeness;
+        final boolean mayFly, flew; final long began, until;
+        Viewing(Player player, GameMode mode, Location home, Location place, Entity eyes, Entity likeness, boolean mayFly, boolean flew, long began, long until) {
+            this.player = player; this.mode = mode; this.home = home; this.place = place; this.eyes = eyes; this.likeness = likeness;
+            this.mayFly = mayFly; this.flew = flew; this.began = began; this.until = until;
+        }
+    }
+    private final Map<UUID, Viewing> views = new HashMap<>();
+    /** True while this class itself moves a viewer or changes what they are, so that its own listeners let that pass. */
+    private boolean ours;
+    public boolean viewing(Player player) { return views.containsKey(player.getUniqueId()); }
+    public boolean mayView(Player player) {
+        return !viewing(player) && !player.isDead() && !player.isInsideVehicle() && !player.isSleeping() && player.getGameMode() != GameMode.SPECTATOR;
+    }
+    public void view(Player player, Location place, long ticks) {
+        if (!mayView(player) || !player.isOnline() || !place.getWorld().equals(player.getWorld())) return;
+        World world = player.getWorld();
+        Location home = player.getLocation(), eye = player.getEyeLocation();
+        GameMode mode = player.getGameMode();
+        boolean mayFly = player.getAllowFlight(), flew = player.isFlying();
+        var eyes = world.spawn(eye, ItemDisplay.class, made -> { made.setPersistent(false); made.setTeleportDuration(GLIDE); });
+        var likeness = world.spawn(home, Mannequin.class, made -> {
+            made.setPersistent(false);
+            made.setImmovable(true);
+            made.setProfile(io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
+            made.getPersistentDataContainer().set(LIKENESS, PersistentDataType.STRING, player.getUniqueId().toString());
+            // It wears the look of what the holder wears and nothing of its worth: a plain thing of the same kind.
+            for (var slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND)) {
+                var worn = player.getInventory().getItem(slot);
+                if (worn != null && !worn.getType().isAir()) made.getEquipment().setItem(slot, new ItemStack(worn.getType()));
+            }
+        });
+        player.getPersistentDataContainer().set(VIEW, PersistentDataType.STRING, String.format(Locale.ROOT, "%s;%s;%f;%f;%f;%f;%f",
+                mode.name(), world.getUID(), home.getX(), home.getY(), home.getZ(), home.getYaw(), home.getPitch()));
+        ours = true;
+        try { player.setGameMode(GameMode.SPECTATOR); } finally { ours = false; }
+        // Another plugin may keep players in the mode they are in. Then there is no view.
+        if (player.getGameMode() != GameMode.SPECTATOR) {
+            eyes.remove(); likeness.remove(); player.getPersistentDataContainer().remove(VIEW);
+            return;
+        }
+        player.setSpectatorTarget(eyes);
+        views.put(player.getUniqueId(), new Viewing(player, mode, home, place, eyes, likeness, mayFly, flew, now, now + ticks + 2 * GLIDE));
+        play(audience(player, home), home, Sound.BLOCK_BEACON_ACTIVATE, 1.6f);
+    }
+    private void views() {
+        for (var viewing : new ArrayList<>(views.values())) {
+            Player player = viewing.player;
+            if (!player.isOnline() || !viewing.eyes.isValid() || !viewing.likeness.isValid() || player.getSpectatorTarget() != viewing.eyes) { end(viewing, true); continue; }
+            long gone = now - viewing.began, left = viewing.until - now;
+            if (left <= 0) end(viewing, true);
+            // The eyes set out a moment after the holder began to look through them, and come back in time.
+            else if (gone == 2) viewing.eyes.teleport(viewing.place);
+            else if (left == GLIDE) viewing.eyes.teleport(viewing.home.clone().add(0, player.getEyeHeight(), 0));
+            else if (gone > GLIDE + 2 && left > GLIDE) {
+                // Once there, they turn slowly from one side to the other, so that the holder sees more than one way.
+                double done = (gone - GLIDE - 2) / (double) Math.max(1, viewing.until - viewing.began - 2 * GLIDE - 2);
+                viewing.eyes.setRotation(viewing.place.getYaw() - 80 + (float) (160 * done), viewing.place.getPitch());
+            }
+        }
+    }
+    private void end(Viewing viewing, boolean home) {
+        if (views.remove(viewing.player.getUniqueId()) == null) return;
+        Player player = viewing.player;
+        boolean back = !home;
+        ours = true;
+        try {
+            if (player.isOnline()) {
+                if (player.getGameMode() == GameMode.SPECTATOR) player.setSpectatorTarget(null);
+                if (home) back = player.teleport(viewing.home);
+                if (player.getGameMode() == GameMode.SPECTATOR) player.setGameMode(viewing.mode);
+                if (viewing.mayFly) { player.setAllowFlight(true); if (viewing.flew) player.setFlying(true); }
+                player.setFallDistance(0);
+                // Should something have kept them from going back, at least the way down does not hurt.
+                if (!back) soft.put(player.getUniqueId(), new Landing(now, 512));
+            }
+        } finally { ours = false; }
+        // What is written on the player stays until they are back where they were, and is made good when they are next seen.
+        if (back || !home) player.getPersistentDataContainer().remove(VIEW);
+        viewing.eyes.remove(); viewing.likeness.remove();
+        if (player.isOnline()) play(audience(player, viewing.home), viewing.home, Sound.BLOCK_BEACON_DEACTIVATE, 1.6f);
+    }
+    /** After a stop nothing here saw coming: back to where they stood, as what they were. */
+    private void seenAgain(Player player) {
+        letGo(player);
+        var size = player.getAttribute(Attribute.SCALE);
+        if (size != null && !bodies.containsKey(player.getUniqueId())) size.removeModifier(SIZE);
+        String saved = player.getPersistentDataContainer().get(VIEW, PersistentDataType.STRING);
+        if (saved == null || viewing(player)) return;
+        player.getPersistentDataContainer().remove(VIEW);
+        try {
+            String[] parts = saved.split(";");
+            World world = Bukkit.getWorld(UUID.fromString(parts[1]));
+            ours = true;
+            if (world != null) player.teleport(new Location(world, Double.parseDouble(parts[2]), Double.parseDouble(parts[3]), Double.parseDouble(parts[4]),
+                    Float.parseFloat(parts[5]), Float.parseFloat(parts[6])));
+            if (player.getGameMode() == GameMode.SPECTATOR) player.setGameMode(GameMode.valueOf(parts[0]));
+        } catch (RuntimeException unreadable) {
+            plugin.getLogger().warning("Could not put " + player.getName() + " back after an interrupted view: " + unreadable);
+        } finally { ours = false; }
+    }
+    @EventHandler public void onJoin(PlayerJoinEvent event) { seenAgain(event.getPlayer()); }
+    @EventHandler(priority = EventPriority.LOWEST) public void onQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        var viewing = views.get(player.getUniqueId());
+        if (viewing != null) end(viewing, true);
+        var hold = holds.remove(player.getUniqueId());
+        if (hold != null) release(hold);
+        var body = bodies.remove(player.getUniqueId());
+        if (body != null) scale(player, 1);
+        auras.remove(player.getUniqueId()); kept.remove(player.getUniqueId()); soft.remove(player.getUniqueId()); trails.remove(player.getUniqueId());
+        var notice = notices.remove(player.getUniqueId());
+        if (notice != null) notice.bar.removeAll();
+    }
+    @EventHandler public void onDeath(PlayerDeathEvent event) {
+        var viewing = views.get(event.getEntity().getUniqueId());
+        if (viewing != null) end(viewing, false);
+    }
+    /** Leaving the eyes, as a spectator can by sneaking, ends the view; it never leaves the holder free to fly about. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onLeaveEyes(com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent event) {
+        var viewing = views.get(event.getPlayer().getUniqueId());
+        if (viewing == null || ours) return;
+        event.setCancelled(true);
+        Bukkit.getScheduler().runTask(plugin, () -> end(viewing, true));
+    }
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onViewerMoved(PlayerTeleportEvent event) {
+        var viewing = views.get(event.getPlayer().getUniqueId());
+        if (viewing == null || ours) return;
+        // A spectator's own way of going to another player is closed. Wherever something else sends them, they go as themselves.
+        if (event.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE) event.setCancelled(true);
+        else Bukkit.getScheduler().runTask(plugin, () -> end(viewing, false));
+    }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onViewerChanged(PlayerGameModeChangeEvent event) {
+        var viewing = views.get(event.getPlayer().getUniqueId());
+        if (viewing != null && !ours) Bukkit.getScheduler().runTask(plugin, () -> end(viewing, true));
+    }
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onLikenessHurt(EntityDamageEvent event) {
+        String whose = event.getEntity().getPersistentDataContainer().get(LIKENESS, PersistentDataType.STRING);
+        if (whose == null) return;
+        event.setCancelled(true);
+        var viewing = views.get(UUID.fromString(whose));
+        if (viewing == null) { event.getEntity().remove(); return; }
+        double damage = event.getDamage();
+        Entity by = event instanceof EntityDamageByEntityEvent hit ? hit.getDamager() : null;
+        end(viewing, true);
+        // What struck the likeness strikes the one who is back in their body.
+        if (by != null) viewing.player.damage(damage, by); else viewing.player.damage(damage);
+    }
+
+    // ------------------------------------------------------------------ a shot at its highest
+
+    private static final class Shot {
+        final Projectile shot; final Player shooter; double rising; int age;
+        Shot(Projectile shot, Player shooter) { this.shot = shot; this.shooter = shooter; this.rising = shot.getVelocity().getY(); }
+    }
+    private final Map<UUID, Shot> shots = new HashMap<>();
+    private BiConsumer<Player, Projectile> highest = (shooter, shot) -> { };
+    /** Told once for each watched shot that was going up, in the tick in which it stops doing so. */
+    public void onHighest(BiConsumer<Player, Projectile> told) { highest = told; }
+    public void watch(Player shooter, Projectile shot) { shots.put(shot.getUniqueId(), new Shot(shot, shooter)); }
+    private void shots() {
+        if (shots.isEmpty()) return;
+        var reached = new ArrayList<Shot>();
+        for (var each = shots.values().iterator(); each.hasNext();) {
+            var watched = each.next();
+            var shot = watched.shot;
+            if (!shot.isValid() || !watched.shooter.isOnline() || shot.isOnGround() || shot instanceof org.bukkit.entity.AbstractArrow arrow && arrow.isInBlock() || ++watched.age > 600) { each.remove(); continue; }
+            double rising = shot.getVelocity().getY();
+            if (watched.rising > 0 && rising <= 0) { each.remove(); reached.add(watched); } else watched.rising = Math.max(watched.rising, rising);
+        }
+        for (var watched : reached) highest.accept(watched.shooter, watched.shot);
+    }
+}

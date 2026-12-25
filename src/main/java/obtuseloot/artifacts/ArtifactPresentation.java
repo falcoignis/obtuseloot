@@ -1,6 +1,7 @@
 package obtuseloot.artifacts;
 
 import obtuseloot.abilities.AbilityDefinition;
+import obtuseloot.text.Look;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -10,8 +11,19 @@ import java.util.function.Function;
 
 /** The player-readable text written onto an artifact item. */
 public final class ArtifactPresentation {
-    /** Prefix of a name ObtuseLoot rendered; a name without it was set by the player and is kept. */
-    public static final String NAME_STYLE = "§d";
+    /**
+     * Prefix of every name ObtuseLoot wrote before names took the colour of their rarity. An item that has it and no
+     * record of its written name was named by ObtuseLoot.
+     */
+    public static final String OLD_NAME_STYLE = "§d";
+    /** An item's name as it is written wherever it stands: in the colour of its rarity. */
+    public static String name(Artifact artifact) { return artifact.getRarity().color() + artifact.getDisplayName(); }
+    /** Whether the name on an item is one ObtuseLoot wrote, given the name it recorded there, if any. */
+    static boolean ours(String shown, String recorded) {
+        if (shown == null) return true;
+        return recorded == null ? shown.startsWith(OLD_NAME_STYLE) : plain(shown).equals(recorded);
+    }
+    static String plain(String text) { return text.replaceAll("§.", ""); }
     /** Minecraft never wraps item text, so a longer line runs off the screen. */
     static final int LINE_WIDTH = 40;
 
@@ -28,19 +40,19 @@ public final class ArtifactPresentation {
         }
         lines.add("");
         if (abilities.isEmpty()) {
-            lines.add("§8No abilities have formed yet.");
+            lines.add(Look.DIM + "No abilities have formed yet.");
             return lines;
         }
-        lines.add("§fAbilities");
+        lines.add(Look.DIM + "Abilities");
         Set<String> seen = new LinkedHashSet<>();
         for (AbilityDefinition ability : abilities) {
             if (!seen.add(ability.id())) {
                 continue;
             }
-            lines.add("§b• " + ability.name());
+            lines.add(Look.NAMED + Look.ENTRY + ability.name());
             String hint = hints.apply(ability);
             if (hint != null && !hint.isBlank()) {
-                lines.addAll(wrap("§7" + hint, "  "));
+                lines.addAll(wrap(Look.TEXT + hint, "  "));
             }
         }
         return lines;

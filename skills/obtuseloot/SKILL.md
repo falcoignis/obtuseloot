@@ -72,6 +72,9 @@ The owner has ruled that those layers are scaffolding to remove, and that the di
    `docs/independent-ecosystem-conditions.md`. It changes no production selection rule.
    The owner then selected holder-activity target context. Since 2026-12-23 every kind of thing the
    holder deals with counts the same; read `docs/holder-target-context.md` and `docs/open-ended-evolution.md`.
+   Since 2026-12-25 what an ability does counts at once only when its holder asked for it by a click, and
+   anything else when they go on with what it concerned (Claude's decision, the owner's to overturn; see
+   "What counts, measured" in `docs/open-ended-evolution.md` and the ledger).
    On 2026-10-25 recovery is counted once and abilities on one item share recovery;
    read `docs/recovery-selection-research.md`.
    Later on 2026-10-25, forced bifurcation and one-occupant reconciliation were removed behind a
@@ -84,8 +87,10 @@ Unless the owner says otherwise, work from the top. When a request touches a lat
 **Equipment/integration follow-up, 2026-10-21:** the owner selected passive speed first,
 with strongest or additive stacking, followed by double jump. The follow-up implements
 six-slot activation and PlaceholderAPI/effective LuckPerms permission support; refresh
-its validation/PR state before relying on it. Core must work standalone. Detect AuraSkills
-when present and preserve normal skill XP; extra XP coupling remains undecided. PacketEvents
+its validation/PR state before relying on it. Since 2026-12-24 the owner wants close
+integration with PlaceholderAPI, LuckPerms and AuraSkills: the first two may become required,
+AuraSkills stays optional and is used fully when present (see the decision ledger; this
+replaces "core must work standalone"). Preserve normal skill XP. PacketEvents
 is conditional on demonstrated need. Read `docs/equipment-ability-activation.md` and
 `docs/plugin-compatibility.md`. Compatibility is a standing requirement for future features,
 not a claim that boot detection proves cross-plugin certification. The next native Double Jump

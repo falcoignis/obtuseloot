@@ -45,10 +45,94 @@ public final class ServerSurroundings implements Surroundings {
     private final Thing holder;
     private final java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders;
 
+    private final obtuseloot.abilities.verbs.Verbs verbs;
+
     public ServerSurroundings(Player player, AbilityEventContext context, ArtifactWaypoint mark) { this(player, context, mark, name -> null); }
     public ServerSurroundings(Player player, AbilityEventContext context, ArtifactWaypoint mark,
                               java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders) {
-        this.player = player; this.context = context; this.mark = mark; this.holder = holder(player); this.lenders = lenders;
+        this(player, context, mark, lenders, null);
+    }
+    /** {@code context} is null for an ability that is kept up while worn: nothing set it off, so there is nothing it is about. */
+    public ServerSurroundings(Player player, AbilityEventContext context, ArtifactWaypoint mark,
+                              java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders, obtuseloot.abilities.verbs.Verbs verbs) {
+        this.player = player; this.context = context; this.mark = mark; this.holder = holder(player); this.lenders = lenders; this.verbs = verbs;
+    }
+
+    /**
+     * One of the plain things an evolved ability can do, under the verb's own permission. What it may be done to is the
+     * same as for a base ability's act, and a little wider: a creature the holder struck or was struck by has met them
+     * as much as one they clicked, a shot is theirs to do with as they like, and anything at all may be leapt over or
+     * looked from, since that leaves it as it is.
+     */
+    @Override public Sense.Act act(String name, java.util.List<String> args, Thing at) {
+        var verb = verbs == null ? null : verbs.get(name);
+        if (verb == null) return args.isEmpty() ? act(name, at) : null;
+        var stage = obtuseloot.abilities.verbs.Stage.live();
+        if (stage == null || context == null || !player.hasPermission(verb.permission())) return null;
+        boolean self = at.id().equals(Thing.HOLDER);
+        var about = self ? null : target();
+        Object subject = self ? player : about != null && about.id().equals(at.id()) ? subject() : found(at);
+        if (subject == null) return null;
+        var reaches = verb.skill().reaches();
+        Sense.Reach reach;
+        if (self) reach = Sense.Reach.HOLDER;
+        else if (about != null && about.id().equals(at.id()) && subject instanceof org.bukkit.entity.Projectile shot && player.equals(shot.getShooter())
+                && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(context.trigger())) reach = Sense.Reach.OWN;
+        else if (about != null && about.id().equals(at.id()) && subject instanceof LivingEntity met && reaches.contains(Sense.Reach.MET)
+                && Sense.Reach.MET.on(context.trigger()) && met(met)) reach = Sense.Reach.MET;
+        else reach = Sense.Reach.TOWARD;
+        if (!reaches.contains(reach)) return null;
+        return verb.act(stage, new obtuseloot.abilities.verbs.Verb.Doing(player, context.trigger(), at, subject, reach), verb.skill().settled(args));
+    }
+    /**
+     * A click is no leave to do something to another player, or to an animal that is somebody else's: only a blow that
+     * the guards of the ground let pass is. The dead are past having anything done to them.
+     */
+    private boolean met(LivingEntity creature) {
+        if (!creature.isValid() || creature.isDead()) return false;
+        if (context.trigger() != AbilityTrigger.ON_ENTITY_INSPECT) return true;
+        return !(creature instanceof Player) && !(creature instanceof Tameable pet && pet.isTamed() && !player.getUniqueId().equals(pet.getOwnerUniqueId()));
+    }
+    @Override public Sense.Kept keep(String name, java.util.List<String> args) {
+        var verb = verbs == null ? null : verbs.get(name);
+        var stage = obtuseloot.abilities.verbs.Stage.live();
+        return verb == null || stage == null || !verb.skill().keeps() || !player.hasPermission(verb.permission()) ? null : verb.keep(stage, player, verb.skill().settled(args));
+    }
+    /** The block or creature a sense found, as the server has it; null when it is gone or out of sight. */
+    private Object found(Thing at) {
+        if (at.id().startsWith("block:")) {
+            String[] parts = at.id().split(":");
+            return parts.length != 5 || !parts[1].equals(player.getWorld().getUID().toString()) ? null
+                    : block(Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]));
+        }
+        java.util.UUID id;
+        try { id = java.util.UUID.fromString(at.id()); } catch (IllegalArgumentException notACreature) { return null; }
+        var entity = player.getServer().getEntity(id);
+        return entity != null && entity.getWorld().equals(player.getWorld()) && visible(entity) ? entity : null;
+    }
+    /** What the occasion at hand is about, as the server has it: the creature struck, the shot, the block; null when it is about nothing one could touch. */
+    private Object subject() {
+        return switch (context.liveEvent()) {
+            case PlayerInteractEvent click -> click.getClickedBlock();
+            case PlayerInteractEntityEvent click -> click.getRightClicked();
+            case BlockDropItemEvent broken -> broken.getBlock();
+            case org.bukkit.event.entity.EntityDamageByEntityEvent blow -> context.trigger() == AbilityTrigger.ON_STRIKE || context.trigger() == AbilityTrigger.ON_PROJECTILE_HIT ? blow.getEntity() : striker(blow);
+            case org.bukkit.event.entity.EntityDeathEvent death -> death.getEntity();
+            case org.bukkit.event.entity.EntityShootBowEvent shot -> shot.getProjectile();
+            case com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent thrown -> thrown.getProjectile();
+            case org.bukkit.event.entity.ProjectileHitEvent landed -> landed.getEntity();
+            case obtuseloot.events.ShotHighestEvent highest -> highest.getEntity();
+            case org.bukkit.event.entity.EntityBreedEvent bred -> bred.getEntity();
+            case org.bukkit.event.entity.EntityTargetLivingEntityEvent noticed -> noticed.getEntity();
+            case null, default -> null;
+        };
+    }
+    /** Whoever dealt the blow: the one who shot, for a shot. */
+    private static Entity striker(org.bukkit.event.entity.EntityDamageByEntityEvent blow) {
+        return blow.getDamager() instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof Entity shooter ? shooter : blow.getDamager();
+    }
+    private static Thing made(org.bukkit.inventory.ItemStack stack) {
+        return stack == null || stack.getType().isAir() ? null : new Thing("item:" + stack.getType().name().toLowerCase(Locale.ROOT), stack.getType().name().toLowerCase(Locale.ROOT), new TreeMap<>(), 0, 0, 0);
     }
     private int taken;
     /** Other senses have put that many characters on the holder's line at this moment. */
@@ -85,6 +169,7 @@ public final class ServerSurroundings implements Surroundings {
     @Override public Thing holder() { return holder; }
 
     @Override public Thing target() {
+        if (context == null) return null;
         return switch (context.liveEvent()) {
             case PlayerInteractEvent click when click.getClickedBlock() != null -> {
                 // The state that was clicked, not the one the click left behind.
@@ -93,6 +178,17 @@ public final class ServerSurroundings implements Surroundings {
             }
             case PlayerInteractEntityEvent click -> visible(click.getRightClicked()) ? thing(click.getRightClicked()) : null;
             case BlockDropItemEvent harvest -> thing(harvest.getBlock(), harvest.getBlockState().getBlockData());
+            // What was made or eaten is known by what it is; it is nowhere, and nothing can be done to it.
+            case org.bukkit.event.inventory.CraftItemEvent craft -> made(craft.getRecipe().getResult());
+            case org.bukkit.event.player.PlayerItemConsumeEvent eaten -> made(eaten.getItem());
+            // The slain are still told of, as what they were and where they fell.
+            case org.bukkit.event.entity.EntityDeathEvent death -> thing(death.getEntity());
+            case org.bukkit.event.entity.EntityDamageByEntityEvent blow when context.trigger() != AbilityTrigger.ON_STRIKE && context.trigger() != AbilityTrigger.ON_PROJECTILE_HIT -> {
+                var striker = striker(blow);
+                yield striker.equals(player) || !visible(striker) ? null : thing(striker);
+            }
+            case org.bukkit.event.entity.EntityDamageEvent hurt when !(hurt instanceof org.bukkit.event.entity.EntityDamageByEntityEvent) -> null;
+            case org.bukkit.event.Event other when subject() instanceof Entity entity -> entity.equals(player) || !entity.isValid() ? null : thing(entity);
             case null, default -> context.trigger() != AbilityTrigger.ON_PLAYER_WITNESS ? null
                     : WitnessImprintEffect.playersInSameChunk(player).stream().filter(other -> visible(other) && player.hasLineOfSight(other))
                     .min(Comparator.comparingDouble(other -> other.getLocation().distanceSquared(player.getLocation())))
