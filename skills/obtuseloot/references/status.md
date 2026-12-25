@@ -2,7 +2,7 @@
 
 ## 2026-12-25 (night): the sixth registered run is made; all five conditions hold in all three worlds with deeds; not behind the kit
 
-- **Not released, no tag.** The run measured `a142901` on `claude/phase-8-3-release-readiness-snXk4`.
+- **Not released, no tag.** Round 6 is on `main` since #451 (`5da2e13`, 2026-12-25). The run measured `a142901`.
 - **Result** (seeds 801 to 812, 24,000 turns, three worlds with deeds, all controls;
   `docs/data/open-ended-evolution/registered-2026-12-25-sixth/`): rows 1 to 4 and the new row 5 ("plenty of different
   things done") **passed in all three worlds, with the selection aids and without**. Against the hand-made kit by
@@ -18,7 +18,7 @@
   players: SQLite 164 of 165 and 8 of 8 after the restart (E5, the open finding); MySQL 163 of 165 and 8 of 8 (E5, and
   **D23 once**: a called cow stopped a block short; its scenario alone then passed twice on MySQL, cause not known,
   recorded in the kit's README); beside LuckPerms, PlaceholderAPI and AuraSkills 8 of 8 and 8 of 8. YAML ran on
-  `a142901`: 163 of 165 and 8 of 8. The slow test tier was not run on this state.
+  `a142901`: 163 of 165 and 8 of 8. Slow tier on `fa0b50e`: 56 tests, no failures, 8 skipped.
 
 ## 2026-12-25 (later): what counts as of use is narrowed; a measure of variety in what abilities do; one look for what players read; the sixth registered run is fixed in writing
 
