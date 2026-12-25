@@ -79,8 +79,16 @@ public final class Gestures {
                 if (coming == 0) return null;
                 return did(definition, count(coming, words(clicked.getType().name()) + " comes", words(clicked.getType().name()) + " come") + " to you",
                         clicked.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.WORLD_INTERACTION,
-                        () -> { for (Mob mob : flock) if (mob.isValid() && away(mob, player) && !(mob instanceof org.bukkit.entity.Sittable pet && pet.isSitting())) server.summon(mob, player, 1.2, 60); });
+                        () -> {
+                            // Long enough for the farthest to walk here: about ten ticks a block at this pace, and two seconds over.
+                            // Those already here are held as long, so that none of them walks into the way of one still coming.
+                            int ticks = 0;
+                            for (Mob mob : flock) if (mob.isValid() && away(mob, player)) ticks = Math.max(ticks, lasting(mob, player));
+                            for (Mob mob : flock) if (mob.isValid() && mob.getWorld().equals(player.getWorld()) && !(mob instanceof org.bukkit.entity.Sittable pet && pet.isSitting()))
+                                server.summon(mob, player, 1.2, ticks);
+                        });
             }
+            private static int lasting(Mob mob, Player player) { return Math.min(240, 40 + (int) Math.ceil(10 * mob.getLocation().distance(player.getLocation()))); }
             private static boolean away(Mob mob, Player player) { return mob.getWorld().equals(player.getWorld()) && mob.getLocation().distanceSquared(player.getLocation()) > 9; }
         };
     }

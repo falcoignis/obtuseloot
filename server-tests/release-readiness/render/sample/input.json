@@ -1,0 +1,54 @@
+{
+  "items": [
+    {
+      "label": "Common axe",
+      "name": "§fBygone Axe of Sekhmet",
+      "material": "Diamond Axe",
+      "enchantments": [
+        "Unbreaking I"
+      ],
+      "lore": [
+        "§f◇ Common §8· §7Swift axe",
+        "§8Traits §7unruly §8· §7steady §8· §7resonant",
+        "§7§oQuick hands keep reaching for it.",
+        "",
+        "§8Abilities",
+        "§6▸ Light Step",
+        "  §7You do not trample farmland.",
+        "§6▸ Material Insight",
+        "  §7Hold it and right-click a",
+        "§7  block to read its details."
+      ]
+    },
+    {
+      "label": "Epic axe",
+      "name": "§fBygone Axe of Sekhmet",
+      "material": "Diamond Axe",
+      "enchantments": [
+        "Unbreaking I"
+      ],
+      "lore": [
+        "§d★ Epic §8· §7Swift axe",
+        "§3Awakened: §fExecutioner's Oath",
+        "§8Traits §7unruly §8· §7steady §8· §7resonant",
+        "§7§oQuick hands keep reaching for it.",
+        "",
+        "§8Abilities",
+        "§6▸ Light Step",
+        "  §7You do not trample farmland.",
+        "§6▸ Material Insight",
+        "  §7Hold it and right-click a",
+        "§7  block to read its details."
+      ]
+    }
+  ],
+  "chat": [
+    "§6Redstone Sympathy§8:§7 repeater §8| §7not powered §8| §7delay 1 of 4 §8| §7not locked §8| §7facing east"
+  ],
+  "actionbar": [
+    "§6Springing Leap §8· §71 of 2 charges"
+  ],
+  "bossbar": [
+    "Wheat Sense: wheat 5 blocks north, age 7"
+  ]
+}

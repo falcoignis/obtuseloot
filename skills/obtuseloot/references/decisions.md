@@ -357,9 +357,33 @@ choices for review, not a new owner-confirmed balance policy. Read
   that do something, lasting, not owed to the aids, new ways still coming into use, and more acting abilities than
   random parents give. The threshold of ten is Claude's. Growth is printed and not judged. The sixth registered run
   is 24,000 turns long, a quarter of the earlier ones, because a turn in these worlds does several times as much.
+- **After the sixth registered run (owner, 2026-12-25, later), in their words:** "unasked abilities should also be
+  evolved/inherited/mutated. evolution needs to not level off,at least not too bad. we need to track down the cause of
+  the failures and fix them. you need to have the script take screenshots or something so you can test tooltips etc.
+  we need to make sure we listen to claims plugins and don't trigger anticheats, especially vulcan. as much of this
+  should be multithreaded as possible to avoid bogging down minecrafts main thread (research best practices on this).
+  10 blocks is fine." What follows from it:
+  - **Unasked abilities are to be evolved, not only carried along.** This overturns the cost of Claude's counting rule
+    of the same day: what an item does by itself must be selected for by something measured in the game. How is
+    Claude's to work out and the owner's to judge.
+  - **Evolution is not to level off, "at least not too bad".** What that is measured by is to be fixed in writing
+    before the next registered run.
+  - **The failed server checks (E5, and D23 once) are to be traced to their cause and fixed.** This is the owner's
+    instruction to change product code or an expectation where the cause requires it; each change is recorded with
+    its reason.
+  - **Tooltips and the rest of what players see are to be looked at as pictures**, made by the test kit.
+  - **Claims plugins are to be obeyed and anticheats not triggered, Vulcan above all.**
+  - **As much work as possible off the server's main thread**, after research into best practice.
+  - **New searches at a sense's full reach of ten blocks: ruled, stays** ("10 blocks is fine").
+  - **More abilities (owner, the same day, later): "I need you to come up with some other interesting/unique
+    abilities and get them in as well".** They follow the earlier rules: far outside the box, no plain bonus to
+    damage or armour, visible starts and ends, inherited and open to mutation like the rest.
+  - Claude's reading, not the owner's words: no alpha before these are done. The owner did not answer the question
+    about an alpha and listed these instead.
 - **Fewer sub-agents (owner, 2026-12-25): "reduce your use of sub-agents by 20-30%".** Said after the usage limit
-  was reached during the work. So: work alone as the rule, and a helper only where it clearly saves more than it
-  costs.
+  was reached during the work. **Relaxed later the same day:** "you can use more subagents, I just don't want to run
+  out of usage too far before my reset". So: helpers for pieces that are truly independent (research, audits, a
+  self-contained tool or change in its own worktree), cheaper models where they do, and no large fan-outs.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 
@@ -390,8 +414,8 @@ choices for review, not a new owner-confirmed balance policy. Read
   a holder uses in passing and cannot select for it. This is a starting point set by hand, the same as the kit's, and is
   said so wherever the kit is compared. Offspring may shorten reach as before, but such a change is rare and in the runs
   looked at reach stayed at ten: in effect it is no longer something evolution varies. Senses that act through a search
-  act as far as it reaches, so new ones now do so at ten blocks as a rule. The owner has not ruled on this; it is on the
-  branch, not merged. Four changes to how credit is counted (nothing for what was at hand, only direct trips, by
+  act as far as it reaches, so new ones now do so at ten blocks as a rule. The owner ruled on 2026-12-25 that this
+  stays ("10 blocks is fine"); it was merged in #450. Four changes to how credit is counted (nothing for what was at hand, only direct trips, by
   distance in two forms) were tried first and taken out, because none led players more often in every world on the
   development seeds. No cap, floor or target size exists; a sense of one reading can only grow, so
   length drifts upward even without selection, and that drift is not counted as growth. This is ordinary mutation; wild

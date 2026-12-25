@@ -137,7 +137,12 @@ test would need the game's registry of effects, so only the server checks it.
 - Hardy Skin answers every tick while its holder stands on a hot floor, because damage that was refused gives no moment of
   safety. Each answer is cheap, but it is twenty a second.
 - Shepherd's Call needs no permission from whoever guards the animals. It does what wheat in the hand does.
-- Shepherd's Call makes coming to the caller one of the animal's goals for three seconds (`DeedServer.summon`), ahead of
+- Shepherd's Call makes coming to the caller one of the animal's goals (`DeedServer.summon`) for as long as the farthest
+  needs to walk there, about half a second a block and two seconds over, at most twelve seconds. One that has arrived
+  stays and looks at the caller until then, and so do those that were beside the caller from the start. (Until
+  2026-12-25 the call lasted three seconds whatever the distance, which is not enough from the far end of its reach, and
+  an animal that had arrived strolled off at once. On the server kit that stopped another cow once: two animals that meet
+  head-on in one line push against each other and neither gets by.) The goal ranks ahead of
   wandering and behind sitting, breeding and, for most animals, panic. A pet that sits is not called. Checked with cows
   only; animals whose behaviour the game does not build from goals (goats, camels, frogs) are given the same path every
   half second and were not tried. Before, it set a path and was meant to set it again every half second; a mistake in the
