@@ -1,5 +1,6 @@
 package obtuseloot.commands;
 
+import obtuseloot.text.Look;
 import obtuseloot.ObtuseLoot;
 import obtuseloot.analytics.InteractionHeatmapExporter;
 import obtuseloot.analytics.TraitInteractionAnalyzer;
@@ -101,7 +102,7 @@ public class DebugCommand {
                 sender.sendMessage("§7mainHand=§f" + handDescription);
                 return true;
             }
-            sender.sendMessage("§dArtifact storage for " + target.getName());
+            sender.sendMessage(Look.NAMED + "Artifact storage for " + target.getName());
             sender.sendMessage("§7backend=§f" + plugin.getPersistenceManager().backendName() + " §7storageKey=§f" + artifact.getArtifactStorageKey());
             sender.sendMessage("§7owner=§f" + artifact.getOwnerId() + " §7mainHand=§f" + handDescription);
             return true;
@@ -117,7 +118,7 @@ public class DebugCommand {
         }
         if ("cache".equalsIgnoreCase(args[1]) || "stats".equalsIgnoreCase(args[1])) {
             var stats = plugin.getArtifactManager().cacheStats();
-            sender.sendMessage("§dActive Artifact Cache");
+            sender.sendMessage(Look.NAMED + "Active Artifact Cache");
             sender.sendMessage("§7enabled=§f" + stats.enabled() + " §7entries=§f" + stats.entries() + "§7/§f" + stats.maxEntries());
             sender.sendMessage("§7dirty=§f" + stats.dirtyEntries() + " §7onlinePinned=§f" + stats.onlinePinnedEntries() + " §7subPinned=§f" + stats.subscriptionPinnedEntries());
             sender.sendMessage("§7hits=§f" + stats.hits() + " §7misses=§f" + stats.misses() + " §7hitRate=§f" + String.format(java.util.Locale.ROOT, "%.2f%%", stats.hitRate() * 100.0D));
@@ -145,7 +146,7 @@ public class DebugCommand {
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
 
-        sender.sendMessage("§d=== Obtuse Debug Inspect: " + target.getName() + " ===");
+        sender.sendMessage(Look.NAMED + "=== Obtuse Debug Inspect: " + target.getName() + " ===");
         sender.sendMessage("§7name=§f" + artifact.getDisplayName() + " §7archetype=§f" + artifact.getArchetypePath()
                 + " §7evolution=§f" + artifact.getEvolutionPath());
         sender.sendMessage("§7awakening=§f" + artifact.getAwakeningPath() + " §7convergence=§f" + artifact.getConvergencePath());
@@ -300,7 +301,7 @@ public class DebugCommand {
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         ArtifactReputation rep = plugin.getReputationManager().get(target.getUniqueId());
-        sender.sendMessage("§dSummary: §f" + plugin.getLoreEngine().buildDebugSummary(artifact, rep));
+        sender.sendMessage(Look.NAMED + "Summary: §f" + plugin.getLoreEngine().buildDebugSummary(artifact, rep));
         for (String line : plugin.getLoreEngine().buildLoreLines(artifact, rep)) {
             sender.sendMessage("§7- §f" + line);
         }
@@ -315,7 +316,7 @@ public class DebugCommand {
             var origin = obtuseloot.ecology.WorldPosition.from(target.getLocation());
             var health = plugin.getLocalEcosystem().healthSnapshot(origin, target.getUniqueId());
             sender.sendMessage("§7Breeding context: §f" + (origin.habitat() == null ? "unknown" : origin.habitat().description()));
-            sender.sendMessage("§dLocal measured ecology: §f" + health.radiusChunks() + " chunks / " + health.windowTicks() + " game ticks");
+            sender.sendMessage(Look.NAMED + "Local measured ecology: §f" + health.radiusChunks() + " chunks / " + health.windowTicks() + " game ticks");
             sender.sendMessage("§7Observed current items=§f" + health.observedItems() + " §7eligible parents=§f" + health.eligibleParents()
                     + " §7excluded old revisions=§f" + health.oldRevisions());
             sender.sendMessage("§7Observed lineages=§f" + health.observedLineages() + " §7unassigned items=§f" + health.unassignedLineageItems()
@@ -339,14 +340,14 @@ public class DebugCommand {
         }
         var snapshot = plugin.getEcosystemEngine().snapshot();
         if (args.length >= 2 && "bias".equalsIgnoreCase(args[1])) {
-            sender.sendMessage("§dEcosystem bias: §f" + snapshot.get("bias"));
+            sender.sendMessage(Look.NAMED + "Ecosystem bias: §f" + snapshot.get("bias"));
             return true;
         }
         if (args.length >= 2 && "balance".equalsIgnoreCase(args[1])) {
-            sender.sendMessage("§dEcosystem balance weights: §f" + snapshot.get("balanceWeights"));
+            sender.sendMessage(Look.NAMED + "Ecosystem balance weights: §f" + snapshot.get("balanceWeights"));
             return true;
         }
-        sender.sendMessage("§dEcosystem snapshot: §f" + snapshot);
+        sender.sendMessage(Look.NAMED + "Ecosystem snapshot: §f" + snapshot);
         return true;
     }
 
@@ -359,7 +360,7 @@ public class DebugCommand {
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
         var lineage = plugin.getLineageRegistry().assignLineage(artifact);
-        sender.sendMessage("§dLineage id=§f" + lineage.lineageId() + " §7generation=§f" + lineage.depth());
+        sender.sendMessage(Look.NAMED + "Lineage id=§f" + lineage.lineageId() + " §7generation=§f" + lineage.depth());
         sender.sendMessage("§7traits=§f" + lineage.lineageTraits());
         sender.sendMessage("§7ancestors=§f" + lineage.ancestors().stream().limit(8).toList());
         return true;
@@ -392,7 +393,7 @@ public class DebugCommand {
             return true;
         }
 
-        sender.sendMessage("§dTop interaction pairs:");
+        sender.sendMessage(Look.NAMED + "Top interaction pairs:");
         for (var entry : matrix.topPairs(10)) {
             sender.sendMessage("§7- §f" + entry.getKey() + " §8=> §b" + entry.getValue());
         }
@@ -402,21 +403,21 @@ public class DebugCommand {
     private boolean projection(CommandSender sender, String[] args) {
         var stats = plugin.getItemAbilityManager().traitProjectionStats();
         if (args.length >= 2 && "cache".equalsIgnoreCase(args[1])) {
-            sender.sendMessage("§dProjection mode: §f" + stats.scoringMode());
-            sender.sendMessage("§dProjection cache size/capacity: §f" + stats.cacheSize() + "/" + stats.cacheCapacity());
+            sender.sendMessage(Look.NAMED + "Projection mode: §f" + stats.scoringMode());
+            sender.sendMessage(Look.NAMED + "Projection cache size/capacity: §f" + stats.cacheSize() + "/" + stats.cacheCapacity());
             sender.sendMessage("§7hits=§f" + stats.cacheHits() + " §7misses=§f" + stats.cacheMisses() + " §7evictions=§f" + stats.cacheEvictions()
                     + " §7hitRate=§f" + String.format(Locale.ROOT, "%.2f%%", stats.cacheHitRate() * 100.0D));
             return true;
         }
         if (args.length >= 2 && "stats".equalsIgnoreCase(args[1])) {
-            sender.sendMessage("§dProjection stats: mode=§f" + stats.scoringMode() + " §7optimized=§f" + stats.optimizedEnabled()
+            sender.sendMessage(Look.NAMED + "Projection stats: mode=§f" + stats.scoringMode() + " §7optimized=§f" + stats.optimizedEnabled()
                     + " §7vectors=§f" + stats.abilityVectorCount() + " §7dims=§f" + stats.dimensions());
             sender.sendMessage("§7scoringCalls=§f" + stats.scoringCalls() + " §7avgMicros=§f"
                     + String.format(Locale.ROOT, "%.3f", stats.averageScoringMicros())
                     + " §7speedup~=§f" + String.format(Locale.ROOT, "%.2fx", stats.estimatedSpeedupX()));
             return true;
         }
-        sender.sendMessage("§dProjection optimization: §f" + (stats.optimizedEnabled() ? "enabled" : "disabled"));
+        sender.sendMessage(Look.NAMED + "Projection optimization: §f" + (stats.optimizedEnabled() ? "enabled" : "disabled"));
         sender.sendMessage("§7Use /obtuseloot debug projection cache or /obtuseloot debug projection stats for details.");
         return true;
     }
@@ -516,17 +517,17 @@ public class DebugCommand {
             return true;
         }
         if ("explain".equals(action)) {
-            sender.sendMessage("§dAbility explain for " + target.getName() + ": id=" + profile.profileId());
+            sender.sendMessage(Look.NAMED + "Ability explain for " + target.getName() + ": id=" + profile.profileId());
             sender.sendMessage("§7branchPath=§f" + artifact.getLastAbilityBranchPath());
             sender.sendMessage("§7mutationHistory=§f" + artifact.getLastMutationHistory());
             sender.sendMessage("§7memoryInfluence=§f" + artifact.getLastMemoryInfluence());
             return true;
         }
         if ("tree".equals(action)) {
-            sender.sendMessage("§dAbility tree for " + target.getName() + ": " + artifact.getLastAbilityBranchPath());
+            sender.sendMessage(Look.NAMED + "Ability tree for " + target.getName() + ": " + artifact.getLastAbilityBranchPath());
             return true;
         }
-        sender.sendMessage("§dAbility profile for " + target.getName() + ": §f" + profile.profileId());
+        sender.sendMessage(Look.NAMED + "Ability profile for " + target.getName() + ": §f" + profile.profileId());
         sender.sendMessage("§7Abilities: §f" + profile.abilities().stream().map(a -> a.name() + "(" + a.trigger() + "/" + a.mechanic() + ")").toList());
         return true;
     }
@@ -536,7 +537,7 @@ public class DebugCommand {
         Player target = resolveHolder(sender, label, args, 1, "memory");
         if (target == null) return true;
         Artifact artifact = plugin.getArtifactManager().getOrCreate(target.getUniqueId());
-        sender.sendMessage("§dMemory for " + target.getName() + ": §f" + artifact.getMemory().snapshot());
+        sender.sendMessage(Look.NAMED + "Memory for " + target.getName() + ": §f" + artifact.getMemory().snapshot());
         sender.sendMessage("§7memoryInfluence=§f" + artifact.getLastMemoryInfluence());
         return true;
     }
@@ -897,7 +898,7 @@ public class DebugCommand {
     private boolean persistence(CommandSender sender, String label, String[] args) {
         String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "status";
         if ("status".equals(action) || "backend".equals(action)) {
-            sender.sendMessage("§dPersistence backend: §f" + plugin.getPersistenceManager().backendName());
+            sender.sendMessage(Look.NAMED + "Persistence backend: §f" + plugin.getPersistenceManager().backendName());
             sender.sendMessage("§7status=§f" + plugin.getPersistenceManager().statusMessage());
             return true;
         }
@@ -919,7 +920,7 @@ public class DebugCommand {
     private boolean subscriptions(CommandSender sender, String label, String[] args) {
         if (args.length >= 2 && "stats".equalsIgnoreCase(args[1])) {
             var stats = plugin.getItemAbilityManager().indexStats();
-            sender.sendMessage("§dTrigger subscription index: §f" + (stats.enabled() ? "enabled" : "disabled"));
+            sender.sendMessage(Look.NAMED + "Trigger subscription index: §f" + (stats.enabled() ? "enabled" : "disabled"));
             sender.sendMessage("§7indexedPlayers=§f" + stats.indexedPlayers()
                     + " §7rebuilds=§f" + stats.rebuildCount()
                     + " §7avgRebuildMicros=§f" + String.format(Locale.ROOT, "%.3f", stats.averageRebuildMicros()));
@@ -940,7 +941,7 @@ public class DebugCommand {
             map = plugin.getItemAbilityManager().triggerMap(target.getUniqueId(), artifact);
         }
 
-        sender.sendMessage("§dSubscriptions for §f" + target.getName()
+        sender.sendMessage(Look.NAMED + "Subscriptions for §f" + target.getName()
                 + " §7(totalBindings=§f" + (map == null ? 0 : map.totalBindings())
                 + "§7, lastReason=§f" + (map == null ? "none" : map.lastRebuildReason()) + "§7)");
         if (map == null) {
@@ -1148,14 +1149,14 @@ public class DebugCommand {
                 "/" + label + " debug subscriptions [stats|player]",
                 "/" + label + " debug simulate help"
         );
-        sender.sendMessage("§dObtuseLoot Debug Commands:");
+        sender.sendMessage(Look.NAMED + "ObtuseLoot Debug Commands:");
         for (String line : lines) {
             sender.sendMessage("§7- §f" + line);
         }
     }
 
     private void sendSimulateHelp(CommandSender sender, String label) {
-        sender.sendMessage("§dSimulation Commands:");
+        sender.sendMessage(Look.NAMED + "Simulation Commands:");
         sender.sendMessage("§7- §f/" + label + " debug simulate hit <damage> [player]");
         sender.sendMessage("§7- §f/" + label + " debug simulate move <distance> [player]");
         sender.sendMessage("§7- §f/" + label + " debug simulate lowhp [player]");

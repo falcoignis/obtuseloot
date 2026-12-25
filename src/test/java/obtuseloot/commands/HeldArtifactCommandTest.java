@@ -162,17 +162,17 @@ class HeldArtifactCommandTest {
     void theAbilityCommandsReadTheNamedPlayer() {
         wield("bow");
         String profile = "profile-of-" + STEVE;
-        assertEquals("§dAbility explain for Steve: id=" + profile, debug("ability explain Steve").getFirst());
-        assertTrue(debug("ability tree Steve").getFirst().startsWith("§dAbility tree for Steve: "));
-        assertEquals("§dAbility profile for Steve: §f" + profile, debug("ability show Steve").getFirst());
-        assertEquals("§dAbility profile for Steve: §f" + profile, debug("ability Steve").getFirst());
+        assertEquals("§6Ability explain for Steve: id=" + profile, debug("ability explain Steve").getFirst());
+        assertTrue(debug("ability tree Steve").getFirst().startsWith("§6Ability tree for Steve: "));
+        assertEquals("§6Ability profile for Steve: §f" + profile, debug("ability show Steve").getFirst());
+        assertEquals("§6Ability profile for Steve: §f" + profile, debug("ability Steve").getFirst());
         assertEquals(List.of("§cPlayer not found: Alex"), debug("ability explain Alex"));
         assertEquals(List.of("§cConsole must provide a player: /ol debug ability explain <player>"), debug("ability explain"));
 
         Player alex = player(new UUID(0, 3), "Alex");
         messages.clear();
         new DebugCommand(plugin).execute(alex, "ol", new String[]{"ability", "explain", "Steve"});
-        assertEquals("§dAbility explain for Steve: id=" + profile, messages.getFirst());
+        assertEquals("§6Ability explain for Steve: id=" + profile, messages.getFirst());
     }
 
     @Test

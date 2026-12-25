@@ -1,5 +1,6 @@
 package obtuseloot.commands;
 
+import obtuseloot.text.Look;
 import obtuseloot.ObtuseLoot;
 import obtuseloot.abilities.genome.GenomeTrait;
 import obtuseloot.abilities.AbilityFamily;
@@ -104,9 +105,9 @@ public final class ObtuseLootCommand implements TabExecutor {
             plugin.getArtifactManager().saveItem(refreshed);
             plugin.getLoreEngine().refreshLore(target, refreshed, refreshed.getItemReputation());
 
-            sender.sendMessage("§aRefreshed artifact profile for §f" + target.getName() + "§a: §d" + refreshed.getName());
+            sender.sendMessage("§aRefreshed artifact profile for §f" + target.getName() + "§a: §f" + refreshed.getName());
             if (!sender.equals(target)) {
-                target.sendMessage("§dAn administrator refreshed your held artifact.");
+                target.sendMessage(Look.TEXT + "An administrator refreshed your held artifact.");
             }
             return true;
         }
@@ -125,7 +126,7 @@ public final class ObtuseLootCommand implements TabExecutor {
             plugin.getReputationManager().unload(target.getUniqueId());
             sender.sendMessage("§aSaved and unloaded artifact data for §f" + target.getName() + "§a. It loads again on next use.");
             if (!sender.equals(target)) {
-                target.sendMessage("§dAn administrator reloaded your artifact data. Your artifacts keep their history.");
+                target.sendMessage(Look.TEXT + "An administrator reloaded your artifact data. Your artifacts keep their history.");
             }
             return true;
         }
@@ -448,7 +449,7 @@ public final class ObtuseLootCommand implements TabExecutor {
     static List<String> environmentLines(obtuseloot.ecosystem.EnvironmentalEvent event, java.util.Map<GenomeTrait, Double> modifiers) {
         int days = event.remainingSeasons();
         List<String> lines = new java.util.ArrayList<>();
-        lines.add("§dEnvironment: §f" + obtuseloot.text.ReadableNames.title(event.name())
+        lines.add(Look.NAMED + "Environment: §f" + obtuseloot.text.ReadableNames.title(event.name())
                 + " §7(" + days + (days == 1 ? " more Minecraft day)" : " more Minecraft days)"));
         for (boolean favored : new boolean[]{true, false}) {
             String traits = modifiers.entrySet().stream()
@@ -465,7 +466,7 @@ public final class ObtuseLootCommand implements TabExecutor {
     }
 
     /** Ordinary equipment never turns into an artifact by itself, so a new player needs to know where artifacts come from. */
-    static final List<String> ABOUT = List.of("§dArtifacts are equipment that evolves from how you use it.",
+    static final List<String> ABOUT = List.of(Look.VALUE + "Artifacts are equipment that evolves from how you use it.",
             "§7Equipment from generated chests and trial vaults is an artifact. So is what monsters come with and drop, and what you enchant at a table.");
 
     /** What any player may see about the artifact in their hand: its name, story and abilities. */
@@ -511,7 +512,7 @@ public final class ObtuseLootCommand implements TabExecutor {
         Artifact artifact = resolveHeldArtifact(player, player.getInventory().getItemInMainHand(), true);
         if (artifact == null) return true;
         ArtifactSignificanceResolver significanceResolver = new ArtifactSignificanceResolver();
-        sender.sendMessage("§d=== Held Artifact ===");
+        sender.sendMessage(Look.NAMED + "=== Held Artifact ===");
         sender.sendMessage("§7name=§f" + artifact.getDisplayName());
         sender.sendMessage("§7archetype=§f" + artifact.getArchetypePath() + " §7item=§f" + artifact.getItemCategory());
         sender.sendMessage("§7namingSeed=§f" + artifact.getNaming().getNamingSeed() + " §7lineage=§f" + artifact.getLatentLineage());
@@ -616,7 +617,7 @@ public final class ObtuseLootCommand implements TabExecutor {
         ArtifactReputation reputation = plugin.getReputationManager().get(player.getUniqueId());
         var memoryProfile = new MemoryInfluenceResolver().profileFor(artifact.getMemory());
         var significance = new ArtifactSignificanceResolver().resolve(artifact);
-        sender.sendMessage("§d=== Artifact Debug Profile ===");
+        sender.sendMessage(Look.NAMED + "=== Artifact Debug Profile ===");
         sender.sendMessage("§7identity: §fname=" + artifact.getDisplayName()
                 + " §7storage=§f" + artifact.getArtifactStorageKey()
                 + " §7shape=§f" + artifact.getConvergenceIdentityShape());

@@ -1,5 +1,6 @@
 package obtuseloot.commands;
 
+import obtuseloot.text.Look;
 import obtuseloot.ObtuseLoot;
 import obtuseloot.analytics.EcosystemBalanceData;
 import obtuseloot.analytics.InteractionHeatmapExporter;
@@ -144,7 +145,7 @@ public class DashboardCommandExecutor implements TabExecutor {
         }
 
         // Send abbreviated output to chat (full JSON can be large)
-        sender.sendMessage("§d=== Ecosystem Safety Dump ===");
+        sender.sendMessage(Look.NAMED + "=== Ecosystem Safety Dump ===");
         sender.sendMessage("§7Timestamp: §f" + java.time.Instant.ofEpochMilli(snap.timestampMs()));
         sender.sendMessage(String.format(Locale.ROOT, "§7Diversity Index: §f%.4f", snap.diversityIndex()));
         sender.sendMessage(String.format(Locale.ROOT, "§7Avg Pool Size:   §f%.2f", snap.averageCandidatePoolSize()));
@@ -216,7 +217,7 @@ public class DashboardCommandExecutor implements TabExecutor {
      * or an offline simulation has written it, so its metrics are shown when present and never treated as an error.
      */
     private void handleEcosystemHealth(CommandSender sender, boolean administrator) {
-        sender.sendMessage("§dObtuseLoot ecosystem");
+        sender.sendMessage(Look.NAMED + "ObtuseLoot ecosystem");
         liveSummary(plugin.getArtifactManager().equippedProfiles(),
                 artifact -> plugin.getItemAbilityManager().profileFor(artifact, artifact.getItemReputation()).abilities())
                 .forEach(sender::sendMessage);
