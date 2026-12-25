@@ -9,7 +9,6 @@ import obtuseloot.abilities.LiveAbilityEffect;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
@@ -62,13 +61,20 @@ public final class GentleHarvestEffect implements LiveAbilityEffect {
             return AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.CROP_REPLANT, 0, "no-planting-item", null);
         }
 
+        // Whoever guards this ground is asked before anything stands there. Refused, the harvest goes as if the item had
+        // no such ability: nothing is tried, and nothing is counted against it.
+        if (!obtuseloot.protection.Ask.build(player, block)) {
+            return new AbilityExecutionResult(definition.id(), definition.mechanic(), context.trigger(),
+                    context.artifact().getArtifactStorageKey(), context.artifact().getOwnerId(), AbilityExecutionStatus.SUPPRESSED,
+                    AbilityOutcomeType.CROP_REPLANT, false, obtuseloot.protection.Ask.REASON, null);
+        }
         BlockState replaced = block.getState();
         Ageable planted = (Ageable) crop.clone();
         planted.setAge(0);
         boolean committed = false;
         try {
             block.setBlockData(planted, false);
-            // As with normal placement, protection listeners see the provisional crop and air snapshot.
+            // The planting itself, as a hand would do it: whoever keeps a record of the field sees the crop and what it replaced.
             ItemStack plantingItem = payment.getItemStack().clone();
             plantingItem.setAmount(1);
             BlockPlaceEvent placement = new BlockPlaceEvent(block, replaced, soil,
@@ -103,14 +109,6 @@ public final class GentleHarvestEffect implements LiveAbilityEffect {
                 && item.getItemStack().getAmount() > 0 && !item.getItemStack().hasItemMeta();
     }
 
-    static boolean spawnProtected(Player player, Block block) {
-        // Plugin-fired placement events do not run vanilla's spawn-protection check.
-        // Conservatively protect spawn in normal worlds; claim plugins handle their own events below.
-        int radius = Bukkit.getSpawnRadius();
-        if (player.isOp() || radius <= 0 || block.getWorld().getEnvironment() != World.Environment.NORMAL) return false;
-        var spawn = block.getWorld().getSpawnLocation();
-        return Math.max(Math.abs((long) block.getX() - spawn.getBlockX()),
-                Math.abs((long) block.getZ() - spawn.getBlockZ())) <= radius;
-    }
+    static boolean spawnProtected(Player player, Block block) { return obtuseloot.protection.ServerWardens.spawnProtected(player, block); }
 
 }

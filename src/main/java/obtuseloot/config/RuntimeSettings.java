@@ -66,7 +66,11 @@ public final class RuntimeSettings {
                 config.getLong("abilities.double-jump.cooldown-ticks", 60L),
                 config.getInt("abilities.material-insight.base-facts", 4),
                 config.getLong("abilities.material-insight.recovery-ticks", 60L),
-                readUtilityTuning(config)
+                readUtilityTuning(config),
+                config.getBoolean("protection.ask-by-events", true),
+                config.getBoolean("protection.hooks", true),
+                config.getDouble("motion.max-speed", 3.0D),
+                config.getBoolean("anticheat.excuse-own-movement", true)
         );
     }
 
@@ -158,10 +162,14 @@ public final class RuntimeSettings {
             obtuseloot.abilities.PassiveAbilityEffect.Stacking passiveSpeedStacking,
             boolean doubleJumpEnabled, double doubleJumpVelocity, long doubleJumpCooldownTicks,
             int materialInsightBaseFacts, long materialInsightRecoveryTicks,
-            Map<String, UtilityTuning> utilityTuning
+            Map<String, UtilityTuning> utilityTuning,
+            boolean protectionAskByEvents, boolean protectionHooks,
+            double motionMaxSpeed,
+            boolean anticheatExcuseOwnMovement
     ) {
         public Snapshot {
             utilityTuning = Map.copyOf(utilityTuning);
+            if (!Double.isFinite(motionMaxSpeed) || motionMaxSpeed <= 0) throw new IllegalArgumentException("motion.max-speed must be a positive number of blocks a tick");
             if (materialInsightBaseFacts <= 0 || materialInsightRecoveryTicks < 0) throw new IllegalArgumentException("Invalid material insight settings");
             if (!Double.isFinite(doubleJumpVelocity) || doubleJumpVelocity <= 0 || doubleJumpCooldownTicks < 0) throw new IllegalArgumentException("Invalid double jump settings");
             if (!Double.isFinite(passiveSpeedBonus) || passiveSpeedBonus < 0 || passiveSpeedStacking == null) throw new IllegalArgumentException("Invalid passive speed settings");
@@ -184,7 +192,8 @@ public final class RuntimeSettings {
             return new Snapshot(10000L, 6.0D, 12.0D, 8000L, 3, List.of("ENDER_DRAGON", "WITHER", "WARDEN"),
                     300, 0.96D, 120, 10.0D, 10, 25, 45, 70, 4.0D, 2.0D, 0.05D, 0.40D, 0.01D, 0.005D, 600, 300,
                     ArtifactLexemeRegistry.defaultPools(),
-                    4, 18, 16, 18, 16, 16, 16, 16, true, true, 2048, 300000L, 100L, 20, 24000L, 0.05D, obtuseloot.abilities.PassiveAbilityEffect.Stacking.STRONGEST, false, 0.42D, 60L, 4, 60L, Map.of());
+                    4, 18, 16, 18, 16, 16, 16, 16, true, true, 2048, 300000L, 100L, 20, 24000L, 0.05D, obtuseloot.abilities.PassiveAbilityEffect.Stacking.STRONGEST, false, 0.42D, 60L, 4, 60L, Map.of(),
+                    true, true, 3.0D, true);
         }
     }
 }

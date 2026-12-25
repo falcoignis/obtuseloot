@@ -18,7 +18,7 @@ public final class Motion {
         return height;
     }
     /** How many ticks until it is back at the height it started from. */
-    static int flight(double speed) {
+    public static int flight(double speed) {
         double height = 0, rising = speed;
         int ticks = 0;
         do { height += rising; rising = (rising - GRAVITY) * DRAG; ticks++; } while (height > 0 && ticks < 400);

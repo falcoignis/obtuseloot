@@ -56,7 +56,13 @@ public class ObtuseLoot extends JavaPlugin {
     private obtuseloot.equipment.EquipmentAbilityService equipmentAbilities;
     private obtuseloot.movement.AirJumpService airJumps;
     public obtuseloot.movement.AirJumpService getAirJumps() { return airJumps; }
+    /** The guards abilities ask on this server; null while the plugin is off. */
+    public obtuseloot.protection.ServerWardens getWardens() { return wardens; }
+    /** What takes back an anticheat's complaints about movement of ours; null while the plugin is off. */
+    public obtuseloot.integrations.AnticheatBridge getAnticheat() { return anticheat; }
     private Runnable integrationShutdown = () -> { };
+    private obtuseloot.protection.ServerWardens wardens;
+    private obtuseloot.integrations.AnticheatBridge anticheat;
     public obtuseloot.equipment.EquipmentAbilityService getEquipmentAbilities() { return equipmentAbilities; }
     private ReputationManager reputationManager;
     private CombatContextManager combatContextManager;
@@ -124,6 +130,12 @@ public class ObtuseLoot extends JavaPlugin {
         equipmentAbilities = new obtuseloot.equipment.EquipmentAbilityService(this);
         airJumps = new obtuseloot.movement.AirJumpService(this);
         integrationShutdown = obtuseloot.integrations.IntegrationSupport.enable(this);
+        // Before any listener of ours, so that a question an ability asks by an event is taken back before they see it.
+        wardens = obtuseloot.protection.ServerWardens.start(this, () -> RuntimeSettings.get().protectionHooks(),
+                () -> RuntimeSettings.get().protectionAskByEvents());
+        obtuseloot.protection.Wardens.set(wardens);
+        anticheat = obtuseloot.integrations.AnticheatBridge.start(this, getConfig().getStringList("anticheat.flag-events"),
+                () -> RuntimeSettings.get().anticheatExcuseOwnMovement());
         writeInitialReports();
 
         environmentalPressureTask = EngineBootstrap.scheduleEnvironmentalPressureTask(this, localEcosystem.pool(), experienceEvolutionEngine,
@@ -254,9 +266,15 @@ public class ObtuseLoot extends JavaPlugin {
             try { equipmentAbilities.shutdown(); }
             catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Equipment shutdown failed; continuing persistence cleanup", exception); }
         }
+        // Nothing of ours acts any more, so nobody needs to be asked, and no anticheat needs to be told anything.
+        obtuseloot.protection.Wardens.set(obtuseloot.protection.Wardens.NONE);
+        wardens = null;
+        if (anticheat != null) { anticheat.stop(); anticheat = null; }
         if (engineScheduler != null) {
             engineScheduler.stopAll();
         }
+        // The ticks are no longer counted, so a mark would never run out.
+        obtuseloot.movement.Moved.forget();
         if (environmentalPressureTask != null) {
             environmentalPressureTask.cancel();
             environmentalPressureTask = null;

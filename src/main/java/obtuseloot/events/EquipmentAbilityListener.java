@@ -35,7 +35,7 @@ public final class EquipmentAbilityListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void broken(PlayerItemBreakEvent event) { later(event.getPlayer()); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void interact(PlayerInteractEvent event) { later(event.getPlayer()); }
+    public void interact(PlayerInteractEvent event) { if (!obtuseloot.protection.Questions.asked(event)) later(event.getPlayer()); }
     // A cancelled death never respawns, so suspending on it would leave abilities off until relog.
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void death(PlayerDeathEvent event) { ObtuseLoot.get().getEquipmentAbilities().suspend(event.getEntity()); }

@@ -74,6 +74,13 @@ public final class Gestures {
                 var flock = new ArrayList<Mob>(List.of((Mob) clicked));
                 for (Entity near : clicked.getNearbyEntities(reach, 4, reach)) if (near instanceof Mob mob && near.getType() == clicked.getType() && !mob.isLeashed()) flock.add(mob);
                 if (flock.size() < 2) return null; // nobody else to call
+                // The click asked for the animal that was clicked. Whoever guards each of the others is asked, and one that may
+                // not be called stays where it is. With nobody left to call, nothing was done.
+                var free = flock.stream().filter(mob -> mob == clicked || !comes(mob, player) || mayTend(player, mob)).toList();
+                if (free.size() < flock.size()) {
+                    flock.retainAll(free);
+                    if (flock.stream().noneMatch(mob -> mob != clicked && comes(mob, player))) return null;
+                }
                 // A pet that was told to sit stays, and whoever is here already has nowhere to come to.
                 int coming = (int) flock.stream().filter(mob -> away(mob, player) && !(mob instanceof org.bukkit.entity.Sittable pet && pet.isSitting())).count();
                 if (coming == 0) return null;
@@ -90,6 +97,7 @@ public final class Gestures {
             }
             private static int lasting(Mob mob, Player player) { return Math.min(240, 40 + (int) Math.ceil(10 * mob.getLocation().distance(player.getLocation()))); }
             private static boolean away(Mob mob, Player player) { return mob.getWorld().equals(player.getWorld()) && mob.getLocation().distanceSquared(player.getLocation()) > 9; }
+            private static boolean comes(Mob mob, Player player) { return away(mob, player) && !(mob instanceof org.bukkit.entity.Sittable pet && pet.isSitting()); }
         };
     }
 
@@ -106,6 +114,8 @@ public final class Gestures {
             @Override public boolean lends() { return true; }
             @Override boolean fits(Entity clicked, AbilityEventContext context) { return TEMPERED.contains(clicked.getType().name()) && angry(clicked); }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Entity clicked, double output) {
+                // A wolf may be somebody's guard: whoever keeps it is asked before its anger is taken away.
+                if (!mayTend(player, clicked)) return null;
                 return did(definition, "calmed " + named(clicked), clicked.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.WORLD_INTERACTION, () -> {
                     ((Mob) clicked).setTarget(null);
                     if (clicked instanceof Wolf wolf) wolf.setAngry(false);
@@ -199,11 +209,13 @@ public final class Gestures {
         boolean suits(Block block, Player player) { return fits(block, player); }
         /** Whether {@link #act} itself asks whoever guards the block. */
         boolean asks() { return false; }
+        /** Asked for a block nobody clicked, by an ability that does not ask of itself. Changing it is the stricter question. */
+        boolean may(Player player, Block block) { return mayBuild(player, block); }
         @Override public obtuseloot.abilities.sense.Sense.Act lend(AbilityDefinition own, AbilityEventContext context, Player player, Thing at, Object thing) {
             if (!lends() || !(thing instanceof Block block) || !block.getWorld().equals(player.getWorld()) || !suits(block, player)) return null;
             var doing = act(own, context, player, block, setOutput());
             // The click was let through for the block that was clicked. For any other block somebody has to be asked.
-            return doing == null || !asks() && !block.equals(clicked(context)) && !mayBuild(player, block) ? null : lent(own, at, doing);
+            return doing == null || !asks() && !block.equals(clicked(context)) && !may(player, block) ? null : lent(own, at, doing);
         }
         @Override protected final Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
             var block = clicked(context);
@@ -275,6 +287,8 @@ public final class Gestures {
                 var beside = foot.getRelative(side);
                 if (beside.getType() == Material.IRON_DOOR || !(beside.getBlockData() instanceof Door other) || other.getFacing() != wing.getFacing()
                         || other.getHinge() == wing.getHinge() || other.isOpen() == wing.isOpen()) return null;
+                // The click opened the wing that was clicked. The other one may stand on somebody else's ground.
+                if (!mayUse(player, beside)) return null;
                 boolean open = wing.isOpen();
                 return did(definition, "both wings " + (open ? "open" : "close"), foot.getX() + "," + foot.getY() + "," + foot.getZ(),
                         AbilityOutcomeType.WORLD_INTERACTION, () -> { other.setOpen(open); beside.setBlockData(other); });
@@ -309,6 +323,8 @@ public final class Gestures {
     public static LiveAbilityEffect stoke(DeedServer server) {
         return new OnBlock(server, "stoke", 3, 100, false) {
             @Override public boolean lends() { return true; }
+            // Hurrying a fire takes nothing out and puts nothing in: it is a use of the furnace, as opening it is.
+            @Override boolean may(Player player, Block block) { return mayUse(player, block); }
             @Override boolean fits(Block block, Player player) {
                 return block.getType() == Material.FURNACE || block.getType() == Material.BLAST_FURNACE || block.getType() == Material.SMOKER;
             }

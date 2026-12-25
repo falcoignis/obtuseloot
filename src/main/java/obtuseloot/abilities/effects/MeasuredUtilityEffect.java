@@ -133,7 +133,10 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             var settings = RuntimeSettings.get();
             double output = performance.output(settings.utilityOutput(tuningKey, defaultOutput));
             long recovery = performance.recoveryTicks(settings.utilityRecovery(tuningKey, defaultRecovery));
+            obtuseloot.protection.Ask.begin();
             Report report = prepare(definition, context, player, output);
+            // What a guard refused was not tried: it costs nothing and is no outcome for the item to learn from.
+            if (report == null && obtuseloot.protection.Ask.refused()) return suppressed(definition, context, obtuseloot.protection.Ask.REASON);
             if (report == null) return AbilityExecutionResult.observed(definition, context,
                     AbilityOutcomeType.INFORMATION, 0, "utility-unavailable", null);
             // Nobody asked for what an item does by itself. So that it can be told whether it does its holder any good,

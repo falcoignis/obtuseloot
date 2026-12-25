@@ -47,6 +47,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
+import obtuseloot.movement.Moved;
+import obtuseloot.movement.Thrown;
+
 /**
  * Everything a verb sets going that lasts: who hangs in the air, who looks from somewhere else, who is another size, what
  * glitters about whom. Each of them begins and ends where others can see it, ends by itself, and ends at once when a
@@ -54,6 +57,9 @@ import java.util.function.BiConsumer;
  * itself and undone when they are next seen.
  *
  * <p>Nothing here decides whether something may be done; whoever calls has asked. Everything runs on the server thread.
+ *
+ * <p>A player is only ever moved in ways the game itself has and an anticheat can follow: a speed set once, a teleport,
+ * the ability to fly, the game's own size and effects. Each of them is {@link Moved marked}.
  */
 public final class Stage implements Listener {
     private static Stage live;
@@ -201,6 +207,11 @@ public final class Stage implements Listener {
         var held = on.getPotionEffect(type);
         return held == null || !held.isInfinite() && held.getDuration() < ticks;
     }
+    /** Whether the game counts the effect as good for whoever has it. */
+    public boolean helps(String name) {
+        var type = effect(name);
+        return type != null && type.getCategory() == org.bukkit.potion.PotionEffectTypeCategory.BENEFICIAL;
+    }
     public void give(LivingEntity on, String name, int ticks) {
         var type = effect(name);
         if (type != null && on.isValid()) on.addPotionEffect(new PotionEffect(type, ticks, 0, false, true, true));
@@ -286,6 +297,8 @@ public final class Stage implements Listener {
             if (want != body.goal && roomFor(entity, want)) {
                 body.from = body.shown; body.goal = want; body.began = now;
                 boolean grows = want > body.shown;
+                // Another size is another reach and another stride: what the player does next is not what it was.
+                if (entity instanceof Player player) Moved.mark(player, 40);
                 cue(entity, entity instanceof Player player ? player : null, Particle.POOF, "burst",
                         grows ? Sound.ENTITY_PUFFER_FISH_BLOW_UP : Sound.ENTITY_PUFFER_FISH_BLOW_OUT, grows ? 0.8f : 1.3f);
             }
@@ -299,20 +312,52 @@ public final class Stage implements Listener {
 
     // ------------------------------------------------------------------ holding still
 
-    private static final NamespacedKey HELD = new NamespacedKey("obtuseloot", "held");
-    private record Hold(Entity entity, Vector velocity, boolean gravity, boolean ai, long until) { }
+    private static final NamespacedKey HELD = new NamespacedKey("obtuseloot", "held"), HOVER = new NamespacedKey("obtuseloot", "hover");
+    /** How a player could fly before they were held: whether at all, whether they did, and how fast. */
+    private record Flight(boolean allowed, boolean flying, float speed) {
+        String written() { return allowed + ";" + flying + ";" + speed; }
+        static Flight read(String written) {
+            String[] parts = written.split(";");
+            return new Flight(Boolean.parseBoolean(parts[0]), Boolean.parseBoolean(parts[1]), Float.parseFloat(parts[2]));
+        }
+        void restore(Player player) {
+            player.setFlySpeed(speed);
+            // Taking the ability away ends the flight with it.
+            player.setAllowFlight(allowed);
+            if (allowed) player.setFlying(flying);
+        }
+    }
+    private record Hold(Entity entity, Vector velocity, boolean gravity, boolean ai, long until, Flight flight) { }
     private final Map<UUID, Hold> holds = new HashMap<>();
     public boolean holding(Entity entity) { return holds.containsKey(entity.getUniqueId()); }
     public void hold(Entity entity, long ticks) {
         if (!entity.isValid() || holding(entity)) return;
-        boolean ai = entity instanceof LivingEntity living && !(entity instanceof Player) && living.hasAI();
-        holds.put(entity.getUniqueId(), new Hold(entity, entity.getVelocity(), entity.hasGravity(), ai, now + ticks));
+        if (entity instanceof Player player) { hover(player, ticks); return; }
+        boolean ai = entity instanceof LivingEntity living && living.hasAI();
+        holds.put(entity.getUniqueId(), new Hold(entity, entity.getVelocity(), entity.hasGravity(), ai, now + ticks, null));
         // Written on the thing itself: should the server stop before it is let go, it is let go when it is next seen.
         entity.getPersistentDataContainer().set(HELD, PersistentDataType.BYTE, (byte) ((entity.hasGravity() ? 1 : 0) | (ai ? 2 : 0)));
         entity.setGravity(false);
         entity.setVelocity(new Vector());
         if (ai) ((LivingEntity) entity).setAI(false);
         cue(entity, owner(entity), Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f);
+    }
+    /**
+     * A player hangs in the air as one who flies and does not move: the game's own way to stay up, which the player's
+     * client and any anticheat know. Their weight is left alone, since a player without it floats in a way nothing
+     * expects. They fly at no speed, so they stay where they are, and cannot stop flying until they are let go.
+     */
+    private void hover(Player player, long ticks) {
+        var flight = new Flight(player.getAllowFlight(), player.isFlying(), player.getFlySpeed());
+        holds.put(player.getUniqueId(), new Hold(player, new Vector(), true, false, now + ticks, flight));
+        // Written on the player: should the server stop before they are let go, they are let go when they are next seen.
+        player.getPersistentDataContainer().set(HOVER, PersistentDataType.STRING, flight.written());
+        Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 20, ticks) + 20);
+        player.setAllowFlight(true);
+        player.setFlying(true);
+        player.setFlySpeed(0);
+        player.setFallDistance(0);
+        cue(player, player, Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f);
     }
     private static Player owner(Entity entity) {
         return entity instanceof Player player ? player : entity instanceof Projectile shot && shot.getShooter() instanceof Player shooter ? shooter : null;
@@ -321,7 +366,11 @@ public final class Stage implements Listener {
         for (var each = holds.values().iterator(); each.hasNext();) {
             var hold = each.next();
             var entity = hold.entity;
-            if (!entity.isValid() || entity instanceof Player player && !player.isOnline()) { each.remove(); continue; }
+            if (!entity.isValid() || entity instanceof Player player && !player.isOnline()) {
+                // A player who is only gone for the moment is given back how they flew. One who left was given it as they left.
+                if (hold.flight != null && entity instanceof Player player && player.isOnline()) release(hold);
+                each.remove(); continue;
+            }
             if (now >= hold.until) { release(hold); each.remove(); continue; }
             if (entity instanceof Projectile) entity.setVelocity(new Vector());
             if ((hold.until - now) % 10 == 0) {
@@ -333,6 +382,15 @@ public final class Stage implements Listener {
     }
     private void release(Hold hold) {
         var entity = hold.entity;
+        if (hold.flight != null && entity instanceof Player player) {
+            hold.flight.restore(player);
+            player.setFallDistance(0);
+            player.getPersistentDataContainer().remove(HOVER);
+            // They begin to fall from where they hung.
+            Moved.mark(player, 20);
+            if (player.isOnline()) cue(player, player, Particle.POOF, "burst", Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1.2f);
+            return;
+        }
         entity.setGravity(hold.gravity);
         if (hold.ai) ((LivingEntity) entity).setAI(true);
         // A shot goes on as it was going.
@@ -343,6 +401,12 @@ public final class Stage implements Listener {
     }
     /** After a stop nothing here saw coming. */
     private void letGo(Entity entity) {
+        String hovered = entity instanceof Player ? entity.getPersistentDataContainer().get(HOVER, PersistentDataType.STRING) : null;
+        if (hovered != null && !holding(entity)) {
+            entity.getPersistentDataContainer().remove(HOVER);
+            try { Flight.read(hovered).restore((Player) entity); }
+            catch (RuntimeException unreadable) { plugin.getLogger().warning("Could not give " + entity.getName() + " back how they flew before they were held: " + unreadable); }
+        }
         Byte was = entity.getPersistentDataContainer().get(HELD, PersistentDataType.BYTE);
         if (was == null || holding(entity)) return;
         entity.setGravity((was & 1) != 0);
@@ -350,6 +414,25 @@ public final class Stage implements Listener {
         entity.getPersistentDataContainer().remove(HELD);
     }
     @EventHandler public void onLoaded(org.bukkit.event.world.EntitiesLoadEvent event) { for (Entity entity : event.getEntities()) letGo(entity); }
+    private boolean hovering(Player player) { var hold = holds.get(player.getUniqueId()); return hold != null && hold.flight != null; }
+    /** Ends a player's hold at once: what they were before is given back before anything else changes it. */
+    private void drop(Player player) {
+        var hold = holds.get(player.getUniqueId());
+        if (hold == null || hold.flight == null) return;
+        holds.remove(player.getUniqueId());
+        release(hold);
+    }
+    /**
+     * A held player cannot stop flying, or the hold would be a fall. On the ground there is nothing to fall from, and
+     * the game itself ends a flight there: refusing that would have the player's game and the server contradict each
+     * other every tick.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onStopFlying(org.bukkit.event.player.PlayerToggleFlightEvent event) {
+        if (!event.isFlying() && hovering(event.getPlayer()) && !event.getPlayer().isOnGround()) event.setCancelled(true);
+    }
+    /** Another world has its own rules for who flies there. */
+    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { drop(event.getPlayer()); }
 
     // ------------------------------------------------------------------ being thrown
 
@@ -359,8 +442,8 @@ public final class Stage implements Listener {
     /** Next tick, once the game has finished with the blow or the jump at hand. The fall this brings about does not hurt, up to {@code fall} blocks. */
     public void push(Player player, Vector velocity, double fall) {
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!player.isOnline() || player.isDead()) return;
-            player.setVelocity(velocity);
+            // Thrown no faster than the server allows, and not right after another throw: then this one does not happen.
+            if (!player.isOnline() || player.isDead() || Thrown.player(player, velocity) == null) return;
             player.setFallDistance(0);
             soft.put(player.getUniqueId(), new Landing(now, fall));
             trails.put(player.getUniqueId(), now + 12);
@@ -369,8 +452,7 @@ public final class Stage implements Listener {
     }
     public void toss(Entity thrown, Vector velocity) {
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!thrown.isValid()) return;
-            thrown.setVelocity(velocity);
+            if (!thrown.isValid() || !Thrown.entity(thrown, velocity)) return;
             cue(thrown, owner(thrown), Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_SHOOT, 0.9f);
         });
     }
@@ -412,7 +494,9 @@ public final class Stage implements Listener {
     /** As an ender pearl would take them, so that ground closed to pearls is closed to this as well. */
     public void put(Player player, Location spot) {
         var from = player.getLocation();
-        if (!player.isOnline() || player.isDead() || !player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return;
+        if (!player.isOnline() || player.isDead()) return;
+        Moved.mark(player, 20);
+        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return;
         player.setFallDistance(0);
         blink(from, player); blink(spot, player);
     }
@@ -420,9 +504,13 @@ public final class Stage implements Listener {
         if (!other.isValid() || !player.isOnline() || player.isDead() || !other.getWorld().equals(player.getWorld())) return;
         Location mine = player.getLocation(), theirs = other.getLocation();
         var spot = standing(player, theirs.clone().setDirection(mine.getDirection()));
-        if (spot == null || !player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return;
+        if (spot == null) return;
+        Moved.mark(player, 20);
+        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return;
         player.setFallDistance(0);
-        other.teleport(mine.setDirection(theirs.getDirection()));
+        if (other instanceof Player moved) Moved.mark(moved, 20);
+        // Half a swap is not a swap: where the other may not be taken, the holder goes back to where they stood.
+        if (!other.teleport(mine.clone().setDirection(theirs.getDirection()))) { player.teleport(mine, PlayerTeleportEvent.TeleportCause.ENDER_PEARL); return; }
         blink(mine, player); blink(spot, player);
     }
 
@@ -454,6 +542,8 @@ public final class Stage implements Listener {
     }
     public void view(Player player, Location place, long ticks) {
         if (!mayView(player) || !player.isOnline() || !place.getWorld().equals(player.getWorld())) return;
+        // Whoever hangs in the air is let down first: what is remembered below is how they fly of themselves.
+        drop(player);
         World world = player.getWorld();
         Location home = player.getLocation(), eye = player.getEyeLocation();
         GameMode mode = player.getGameMode();
@@ -480,6 +570,7 @@ public final class Stage implements Listener {
             return;
         }
         player.setSpectatorTarget(eyes);
+        Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 100, ticks) + 2 * GLIDE + 40);
         views.put(player.getUniqueId(), new Viewing(player, mode, home, place, eyes, likeness, mayFly, flew, now, now + ticks + 2 * GLIDE));
         play(audience(player, home), home, Sound.BLOCK_BEACON_ACTIVATE, 1.6f);
     }
@@ -506,6 +597,7 @@ public final class Stage implements Listener {
         ours = true;
         try {
             if (player.isOnline()) {
+                Moved.mark(player, 40);
                 if (player.getGameMode() == GameMode.SPECTATOR) player.setSpectatorTarget(null);
                 if (home) back = player.teleport(viewing.home);
                 if (player.getGameMode() == GameMode.SPECTATOR) player.setGameMode(viewing.mode);
@@ -532,6 +624,7 @@ public final class Stage implements Listener {
             String[] parts = saved.split(";");
             World world = Bukkit.getWorld(UUID.fromString(parts[1]));
             ours = true;
+            Moved.mark(player, 20);
             if (world != null) player.teleport(new Location(world, Double.parseDouble(parts[2]), Double.parseDouble(parts[3]), Double.parseDouble(parts[4]),
                     Float.parseFloat(parts[5]), Float.parseFloat(parts[6])));
             if (player.getGameMode() == GameMode.SPECTATOR) player.setGameMode(GameMode.valueOf(parts[0]));
@@ -555,6 +648,7 @@ public final class Stage implements Listener {
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());
         if (viewing != null) end(viewing, false);
+        drop(event.getEntity());
     }
     /** Leaving the eyes, as a spectator can by sneaking, ends the view; it never leaves the holder free to fly about. */
     @EventHandler(priority = EventPriority.LOWEST)
@@ -576,6 +670,8 @@ public final class Stage implements Listener {
     public void onViewerChanged(PlayerGameModeChangeEvent event) {
         var viewing = views.get(event.getPlayer().getUniqueId());
         if (viewing != null && !ours) Bukkit.getScheduler().runTask(plugin, () -> end(viewing, true));
+        // The new mode decides anew who may fly. Let go before it does, so that what is given back is not laid over it.
+        drop(event.getPlayer());
     }
     @EventHandler(priority = EventPriority.LOWEST)
     public void onLikenessHurt(EntityDamageEvent event) {

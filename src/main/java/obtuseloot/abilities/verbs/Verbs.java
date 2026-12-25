@@ -99,7 +99,7 @@ public final class Verbs {
         }
         @Override public String noun(List<String> args) { return switch (value("way", args)) { case "up" -> "Heave"; case "to" -> "Pull"; default -> "Shove"; }; }
         @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
-            if (!(doing.subject() instanceof Entity thrown) || !thrown.isValid() || thrown.isInsideVehicle()) return null;
+            if (!(doing.subject() instanceof Entity thrown) || !thrown.isValid() || thrown.isInsideVehicle() || !may(doing, thrown, true)) return null;
             int far = count("far", args);
             var from = doing.player().getLocation();
             var away = thrown.getLocation().toVector().subtract(from.toVector()).setY(0);
@@ -126,7 +126,8 @@ public final class Verbs {
             var there = new Location(player.getWorld(), doing.at().x(), doing.at().y(), doing.at().z(), here.getYaw(), here.getPitch());
             if (player.isInsideVehicle() || there.distanceSquared(here) > Math.pow(count("within", args), 2) || there.distanceSquared(here) < 1) return null;
             var spot = Stage.standing(player, there);
-            return spot == null ? null : doing(doing, args, () -> stage.put(player, spot));
+            // Whoever guards the place is asked before the holder is on their way; the teleport itself asks once more, as a pearl does.
+            return spot == null || !obtuseloot.protection.Ask.enter(player, spot) ? null : doing(doing, args, () -> stage.put(player, spot));
         }
     }
 
@@ -137,6 +138,8 @@ public final class Verbs {
         @Override public String noun(List<String> args) { return "Exchange"; }
         @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
             if (!(doing.subject() instanceof LivingEntity other) || !other.isValid() || other.isInsideVehicle() || doing.player().isInsideVehicle()) return null;
+            // The other is carried off against its will, and the holder arrives where it stood.
+            if (!may(doing, other, true) || !obtuseloot.protection.Ask.enter(doing.player(), other.getLocation())) return null;
             return doing(doing, args, () -> stage.swap(doing.player(), other));
         }
     }
@@ -153,7 +156,7 @@ public final class Verbs {
         @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
             // Another player is never frozen: a blow that lands is no leave to take them out of the fight.
             if (!(doing.subject() instanceof Entity held) || !held.isValid() || held.isInsideVehicle() || held instanceof Player && !doing.self() || stage.holding(held)) return null;
-            if (!(held instanceof LivingEntity) && !(held instanceof Projectile)) return null;
+            if (!(held instanceof LivingEntity) && !(held instanceof Projectile) || !may(doing, held, true)) return null;
             return doing(doing, args, () -> stage.hold(held, count("lasts", args) * 20L));
         }
     }
@@ -197,7 +200,7 @@ public final class Verbs {
         @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
             if (!(doing.subject() instanceof LivingEntity body) || !body.isValid()) return null;
             double factor = factor(count("tall", args));
-            return stage.roomFor(body, factor) ? doing(doing, args, () -> stage.size(body, factor, count("lasts", args) * 20L)) : null;
+            return stage.roomFor(body, factor) && may(doing, body, true) ? doing(doing, args, () -> stage.size(body, factor, count("lasts", args) * 20L)) : null;
         }
         @Override public Sense.Kept keep(Stage stage, Player player, List<String> args) {
             double factor = factor(count("tall", args));
@@ -218,6 +221,8 @@ public final class Verbs {
         @Override public String noun(List<String> args) { return title(value("what", args)); }
         @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
             if (!(doing.subject() instanceof LivingEntity on) || !on.isValid() || !stage.canGive(on, value("what", args), count("lasts", args) * 20)) return null;
+            // What the game counts as good for a creature is help; anything else is done against its will.
+            if (!may(doing, on, !stage.helps(value("what", args)))) return null;
             return doing(doing, args, () -> stage.give(on, value("what", args), count("lasts", args) * 20));
         }
         @Override public Sense.Kept keep(Stage stage, Player player, List<String> args) {

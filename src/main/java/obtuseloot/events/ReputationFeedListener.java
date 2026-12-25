@@ -106,7 +106,8 @@ public class ReputationFeedListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onPlayerDamaged(EntityDamageEvent event) {
-        if (!(event.getEntity() instanceof Player player)) {
+        // A blow an ability only asked about was never struck.
+        if (obtuseloot.protection.Questions.asked(event) || !(event.getEntity() instanceof Player player)) {
             return;
         }
 

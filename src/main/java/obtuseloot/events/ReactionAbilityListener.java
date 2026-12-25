@@ -27,28 +27,38 @@ import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 
 /**
- * Hands the game's own events to abilities that answer them at once: they may still change the event, so this runs
- * before the plugins that only watch. Nothing here knows any ability.
+ * Hands the game's own events to abilities that answer them at once. An event that can still be refused comes by twice:
+ * first, before the plugins that only watch, for the abilities that change the event itself; then, once it is settled
+ * that it happens, for the abilities that do something to the world because of it. So nothing is done on account of a
+ * blow or a broken block that a guard refuses after the first look. Nothing here knows any ability.
  */
 public final class ReactionAbilityListener implements Listener {
-    private static void react(Player player, AbilityTrigger trigger, boolean meant, double value, Event event) {
+    private static void react(Player player, AbilityTrigger trigger, boolean meant, double value, Event event) { react(player, trigger, meant, value, event, null); }
+    /** {@code amending}: true on the first look at an event, false on the second, null for an event that is looked at once. */
+    private static void react(Player player, AbilityTrigger trigger, boolean meant, double value, Event event, Boolean amending) {
         var plugin = ObtuseLoot.get();
-        if (plugin == null || plugin.getEquipmentAbilities() == null) return;
+        // A question of ours is not something that happened to anybody.
+        if (plugin == null || plugin.getEquipmentAbilities() == null || obtuseloot.protection.Questions.asked(event)) return;
         var service = plugin.getEquipmentAbilities();
         // What a player does is what a new item of theirs is meant for, whether or not anything they hold answers it yet.
-        if (plugin.getLocalEcosystem() != null) plugin.getLocalEcosystem().did(player.getUniqueId(), obtuseloot.ecology.ActionTarget.of(trigger, event));
+        // Counted on the first look, as it always was.
+        if (!Boolean.FALSE.equals(amending) && plugin.getLocalEcosystem() != null)
+            plugin.getLocalEcosystem().did(player.getUniqueId(), obtuseloot.ecology.ActionTarget.of(trigger, event));
         if (!service.listens(player, trigger)) return;
         String world = player.getWorld().getName(), kind = player.getWorld().getEnvironment().name();
         service.dispatch(player, service.capture(player, AbilityInput.event()), trigger, value, AbilitySource.REACTION.id(),
-                meant ? AbilityRuntimeContext.intentional(AbilitySource.REACTION, world, kind) : AbilityRuntimeContext.passive(AbilitySource.REACTION, world, kind), event);
+                meant ? AbilityRuntimeContext.intentional(AbilitySource.REACTION, world, kind) : AbilityRuntimeContext.passive(AbilitySource.REACTION, world, kind), event, amending);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
-    public void onHurt(EntityDamageEvent event) {
+    public void onHurt(EntityDamageEvent event) { hurt(event, true); }
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onHurtSettled(EntityDamageEvent event) { hurt(event, false); }
+    private static void hurt(EntityDamageEvent event, boolean amending) {
         if (!(event.getEntity() instanceof Player player)) return;
         // A blow the shield took is no hurt: it is an occasion of its own, for the shield.
-        if (blocked(event)) react(player, AbilityTrigger.ON_BLOCKED, true, event.getDamage(), event);
-        else react(player, AbilityTrigger.ON_HURT, false, event.getFinalDamage(), event);
+        if (blocked(event)) react(player, AbilityTrigger.ON_BLOCKED, true, event.getDamage(), event, amending);
+        else react(player, AbilityTrigger.ON_HURT, false, event.getFinalDamage(), event, amending);
     }
     @SuppressWarnings("deprecation") // the game says in no other way that a shield took the blow
     private static boolean blocked(EntityDamageEvent event) {
@@ -96,8 +106,11 @@ public final class ReactionAbilityListener implements Listener {
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
-    public void onAfflicted(EntityPotionEffectEvent event) {
-        if (event.getEntity() instanceof Player player && event.getAction() == EntityPotionEffectEvent.Action.ADDED) react(player, AbilityTrigger.ON_HURT, false, 1, event);
+    public void onAfflicted(EntityPotionEffectEvent event) { afflicted(event, true); }
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onAfflictedSettled(EntityPotionEffectEvent event) { afflicted(event, false); }
+    private static void afflicted(EntityPotionEffectEvent event, boolean amending) {
+        if (event.getEntity() instanceof Player player && event.getAction() == EntityPotionEffectEvent.Action.ADDED) react(player, AbilityTrigger.ON_HURT, false, 1, event, amending);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
@@ -105,7 +118,11 @@ public final class ReactionAbilityListener implements Listener {
         if (!(event.getTarget() instanceof Player player)) return;
         // Smoke Veil lasts longer than the blow that raised it, and this is where a creature would find the player again.
         if (FINDING.contains(event.getReason()) && obtuseloot.abilities.effects.Wards.veiled(player.getUniqueId())) { event.setCancelled(true); return; }
-        react(player, AbilityTrigger.ON_NOTICED, false, 1, event);
+        react(player, AbilityTrigger.ON_NOTICED, false, 1, event, true);
+    }
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onNoticedSettled(EntityTargetLivingEntityEvent event) {
+        if (event.getTarget() instanceof Player player) react(player, AbilityTrigger.ON_NOTICED, false, 1, event, false);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -130,7 +147,9 @@ public final class ReactionAbilityListener implements Listener {
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
-    public void onBreak(BlockDropItemEvent event) { react(event.getPlayer(), AbilityTrigger.ON_BLOCK_BREAK, true, 1, event); }
+    public void onBreak(BlockDropItemEvent event) { react(event.getPlayer(), AbilityTrigger.ON_BLOCK_BREAK, true, 1, event, true); }
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onBreakSettled(BlockDropItemEvent event) { react(event.getPlayer(), AbilityTrigger.ON_BLOCK_BREAK, true, 1, event, false); }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onLand(ProjectileHitEvent event) {
@@ -153,8 +172,11 @@ public final class ReactionAbilityListener implements Listener {
 
     /** Stepping on a block is an interaction without a hand. */
     @EventHandler(priority = EventPriority.HIGH)
-    public void onTread(PlayerInteractEvent event) {
+    public void onTread(PlayerInteractEvent event) { tread(event, true); }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onTreadSettled(PlayerInteractEvent event) { tread(event, false); }
+    private static void tread(PlayerInteractEvent event, boolean amending) {
         if (event.getAction() == Action.PHYSICAL && event.getClickedBlock() != null && event.getClickedBlock().getType() == Material.FARMLAND
-                && event.useInteractedBlock() != Event.Result.DENY) react(event.getPlayer(), AbilityTrigger.ON_TREAD, false, 1, event);
+                && event.useInteractedBlock() != Event.Result.DENY) react(event.getPlayer(), AbilityTrigger.ON_TREAD, false, 1, event, amending);
     }
 }

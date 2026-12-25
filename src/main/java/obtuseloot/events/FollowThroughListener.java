@@ -28,15 +28,17 @@ public final class FollowThroughListener implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onClick(PlayerInteractEvent event) {
         // A punch that breaks nothing is no use of a block; breaking it is seen below.
-        if (event.getAction() == Action.RIGHT_CLICK_BLOCK) acted(event.getPlayer(), event.getClickedBlock(), true);
+        // What an ability only asked about, nobody did.
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK && !obtuseloot.protection.Questions.asked(event)) acted(event.getPlayer(), event.getClickedBlock(), true);
     }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onBreak(BlockBreakEvent event) { acted(event.getPlayer(), event.getBlock(), false); }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onClickCreature(PlayerInteractEntityEvent event) { acted(event.getPlayer(), event.getRightClicked(), true); }
+    public void onClickCreature(PlayerInteractEntityEvent event) { if (!obtuseloot.protection.Questions.asked(event)) acted(event.getPlayer(), event.getRightClicked(), true); }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onHit(EntityDamageByEntityEvent event) {
         // Their shot that strikes a creature is as much a dealing with it as a blow. Without it nothing a bow does or tells could ever be seen to matter.
+        if (obtuseloot.protection.Questions.asked(event)) return;
         if (event.getDamager() instanceof Player player) acted(player, event.getEntity(), false);
         else if (event.getDamager() instanceof Projectile shot && shot.getShooter() instanceof Player player) acted(player, event.getEntity(), false);
     }

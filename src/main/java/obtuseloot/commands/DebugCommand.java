@@ -79,6 +79,7 @@ public class DebugCommand {
             case "ability" -> ability(sender, label, args);
             case "memory" -> memory(sender, label, args);
             case "persistence" -> persistence(sender, label, args);
+            case "protection" -> protection(sender);
             case "ecosystem" -> ecosystem(sender, label, args);
             case "lineage" -> lineage(sender, label, args);
             case "genome" -> genome(sender, label, args);
@@ -917,6 +918,20 @@ public class DebugCommand {
         return true;
     }
 
+    /** Who is asked before an ability acts, and what was said to the anticheats on this server. */
+    private boolean protection(CommandSender sender) {
+        var settings = RuntimeSettings.get();
+        var wardens = plugin.getWardens();
+        sender.sendMessage(Look.NAMED + "Protection");
+        sender.sendMessage("§7hooks=§f" + settings.protectionHooks() + " §7asked directly=§f" + (wardens == null || wardens.hooks().isEmpty() ? "nobody" : String.join(", ", wardens.hooks()))
+                + " §7ask-by-events=§f" + settings.protectionAskByEvents());
+        sender.sendMessage("§7motion.max-speed=§f" + settings.motionMaxSpeed() + " §7excuse-own-movement=§f" + settings.anticheatExcuseOwnMovement());
+        var anticheat = plugin.getAnticheat();
+        if (anticheat == null || anticheat.status().isEmpty()) sender.sendMessage("§7anticheat flag events: §fnone named");
+        else for (String line : anticheat.status()) sender.sendMessage("§7- §f" + line);
+        return true;
+    }
+
     private boolean subscriptions(CommandSender sender, String label, String[] args) {
         if (args.length >= 2 && "stats".equalsIgnoreCase(args[1])) {
             var stats = plugin.getItemAbilityManager().indexStats();
@@ -1140,6 +1155,7 @@ public class DebugCommand {
                 "/" + label + " debug ability [" + String.join("|", DebugTabCompleter.ABILITY_ACTIONS) + "] [player]",
                 "/" + label + " debug memory [player]",
                 "/" + label + " debug persistence [status|backend|test]",
+                "/" + label + " debug protection",
                 "/" + label + " debug artifact [storage|resolve|cache|stats] [player]",
                 "/" + label + " debug ecosystem [health [player]|bias|balance]",
                 "/" + label + " debug lineage [player]",

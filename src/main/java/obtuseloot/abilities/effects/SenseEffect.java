@@ -28,8 +28,19 @@ public final class SenseEffect extends MeasuredUtilityEffect {
     public SenseEffect(java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders) { this(lenders, null, Sense.Acts.NONE); }
     /** {@code verbs} are the plain things an evolved ability can do besides, and {@code acts} what the catalog knows of the cost of each. */
     public SenseEffect(java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders, obtuseloot.abilities.verbs.Verbs verbs, Sense.Acts acts) {
+        this(lenders, verbs, acts, null);
+    }
+    /**
+     * What a sense looks at when something sets it off. The server's own view cannot be stood in for without the game's
+     * registries, so a test hands in a world of its own. {@code taken}: what other senses have put on the holder's line
+     * at this moment.
+     */
+    interface Around { obtuseloot.abilities.sense.Surroundings of(Player player, AbilityEventContext context, ArtifactWaypoint mark, int taken); }
+    private final Around around;
+    SenseEffect(java.util.function.Function<String, obtuseloot.abilities.AbilityRegistry.Lender> lenders, obtuseloot.abilities.verbs.Verbs verbs, Sense.Acts acts, Around around) {
         super("sense", 1, Sense.TICKS_PER_PART);
         this.lenders = Objects.requireNonNull(lenders); this.verbs = verbs; this.acts = Objects.requireNonNull(acts);
+        this.around = around != null ? around : (player, context, mark, taken) -> new ServerSurroundings(player, context, mark, lenders, verbs).beside(taken);
     }
 
     /** What one charge of an ability costs, in ticks. */
@@ -97,9 +108,11 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         var charge = pace.charges() == 0 ? null : charge(definition, item, player);
         if (charge != null && charge.left(pace) < 1) return null;
         var line = deliberate(context) ? null : lines.get(player);
-        var report = sense.sense(new ServerSurroundings(player, context, item.abilityWaypoint(ID), lenders, verbs)
-                .beside(line != null && line.tick() == context.gameTick() ? line.length() : 0));
+        var report = sense.sense(around.of(player, context, item.abilityWaypoint(ID), line != null && line.tick() == context.gameTick() ? line.length() : 0));
         if (report == null) return null;
+        // An ability that was to do something and was not allowed to has not been used: it tells nothing either, spends
+        // no charge and costs no recovery. Had it done any of what it does, the rest that was refused is simply left out.
+        if (obtuseloot.protection.Ask.refused() && !report.did()) return null;
         // What is only for show costs nothing, earns nothing and is not told.
         if (report.showOnly()) return new Report("", "", 0, AbilityOutcomeType.INFORMATION, () -> report.acts().forEach(act -> act.commit().run()), () -> { }).costing(0);
         // With no room left on the line it marked or did something without a word.

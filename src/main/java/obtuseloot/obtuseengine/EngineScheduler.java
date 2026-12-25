@@ -130,6 +130,7 @@ public class EngineScheduler {
     public void startEvolutionTask() {
         if (evolutionTask != null && !evolutionTask.isCancelled()) return;
         evolutionTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            obtuseloot.movement.Moved.tick();
             // Nothing can be measured while nobody plays, so what was measured does not grow old either.
             boolean played = localEcosystem != null && !Bukkit.getOnlinePlayers().isEmpty();
             if (played) localEcosystem.advanceTick();

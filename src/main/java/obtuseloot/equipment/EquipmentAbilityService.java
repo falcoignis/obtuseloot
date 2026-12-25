@@ -229,6 +229,15 @@ public final class EquipmentAbilityService {
     }
     public AbilityDispatchResult dispatch(Player player, Token token, AbilityTrigger trigger, double value,
                                           String source, AbilityRuntimeContext runtime, Event event) {
+        return dispatch(player, token, trigger, value, source, runtime, event, null);
+    }
+    /**
+     * {@code amending} picks the abilities for one of the two moments of an event that can still be refused: true for
+     * those that {@linkplain obtuseloot.abilities.LiveAbilityEffect#amends change the event}, while it can be changed;
+     * false for all others, once it is settled. Null is every ability at once, for an event nobody can refuse any more.
+     */
+    public AbilityDispatchResult dispatch(Player player, Token token, AbilityTrigger trigger, double value,
+                                          String source, AbilityRuntimeContext runtime, Event event, Boolean amending) {
         if (event instanceof org.bukkit.event.Cancellable cancellable && cancellable.isCancelled()) return empty();
         if (event instanceof org.bukkit.event.player.PlayerInteractEvent interaction
                 && (interaction.useInteractedBlock() == Event.Result.DENY || interaction.useItemInHand() == Event.Result.DENY)) return empty();
@@ -245,7 +254,8 @@ public final class EquipmentAbilityService {
             if (binding == null || !binding.sameIdentity(token.bindings.get(slot))) continue;
             var allowed = new HashSet<String>();
             for (var definition : definitions(token.player, binding.artifact())) {
-                if (watches(definition, trigger)) {
+                // What an ability only watches, it is told once, when the event is settled.
+                if (!Boolean.TRUE.equals(amending) && watches(definition, trigger)) {
                     var registration = abilities.registry().registrationById(definition.id());
                     if (registration.supports(definition) && registration.activationFor(definition).slots().contains(slot) && permitted(player, registration)) {
                         var watching = new AbilityEventContext(trigger, binding.artifact(), binding.artifact().getItemReputation(), value, source, runtime, event, true);
@@ -259,6 +269,7 @@ public final class EquipmentAbilityService {
                 if (definition.trigger() != trigger || registration == null || registration.liveEffect() == null
                         || !registration.supports(definition) || !registration.activationFor(definition).accepts(slot, token.input)
                         || !permitted(player, registration)) continue;
+                if (amending != null && registration.liveEffect().amends() != amending) continue;
                 if (!handled.contains(definition.id()) && !claimedAbilities.contains(definition.id())) allowed.add(definition.id());
             }
             if (allowed.isEmpty()) continue;
@@ -291,6 +302,22 @@ public final class EquipmentAbilityService {
             return;
         }
     }
+    /**
+     * Tells the player that whoever guards the thing they clicked did not let their item act, when the click did
+     * nothing else. A refusal costs nothing, so without a word the item would seem to have done nothing for no reason.
+     * Returns whether it told them.
+     */
+    public boolean explainRefusal(Player player, List<AbilityDispatchResult> click) {
+        var results = click.stream().flatMap(part -> part.executions().stream()).toList();
+        if (results.stream().anyMatch(result -> result.status() == AbilityExecutionStatus.SUCCESS)) return false;
+        for (var part : click) for (var result : part.executions()) {
+            if (!obtuseloot.protection.Ask.REASON.equals(result.suppressionReason())) continue;
+            obtuseloot.integrations.StateLine.send(player, refusedMessage(ArtifactPresentation.name(part.context().artifact())));
+            return true;
+        }
+        return false;
+    }
+    static String refusedMessage(String name) { return name + "§r§7 may not do that here"; }
     static String recoveringMessage(String name, long ticks) {
         return name + "§r§7 is ready again in " + Math.max(1L, Math.ceilDiv(ticks, 20L)) + " s";
     }

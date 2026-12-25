@@ -28,6 +28,7 @@ public final class Wards {
                                             Consumer<Player> also, DamageCause... causes) {
         var from = EnumSet.copyOf(List.of(causes));
         return new Deed(server, key, points, recovery, quiet) {
+            @Override public boolean amends() { return true; }
             @Override public boolean applicable(AbilityEventContext context) {
                 return context.liveEvent() instanceof EntityDamageEvent event && from.contains(event.getCause());
             }
@@ -97,6 +98,7 @@ public final class Wards {
     /** Refuses a harmful effect as it sets in. What a command or another plugin gives is left alone. */
     public static LiveAbilityEffect cleanBlood(DeedServer server) {
         return new Deed(server, "clean-blood", 1, 300) {
+            @Override public boolean amends() { return true; }
             @Override public boolean applicable(AbilityEventContext context) {
                 return context.liveEvent() instanceof EntityPotionEffectEvent event && event.getNewEffect() != null && !NOT_AN_ATTACK.contains(event.getCause())
                         && HARMFUL.contains(event.getNewEffect().getType().getKey().getKey());
@@ -116,12 +118,15 @@ public final class Wards {
                         && event.getFinalDamage() <= 0 && event.getDamager() instanceof LivingEntity;
             }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
-                var attacker = (LivingEntity) ((EntityDamageByEntityEvent) context.liveEvent()).getDamager();
+                var blow = (EntityDamageByEntityEvent) context.liveEvent();
+                var attacker = (LivingEntity) blow.getDamager();
                 var away = attacker.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
                 if (away.lengthSquared() < 1.0E-6) away = player.getLocation().getDirection().setY(0);
                 if (away.lengthSquared() < 1.0E-6) return null;
                 var push = away.normalize().multiply(0.5 * output).setY(0.35);
-                return did(definition, context, "shoved " + named(attacker) + " back", () -> server.later(() -> { if (attacker.isValid()) attacker.setVelocity(push); }));
+                // The blow may still have been taken back by then, and a blow that was not struck shoves nobody.
+                return did(definition, context, "shoved " + named(attacker) + " back",
+                        () -> server.later(() -> { if (!blow.isCancelled() && attacker.isValid()) obtuseloot.movement.Thrown.entity(attacker, push); }));
             }
         };
     }

@@ -1,0 +1,478 @@
+package obtuseloot.protection;
+
+import obtuseloot.protection.ArtifactActEvent.Kind;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Server;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Chest;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Cow;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.entity.Marker;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Zombie;
+import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.PluginManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The order in which the guards of a server are asked, and that the first refusal is the answer. Other plugins are a
+ * reaction to each event called; the claim plugins that are asked directly are stand-ins of the same shape.
+ */
+class ServerWardensTest {
+    private final List<Event> called = new ArrayList<>();
+    private final List<String> hooked = new ArrayList<>(), logged = new ArrayList<>();
+    /** What other plugins do when they hear an event. */
+    private Consumer<Event> others = event -> { };
+    /** Whether the listener that takes questions back is registered, as on a server. */
+    private boolean listening = true;
+    private boolean useHooks = true, askByEvents = true, bypass, op, sees = true, pvp = true;
+    private int tick = 100, spawnRadius, creatures;
+    private final List<Hook> hooks = new ArrayList<>();
+    private final Questions questions = new Questions();
+    private final Logger logger = Logger.getAnonymousLogger();
+    private World world;
+    private Player actor;
+    private ServerWardens wardens;
+    private Object previousServer;
+
+    @BeforeEach void setUp() throws Exception {
+        Field server = Bukkit.class.getDeclaredField("server"); server.setAccessible(true); previousServer = server.get(null);
+        server.set(null, fake(Server.class, "server", "getSpawnRadius", (Supplier<?>) () -> spawnRadius, "getCurrentTick", (Supplier<?>) () -> tick));
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new Handler() {
+            @Override public void publish(LogRecord entry) { logged.add(entry.getLevel() + " " + entry.getMessage()); }
+            @Override public void flush() { }
+            @Override public void close() { }
+        });
+        world = fake(World.class, "world", "getUID", new UUID(0, 1), "getEnvironment", World.Environment.NORMAL,
+                "getPVP", (Supplier<?>) () -> pvp, "getSpawnLocation", (Supplier<?>) () -> new Location(world, 0, 64, 0));
+        actor = fake(Player.class, "Actor", "getUniqueId", new UUID(0, 2), "hasPermission", (Supplier<?>) () -> bypass, "isOp", (Supplier<?>) () -> op,
+                "canSee", (Supplier<?>) () -> sees, "getWorld", world,
+                "getInventory", fake(PlayerInventory.class, "pockets", "getItemInMainHand", (Supplier<?>) () -> null));
+    }
+    @AfterEach void tearDown() throws Exception {
+        Field server = Bukkit.class.getDeclaredField("server"); server.setAccessible(true); server.set(null, previousServer);
+    }
+
+    /** The guards as the plugin starts them, with this test for a server. */
+    private ServerWardens wardens() {
+        if (wardens == null) wardens = new ServerWardens(logger, this::call, hooks, () -> useHooks, () -> askByEvents, () -> tick,
+                by -> fake(DamageSource.class, "a blow by " + by));
+        return wardens;
+    }
+    /** As the server calls an event: everybody else first, and the listener that takes a question back last of all. */
+    private void call(Event event) {
+        called.add(event);
+        if (!(event instanceof ArtifactActEvent)) assertTrue(Questions.asked(event), "our own listeners can tell a question from what happened");
+        others.accept(event);
+        if (!listening) return;
+        switch (event) {
+            case BlockPlaceEvent build -> questions.onBuild(build);
+            case PlayerInteractEvent use -> questions.onUse(use);
+            case PlayerInteractEntityEvent tend -> questions.onTend(tend);
+            case EntityDamageByEntityEvent harm -> questions.onHarm(harm);
+            default -> { }
+        }
+    }
+    private List<String> names() { return called.stream().map(event -> event.getClass().getSimpleName()).toList(); }
+    private static void refuse(Event event, Class<? extends Event> kind) { if (kind.isInstance(event)) ((Cancellable) event).setCancelled(true); }
+
+    private Hook hook(String name, boolean allows) {
+        return new Hook() {
+            @Override public String plugin() { return name; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { hooked.add(name + " " + kind); return allows; }
+        };
+    }
+    private Block block(int x, int z) {
+        return fake(Block.class, "block " + x + "," + z, "getWorld", world, "getX", x, "getY", 64, "getZ", z, "getType", Material.STONE,
+                "getLocation", (Supplier<?>) () -> new Location(world, x, 64, z), "getState", (Supplier<?>) () -> fake(BlockState.class, "stone as it is"),
+                "getRelative", (Supplier<?>) () -> fake(Block.class, "beneath"));
+    }
+    private <T extends Entity> T creature(Class<T> type, Object... more) {
+        var pairs = new ArrayList<Object>(List.of("getUniqueId", new UUID(7, ++creatures), "hasMetadata", false, "isInvulnerable", false, "getWorld", world,
+                "getGameMode", GameMode.SURVIVAL, "getLocation", (Supplier<?>) () -> new Location(world, 3, 64, 0)));
+        pairs.addAll(List.of(more));
+        return fake(type, type.getSimpleName().toLowerCase(), pairs.toArray());
+    }
+
+    // ------------------------------------------------------------------ the order
+
+    @Test void everyQuestionGoesToTheOwnEventThenTheClaimPluginsThenTheEventOfTheSameThingDoneByHand() {
+        hooks.add(hook("Claims", true));
+        var stone = block(5, 0); var cow = creature(Cow.class);
+        assertTrue(wardens().mayBuild(actor, stone));
+        assertTrue(wardens().mayUse(actor, stone));
+        assertTrue(wardens().mayTend(actor, cow));
+        assertTrue(wardens().mayHarm(actor, cow));
+        assertTrue(wardens().mayEnter(actor, new Location(world, 9, 64, 9)));
+        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "PlayerInteractEntityEvent",
+                "ArtifactActEvent", "EntityDamageByEntityEvent", "ArtifactActEvent"), names());
+        assertEquals(List.of("Claims BUILD", "Claims USE", "Claims TEND", "Claims HARM"), hooked, "nobody can be asked directly about arriving somewhere");
+        var own = called.stream().filter(ArtifactActEvent.class::isInstance).map(ArtifactActEvent.class::cast).toList();
+        assertEquals(List.of(Kind.BUILD, Kind.USE, Kind.TEND, Kind.HARM, Kind.ENTER), own.stream().map(ArtifactActEvent::getKind).toList());
+        assertSame(actor, own.getFirst().getActor());
+        assertSame(stone, own.get(0).getBlock());
+        assertSame(cow, own.get(3).getEntity());
+        assertEquals(new Location(world, 9, 64, 9), own.get(4).getPlace());
+        assertEquals(new Location(world, 5, 64, 0), own.get(1).getPlace(), "a block or a creature is asked about where it is");
+    }
+
+    @Test void theQuestionsAreTheEventsOfAHandDoingTheSameAndAreTakenBackOnceAnswered() {
+        var stone = block(5, 0); var cow = creature(Cow.class);
+        wardens().mayBuild(actor, stone); wardens().mayUse(actor, stone); wardens().mayTend(actor, cow); wardens().mayHarm(actor, cow);
+        var build = (BlockPlaceEvent) called.get(1);
+        assertSame(stone, build.getBlockPlaced()); assertSame(actor, build.getPlayer()); assertTrue(build.canBuild());
+        var use = (PlayerInteractEvent) called.get(3);
+        assertEquals(Action.RIGHT_CLICK_BLOCK, use.getAction()); assertSame(stone, use.getClickedBlock()); assertNull(use.getItem(), "about the block, not about what is held");
+        var tend = (PlayerInteractEntityEvent) called.get(5);
+        assertSame(cow, tend.getRightClicked());
+        var harm = (EntityDamageByEntityEvent) called.get(7);
+        assertSame(actor, harm.getDamager()); assertSame(cow, harm.getEntity());
+        assertEquals(EntityDamageEvent.DamageCause.ENTITY_ATTACK, harm.getCause());
+        assertEquals(0.0, harm.getDamage(), "a blow that takes nothing");
+        // Nothing was placed, clicked or struck: whoever looks after everybody else finds the event cancelled.
+        for (Event question : List.of(build, use, tend, harm)) {
+            assertTrue(((Cancellable) question).isCancelled(), question.getClass().getSimpleName());
+            assertFalse(Questions.asked(question), "and it is no question any more once it is answered");
+        }
+    }
+
+    @Test void theOwnEventIsAskedFirstAndItsRefusalIsTheAnswer() {
+        hooks.add(hook("Claims", true));
+        others = event -> refuse(event, ArtifactActEvent.class);
+        assertFalse(wardens().mayBuild(actor, block(5, 0)));
+        assertFalse(wardens().mayEnter(actor, new Location(world, 9, 64, 9)));
+        assertEquals(List.of("ArtifactActEvent", "ArtifactActEvent"), names(), "nobody else is asked once somebody has refused");
+        assertEquals(List.of(), hooked);
+    }
+
+    @Test void aClaimPluginThatIsAskedDirectlyRefusesBeforeAnyEventOfAHandIsCalled() {
+        hooks.add(hook("Open", true)); hooks.add(hook("Claims", false)); hooks.add(hook("Later", true));
+        assertFalse(wardens().mayUse(actor, block(5, 0)));
+        assertEquals(List.of("Open USE", "Claims USE"), hooked);
+        assertEquals(List.of("ArtifactActEvent"), names());
+    }
+
+    @Test void anyPluginThatCancelsTheEventOfAHandRefuses() {
+        var stone = block(5, 0); var cow = creature(Cow.class);
+        for (boolean registered : new boolean[]{true, false}) {
+            listening = registered; tick++;
+            others = event -> refuse(event, BlockPlaceEvent.class);
+            assertFalse(wardens().mayBuild(actor, stone));
+            assertTrue(wardens().mayUse(actor, stone), "each question is its own");
+            others = event -> { if (event instanceof BlockPlaceEvent build) build.setBuild(false); };
+            tick++;
+            assertFalse(wardens().mayBuild(actor, stone), "a placement that may not be built is refused though nobody cancelled it");
+            others = event -> { if (event instanceof PlayerInteractEvent use) use.setUseInteractedBlock(Event.Result.DENY); };
+            assertFalse(wardens().mayUse(actor, block(6, 0)));
+            others = event -> refuse(event, PlayerInteractEntityEvent.class);
+            assertFalse(wardens().mayTend(actor, cow));
+            assertTrue(wardens().mayHarm(actor, cow));
+            others = event -> refuse(event, EntityDamageByEntityEvent.class);
+            assertFalse(wardens().mayHarm(actor, creature(Cow.class)));
+        }
+    }
+
+    @Test void aClaimPluginThatThrowsIsNamedOnceAndNotAskedAgainWhileEverythingElseCarriesOn() {
+        hooks.add(new Hook() {
+            @Override public String plugin() { return "Broken"; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) throws Exception { hooked.add("Broken " + kind); throw new NoSuchMethodException("gone"); }
+        });
+        hooks.add(hook("Claims", true));
+        assertEquals(List.of("Broken", "Claims"), wardens().hooks());
+        assertTrue(wardens().mayBuild(actor, block(5, 0)), "what cannot be asked does not refuse");
+        assertEquals(List.of("Broken BUILD", "Claims BUILD"), hooked);
+        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent"), names(), "and the events still ask whoever listens");
+        assertEquals(List.of("Claims"), wardens().hooks());
+        assertTrue(wardens().mayBuild(actor, block(6, 0)));
+        assertTrue(wardens().mayUse(actor, block(6, 0)));
+        assertEquals(List.of("Broken BUILD", "Claims BUILD", "Claims BUILD", "Claims USE"), hooked);
+        assertEquals(1, logged.size(), logged.toString());
+        assertTrue(logged.getFirst().startsWith("WARNING Broken could not be asked"), logged.getFirst());
+        // An error of the other plugin's classes is no more reason for an ability to fail than an exception is.
+        hooks.clear(); wardens = null;
+        hooks.add(new Hook() {
+            @Override public String plugin() { return "Older"; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { throw new NoSuchMethodError("moved"); }
+        });
+        assertTrue(wardens().mayBuild(actor, block(7, 0)));
+        assertEquals(List.of(), wardens().hooks());
+        assertEquals(2, logged.size());
+    }
+
+    @Test void aServerCanSwitchTheDirectQuestionsAndTheEventsOfAHandOff() {
+        hooks.add(hook("Claims", false));
+        useHooks = false;
+        assertTrue(wardens().mayBuild(actor, block(5, 0)));
+        assertEquals(List.of(), hooked);
+        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent"), names());
+        called.clear(); askByEvents = false; tick++;
+        others = event -> refuse(event, BlockPlaceEvent.class);
+        assertTrue(wardens().mayBuild(actor, block(5, 0)));
+        assertEquals(List.of("ArtifactActEvent"), names(), "the own event is always called");
+        useHooks = true; tick++;
+        assertFalse(wardens().mayBuild(actor, block(5, 0)), "both settings are read each time");
+    }
+
+    // ------------------------------------------------------------------ what needs no asking
+
+    @Test void whatTheGameItselfWouldNotAllowIsRefusedWithoutAskingAnybody() {
+        hooks.add(hook("Claims", true));
+        var friend = creature(Player.class);
+        pvp = false;
+        assertFalse(wardens().mayHarm(actor, friend), "the world has no fights");
+        pvp = true; sees = false; tick++;
+        assertFalse(wardens().mayHarm(actor, friend), "nobody strikes at whom they cannot see");
+        assertFalse(wardens().mayTend(actor, friend));
+        sees = true;
+        assertFalse(wardens().mayHarm(actor, creature(Player.class, "getGameMode", GameMode.CREATIVE)));
+        assertFalse(wardens().mayHarm(actor, creature(Player.class, "getGameMode", GameMode.SPECTATOR)));
+        assertFalse(wardens().mayTend(actor, creature(Player.class, "getGameMode", GameMode.SPECTATOR)));
+        assertFalse(wardens().mayHarm(actor, creature(Player.class, "isInvulnerable", true)));
+        assertFalse(wardens().mayHarm(actor, creature(Player.class, "hasMetadata", true)), "a figure another plugin put there");
+        assertFalse(wardens().mayHarm(actor, creature(Cow.class, "hasMetadata", true)));
+        assertFalse(wardens().mayTend(actor, creature(Cow.class, "hasMetadata", true)));
+        assertFalse(wardens().mayHarm(actor, creature(Cow.class, "isInvulnerable", true)));
+        for (var notACreature : List.of(ArmorStand.class, ItemDisplay.class, Marker.class, Mannequin.class)) {
+            assertFalse(wardens().mayHarm(actor, creature(notACreature)), notACreature.getSimpleName());
+            assertFalse(wardens().mayTend(actor, creature(notACreature)), notACreature.getSimpleName());
+        }
+        spawnRadius = 16;
+        assertFalse(wardens().mayBuild(actor, block(16, -16)), "inside the server's spawn protection");
+        assertFalse(wardens().mayUse(actor, block(3, 3)));
+        assertEquals(List.of(), names());
+        assertEquals(List.of(), hooked);
+        assertTrue(wardens().mayBuild(actor, block(17, 0)), "just outside");
+        op = true;
+        assertTrue(wardens().mayBuild(actor, block(2, 2)), "those who run the server build at spawn");
+        tick++;
+        assertTrue(wardens().mayHarm(actor, friend));
+        assertTrue(wardens().mayTend(actor, friend));
+        assertFalse(wardens().mayBuild(null, block(40, 0)));
+        assertFalse(wardens().mayBuild(actor, null));
+        assertFalse(wardens().mayHarm(actor, null));
+        assertFalse(wardens().mayEnter(actor, null));
+    }
+
+    @Test void thePermissionToBypassSkipsEveryPluginButNotTheGame() {
+        hooks.add(hook("Claims", false));
+        others = event -> refuse(event, ArtifactActEvent.class);
+        bypass = true;
+        assertTrue(wardens().mayBuild(actor, block(5, 0)));
+        assertTrue(wardens().mayHarm(actor, creature(Cow.class)));
+        assertEquals(List.of(), names());
+        assertEquals(List.of(), hooked);
+        pvp = false;
+        assertFalse(wardens().mayHarm(actor, creature(Player.class)));
+        spawnRadius = 16;
+        assertFalse(wardens().mayBuild(actor, block(1, 1)));
+    }
+
+    @Test void anAnswerIsRememberedForTheRestOfTheTick() {
+        var stone = block(5, 0); var cow = creature(Cow.class);
+        others = event -> refuse(event, BlockPlaceEvent.class);
+        assertFalse(wardens().mayBuild(actor, stone));
+        others = event -> { };
+        assertFalse(wardens().mayBuild(actor, block(5, 0)), "the same block, the same question, the same tick");
+        assertEquals(2, called.size());
+        assertTrue(wardens().mayUse(actor, stone), "another question");
+        assertTrue(wardens().mayBuild(actor, block(6, 0)), "another block");
+        assertTrue(wardens().mayHarm(actor, cow)); assertTrue(wardens().mayHarm(actor, cow)); assertTrue(wardens().mayTend(actor, cow));
+        var other = fake(Player.class, "Other", "getUniqueId", new UUID(0, 3), "hasPermission", false, "isOp", false,
+                "getInventory", fake(PlayerInventory.class, "pockets", "getItemInMainHand", (Supplier<?>) () -> null));
+        assertTrue(wardens().mayBuild(other, stone), "another player");
+        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "BlockPlaceEvent",
+                "ArtifactActEvent", "EntityDamageByEntityEvent", "ArtifactActEvent", "PlayerInteractEntityEvent", "ArtifactActEvent", "BlockPlaceEvent"), names());
+        called.clear(); tick++;
+        assertTrue(wardens().mayBuild(actor, stone), "asked again in the next tick");
+        assertEquals(2, called.size());
+    }
+
+    // ------------------------------------------------------------------ the claim plugins asked directly
+
+    /** The shape of WorldGuard's plugin and of what it hands out to ask with. */
+    public static final class Regions {
+        final List<String> asked = new ArrayList<>();
+        boolean allow = true;
+        public Query createProtectionQuery() { return new Query(this); }
+    }
+    public static final class Query {
+        private final Regions regions;
+        Query(Regions regions) { this.regions = regions; }
+        public boolean testBlockPlace(Object cause, Location at, Material type) { return said("place " + type + " " + at.getBlockX()); }
+        public boolean testBlockInteract(Object cause, Block block) { return said("interact"); }
+        public boolean testEntityInteract(Object cause, Entity entity) { return said("entity"); }
+        public boolean testEntityDamage(Object cause, Entity entity) { return said("damage"); }
+        private boolean said(String what) { regions.asked.add(what); return regions.allow; }
+    }
+
+    @Test void worldGuardIsAskedInItsOwnTermsForEachKindOfAct() throws Exception {
+        var regions = new Regions();
+        var hook = Hook.worldGuard(regions);
+        assertEquals("WorldGuard", hook.plugin());
+        var stone = block(5, 0); var cow = creature(Cow.class);
+        assertTrue(hook.allows(Kind.BUILD, actor, stone, null));
+        assertTrue(hook.allows(Kind.USE, actor, stone, null));
+        assertTrue(hook.allows(Kind.TEND, actor, null, cow));
+        assertTrue(hook.allows(Kind.HARM, actor, null, cow));
+        assertTrue(hook.allows(Kind.ENTER, actor, null, null));
+        assertEquals(List.of("place STONE 5", "interact", "entity", "damage"), regions.asked);
+        regions.allow = false;
+        for (Kind kind : List.of(Kind.BUILD, Kind.USE)) assertFalse(hook.allows(kind, actor, stone, null), kind.name());
+        for (Kind kind : List.of(Kind.TEND, Kind.HARM)) assertFalse(hook.allows(kind, actor, null, cow), kind.name());
+        assertTrue(hook.allows(Kind.ENTER, actor, null, null));
+        assertThrows(NoSuchMethodException.class, () -> Hook.worldGuard(new Object()), "another version, another shape: found out when the plugin starts");
+    }
+
+    /** The shape of GriefPrevention's plugin, its store of claims, a claim and the kinds of trust. */
+    public static final class Claims {
+        public Store dataStore = new Store();
+    }
+    public static final class Store {
+        Claim here;
+        final List<Location> looked = new ArrayList<>();
+        public Claim getClaimAt(Location at, boolean ignoreHeight, Claim cached) { assertFalse(ignoreHeight); assertNull(cached); looked.add(at); return here; }
+        public Claim getClaimAt(Location at, boolean ignoreHeight, boolean ignoreSubclaims, Claim cached) { throw new AssertionError("the other one"); }
+    }
+    public enum Trust { Edit, Build, Inventory, Access, Manage }
+    public static final class Claim {
+        final List<String> asked = new ArrayList<>();
+        Trust held = Trust.Access;
+        public Supplier<String> checkPermission(Player player, Trust needed, Event why) {
+            asked.add(needed.name());
+            // The trusts are a ladder: who may build may open chests, and who may open chests may use doors.
+            return held.ordinal() <= needed.ordinal() ? null : () -> "You don't have permission";
+        }
+        public Supplier<String> checkPermission(UUID player, Trust needed, Event why) { throw new AssertionError("the other one"); }
+    }
+
+    @Test void griefPreventionIsAskedForTheTrustEachKindOfActNeeds() throws Exception {
+        var claims = new Claims();
+        var hook = Hook.griefPrevention(claims);
+        assertEquals("GriefPrevention", hook.plugin());
+        var stone = block(5, 0); var cow = creature(Cow.class);
+        var chest = fake(Block.class, "chest", "getLocation", (Supplier<?>) () -> new Location(world, 6, 64, 0), "getState", fake(Chest.class, "chest as it is"));
+        for (Kind kind : List.of(Kind.BUILD, Kind.USE)) assertTrue(hook.allows(kind, actor, stone, null), "ground nobody claimed is free");
+        assertEquals(2, claims.dataStore.looked.size());
+        var claim = claims.dataStore.here = new Claim();
+        assertFalse(hook.allows(Kind.BUILD, actor, stone, null));
+        assertTrue(hook.allows(Kind.USE, actor, stone, null), "a door or a furnace's fire");
+        assertFalse(hook.allows(Kind.USE, actor, chest, null), "what holds things");
+        assertFalse(hook.allows(Kind.TEND, actor, null, cow));
+        assertFalse(hook.allows(Kind.HARM, actor, null, cow));
+        assertEquals(List.of("Build", "Access", "Inventory", "Inventory", "Inventory"), claim.asked);
+        // It lets anyone fight monsters inside a claim, has its own rules for players, and none for arriving.
+        assertTrue(hook.allows(Kind.HARM, actor, null, creature(Zombie.class)));
+        assertTrue(hook.allows(Kind.HARM, actor, null, creature(Player.class)));
+        assertTrue(hook.allows(Kind.TEND, actor, null, creature(Player.class)));
+        assertTrue(hook.allows(Kind.ENTER, actor, null, null));
+        assertEquals(5, claim.asked.size());
+        claim.held = Trust.Build;
+        assertTrue(hook.allows(Kind.BUILD, actor, stone, null));
+        assertTrue(hook.allows(Kind.USE, actor, chest, null));
+        assertTrue(hook.allows(Kind.HARM, actor, null, cow));
+        assertThrows(NoSuchFieldException.class, () -> Hook.griefPrevention(new Object()));
+    }
+
+    // ------------------------------------------------------------------ starting on a server
+
+    public interface RegionsPlugin extends Plugin { Query createProtectionQuery(); }
+
+    @Test void startingLooksOnceForTheClaimPluginsThatAreThereAndNamesOneItCannotAsk() {
+        var regions = new Regions();
+        var installed = new HashMap<String, Plugin>();
+        installed.put("WorldGuard", fake(RegionsPlugin.class, "WorldGuard", "isEnabled", true, "createProtectionQuery", (Supplier<?>) regions::createProtectionQuery));
+        installed.put("GriefPrevention", fake(Plugin.class, "GriefPrevention", "isEnabled", true));
+        var registered = new ArrayList<Object>();
+        var manager = fake(PluginManager.class, "plugins", "getPlugin", (Function<Object[], Object>) args -> installed.get((String) args[0]),
+                "registerEvents", (Function<Object[], Object>) args -> { registered.add(args[0]); return null; },
+                "callEvent", (Function<Object[], Object>) args -> { call((Event) args[0]); return null; });
+        var plugin = fake(Plugin.class, "ObtuseLoot", "getLogger", logger, "getServer", fake(Server.class, "server", "getPluginManager", manager));
+        var started = ServerWardens.start(plugin, () -> true, () -> true);
+        assertEquals(List.of("WorldGuard"), started.hooks());
+        assertEquals(1, registered.size());
+        assertInstanceOf(Questions.class, registered.getFirst());
+        assertEquals(2, logged.size(), logged.toString());
+        assertTrue(logged.get(0).startsWith("INFO WorldGuard found"), logged.get(0));
+        assertTrue(logged.get(1).startsWith("WARNING GriefPrevention is installed but could not be asked directly"), logged.get(1));
+        regions.allow = false;
+        assertFalse(started.mayUse(actor, block(5, 0)));
+        assertEquals(List.of("interact"), regions.asked);
+        // A plugin that is installed but switched off guards nothing.
+        logged.clear();
+        installed.put("WorldGuard", fake(RegionsPlugin.class, "WorldGuard", "isEnabled", false));
+        installed.remove("GriefPrevention");
+        assertEquals(List.of(), ServerWardens.start(plugin, () -> true, () -> true).hooks());
+        assertEquals(List.of(), logged);
+    }
+
+    @Test void untilThePluginSetsItsOwnNobodyGuardsAnything() {
+        assertSame(Wardens.NONE, Wardens.get());
+        try {
+            Wardens.set(wardens());
+            assertSame(wardens(), Wardens.get());
+            others = event -> refuse(event, ArtifactActEvent.class);
+            Ask.begin();
+            assertFalse(Ask.build(actor, block(5, 0)));
+            assertTrue(Ask.refused(), "whoever ran the ability can tell a refusal from nothing to do");
+            Ask.begin();
+            assertFalse(Ask.refused());
+        } finally { Wardens.set(null); }
+        assertSame(Wardens.NONE, Wardens.get());
+        assertTrue(Ask.build(actor, block(5, 0)));
+    }
+
+    // ------------------------------------------------------------------ stand-ins
+
+    /** Answers by the name of the method: a value, what a {@link Supplier} gives now, or what a {@link Function} makes of the arguments. */
+    @SuppressWarnings("unchecked")
+    private static <T> T fake(Class<T> type, String name, Object... pairs) {
+        Map<String, Object> answers = new HashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) answers.put((String) pairs[i], pairs[i + 1]);
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
+            String call = method.getName();
+            if (call.equals("equals")) return proxy == args[0];
+            if (call.equals("hashCode")) return System.identityHashCode(proxy);
+            if (call.equals("toString")) return name;
+            if (!answers.containsKey(call)) throw new AssertionError("Unexpected API call: " + name + "." + call);
+            Object answer = answers.get(call);
+            return answer instanceof Supplier<?> now ? now.get() : answer instanceof Function<?, ?> made ? ((Function<Object[], Object>) made).apply(args) : answer;
+        }));
+    }
+}

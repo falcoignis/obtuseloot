@@ -137,11 +137,11 @@ class DeedsTest {
                         f.pet("bystander sitting already", Wolf.class, EntityType.WOLF, f.holder, true),
                         f.pet("bystander of a friend", Wolf.class, EntityType.WOLF, f.player("Friend", 4, 0), false)))),
                         f -> f.sees("standing wolf.setSitting(true)", "standing cat.setSitting(true)")),
-                use("survival.kindle", f -> f.rightClick(f.fire(Material.CAMPFIRE, false, false)), f -> { assertTrue(f.lit); assertEquals(List.of("BlockPlaceEvent", "BlockIgniteEvent"), f.asked); }),
+                use("survival.kindle", f -> f.rightClick(f.fire(Material.CAMPFIRE, false, false)), f -> { assertTrue(f.lit); assertEquals(List.of("build", "BlockIgniteEvent"), f.asked); }),
                 use("survival.nurture", f -> { f.sneaking = true; return f.rightClick(f.crop(Material.WHEAT, 3, 7)); }, f -> {
                     assertEquals(4, f.cropAge);
                     assertTrue(f.number("Holder.setFoodLevel") < 20 && f.number("Holder.setFoodLevel") >= 18, "a little hungrier");
-                    assertEquals(List.of("BlockPlaceEvent", "BlockFertilizeEvent"), f.asked);
+                    assertEquals(List.of("build", "BlockFertilizeEvent"), f.asked);
                 }),
                 use("engineering.twin_doors", f -> f.rightClick(f.doors(BlockFace.NORTH, Door.Hinge.LEFT, BlockFace.EAST, true, false)), f -> assertTrue(f.otherOpen)),
                 use("social.town_crier", f -> {
@@ -173,7 +173,7 @@ class DeedsTest {
                 use("survival.sapling_promise", f -> { f.pockets.put(4, new Stack(Material.OAK_SAPLING, 3)); return f.broke(Material.OAK_LOG, Material.DIRT); }, f -> {
                     assertEquals(Material.OAK_SAPLING, f.ground);
                     assertEquals(2, f.pockets.get(4).getAmount());
-                    assertEquals(List.of("BlockPlaceEvent"), f.asked);
+                    assertEquals(List.of("build", "BlockPlaceEvent"), f.asked, "the guards first, then the planting itself for whoever keeps a record");
                 }),
                 use("social.shared_meal", f -> { f.around(f.player("Friend", 2, 0, "getFoodLevel", 10)); return f.meal(); },
                         f -> assertTrue(f.number("Friend.setFoodLevel") > 10 && f.number("Friend.setFoodLevel") <= 20)),
@@ -521,8 +521,10 @@ class DeedsTest {
             f.allow = false;
             f.pockets.put(4, new Stack(Material.OAK_SAPLING, 3));
             var item = f.item(.5);
-            assertNotEquals(SUCCESS, f.run("survival.sapling_promise", item, 100, f.broke(Material.OAK_LOG, Material.DIRT)).status());
-            assertEquals(List.of("BlockPlaceEvent"), f.asked);
+            var refused = f.run("survival.sapling_promise", item, 100, f.broke(Material.OAK_LOG, Material.DIRT));
+            assertEquals(obtuseloot.abilities.AbilityExecutionStatus.SUPPRESSED, refused.status());
+            assertEquals(obtuseloot.protection.Ask.REASON, refused.suppressionReason());
+            assertEquals(List.of("build"), f.asked, "nothing stood there even for a moment, and no placement was announced");
             assertEquals(Material.AIR, f.ground);
             assertEquals(3, f.pockets.get(4).getAmount());
             assertEquals(List.of(), f.did);
@@ -716,7 +718,7 @@ class DeedsTest {
             var doing = f.lend("kindle", f.fire(Material.CAMPFIRE, false, false));
             assertEquals("lit the campfire", doing.done());
             assertEquals(60, doing.ticks());
-            assertEquals(List.of("BlockPlaceEvent", "BlockIgniteEvent"), f.asked);
+            assertEquals(List.of("build", "BlockIgniteEvent"), f.asked);
             assertFalse(f.lit);
             doing.commit().run();
             assertTrue(f.lit);
@@ -735,12 +737,12 @@ class DeedsTest {
             assertEquals(List.of(), f.asked, "the click itself was the question");
             var found = f.furnace(100, 50, 200);
             var doing = f.lend("stoke", found, f.rightClick(oven));
-            assertEquals(List.of("BlockPlaceEvent"), f.asked);
+            assertEquals(List.of("use"), f.asked, "hurrying a fire is a use of the furnace");
             assertEquals(100, doing.ticks());
             f.allow = false;
             assertNull(f.lend("stoke", f.furnace(100, 50, 200), f.rightClick(oven)), "refused");
             assertNull(f.lend("stoke", f.furnace(0, 50, 200), f.rightClick(oven)), "nothing to do, and nobody is asked for nothing");
-            assertEquals(List.of("BlockPlaceEvent", "BlockPlaceEvent"), f.asked);
+            assertEquals(List.of("use", "use"), f.asked);
         }
     }
 
@@ -842,7 +844,13 @@ class DeedsTest {
         final List<Player> players = new ArrayList<>();
         final Map<Object, ItemStack> pockets = new HashMap<>();
         final Deque<Runnable> later = new ArrayDeque<>();
-        /** {@code hold} keeps what was put off until {@link #settle}; {@code granted} is whether an effect takes; {@code allow} whether other plugins agree. */
+        /**
+         * {@code hold} keeps what was put off until {@link #settle}; {@code granted} is whether an effect takes; {@code allow}
+         * whether other plugins agree. What whoever guards the ground is asked goes to {@link #asked} as the kind of the
+         * question; what is asked by an event of its own goes there as the name of the event. {@code guards} answers for the
+         * guards alone when a test wants them to differ from the rest.
+         */
+        java.util.function.BiPredicate<String, Object> guards = (kind, about) -> this.allow;
         boolean allow = true, granted = true, artifact, hold, online = true, sneaking, gliding, sprinting, blocking, arrowThere = true, lit, otherOpen;
         double health = 20;
         float pitch;
@@ -879,7 +887,16 @@ class DeedsTest {
                 @Override public boolean food(ItemStack stack) { return stack.getType() == Material.BREAD; }
             });
             executor = new AbilityExecutor(registry);
+            obtuseloot.protection.Wardens.set(new obtuseloot.protection.Wardens() {
+                private boolean answer(String kind, Object about) { asked.add(kind); return guards.test(kind, about); }
+                @Override public boolean mayBuild(Player actor, Block block) { return answer("build", block); }
+                @Override public boolean mayUse(Player actor, Block block) { return answer("use", block); }
+                @Override public boolean mayTend(Player actor, Entity creature) { return answer("tend", creature); }
+                @Override public boolean mayHarm(Player actor, Entity target) { return answer("harm", target); }
+                @Override public boolean mayEnter(Player actor, Location place) { return answer("enter", place); }
+            });
             world = fake("world", World.class, "getUID", WORLD, "getPlayers", players, "getEnvironment", World.Environment.NORMAL,
+                    "isChunkLoaded", true, "getMaxHeight", 320,
                     "getBlockAt", fake("the air at eye height", Block.class, "getLightLevel", now(() -> light)), "getNearbyEntities", lying,
                     "dropItem", when(args -> {
                         note("world.dropItem", args[1], args[0]);
@@ -893,7 +910,7 @@ class DeedsTest {
                     "isOnline", now(() -> online), "isSneaking", now(() -> sneaking), "isGliding", now(() -> gliding), "isSprinting", now(() -> sprinting),
                     "isSwimming", false, "isFlying", false, "isInsideVehicle", false, "canSee", true, "isBlocking", now(() -> blocking), "getHealth", now(() -> health),
                     "getFoodLevel", now(() -> food), "getGameMode", now(() -> mode), "getVelocity", now(() -> velocity.clone()), "getMaximumAir", 300,
-                    "getNearbyEntities", near, "getInventory", fake("pockets", PlayerInventory.class, "getItemInMainHand", new Stack(Material.DIAMOND_AXE, 1),
+                    "getStatistic", 1000, "collidesAt", false, "getNearbyEntities", near, "getInventory", fake("pockets", PlayerInventory.class, "getItemInMainHand", new Stack(Material.DIAMOND_AXE, 1),
                             "getContents", now(() -> { var all = new ItemStack[41]; pockets.forEach((slot, stack) -> { if (slot instanceof Integer index) all[index] = stack; }); return all; }),
                             "first", when(args -> pockets.entrySet().stream().filter(slot -> slot.getKey() instanceof Integer && slot.getValue().getType() == args[0])
                                     .map(Map.Entry::getKey).findFirst().orElse(-1)),
@@ -902,7 +919,10 @@ class DeedsTest {
             players.add(holder);
             serverField.set(null, fake("server", Server.class, "isPrimaryThread", true, "getPlayer", holder, "getSpawnRadius", 0));
         }
-        @Override public void close() throws Exception { serverField.set(null, previousServer); settingsField.set(null, previousSettings); }
+        @Override public void close() throws Exception {
+            obtuseloot.protection.Wardens.set(obtuseloot.protection.Wardens.NONE);
+            serverField.set(null, previousServer); settingsField.set(null, previousSettings);
+        }
 
         // ---- running
 

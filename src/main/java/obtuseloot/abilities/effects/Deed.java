@@ -48,15 +48,12 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
     static boolean seen(Player by, Player other) {
         return other.isOnline() && !other.isDead() && other.getGameMode() != org.bukkit.GameMode.SPECTATOR && !other.isInvisible() && by.canSee(other);
     }
-    /**
-     * Asks whatever guards this ground whether the player may change the block, in the way such plugins all understand:
-     * as a block put where it already is.
-     */
-    protected boolean mayBuild(Player player, org.bukkit.block.Block block) {
-        var asked = new org.bukkit.event.block.BlockPlaceEvent(block, block.getState(), block.getRelative(org.bukkit.block.BlockFace.DOWN),
-                player.getInventory().getItemInMainHand(), player, true, org.bukkit.inventory.EquipmentSlot.HAND);
-        return server.allowed(asked) && asked.canBuild();
-    }
+    /** Whether whatever guards this ground lets the player change the block. */
+    protected boolean mayBuild(Player player, org.bukkit.block.Block block) { return obtuseloot.protection.Ask.build(player, block); }
+    /** Whether the player may use the block as a hand would: open it, switch it, look into it. */
+    protected boolean mayUse(Player player, org.bukkit.block.Block block) { return obtuseloot.protection.Ask.use(player, block); }
+    /** Whether the player may call or help a creature that may be somebody's. */
+    protected boolean mayTend(Player player, Entity creature) { return obtuseloot.protection.Ask.tend(player, creature); }
 
     static String named(Entity entity) { return entity instanceof Player player ? player.getName() : "the " + words(entity.getType().name()); }
     static String words(String name) { return name.toLowerCase(Locale.ROOT).replace('_', ' '); }

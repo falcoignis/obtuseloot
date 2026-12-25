@@ -1,0 +1,248 @@
+# Protection: what abilities ask before they act, and how they move players
+
+An artifact's ability can light a fire, call animals, throw a creature or carry its holder somewhere. On a server with
+claims that ground may be somebody's, and on a server with an anticheat a player who is thrown looks like a cheater.
+This page says what the plugin does about both, what a server can change, and what has not been checked.
+
+In short:
+
+- Before an ability acts on a block, a creature, another player or the place it takes its holder to, it asks whatever
+  guards that ground. When the answer is no, the ability does nothing and costs nothing.
+- A player is only ever moved in ways the game itself has: one speed set once, a teleport, the ability to fly, the game's
+  own size and effects. Each such movement is remembered for a short while, and an anticheat's complaint about a player
+  the plugin has just moved can be taken back.
+
+## The five questions
+
+Every act is one of five kinds. An ability picks the kind that fits what it does, so every guard is asked in the same
+way whatever the ability is.
+
+| Question | Asked before | Asked as |
+|---|---|---|
+| build | a block is changed, lit, grown, placed or taken away | a block placed by hand |
+| use | a block is worked as a hand would: a door, a furnace | a right click on the block with an empty hand |
+| tend | a creature is called, calmed or helped | a right click on the creature |
+| harm | a creature or a player is moved, held, weakened, resized or carried off against its will | a blow of no damage |
+| enter | the holder arrives somewhere otherwise than on foot | the teleport itself, which follows |
+
+## Who is asked, in this order
+
+The first refusal is the answer. Nobody later in the list is asked.
+
+1. **The plain rules of the game**, which need no plugin. Nothing is done against another player where the world has
+   PvP off, or against one who is invulnerable or in creative or spectator mode, and nothing at all to a player the
+   holder cannot see. Nothing is done to what is not really a creature: an armour stand, a display, a marker, a mannequin, a figure another plugin put there
+   (anything marked `NPC`), or anything invulnerable. Nothing is built or used inside the server's spawn protection by
+   somebody who is not an operator.
+2. **The plugin's own event**, `obtuseloot.protection.ArtifactActEvent`. See [below](#for-other-plugins).
+3. **Claim plugins that are asked directly**, when they are installed: WorldGuard and GriefPrevention.
+4. **The event of the same thing done by hand**, which is how every other claim or region plugin is asked: a
+   `BlockPlaceEvent`, a `PlayerInteractEvent`, a `PlayerInteractEntityEvent` or an `EntityDamageByEntityEvent` of no
+   damage. Whoever cancels it refuses.
+
+A player with the permission `obtuseloot.protection.bypass` is held to step 1 only. Nobody has it by default,
+operators included.
+
+An answer is remembered for the rest of the tick, so an ability that looks at the same thing twice asks once.
+
+Step 4 has no event for *enter*. The teleport that follows is called with the cause `ENDER_PEARL`, which is the
+question claim plugins already answer for a thrown pearl. If it is refused the holder stays where they are, but by then
+the ability has been used.
+
+### The questions are taken back
+
+Nothing was placed, clicked or struck when one of the events of step 4 is called. So that plugins that only watch do
+not log a block, pay for it or start a fight, the plugin cancels its own question as the last listener, once everybody
+has answered. That reaches a watching plugin when all of these hold:
+
+- it watches at the last priority (`MONITOR`), where plugins that log or reward normally watch,
+- it ignores cancelled events, as they normally do, and
+- it registered its listeners after ObtuseLoot. `plugin.yml` asks the server to load ObtuseLoot before CoreProtect,
+  mcMMO, Jobs, CombatLogX, PvPManager, DeluxeCombat, LogBlock and Prism for this reason.
+
+A plugin that acts on these events at an earlier priority, one that was loaded before ObtuseLoot, and one that looks
+at cancelled events too still see the question as if it had happened. If that causes trouble on your server, turn
+`protection.ask-by-events` off and rely on the direct hooks and the plugin's own event.
+
+## Which act asks what
+
+Base abilities:
+
+| Ability | What it does | Question |
+|---|---|---|
+| Gentle Harvest | replants what was harvested | build, then the real placement as an event of its own |
+| Sapling Promise | plants a sapling where a log was broken | build, then the real placement as an event of its own |
+| Kindle | lights a campfire or candle | build, then `BlockIgniteEvent` |
+| Nurture | grows a crop one stage | build, then `BlockFertilizeEvent` |
+| Twin Doors | moves the other wing of a double door | use, for the other wing |
+| Stoke | hurries a furnace | none for the furnace that was clicked; use for any other |
+| Shepherd's Call | calls animals of the clicked kind | tend, for each animal that would come; one that is refused stays |
+| Soothing Hand | calms an angry animal | tend |
+| Mender's Touch, Open Hand, Shared Meal, Companion's Pace, Town Crier | help or tell another player | none: they only help or inform |
+| Pack Order, Nursery | act on the holder's own pets and the young they bred | none |
+| Marking Strike, Staggering Blow, Grapple Strike, Shield Shove | follow a blow | none: the blow itself went through the game and through every guard |
+| Guardian Strike, Smoke Veil, Averted Gaze, Unhaunted, Hive Friend | change whom a creature is after | none: they concern the holder alone |
+| Magnet Hands, Reaper's Reach, Arrow Recall, Smelter's Touch | move or change drops that are the holder's | none |
+| Light Step and the wards against damage | change the event that set them off | none |
+
+The plain acts of evolved abilities:
+
+| Act | Done to | Question |
+|---|---|---|
+| toss, hold, size | a creature the holder met | harm, unless a blow between the two set the ability off |
+| give | a creature the holder met | tend for an effect the game counts as good, harm for any other; none after a blow |
+| swap | a creature the holder met, and the holder | harm for the creature unless a blow set it off; enter for the holder, always |
+| put | the holder | enter |
+| push, view, show, sound | the holder, or nothing at all | none |
+| any act on the holder or on a shot of their own | | none |
+
+"A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is
+no such leave, and neither is anything else that sets an ability off. Separately from all of this, a click never lets
+an evolved ability do anything to another player or to somebody else's pet.
+
+An evolved ability that borrows what a base ability does asks as that base ability asks.
+
+### When the answer is no
+
+The ability has not been used. No recovery starts, no charge is spent, and nothing is recorded for the item to learn
+from: it is neither a success nor a failure. If the player asked for it with a click, one short line above the hotbar
+says that the item may not do that here. An ability that goes off by itself says nothing.
+
+An evolved ability made of several parts does the parts it may and leaves the rest out. Only when nothing at all was
+done does it count as not used.
+
+Abilities that answer an event which can still be refused, such as a blow, a broken block or a creature noticing the
+holder, wait until the event is settled before they do anything to the world. The ones that change the event itself
+(less damage, a refused effect, soil that is not trampled, ore that drops smelted) act earlier, while it can still be
+changed.
+
+## Settings
+
+In `config.yml`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `protection.hooks` | `true` | Ask WorldGuard and GriefPrevention directly when they are installed |
+| `protection.ask-by-events` | `true` | Ask everybody else by the event of the same thing done by hand |
+| `motion.max-speed` | `3.0` | The fastest an ability may throw a player, in blocks a tick. Anything stronger is cut down to it |
+| `anticheat.excuse-own-movement` | `true` | Take back an anticheat's complaint about a player the plugin has just moved |
+| `anticheat.flag-events` | `[me.frep.vulcan.api.event.VulcanFlagEvent]` | The events by which anticheats announce a complaint, by class name. Needs a restart |
+
+All but the last are read again by `/ol reload`.
+
+Permission: `obtuseloot.protection.bypass`, default nobody. See above.
+
+`/ol debug protection` shows which claim plugins are asked directly, the settings above, and for each named anticheat
+event whether it is listened to and how many complaints were taken back since the server started.
+
+## For other plugins
+
+A plugin that guards something the game's own events do not tell of can listen to the plugin's own event:
+
+```java
+@EventHandler(ignoreCancelled = true)
+public void onArtifactAct(obtuseloot.protection.ArtifactActEvent event) {
+    if (event.getKind() == ArtifactActEvent.Kind.HARM && arena.contains(event.getPlace()) && !arena.fighting(event.getActor()))
+        event.setCancelled(true);
+}
+```
+
+It is called on the server thread before anything has changed, once for each question. `getActor()` is the player
+whose artifact is about to act, `getKind()` one of `BUILD`, `USE`, `TEND`, `HARM`, `ENTER`, and `getBlock()`,
+`getEntity()` and `getPlace()` say what it is about; `getPlace()` is never null. Cancelling it refuses the act. It may
+be called for an act that then does not happen because somebody asked later refuses.
+
+It is not called for a player with the bypass permission, nor for acts that ask nothing.
+
+## The claim plugins asked directly, and their limits
+
+Both are found once, when the plugin starts, by looking for the methods named below. Neither is needed to build or run
+the plugin. If one is installed but has another shape, one warning names it at start and it is left to the events. If
+a call fails later, one warning names it and it is not asked directly again until the next start. No such failure
+reaches an ability.
+
+**WorldGuard** is asked through `WorldGuardPlugin.createProtectionQuery()`: `testBlockPlace` for build,
+`testBlockInteract` for use, `testEntityInteract` for tend and `testEntityDamage` for harm. It has no such question for
+arriving somewhere, so its `entry` and teleport flags are not asked here; they apply to the teleport itself as far as
+WorldGuard applies them to any teleport.
+
+**GriefPrevention** is asked for the claim at the place and whether the player has the trust the act needs: build trust
+for build, container trust for using something that holds things and access trust for using anything else, container
+trust to tend or harm a creature that is not hostile. It is not asked about hostile creatures, which it lets anyone
+fight inside a claim, nor about other players, whom its rules for fights and sieges are about and not its claims. Those
+rules are asked in step 4, by the blow of no damage.
+
+Every other claim or region plugin is asked by events only. What that cannot cover:
+
+- A plugin that decides by something other than these four events, such as a movement check for entering a region, is
+  not asked about build, use, tend or harm.
+- A plugin that refuses by undoing what happened afterwards, instead of cancelling the event, cannot refuse.
+- A plugin that reacts to a click or a blow as such, for instance by opening a menu on a right click or tagging two
+  players as fighting, may react to the question, as said [above](#the-questions-are-taken-back).
+- The blow of no damage is called with the holder as attacker and the cause `ENTITY_ATTACK`. A plugin that refuses
+  blows only above some damage lets it pass.
+
+## How players are moved
+
+An anticheat follows what the server tells a player's game. The plugin keeps to what an anticheat can follow:
+
+- **A throw** (push, toss, Slide, Grapple Strike, Shield Shove, the double jump) is one speed set once, the way a blow
+  knocks a player back. It is never faster than `motion.max-speed`, and the same player is not thrown again in that
+  tick or the next: a second throw then simply does not happen.
+- **Being carried** (put, swap, the end of a view) is a teleport.
+- **Hanging in the air** (hold, on the holder) uses the ability to fly: the player is made to fly at no speed and
+  cannot stop flying until the hold ends, when what they could do before is given back. It is also given back when they
+  leave, die, change world or game mode, and when the plugin stops; it is written on the player, so that after a crash
+  it is given back when they next join. Creatures and shots are held as before, by taking their weight away.
+- **A view** from somewhere else uses spectator mode, as before.
+- **Size and effects** are the game's own attribute and potion effects.
+
+Each of these marks the player as moved by the plugin for a while: a throw until they should be down again and two
+seconds more, a teleport for one second, a hold or a view for its length and a little more, a change of size for two
+seconds. Speed and step height that an ability gives for as long as its item is worn are attributes and are not
+marked: they never end, and an anticheat that knows the game's attributes reads them as it reads a potion.
+
+### Anticheats
+
+Some anticheats announce each complaint as a Bukkit event that can be cancelled. For every class named in
+`anticheat.flag-events` that exists on the server, is such an event and names its player through `getPlayer()` (the
+server's player, or the anticheat's own record of one with a `getUniqueId()`), the plugin listens first of all and
+cancels the complaint when it is about a player it has marked as moved. Nothing else is ever cancelled. One line in the
+log at start says for each name whether it is listened to, not installed, or not an event of that shape. Complaints may
+arrive from a thread of the anticheat's own; the plugin reads nothing but its own marks there.
+
+An anticheat that punishes without announcing, or announces in a way of its own, cannot be told anything this way.
+For those, the remaining tools are the anticheat's own exemptions and turning off the abilities that move players, by
+denying `obtuseloot.verb.<name>` or `obtuseloot.ability.<id>` (see [commands and permissions](../commands%20and%20permissions.md)).
+
+## If you run Vulcan
+
+Nothing on this page has been run against Vulcan. No copy of it was available while this was written.
+
+- The class name `me.frep.vulcan.api.event.VulcanFlagEvent`, that it can be cancelled and that it has `getPlayer()` are
+  taken from descriptions of Vulcan's API, not from Vulcan itself. Start the server and read the log: it should say
+  `Anticheat flag event me.frep.vulcan.api.event.VulcanFlagEvent: listening`. If it says `not installed` while Vulcan
+  runs, the class has another name in your version: correct it in `anticheat.flag-events` and restart. If it says it
+  does not name a player or cannot be cancelled, taking complaints back does not work with that version.
+- Vulcan's documentation says its API has to be switched on in Vulcan's own configuration (`enable-api`). Without
+  that, no complaint is announced and there is nothing to take back.
+- Whether a cancelled complaint also stops Vulcan from pulling the player back to where they were is not known. If
+  players are pulled back during a throw or a hold although `/ol debug protection` counts excused complaints, that is
+  the reason, and the anticheat's own exemptions are the remedy.
+- Vulcan's configuration is reported to have a setting for how long a player is left alone after another plugin set
+  their speed (`max-velocity-ticks`) and one for after they were allowed to fly (`flight-cooldown`). Whether these
+  apply to speed and flight set through the server's API as this plugin does has not been confirmed.
+- To find out what your Vulcan makes of each ability, try them with a second account while watching Vulcan's alerts,
+  with `anticheat.excuse-own-movement` off, so that you see every complaint. The throws and the hold are the ones to
+  watch.
+
+## Not verified
+
+- The plugin has not been run on a server with any claim plugin or any anticheat for this work. The order of the
+  questions, the hooks and the taking back of complaints are covered by unit tests with stand-ins of the same shape.
+- The WorldGuard and GriefPrevention methods were checked against the published classes of one version each, not
+  called on a running server.
+- How a held player looks to their own game, and whether any anticheat accepts flying at no speed without complaint,
+  has not been seen on a real client.
+- Whether the plugins named in `plugin.yml` under `loadbefore` all ignore cancelled events where it matters was not
+  checked plugin by plugin.
