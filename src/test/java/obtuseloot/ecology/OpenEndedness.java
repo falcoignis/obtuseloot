@@ -33,10 +33,13 @@ final class OpenEndedness {
      * the way to a thing, every condition that matters and every mark left is one.
      */
     record Third(double met, double led, double acted, double abilities, double kinds, double served, double ways, double evenWays, double parts,
-                 double born, double lost, double newcomers, double doing, double doers, double fresh) {
-        double[] cells() { return new double[]{met, led, acted, abilities, kinds, served, ways, evenWays, parts, born, lost, newcomers, doing, doers, fresh}; }
-        /** Numbers written before abilities did anything have twelve cells. */
-        static Third of(double[] v) { return new Third(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v.length > 12 ? v[12] : 0, v.length > 12 ? v[13] : 0, v.length > 12 ? v[14] : 0); }
+                 double born, double lost, double newcomers, double doing, double doers, double fresh, double harm, double died) {
+        double[] cells() { return new double[]{met, led, acted, abilities, kinds, served, ways, evenWays, parts, born, lost, newcomers, doing, doers, fresh, harm, died}; }
+        /** Numbers written before abilities did anything have twelve cells, and those written before a fight could go otherwise have fifteen. */
+        static Third of(double[] v) {
+            return new Third(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v.length > 12 ? v[12] : 0, v.length > 12 ? v[13] : 0, v.length > 12 ? v[14] : 0,
+                    v.length > 15 ? v[15] : 0, v.length > 15 ? v[16] : 0);
+        }
     }
     record Result(List<Third> thirds) { }
 
@@ -71,11 +74,14 @@ final class OpenEndedness {
         for (int i = 1; i < 3; i++) even[i] = newWays(trips.subList(0, i), trips.get(i), fewer);
         double thousands = turns / 3000.0, players = world.players(), items = world.population();
         var doing = doing(world, turns);
+        // Health lost and deaths, for each player in 1,000 turns.
+        double[] harm = new double[3], died = new double[3];
+        for (var hurt : world.harms) if (hurt.turn() < turns) { harm[third(hurt.turn(), turns)] += hurt.lost(); if (hurt.died()) died[third(hurt.turn(), turns)]++; }
         return new Result(IntStream.range(0, 3).mapToObj(i -> new Third(met[i] / thousands / players, led[i] / thousands / players, acted[i] / thousands / items,
                 effective(trips.get(i), ModeledWorld.Credit::ability), effective(trips.get(i), ModeledWorld.Credit::kind),
                 trips.get(i).stream().collect(Collectors.groupingBy(ModeledWorld.Credit::kind, Collectors.counting())).values().stream().filter(count -> count >= WORKS).count(),
                 ways[i] / thousands, even[i] / thousands, working[i] == 0 ? 0 : parts[i] / working[i], born[i], lost[i], newcomers[i] / thousands,
-                doing.get(i)[0], doing.get(i)[1] / thousands / players, doing.get(i)[2] / thousands)).toList());
+                doing.get(i)[0], doing.get(i)[1] / thousands / players, doing.get(i)[2] / thousands, harm[i] / thousands / players, died[i] / thousands / players)).toList());
     }
     /**
      * What abilities did besides telling, for each third: the effective number of ways of doing among {@link #SAMPLE}

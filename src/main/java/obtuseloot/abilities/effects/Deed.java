@@ -25,7 +25,7 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
 
     /** {@code act} runs once recovery is reserved. Two deeds on the same {@code subject} are one observation to scoring. */
     protected static Report did(AbilityDefinition definition, String told, String subject, AbilityOutcomeType type, Runnable act) {
-        return new Report(definition.name() + ": " + told, definition.id() + ":" + subject, 1, type, act, () -> { });
+        return new Report(definition.name() + ": " + told, definition.id() + ":" + subject, 1, type, act, () -> { }).doing(definition.id());
     }
     protected static Report did(AbilityDefinition definition, AbilityEventContext context, String told, Runnable act) {
         return did(definition, told, String.valueOf(context.gameTick()), AbilityOutcomeType.WORLD_INTERACTION, act);

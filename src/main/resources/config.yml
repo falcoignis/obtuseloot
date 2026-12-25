@@ -275,6 +275,13 @@ safety:
 ecology:
   inheritance-radius-chunks: 20
   inheritance-outcome-window-ticks: 24000
+  # What an item does without being asked (at a blow, a fall, a jump) is tried like a remedy: one occasion in this
+  # many passes unanswered, at random, and the plugin compares how the two kinds of occasion go for the holder in
+  # health, food, experience and what they pick up over the next five seconds. Items that do something shown to
+  # help are chosen as parents for it. The price is that such an ability stays silent one time in this many.
+  # With 0 no occasion passes, and what items do unasked is inherited without being chosen for.
+  # Read when the server starts.
+  unasked-pass-one-in: 10
 
 # Additive means base-speed bonuses sum: two 5% contributions give +10%, never 1.05 squared.
 abilities:

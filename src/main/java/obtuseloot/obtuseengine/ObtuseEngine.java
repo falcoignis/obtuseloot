@@ -29,6 +29,13 @@ public class ObtuseEngine {
         Bukkit.getPluginManager().registerEvents(new obtuseloot.events.ReactionAbilityListener(), plugin);
         obtuseloot.abilities.verbs.Stage.start(plugin).onHighest(obtuseloot.events.ReactionAbilityListener::highest);
         Bukkit.getPluginManager().registerEvents(new obtuseloot.events.FollowThroughListener(), plugin);
+        // How occasions go for holders, so that an ability nobody asked for can earn its place by the difference it makes.
+        var fortunes = new obtuseloot.events.FortuneListener();
+        Bukkit.getPluginManager().registerEvents(fortunes, plugin);
+        if (plugin instanceof ObtuseLoot main && main.getLocalEcosystem() != null) {
+            main.getLocalEcosystem().standings(fortunes::standing);
+            main.getLocalEcosystem().passOneIn(plugin.getConfig().getInt("ecology.unasked-pass-one-in", 10));
+        }
         Bukkit.getPluginManager().registerEvents(new LootInsertionListener(), plugin);
         Bukkit.getPluginManager().registerEvents(new obtuseloot.events.EquipmentAbilityListener(), plugin);
         var main = ObtuseLoot.get();

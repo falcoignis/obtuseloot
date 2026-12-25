@@ -380,6 +380,26 @@ choices for review, not a new owner-confirmed balance policy. Read
     damage or armour, visible starts and ends, inherited and open to mutation like the rest.
   - Claude's reading, not the owner's words: no alpha before these are done. The owner did not answer the question
     about an alpha and listed these instead.
+- **How what is done unasked is selected for (Claude's decision, 2026-12-25; the owner's to overturn).** It is tried
+  the way a remedy is tried. One occasion in ten that an ability would answer unasked passes unanswered, at random,
+  and nothing is said (`ecology.unasked-pass-one-in`, 0 turns it off). The game counts four things for every player:
+  health, food, experience and what they pick up. Five seconds after each occasion these are compared between the
+  answered occasions and the passed ones. What is tried is a deed: the occasion and what is done on it, to whom and
+  in which way, apart from how strongly, under what condition and how often; a base ability is its own deed.
+  Everybody's trials of a deed are added up for as long as the server runs, older ones fading. Once a deed is shown
+  to help beyond three times what chance would show, each time an item does it is a measured use of that item, worth
+  what the trials show, and it competes for parenthood like any other use. No deed is given a worth by hand and
+  nothing knows what any deed does. **Why this and not something simpler:** comparing with how such occasions go for
+  everybody was tried first and bred items that answered only "when health is below full", when health comes back by
+  itself; only chance can pick occasions that differ in nothing but the answer. One item, and one exact ability, meet
+  far too little in twenty minutes for anything to show. **What it costs, which is why it is the owner's to
+  overturn:** every ability that acts unasked stays silent one time in ten, the hand-made ones included (a soft
+  landing fails one fall in ten; a move set off by sneaking or by a shot does not come one time in ten). Dials and
+  conditions inside a proven deed are not told apart; they are selected only by how often the deed gets done. A deed
+  that pleases players without moving any of the four counts is still not selected for. Proof is slow on a small
+  server: a difference of half a standard deviation takes about four hundred occasions. The numbers that are
+  Claude's: one in ten, five seconds, the four counts, three standard errors, 4,096 trials remembered. Details and
+  what was measured: `docs/open-ended-evolution.md`, "Round 7".
 - **Fewer sub-agents (owner, 2026-12-25): "reduce your use of sub-agents by 20-30%".** Said after the usage limit
   was reached during the work. **Relaxed later the same day:** "you can use more subagents, I just don't want to run
   out of usage too far before my reset". So: helpers for pieces that are truly independent (research, audits, a
