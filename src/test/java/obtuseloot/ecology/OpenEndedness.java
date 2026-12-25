@@ -138,6 +138,29 @@ final class OpenEndedness {
         }
     }
     private static int third(int turn, int turns) { return Math.min(2, (int) (turn * 3L / turns)); }
+    /**
+     * For looking at, not judged: the run cut into {@code periods} equal pieces, and for each how many ways of doing
+     * worked that had worked for nobody in an earlier piece, how many of the ways that worked in it had not worked in
+     * the piece just before, and how many worked at all. The first shows whether new ways go on coming; the second and
+     * third show whether what is done goes on changing even where nothing is new to the whole run.
+     */
+    static List<int[]> freshByPeriod(ModeledWorld world, int turns, int periods) {
+        List<Map<List<Object>, Integer>> counts = new ArrayList<>();
+        for (int i = 0; i < periods; i++) counts.add(new HashMap<>());
+        for (var done : world.done) if (done.turn() < turns)
+            counts.get(Math.min(periods - 1, (int) ((long) done.turn() * periods / turns))).merge(List.of(done.item(), done.ability(), done.way()), 1, Integer::sum);
+        var known = new HashSet<String>();
+        Set<String> before = Set.of();
+        var result = new ArrayList<int[]>();
+        for (var period : counts) {
+            var ways = period.entrySet().stream().filter(entry -> entry.getValue() >= WORKS).map(entry -> (String) entry.getKey().get(2)).collect(Collectors.toSet());
+            Set<String> earlier = before;
+            result.add(new int[] {(int) ways.stream().filter(way -> !known.contains(way)).count(), (int) ways.stream().filter(way -> !earlier.contains(way)).count(), ways.size()});
+            known.addAll(ways);
+            before = ways;
+        }
+        return result;
+    }
     /** The mean over random samples, always the same ones for the same trips. */
     static <T> double effective(List<T> trips, java.util.function.Function<T, String> of) {
         int size = Math.min(SAMPLE, trips.size());

@@ -33,11 +33,14 @@ import java.util.random.RandomGenerator;
  * were carried by players who fight little. Only occasions that differ in nothing but the answer can be compared, and
  * only chance can pick those.
  *
- * <p>What is tried is a deed: the occasion and what is done on it, to whom and in which way, apart from how strongly,
- * under what condition and how often ({@link Trial#deed}). One item meets far too little for anything to show, and so
- * does one ability: with one occasion in ten let pass, a difference of half a standard deviation takes about four
- * hundred occasions to show. Everybody's trials of the same deed are added up for as long as the server runs, older
- * ones fading, and an item earns by doing a deed that has been shown to help ({@link #worth}).
+ * <p>What is tried is a deed: the occasion and one thing done on it, to whom and in which way, apart from how strongly,
+ * under what condition and how often ({@link Trial#deed}). An ability that does several things on its occasion tries
+ * each of them at once. One item meets far too little for anything to show, and so does one ability: with one
+ * occasion in ten let pass, a difference of half a standard deviation takes about four hundred occasions to show.
+ * Everybody's trials of the same deed are added up for as long as the server runs, older ones fading, and an item
+ * earns by doing deeds that have been shown to help ({@link #worth}). Things done together are not told apart: where
+ * one of two helps, both show it for as long as they are done together, and the other stops showing it once it is
+ * also done alone.
  *
  * <p>Nothing here knows what any deed does, and none is given a worth by hand. A leap that saves nobody from anything
  * shows no difference, however often it is made; one that keeps its holder out of the next blow does.
@@ -72,7 +75,9 @@ public final class Fortunes {
 
     /**
      * One ability of one item with the genes it has now, about to answer an occasion of its holder. {@code deed} is what
-     * it would do, apart from numbers, conditions and pace: abilities with the same deed are tried together.
+     * it would do, apart from numbers, conditions and pace: the occasion, then each thing done, as
+     * "on_hurt: holder push up + other hold", or the id of a hand-made ability, which is one deed. Abilities are tried
+     * together in each deed they share.
      */
     public record Trial(Artifact item, GenomeRevision genome, AbilityDefinition ability, AbilityTrigger occasion, UUID holder, WorldPosition where, String deed) {
         boolean counts() {
@@ -80,6 +85,15 @@ public final class Fortunes {
                     && ArtifactStorageKeys.isItem(item.getArtifactStorageKey());
         }
         String key() { return item.getArtifactStorageKey() + "@" + genome + "|" + ability.id(); }
+    }
+    /** The deeds in what an ability does: "on_hurt: holder push up + other hold" is two, on the same occasion. */
+    static List<String> deeds(String deed) {
+        int occasion = deed == null ? -1 : deed.indexOf(": ");
+        if (occasion < 0) return deed == null || deed.isBlank() ? List.of() : List.of(deed);
+        String on = deed.substring(0, occasion + 2);
+        var all = new ArrayList<String>();
+        for (String done : deed.substring(occasion + 2).split(" \\+ ")) if (!done.isBlank() && !all.contains(on + done)) all.add(on + done);
+        return all;
     }
 
     /**
@@ -170,10 +184,11 @@ public final class Fortunes {
         return passes;
     }
 
-    /** What one answer with this deed is worth, over all four measures; 0 for a deed not shown to help. */
+    /** What one answer that does this is worth, over all its deeds and all four measures; 0 when none is shown to help. */
     public double worth(String deed) {
-        var tally = deed == null ? null : tried.get(deed);
-        return tally == null ? 0 : tally.worth();
+        double worth = 0;
+        for (String one : deeds(deed)) { var tally = tried.get(one); if (tally != null) worth += tally.worth(); }
+        return worth;
     }
 
     /**
@@ -212,8 +227,8 @@ public final class Fortunes {
             double spread = scale.spread(measure);
             if (!(spread > 0)) continue;
             double went = Math.clamp((change[measure] - scale.mean[measure]) / spread, -MOST, MOST);
-            for (var trial : entry.answered.values()) tried.computeIfAbsent(trial.deed(), ignored -> new Tally()).add(measure, true, went);
-            for (var trial : entry.passed.values()) tried.computeIfAbsent(trial.deed(), ignored -> new Tally()).add(measure, false, went);
+            for (var trial : entry.answered.values()) for (String deed : deeds(trial.deed())) tried.computeIfAbsent(deed, ignored -> new Tally()).add(measure, true, went);
+            for (var trial : entry.passed.values()) for (String deed : deeds(trial.deed())) tried.computeIfAbsent(deed, ignored -> new Tally()).add(measure, false, went);
         }
         scale.add(change);
     }

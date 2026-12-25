@@ -38,6 +38,9 @@ class FortunesTest {
         assertTrue(fortunes.worth("on_hurt: holder push up") > 0.5, "sparing four hearts each time shows: " + fortunes.tried());
         assertEquals(0, fortunes.worth("on_hurt: holder sound"), "a deed that changes nothing: " + fortunes.tried());
         assertEquals(0, fortunes.worth("never tried"));
+        assertEquals(fortunes.worth("on_hurt: holder push up"), fortunes.worth("on_hurt: holder sound + holder push up"), 1e-9, "an ability is worth what its deeds are worth");
+        assertEquals(List.of("on_hurt: holder push up", "on_hurt: other hold"), Fortunes.deeds("on_hurt: holder push up + other hold"));
+        assertEquals(List.of("survival.feather_landing"), Fortunes.deeds("survival.feather_landing"));
         var health = fortunes.tried().stream().filter(one -> one.deed().equals("on_hurt: holder push up") && one.measure() == Fortunes.Measure.HEALTH).findFirst().orElseThrow();
         assertTrue(health.passed() >= Fortunes.ENOUGH && health.answered() > 5 * health.passed(), "about one in ten was let pass: " + health);
         assertTrue(fortunes.tried().stream().noneMatch(one -> one.measure() == Fortunes.Measure.FOOD), "food never changed, so it measures nothing");

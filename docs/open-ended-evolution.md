@@ -1486,3 +1486,81 @@ with or ahead of items made by hand. It does not show any of the following:
   leads players at the end was mostly there after the first third.
 
 Whether this is enough to call the plugin an alpha is the owner's decision.
+
+## Round 7: what is done unasked is selected for; does evolution level off (begun 2026-12-25)
+
+### What the owner asked for
+
+After the sixth registered run the owner wrote: "unasked abilities should also be evolved/inherited/mutated.
+evolution needs to not level off,at least not too bad." The first overturns the cost of the counting rule above: what
+an item does by itself was varied by mutation and carried along, and not chosen for anything.
+
+### Tried like a remedy (2026-12-25)
+
+**The difficulty.** Whatever an ability does unasked cannot be counted each time it happens; that was measured above
+and made whatever fires most the parent of everything. It can only count for the difference it makes to its holder,
+and nothing in the plugin knows what any ability is for.
+
+**What the game counts for every player** is health, food, experience and what they pick up. Five seconds after
+something happened to a player each of the four stands higher or lower than before. That is the only measure used.
+
+**Three ways of reading it were built and run; two failed.**
+
+1. *One item against how such occasions usually go.* An item meets too little: in the twenty minutes that are looked
+   back on, almost no item had eight occasions of one kind (1,179 items and kinds with evidence, 2 counted).
+2. *Everybody's items with the same ability against how such occasions usually go.* This had the numbers, and bred a
+   loophole within one run: abilities that answer only "when health is below full" looked good, because health comes
+   back by itself, and so did abilities carried by players who fight little. The comparison was between different
+   moments and different players, not between doing and not doing.
+3. *A trial.* One occasion in ten that an ability would answer unasked passes unanswered, at random, and the answered
+   occasions are compared with the passed ones. Only chance can pick occasions that differ in nothing but the
+   answer. **This is what the plugin now does.**
+
+**The rule** (`ecology/Fortunes`, `LocalEcosystem.holdsBack`; Claude's decision, the owner's to overturn):
+
+- An ability that is about to do something unasked (not a click, not a jump pressed in the air; not something that
+  only tells or shows) is held back one time in ten, by chance. Nothing is said and it costs the item nothing.
+- Either way the holder's four counts are taken, and taken again five seconds later. The change is put on one scale
+  by how occasions of that kind go for everybody (mean and spread; one occasion counts for at most two standard
+  deviations either way).
+- What is tried is a **deed**: the occasion and one thing done on it, to whom and in which way, as "when hurt: the
+  holder is pushed up". How strongly, under what condition and how often are left out, so that abilities which differ
+  only in those are tried together. An ability that does several things tries each at once. A hand-made ability is
+  its own deed.
+- Everybody's trials of a deed are added up for as long as the server runs and kept over restarts. Past 4,096 trials
+  in one measure what is known is halved, so that it can stop being true.
+- A deed is **shown to help** when answered occasions went better than passed ones by more than three times what
+  chance alone would show between as many of each, with at least eight of each. Three and not two, because every deed
+  is tried at once in four measures and a deed that passes makes parents: at two, one in forty passes by luck.
+- Each time an item does a deed that is shown to help, that is a **measured use** of the item for the kind of thing
+  the occasion was about, worth the difference beyond chance. It competes for parenthood like any other use.
+
+**What it costs.** Every ability that acts unasked stays silent one time in ten, the hand-made ones too: a soft
+landing fails one fall in ten. Proof is slow: with one in ten let pass, a difference of half a standard deviation
+needs about four hundred occasions, and one of a sixth about 3,700, which is the most the memory of 4,096 can show.
+Dials and conditions inside a deed are not told apart, and things done together are not told apart while they are
+only done together. A deed that pleases players and moves none of the four counts is still not selected for.
+`ecology.unasked-pass-one-in: 0` turns the trials off; then nothing done unasked is selected for, as before.
+
+**The test world had nothing for such abilities to be good for,** so it was given something (worlds with deeds only;
+the old worlds are untouched). Players have health. A fall costs 6 unless it is a soft landing; a creature that is
+fought strikes back and costs 5 unless the holder is out of its reach at that moment (in the air, just thrown or
+carried elsewhere, or the creature is held or thrown); health mends by half a point a turn; below 10 a player rests
+until 14; at 0 they are away for 30 turns and come back whole. Players who hold a weapon meet three times as many
+fights as those who hold a pickaxe. Every number here is an assumption of the model and says nothing about a server.
+The model still gives leaps, views and changes of size no value of their own: only what spares harm shows.
+
+**On the development seeds** (`living-doing`, 24,000 turns, seeds 221 and 222, each thing done pooled with the others
+it was done with, which is one step coarser than the rule above; three further runs on 223):
+
+- The soft landing was shown to help in every arm in which it survived long enough: answered falls went 2.2 to 2.3
+  standard deviations better than passed ones (528 to 2,503 answered, 70 to 272 passed), worth 1.8 to 2.0 each.
+- Of what evolution built, one deed was shown to help in one of two runs: "when hurt: hold the creature" (0.64
+  better, 368 answered and 30 passed), counted at 57 of 80 looks during the run.
+- Nothing that cannot matter in this world was shown to help for long: of several hundred deeds tried in each run,
+  two were counted at 3 of 80 looks each and then no more.
+- Finding held: trips led 1.02 and 1.42 in the last third on 221 and 222, and 1.73 on 223 against the hand-made kit's
+  1.56 there. Health lost for each player in 1,000 turns was 99 with the plugin against 114 with the kit and 106 with
+  random parents on 223.
+
+These are development numbers and decide nothing. The registered run is below.

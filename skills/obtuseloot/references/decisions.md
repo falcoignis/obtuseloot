@@ -384,8 +384,9 @@ choices for review, not a new owner-confirmed balance policy. Read
   the way a remedy is tried. One occasion in ten that an ability would answer unasked passes unanswered, at random,
   and nothing is said (`ecology.unasked-pass-one-in`, 0 turns it off). The game counts four things for every player:
   health, food, experience and what they pick up. Five seconds after each occasion these are compared between the
-  answered occasions and the passed ones. What is tried is a deed: the occasion and what is done on it, to whom and
-  in which way, apart from how strongly, under what condition and how often; a base ability is its own deed.
+  answered occasions and the passed ones. What is tried is a deed: the occasion and one thing done on it, to whom and
+  in which way, apart from how strongly, under what condition and how often; an ability that does several things
+  tries each at once, and a base ability is its own deed.
   Everybody's trials of a deed are added up for as long as the server runs, older ones fading. Once a deed is shown
   to help beyond three times what chance would show, each time an item does it is a measured use of that item, worth
   what the trials show, and it competes for parenthood like any other use. No deed is given a worth by hand and
@@ -395,7 +396,8 @@ choices for review, not a new owner-confirmed balance policy. Read
   far too little in twenty minutes for anything to show. **What it costs, which is why it is the owner's to
   overturn:** every ability that acts unasked stays silent one time in ten, the hand-made ones included (a soft
   landing fails one fall in ten; a move set off by sneaking or by a shot does not come one time in ten). Dials and
-  conditions inside a proven deed are not told apart; they are selected only by how often the deed gets done. A deed
+  conditions inside a proven deed are not told apart; they are selected only by how often the deed gets done. Things
+  done together are not told apart either while they are only done together. A deed
   that pleases players without moving any of the four counts is still not selected for. Proof is slow on a small
   server: a difference of half a standard deviation takes about four hundred occasions. The numbers that are
   Claude's: one in ten, five seconds, the four counts, three standard errors, 4,096 trials remembered. Details and

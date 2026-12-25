@@ -72,6 +72,8 @@ class OpenEndedEvolutionTest {
             if (arm == ModeledWorld.Heredity.SELECTION) founders = world.foundersByTime();
             var thirds = OpenEndedness.measure(world, turns).thirds();
             if (deeds) System.err.println("doing " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + ": " + world.doingNow(turns));
+            if (deeds) System.err.println("ways " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + " in twelfths, new to the run / not in the twelfth before / working: "
+                    + OpenEndedness.freshByPeriod(world, turns, 12).stream().map(one -> one[0] + "/" + one[1] + "/" + one[2]).collect(java.util.stream.Collectors.joining(" ")));
             for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, turns, arm, seed, i + 1, thirds.get(i)));
             // Beside the criteria, to see what the abilities that act are doing: none of this is judged.
             var late = world.births.subList(Math.max(0, world.births.size() - 500), world.births.size());
