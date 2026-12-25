@@ -76,7 +76,7 @@ public class DriftEngine {
         artifact.addLoreHistory(msg);
         artifact.addNotableEvent("drift." + profile.name().toLowerCase());
         genomeEvolution.advance(artifact);
-        player.sendMessage(TransitionMessage.of("§5", artifact, "drifted", profile.name(), msg));
+        player.sendMessage(TransitionMessage.of(obtuseloot.text.Look.STEP, artifact, "drifted", profile.name(), msg));
         return new DriftMutation(true, profile.name().toLowerCase(), msg, true, instability);
     }
 

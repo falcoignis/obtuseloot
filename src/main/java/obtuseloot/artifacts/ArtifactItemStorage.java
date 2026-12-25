@@ -112,21 +112,35 @@ public final class ArtifactItemStorage {
             org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET);
 
     private void applyPresentation(ItemMeta meta, Artifact artifact) {
-        // Keep a name the player gave the item in an anvil; replace only our own rendering.
-        if (!meta.hasDisplayName() || meta.getDisplayName().startsWith(ArtifactPresentation.NAME_STYLE)) {
-            meta.setDisplayName(ArtifactPresentation.NAME_STYLE + artifact.getDisplayName());
-        }
         var reputation = artifact.getItemReputation();
-        java.util.List<String> narrative = plugin.getLoreEngine() == null
-                ? java.util.List.of() : plugin.getLoreEngine().buildLoreLines(artifact, reputation);
         java.util.List<obtuseloot.abilities.AbilityDefinition> abilities = plugin.getItemAbilityManager() == null
                 ? java.util.List.of() : plugin.getItemAbilityManager().profileFor(artifact, reputation).abilities();
+        rank(artifact, abilities);
+        PersistentDataContainer names = meta.getPersistentDataContainer();
+        // Keep a name the player gave the item in an anvil; replace only our own rendering.
+        if (ArtifactPresentation.ours(meta.hasDisplayName() ? meta.getDisplayName() : null, names.get(keys.renderedNameKey(), PersistentDataType.STRING))) {
+            meta.setDisplayName(ArtifactPresentation.name(artifact));
+            names.set(keys.renderedNameKey(), PersistentDataType.STRING, artifact.getDisplayName());
+        }
+        // The game's own rarity goes with it, for whatever else reads it.
+        try { meta.setRarity(org.bukkit.inventory.ItemRarity.valueOf(artifact.getRarity().name())); }
+        catch (RuntimeException | LinkageError unsupported) { /* the name and the first line still say it */ }
+        java.util.List<String> narrative = plugin.getLoreEngine() == null
+                ? java.util.List.of() : plugin.getLoreEngine().buildLoreLines(artifact, reputation);
         java.util.List<String> rendered = ArtifactPresentation.loreLines(narrative, abilities,
                 ability -> plugin.getItemAbilityManager().registry().itemHint(ability, "/ol info lists them all."));
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         Integer previous = pdc.get(keys.renderedLoreLinesKey(), PersistentDataType.INTEGER);
         meta.setLore(ArtifactPresentation.mergeLore(meta.getLore(), previous == null ? 0 : previous, rendered));
         pdc.set(keys.renderedLoreLinesKey(), PersistentDataType.INTEGER, rendered.size());
+    }
+
+    /** Ranks an item when its abilities are first known and again when they have changed. */
+    private void rank(Artifact artifact, java.util.List<obtuseloot.abilities.AbilityDefinition> abilities) {
+        int much = obtuseloot.ecology.Makes.much(abilities);
+        if (much < 1 || artifact.ranked(much) || plugin.getLocalEcosystem() == null) return;
+        artifact.setRarity(plugin.getLocalEcosystem().pool().makes().rank(much), much);
+        if (plugin.getArtifactManager() != null) plugin.getArtifactManager().markDirty(artifact);
     }
 
     public Artifact resolve(ItemStack item, UUID fallbackOwner) {

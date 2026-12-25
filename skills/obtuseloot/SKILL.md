@@ -72,6 +72,9 @@ The owner has ruled that those layers are scaffolding to remove, and that the di
    `docs/independent-ecosystem-conditions.md`. It changes no production selection rule.
    The owner then selected holder-activity target context. Since 2026-12-23 every kind of thing the
    holder deals with counts the same; read `docs/holder-target-context.md` and `docs/open-ended-evolution.md`.
+   Since 2026-12-25 what an ability does counts at once only when its holder asked for it by a click, and
+   anything else when they go on with what it concerned (Claude's decision, the owner's to overturn; see
+   "What counts, measured" in `docs/open-ended-evolution.md` and the ledger).
    On 2026-10-25 recovery is counted once and abilities on one item share recovery;
    read `docs/recovery-selection-research.md`.
    Later on 2026-10-25, forced bifurcation and one-occupant reconciliation were removed behind a

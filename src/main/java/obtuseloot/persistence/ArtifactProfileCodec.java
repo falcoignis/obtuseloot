@@ -36,6 +36,8 @@ public final class ArtifactProfileCodec {
         // Written only when there are any, so an item without charged abilities is stored as it always was.
         if (!artifact.abilityChargesSnapshot().isEmpty()) yaml.set("ability-charges", artifact.abilityChargesSnapshot().entrySet().stream()
                 .map(entry -> entry.getKey() + "=" + entry.getValue().encode()).toList());
+        // Written only once it was ranked, so an item that never was is stored as it always was.
+        if (artifact.getRarityMuch() > 0) { yaml.set("rarity.tier", artifact.getRarity().name()); yaml.set("rarity.much", artifact.getRarityMuch()); }
         yaml.set("ability-recovery.count", artifact.abilityRecoverySnapshot().size());
         int recoveryIndex = 0;
         for (var entry : artifact.abilityRecoverySnapshot().entrySet()) {
@@ -106,6 +108,11 @@ public final class ArtifactProfileCodec {
                 throw new IllegalArgumentException("Invalid parent genome attribution");
             artifact.setGenomeFitnessHistory(obtuseloot.evolution.GenomeFitnessHistory.readFrom(yaml, "genome.fitness"));
             artifact.setInheritanceGeneration(yaml.getInt("inheritance.generation"));
+            if (yaml.isString("rarity.tier")) {
+                // A rarity this version does not know leaves the item unranked: it is ranked afresh when next shown.
+                try { artifact.setRarity(obtuseloot.artifacts.Rarity.valueOf(yaml.getString("rarity.tier")), yaml.getInt("rarity.much")); }
+                catch (IllegalArgumentException unknown) { /* unranked */ }
+            }
             for (String row : yaml.getStringList("ability-charges")) {
                 int cut = row.lastIndexOf('=');
                 if (cut <= 0) throw new IllegalArgumentException("Invalid ability charge state");

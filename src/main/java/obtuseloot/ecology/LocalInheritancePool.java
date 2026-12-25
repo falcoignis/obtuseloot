@@ -211,9 +211,14 @@ public final class LocalInheritancePool {
         }
         evidence.values().removeIf(parent -> parent.samples.isEmpty());
     }
+    private Makes makes = new Makes();
+    /** How much the items made lately tell or do, for ranking a new one. Kept with the rest of what the place remembers. */
+    public Makes makes() { return makes; }
     public String encode() {
         var yaml = new YamlConfiguration();
         yaml.set("version", 6); yaml.set("game-tick", gameTick); yaml.set("parent-count", evidence.size());
+        // Written only when there is any, so a place that made nothing is stored as it always was.
+        if (!makes.snapshot().isEmpty()) yaml.set("made", makes.snapshot());
         int index = 0;
         for (Evidence parent : evidence.values()) {
             String base = "parents." + index++ + ".";
@@ -251,6 +256,7 @@ public final class LocalInheritancePool {
             if (yaml.getInt("version", 0) != 6 || !yaml.isLong("game-tick") && !yaml.isInt("game-tick")) throw new IllegalArgumentException("Invalid ecology version/clock");
             pool.gameTick = yaml.getLong("game-tick");
             if (pool.gameTick < 0) throw new IllegalArgumentException("Negative game tick");
+            pool.makes = Makes.of(yaml.getIntegerList("made"));
             var parents = yaml.getConfigurationSection("parents");
             int parentCount = parents == null ? 0 : parents.getKeys(false).size();
             if (!yaml.isInt("parent-count") || yaml.getInt("parent-count") != parentCount) throw new IllegalArgumentException("Incomplete ecology parent state");

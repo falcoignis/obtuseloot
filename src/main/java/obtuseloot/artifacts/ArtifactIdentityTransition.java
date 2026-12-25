@@ -15,6 +15,7 @@ public record ArtifactIdentityTransition(
         }
         if (discarded != null && Objects.equals(discarded.getArtifactStorageKey(), replacement.getArtifactStorageKey())) {
             replacement.continueAbilityRuntimeFrom(discarded);
+            replacement.continueRarityFrom(discarded);
             var genome = discarded.getGenome();
             replacement.setGenome(new obtuseloot.abilities.genome.ArtifactGenome(replacement.getArtifactSeed(),
                     genome.traits(), genome.latentTraits(), genome.activatedLatentTraits()));

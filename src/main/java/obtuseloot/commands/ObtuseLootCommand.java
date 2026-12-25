@@ -490,7 +490,7 @@ public final class ObtuseLootCommand implements TabExecutor {
         ArtifactReputation reputation = artifact.getItemReputation();
         // The item's own text dates from its last change; bring it up to date with what is printed here.
         plugin.getArtifactItemStorage().refreshCarried(player.getUniqueId(), artifact);
-        sender.sendMessage(obtuseloot.artifacts.ArtifactPresentation.NAME_STYLE + artifact.getDisplayName());
+        sender.sendMessage(obtuseloot.artifacts.ArtifactPresentation.name(artifact));
         List<String> narrative = plugin.getLoreEngine().buildLoreLines(artifact, reputation);
         var abilities = plugin.getItemAbilityManager().profileFor(artifact, reputation).abilities();
         for (String line : obtuseloot.artifacts.ArtifactPresentation.loreLines(narrative, abilities,

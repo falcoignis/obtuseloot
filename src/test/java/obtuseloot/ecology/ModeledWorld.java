@@ -81,7 +81,12 @@ final class ModeledWorld implements AutoCloseable {
     /** How often a player asked the item in hand. */
     int asks;
     /** Every assumption about the world, in one place. A turn is two seconds. */
-    record Terms(int sites, int players, int kindsPerSite, int size, double noticing, double routine, int regrowth, double loss, int needChangeTurns, boolean living, long seed) {
+    record Terms(int sites, int players, int kindsPerSite, int size, double noticing, double routine, int regrowth, double loss, int needChangeTurns, boolean living, long seed, Doing doing) {
+        Terms(int sites, int players, int kindsPerSite, int size, double noticing, double routine, int regrowth, double loss, int needChangeTurns, boolean living, long seed) {
+            this(sites, players, kindsPerSite, size, noticing, routine, regrowth, loss, needChangeTurns, living, seed, null);
+        }
+        /** The same world with players who also jump, fight, shoot, eat and make things. */
+        Terms withDeeds() { return new Terms(sites, players, kindsPerSite, size, noticing, routine, regrowth, loss, needChangeTurns, living, seed, Doing.ORDINARY); }
         static Terms steady(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 0, false, seed); }
         static Terms changing(long seed) { return new Terms(4, 12, 16, 48, 0.05, 0.2, 60, 1 / 300.0, 150, false, seed); }
         /** A small server: five players in one place who put that many found items an hour to use, and a new need every hour. */
@@ -96,6 +101,20 @@ final class ModeledWorld implements AutoCloseable {
         /** Items are lost after some three uses, so there is little to select on. */
         static Terms sparse(long seed) { return new Terms(4, 12, 16, 48, 0.10, 0.2, 150, 1 / 120.0, 60, false, seed); }
     }
+    /**
+     * What players do besides looking for things, and how often in a turn of two seconds. Every number is an assumption
+     * about play, and none depends on an item: nobody here jumps more because an item answers a jump.
+     *
+     * <p>{@code fight}: a creature comes at the player. A fight is one exchange a turn, a blow or a shot by whoever holds
+     * a bow, until the creature has taken {@code exchanges} of them and falls. {@code hit}: the share of shots that strike
+     * it; the others land in the ground. In each exchange the creature strikes back with chance {@code hurt}, and a third
+     * of those blows the shield takes. {@code fall}: a hard landing. {@code breed}: the share of uses of an animal that
+     * breed it. {@code played}: the share of the day a player is on the server, which is how fast the clock runs against
+     * their play.
+     */
+    record Doing(double jump, double sneak, double fight, int exchanges, double hit, double hurt, double fall, double eat, double craft, double breed, double played) {
+        static final Doing ORDINARY = new Doing(.15, .05, .02, 4, .6, .25, .004, .01, .01, .25, .25);
+    }
     record Birth(int item, int parent, int turn, List<String> abilities) { }
     /**
      * {@code form} is how this ability led the player there, or null when they went for another reason and the credit is
@@ -104,6 +123,12 @@ final class ModeledWorld implements AutoCloseable {
     record Credit(int turn, int item, String ability, String kind, Form form) { boolean led() { return form != null; } }
     /** A want that was met, and whether an item led the player to it. */
     record Met(int turn, String kind, boolean led) { }
+    /**
+     * Something an evolved ability did to its holder or to the world, whether or not it counted for anything: on what
+     * occasion, during what kind of doing, and what it was. {@code way} leaves out what the world supplies and what only
+     * makes an act more or less: how far, how long.
+     */
+    record Done(int turn, int item, String ability, String kind, String way) { }
 
     static final int TICKS = 40;
     /** When something is wanted; otherwise it is wanted a tenth as often. */
@@ -121,6 +146,8 @@ final class ModeledWorld implements AutoCloseable {
     private final class Site {
         final int index; final List<Sort> sorts = new ArrayList<>(); final List<Spot> spots = new ArrayList<>(), common = new ArrayList<>();
         final Map<String, List<Spot>> byName = new HashMap<>(); final Map<Integer, List<Spot>> byPlace = new HashMap<>();
+        /** What comes at players here, what they eat and what they make, the first most often. */
+        List<String> foes = List.of(), foods = List.of(), made = List.of();
         void add(Spot spot) {
             byName.computeIfAbsent(spot.sort.name, ignored -> new ArrayList<>()).add(spot);
             byPlace.computeIfAbsent(spot.x * 1000 + spot.z, ignored -> new ArrayList<>()).add(spot);
@@ -138,29 +165,38 @@ final class ModeledWorld implements AutoCloseable {
     /** The six slots the plugin reads: main hand, off hand and armor. */
     private static final List<EquipmentArchetype> SLOTS = List.of(EquipmentArchetype.IRON_PICKAXE, EquipmentArchetype.SHIELD,
             EquipmentArchetype.IRON_HELMET, EquipmentArchetype.IRON_CHESTPLATE, EquipmentArchetype.IRON_LEGGINGS, EquipmentArchetype.IRON_BOOTS);
+    /** In a world with deeds players hold different things: what a holder does depends on it, and so does what their items can answer. */
+    private static final List<EquipmentArchetype> HANDS = List.of(EquipmentArchetype.IRON_PICKAXE, EquipmentArchetype.IRON_SWORD, EquipmentArchetype.BOW, EquipmentArchetype.IRON_SPEAR);
+    private static final List<org.bukkit.inventory.EquipmentSlot> PLACES = List.of(org.bukkit.inventory.EquipmentSlot.HAND, org.bukkit.inventory.EquipmentSlot.OFF_HAND,
+            org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST, org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.FEET);
     private final class Player {
-        final UUID id; final Site site; double x, z; Sort need, last; Spot goal; String leader, marker; Form form, markForm; int patience;
+        final UUID id; final Site site; final int number; double x, z; Sort need, last; Spot goal; String leader, marker; Form form, markForm; int patience;
         /** How many characters the worn items have put above the hotbar at this moment. */
         int line;
         final Worn[] worn = new Worn[SLOTS.size()];
-        Player(UUID id, Site site) { this.id = id; this.site = site; }
+        /** The creature they are fighting and how many blows it still takes. */
+        Thing foe; int exchanges;
+        /** Until which tick they hang in the air and look from somewhere else, and how long each effect on them lasts. */
+        long heldUntil, viewUntil; final Map<String, Long> effects = new HashMap<>();
+        Player(UUID id, Site site, int number) { this.id = id; this.site = site; this.number = number; }
     }
+    private EquipmentArchetype kind(Player player, int slot) { return slot == 0 && terms.doing != null ? HANDS.get(player.number % HANDS.size()) : SLOTS.get(slot); }
     private static final UUID WORLD = new UUID(0, 77);
 
     private final Runnable restoreFounders = obtuseloot.abilities.AbilityChoiceFixture.forgetEarlierFounders();
     private final Terms terms;
     private final Heredity heredity;
     private final Random random, terrain;
-    /**
-     * This world brings about five occasions: travelling, company, a harvest and the two clicks. An ability that answered
-     * a blow or a shot would never be set off here, so no item is born with one. A server brings about all of them.
-     */
-    private final AbilityRegistry catalog = new AbilityRegistry().withoutVerbs().implementedOnly().answering(java.util.List.of(obtuseloot.abilities.AbilityTrigger.ON_WORLD_SCAN,
-            obtuseloot.abilities.AbilityTrigger.ON_PLAYER_WITNESS, obtuseloot.abilities.AbilityTrigger.ON_BLOCK_HARVEST,
-            obtuseloot.abilities.AbilityTrigger.ON_BLOCK_INSPECT, obtuseloot.abilities.AbilityTrigger.ON_ENTITY_INSPECT));
-    private final SeededAbilityResolver resolver = new SeededAbilityResolver(catalog, new obtuseloot.memory.ArtifactMemoryEngine(),
-            new obtuseloot.ecosystem.ArtifactEcosystemSelfBalancingEngine(), new obtuseloot.lineage.LineageRegistry(),
-            new obtuseloot.lineage.LineageInfluenceResolver(), null);
+    private final AbilityRegistry catalog;
+    private final SeededAbilityResolver resolver;
+    /** Draws for what players do besides, so that a world without deeds replays as it always did. */
+    private final Random chance;
+    /** How often each occasion came about, and everything evolved abilities did. */
+    final Map<AbilityTrigger, Integer> occasions = new EnumMap<>(AbilityTrigger.class);
+    final List<Done> done = new ArrayList<>();
+    /** The kind of doing the occasion at hand is filed under, and how many ticks into the turn it comes about. */
+    private String filing; private int later;
+    private int nextFoe;
     private final Store store = new Store();
     private final ArtifactManager artifacts = new ArtifactManager(store);
     private final LocalEcosystem ecosystem;
@@ -247,6 +283,59 @@ final class ModeledWorld implements AutoCloseable {
         return String.format(Locale.ROOT, "worn now: %.2f abilities an item, %.2f senses; %.0f%% of items have a sense, %.0f%% one that listens to travelling; a sense tells %.2f things, %.2f of them where something is, under %.2f conditions; an item names %.2f kinds; inputs %s",
                 abilities / (double) items, senses / (double) items, 100.0 * withSense / items, 100.0 * withScan / items, tells / (double) Math.max(1, senses), wheres / (double) Math.max(1, senses), whens / (double) Math.max(1, senses), kinds / (double) items, inputs);
     }
+    /** For looking at a world with deeds: what came about, what evolved abilities did with it, and what is worn at the end. */
+    String doingNow(int turns) {
+        var text = new StringBuilder("occasions " + occasions);
+        var thirds = OpenEndedness.measure(this, turns).thirds();
+        for (int third = 0; third < 3; third++) {
+            var v = thirds.get(third);
+            text.append(String.format(Locale.ROOT, "%n  third %d: %.1f ways of doing among 100 abilities that do something, %.1f such abilities for each player in 1,000 turns, %.2f new ways in 1,000 turns", third + 1, v.doing(), v.doers(), v.fresh()));
+        }
+        int from = turns - turns / 3;
+        var late = done.stream().filter(use -> use.turn() >= from).toList();
+        var ways = late.stream().collect(java.util.stream.Collectors.groupingBy(Done::way, java.util.stream.Collectors.counting())).entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed()).limit(12).map(entry -> entry.getKey() + " " + Math.round(1000.0 * entry.getValue() / Math.max(1, late.size())) / 10.0 + "%").toList();
+        text.append("\n  what was done most often in the last third: ").append(ways);
+        var kinds = late.stream().collect(java.util.stream.Collectors.groupingBy(Done::kind, java.util.stream.Collectors.counting()));
+        text.append("\n  filed under ").append(kinds.size()).append(" kinds of doing");
+        // How much one item tells or does: each base ability is one thing, an evolved one as many as it has lines.
+        var much = new TreeMap<Integer, Integer>();
+        for (var player : players) for (var item : player.worn) much.merge(item.abilities.stream().mapToInt(ability -> ability.sense() == null ? 1 : ability.sense().tell().size()).sum(), 1, Integer::sum);
+        text.append("\n  things one item tells or does, and how many items: ").append(much);
+        int senses = 0, acting = 0, shared = 0, clock = 0, play = 0, deed = 0, worn = 0, shows = 0;
+        var inputs = new TreeMap<String, Integer>();
+        var verbs = new TreeMap<String, Integer>();
+        double dials = 0; int dialed = 0;
+        for (var player : players) for (var item : player.worn) for (var ability : item.abilities) {
+            var sense = ability.sense();
+            if (sense == null) continue;
+            senses++;
+            inputs.merge(sense.input().name().substring(3).toLowerCase(Locale.ROOT), 1, Integer::sum);
+            boolean acts = false;
+            for (var reading : sense.tell()) {
+                var verb = reading.act() == null || catalog.verbs() == null ? null : catalog.verbs().get(reading.act());
+                if (verb == null) continue;
+                verbs.merge(verb.name(), 1, Integer::sum);
+                if (verb.skill().show()) { shows++; continue; }
+                acts = true;
+                var settled = verb.skill().settled(reading.args());
+                for (int at = 0; at < verb.skill().dials().size(); at++) {
+                    var dial = verb.skill().dials().get(at);
+                    if (!dial.words().isEmpty() || dial.most() == dial.least()) continue;
+                    dials += (Integer.parseInt(settled.get(at)) - dial.least()) / (double) (dial.most() - dial.least()); dialed++;
+                }
+            }
+            if (acts) acting++;
+            if (sense.input() == Sense.WORN) worn++;
+            else if (sense.pace().charges() == 0) shared++;
+            else if (sense.pace().by() instanceof Sense.Wait wait) { if (wait.away()) clock++; else play++; }
+            else deed++;
+        }
+        text.append(String.format(Locale.ROOT, "%n  worn at the end: %d evolved abilities on %d items, %d of them act; pace: %d shared, %d charges by the clock, %d by play, %d by a deed, %d kept while worn; number dials stand at %.0f%% of their span on average; verbs %s; occasions %s",
+                senses, population(), acting, shared, clock, play, deed, worn, dialed == 0 ? 0 : 100 * dials / dialed, verbs, inputs));
+        text.append(String.format(Locale.ROOT, "%n  base abilities answered what happened %d times; evolved ones did something %d times; trips led %d", deeds.size(), done.size(), credits.stream().filter(Credit::led).count()));
+        return text.toString();
+    }
     private boolean names(Worn worn, Sort need, AbilityTrigger input) {
         return worn.abilities.stream().anyMatch(ability -> ability.sense() != null && (input == null || ability.trigger() == input)
                 && (ability.effectPattern().contains("near:" + need.name + "[") || ability.effectPattern().contains("near:" + Thing.MARK_OF + need.name + "[")));
@@ -257,6 +346,13 @@ final class ModeledWorld implements AutoCloseable {
     ModeledWorld(Terms terms, Heredity heredity) { this(terms, heredity, new double[0]); }
     ModeledWorld(Terms terms, Heredity heredity, double[] founders) {
         this.terms = terms; this.heredity = heredity; this.founders = founders;
+        // A world without deeds brings about five occasions, and an ability that answered a blow or a shot would never be set
+        // off there, so no item is born with one. A world with deeds brings about every occasion but being worn, as a server does.
+        catalog = terms.doing != null ? new AbilityRegistry().implementedOnly() : new AbilityRegistry().withoutVerbs().implementedOnly().answering(List.of(AbilityTrigger.ON_WORLD_SCAN,
+                AbilityTrigger.ON_PLAYER_WITNESS, AbilityTrigger.ON_BLOCK_HARVEST, AbilityTrigger.ON_BLOCK_INSPECT, AbilityTrigger.ON_ENTITY_INSPECT));
+        resolver = new SeededAbilityResolver(catalog, new obtuseloot.memory.ArtifactMemoryEngine(), new obtuseloot.ecosystem.ArtifactEcosystemSelfBalancingEngine(),
+                new obtuseloot.lineage.LineageRegistry(), new obtuseloot.lineage.LineageInfluenceResolver(), null);
+        chance = new Random(terms.seed ^ 0x4445454453L);
         random = new Random(terms.seed); terrain = new Random(terms.seed ^ 0x5445525241494EL);
         var identities = new Random(terms.seed ^ 0x4944454E54495459L);
         ecosystem = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
@@ -269,13 +365,14 @@ final class ModeledWorld implements AutoCloseable {
         for (int s = 0; s < terms.sites; s++) {
             var site = new Site(s);
             sites.add(site);
+            if (terms.doing != null) { site.foes = some(FOES, s, 4); site.foods = some(FOODS, s, 3); site.made = some(MADE, s, 5); }
             for (int k = 0; k < terms.kindsPerSite; k++) settle(site, k);
             for (int k = 0; k < 2; k++) {
                 var sort = new Sort(names.get(nextName++), false, false, "", List.of(), "", -1);
                 for (int i = 0; i < 100 * terms.size / 48 * terms.size / 48; i++) { var spot = new Spot(nextSpot++, sort, terrain.nextInt(terms.size), terrain.nextInt(terms.size)); spot.common = true; site.common.add(spot); site.add(spot); }
             }
             for (int p = 0; p < terms.players; p++) {
-                var player = new Player(new UUID(1, players.size()), site);
+                var player = new Player(new UUID(1, players.size()), site, players.size());
                 player.x = random.nextInt(terms.size); player.z = random.nextInt(terms.size);
                 players.add(player);
                 for (int slot = 0; slot < SLOTS.size(); slot++) equip(player, slot);
@@ -323,6 +420,7 @@ final class ModeledWorld implements AutoCloseable {
                 for (int slot = 0; slot < SLOTS.size(); slot++)
                     if (random.nextDouble() < terms.loss) { deaths.put(player.worn[slot].number, turn); equip(player, slot); }
                 act(player);
+                if (terms.doing != null) deeds(player);
             }
         }
     }
@@ -333,7 +431,7 @@ final class ModeledWorld implements AutoCloseable {
         var here = player.site.position(player.x, player.z);
         var from = heredity == Heredity.KIT && KIT_EVENLY && everyone.size() >= population() ? evenly(player) : heredity != Heredity.NEUTRAL ? ecosystem
                 : everyone.size() < population() || random.nextDouble() < founders[Math.min(founders.length - 1, turn / 500)] ? founding : evenly(player);
-        var item = from.createEquipment(player.id, SLOTS.get(slot), here, random);
+        var item = from.createEquipment(player.id, kind(player, slot), here, random);
         int parent = item.getParentStorageKey() == null ? -1 : numbers.get(item.getParentStorageKey());
         if (heredity == Heredity.REDRAWN) item.setAbilities(null);
         if (heredity == Heredity.UNAIDED && parent < 0) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.evenly(catalog, item, random));
@@ -417,10 +515,14 @@ final class ModeledWorld implements AutoCloseable {
     }
     private AbilityOutcomeObservation observation(Artifact item, AbilityDefinition ability, WorldPosition where, AbilityOutcomeType type,
                                                   double benefit, List<String> subjects, long recovery, boolean deliberate) {
+        return observation(item, ability, where, type, benefit, subjects, recovery, deliberate, type + ":" + turn);
+    }
+    private AbilityOutcomeObservation observation(Artifact item, AbilityDefinition ability, WorldPosition where, AbilityOutcomeType type,
+                                                  double benefit, List<String> subjects, long recovery, boolean deliberate, String key) {
         var runtime = deliberate ? AbilityRuntimeContext.intentional(AbilitySource.OTHER) : AbilityRuntimeContext.passive(AbilitySource.OTHER);
         var context = new AbilityEventContext(ability.trigger(), item, item.getItemReputation(), 1, "modeled", runtime, null, true, where)
                 .withGameTick(ecosystem.pool().gameTick());
-        var result = AbilityExecutionResult.observed(ability, context, type, benefit, null, "").withObservationKey(type + ":" + turn)
+        var result = AbilityExecutionResult.observed(ability, context, type, benefit, null, "").withObservationKey(key)
                 .withPerformance(new AbilityPerformanceMeasurement(benefit, recovery)).withSubjects(subjects);
         return new AbilityOutcomeObservation(context, result, ability, 0);
     }
@@ -505,7 +607,186 @@ final class ModeledWorld implements AutoCloseable {
         if (terms.living && spot.sort == player.need) want(player);
         if (click) input(player, spot.sort.creature ? AbilityTrigger.ON_ENTITY_INSPECT : AbilityTrigger.ON_BLOCK_INSPECT, before);
         if (spot.sort.crop) input(player, AbilityTrigger.ON_BLOCK_HARVEST, before);
+        if (terms.doing == null) return;
+        // What is broken drops something, and an animal that was fed may have young.
+        if (!click) deed(player, AbilityTrigger.ON_BLOCK_BREAK, before, before.kind());
+        if (spot.sort.creature && chance.nextDouble() < terms.doing.breed) deed(player, AbilityTrigger.ON_BREED, before, before.kind());
     }
+
+    // ------------------------------------------------------------------ what players do besides
+
+    private static final List<String> FOES = List.of("zombie", "skeleton", "spider", "creeper", "drowned", "slime", "witch", "enderman");
+    private static final List<String> FOODS = List.of("bread", "cooked_beef", "apple", "baked_potato", "carrot", "cooked_cod");
+    private static final List<String> MADE = List.of("torch", "stick", "oak_planks", "chest", "furnace", "ladder", "bucket", "iron_ingot", "bread", "arrow");
+    /** Every place has some of them, and its neighbour partly others. */
+    private static List<String> some(List<String> of, int site, int many) {
+        var some = new ArrayList<String>(many);
+        for (int k = 0; k < many; k++) some.add(of.get((site * 2 + k) % of.size()));
+        return some;
+    }
+    /** The first most often, the next half as often, then a third as often, as with what players want. */
+    private String pick(List<String> of) {
+        double total = 0;
+        for (int k = 0; k < of.size(); k++) total += 1.0 / (k + 1);
+        double roll = chance.nextDouble() * total;
+        int at = 0;
+        while (at < of.size() - 1 && (roll -= 1.0 / (at + 1)) > 0) at++;
+        return of.get(at);
+    }
+    /** What was made or eaten is known by what it is; it is nowhere, and nothing can be done to it. */
+    private static Thing made(String kind) { return new Thing("made:" + kind, kind, new TreeMap<>(), 0, 0, 0); }
+    private static boolean nowhere(Thing thing) { return thing.id().startsWith("made:"); }
+    private static boolean shot(Thing thing) { return thing.id().startsWith("shot:"); }
+    private static boolean foe(Thing thing) { return thing.id().startsWith("foe:"); }
+
+    /** One turn of what a player does besides going after things. Nothing here asks what they have on. */
+    private void deeds(Player player) {
+        var doing = terms.doing;
+        later = 0;
+        if (chance.nextDouble() < doing.jump) deed(player, AbilityTrigger.ON_JUMP, null, "jump");
+        if (chance.nextDouble() < doing.sneak) deed(player, AbilityTrigger.ON_SNEAK, null, "sneak");
+        if (chance.nextDouble() < doing.fall) deed(player, AbilityTrigger.ON_HURT, null, "fall");
+        if (chance.nextDouble() < doing.eat) { String food = pick(player.site.foods); deed(player, AbilityTrigger.ON_EAT, made(food), food); }
+        if (chance.nextDouble() < doing.craft) {
+            String thing = pick(player.site.made);
+            for (var worn : player.worn) worn.item.addExperience(thing + "[]");
+            deed(player, AbilityTrigger.ON_CRAFT, made(thing), thing);
+        }
+        if (player.foe == null && chance.nextDouble() < doing.fight) {
+            player.foe = new Thing("foe:" + nextFoe++, pick(player.site.foes), new TreeMap<>(Map.of("health", "20")), player.x + 2, 64, player.z);
+            player.exchanges = doing.exchanges;
+            deed(player, AbilityTrigger.ON_NOTICED, player.foe, player.foe.kind());
+        }
+        if (player.foe == null) return;
+        // It stays at them while they go on with what they were doing.
+        var foe = player.foe = new Thing(player.foe.id(), player.foe.kind(), player.foe.state(), player.x + 2, 64, player.z);
+        if (kind(player, 0) == EquipmentArchetype.BOW) {
+            // A shot is half a second in the air before it is highest and as long again before it comes down.
+            String id = "shot:" + nextFoe++;
+            deed(player, AbilityTrigger.ON_SHOOT, new Thing(id, "arrow", new TreeMap<>(), player.x, 65, player.z), ActionTarget.SHOT);
+            later = 10;
+            deed(player, AbilityTrigger.ON_PROJECTILE_APEX, new Thing(id, "arrow", new TreeMap<>(), player.x + 1, 66, player.z), ActionTarget.SHOT);
+            later = 20;
+            if (chance.nextDouble() < doing.hit) { dealtWith(player, foe); deed(player, AbilityTrigger.ON_PROJECTILE_HIT, foe, foe.kind()); player.exchanges--; }
+            else deed(player, AbilityTrigger.ON_PROJECTILE_LAND, new Thing(id, "arrow", new TreeMap<>(), player.x + 4, 64, player.z), ActionTarget.SHOT);
+        } else {
+            dealtWith(player, foe);
+            deed(player, AbilityTrigger.ON_STRIKE, foe, foe.kind());
+            player.exchanges--;
+        }
+        later = 30;
+        if (chance.nextDouble() < doing.hurt) deed(player, chance.nextInt(3) == 0 ? AbilityTrigger.ON_BLOCKED : AbilityTrigger.ON_HURT, foe, foe.kind());
+        if (player.exchanges <= 0) { deed(player, AbilityTrigger.ON_SLAY, foe, foe.kind()); player.foe = null; }
+        later = 0;
+    }
+    /** A blow or a shot that strikes is a use of the creature, as the server has it: whatever told of it is thanked, and items come to know its kind. */
+    private void dealtWith(Player player, Thing foe) {
+        String circumstances = holder(player).words(), words = new Thing("", foe.kind(), new TreeMap<>(), 0, 0, 0).words();
+        for (var worn : player.worn) { worn.item.addExperience(circumstances); worn.item.addExperience(words); }
+        founding.acted(player.id, foe, false, player.site.position(player.x, player.z));
+        ecosystem.acted(player.id, foe, false, player.site.position(player.x, player.z));
+    }
+    /** As the plugin has it: what a player does is what a new item of theirs is meant for, whether or not anything they hold answers it yet. */
+    private void deed(Player player, AbilityTrigger trigger, Thing target, String kind) {
+        occasions.merge(trigger, 1, Integer::sum);
+        founding.did(player.id, kind);
+        ecosystem.did(player.id, kind);
+        filing = kind;
+        input(player, trigger, target);
+        filing = null;
+    }
+    /**
+     * The base abilities that answer one of these occasions and find here what they need every time. The others need
+     * something this world has not: water, fire, wings, bees, a tree, a second player in the fight. So they do nothing here.
+     */
+    private boolean reacts(String ability, Player player) {
+        return switch (ability) {
+            case "combat.marking_strike", "gathering.magnet_hands", "survival.nursery", "precision.arrow_recall" -> true;
+            case "survival.feather_landing" -> "fall".equals(filing);
+            case "sensing.night_eyes" -> "night".equals(holder(player).state().get("time"));
+            // What a bow brings down lies where it fell, away from the archer.
+            case "gathering.reapers_reach" -> kind(player, 0) == EquipmentArchetype.BOW;
+            default -> false;
+        };
+    }
+    /**
+     * As the plugin has it, what an ability does counts at once only when its holder asked for it by a click. The other
+     * rules are kept for looking into what they do, and the experiment never sets them: {@code every} counts each time
+     * an ability answers what its holder does anyway, {@code once} counts that once for each kind of doing, and
+     * {@code deeds} counts base abilities that way and evolved ones only when asked for.
+     */
+    private static final String COUNT = System.getProperty("obtuseloot.count", "asked");
+    private static final boolean EVERY_TIME = COUNT.equals("every"), UNASKED = EVERY_TIME || COUNT.equals("once"), DEEDS = UNASKED || COUNT.equals("deeds");
+    private String answer(AbilityDefinition ability, AbilityTrigger trigger) {
+        return EVERY_TIME || click(trigger) ? AbilityOutcomeType.WORLD_INTERACTION + ":" + turn : ability.id();
+    }
+    /** Looking into what base abilities do to the result; the experiment never sets it. */
+    private static final boolean BASE_REACTIONS = !Boolean.getBoolean("obtuseloot.withoutBaseReactions");
+    private long clock(long tick) { return (long) (tick * 50 / terms.doing.played); }
+    private long price(Sense sense) { return sense.pace().dearer(sense.price(catalog.acts()::ticks, catalog.acts()::show)); }
+    /** A charge that returns by something the holder does: every item they have on watches for it. */
+    private void watch(Player player, AbilityTrigger trigger, Thing target) {
+        for (var worn : player.worn) for (var ability : worn.abilities) {
+            var sense = ability.sense();
+            if (sense == null || !(sense.pace().by() instanceof Sense.Deed deed) || deed.on() != trigger) continue;
+            var before = worn.item.abilityCharge(ability.id());
+            if (before.used() <= 0 || !Sense.holds(deed.when(), new Around(player, worn.item, target, false, trigger))) continue;
+            worn.item.setAbilityCharge(ability.id(), before.paid(sense.pace(), catalog.acts().pays(deed.on()), price(sense)));
+        }
+    }
+    /** Whether the slot can answer the occasion, as the plugin decides it. */
+    private boolean hears(AbilityDefinition ability, AbilityTrigger trigger, int slot) {
+        var policy = ability.sense() != null ? obtuseloot.abilities.AbilityActivationPolicy.evolved(trigger) : catalog.registrationById(ability.id()).activationFor(ability);
+        return policy.slots().contains(PLACES.get(slot));
+    }
+
+    /**
+     * What a verb does in this world, or null where the server would find nothing to do. What it does to a creature or a
+     * shot changes nothing here: this world has no fight that could go otherwise. Being thrown at a thing or taken to it
+     * brings the holder there, and what is done to the holder lasts as long as it says.
+     */
+    private Sense.Act verb(Player player, obtuseloot.abilities.verbs.Verb verb, List<String> args, Sense.Reach reach, Thing at) {
+        long tick = ecosystem.pool().gameTick() + later;
+        boolean self = reach == Sense.Reach.HOLDER;
+        double far = Math.hypot(at.x() - player.x, at.z() - player.z);
+        var skill = verb.skill();
+        Runnable commit = () -> { };
+        switch (verb.name()) {
+            case "push" -> {
+                String way = skill.value("way", args);
+                if (!self && (way.equals("to") || way.equals("over"))) commit = () -> { player.x = Math.clamp(at.x(), 0, terms.size - 1); player.z = Math.clamp(at.z(), 0, terms.size - 1); };
+            }
+            case "put" -> {
+                if (far > skill.count("within", args) || far < 1) return null;
+                commit = () -> { player.x = Math.clamp(at.x(), 0, terms.size - 1); player.z = Math.clamp(at.z(), 0, terms.size - 1); };
+            }
+            case "hold" -> {
+                if (!self) break;
+                if (tick < player.heldUntil) return null;
+                long until = tick + skill.count("lasts", args) * 20L;
+                commit = () -> player.heldUntil = until;
+            }
+            case "view" -> {
+                if (tick < player.viewUntil || far > 96) return null;
+                long until = tick + skill.count("lasts", args) * 20L;
+                commit = () -> player.viewUntil = until;
+            }
+            case "give" -> {
+                if (!self) break;
+                String what = skill.value("what", args);
+                long until = tick + skill.count("lasts", args) * 20L;
+                // As the game has it: an effect that would not last longer than the one already there is not given.
+                if (player.effects.getOrDefault(what, 0L) >= until) return null;
+                commit = () -> player.effects.put(what, until);
+            }
+            default -> { }
+        }
+        return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());
+    }
+    /** Whom an act was done to, without names: the holder, what the occasion was about, or something found. */
+    private static String where(Thing at) { return at.id().equals(Thing.HOLDER) ? "holder" : foe(at) || shot(at) ? "target" : "found"; }
+    /** An act that brings the holder to the thing, so they need not be told the way. */
+    private static boolean takes(Sense.Act act) { return Set.of("push:Lunge", "push:Vault", "put:Blink").contains(act.name()); }
 
     /**
      * Each worn item hears it, if its slot can: only what is in hand hears a click. As on a server, an ability that several
@@ -513,6 +794,7 @@ final class ModeledWorld implements AutoCloseable {
      */
     private void input(Player player, AbilityTrigger trigger, Thing target) {
         boolean click = trigger == AbilityTrigger.ON_BLOCK_INSPECT || trigger == AbilityTrigger.ON_ENTITY_INSPECT;
+        if (terms.doing != null) watch(player, trigger, target);
         var claimed = new HashSet<String>();
         // One moment, one line above the hotbar: what the worn items tell now shares it.
         player.line = 0;
@@ -538,24 +820,37 @@ final class ModeledWorld implements AutoCloseable {
             if (couldScanReady) look("scan while wanting: a worn scan sense would find the want now, and its item is ready");
             if (player.site.spots.stream().anyMatch(spot -> spot.sort == player.need && ripe(spot) && Math.abs(spot.x - player.x) <= 10 && Math.abs(spot.z - player.z) <= 10)) look("scan while wanting: a ripe one is within 10 blocks");
         }
-        for (int slot = 0; slot < SLOTS.size() && answers > 0; slot++) { looking = slot; if ((!click || slot == 0) && input(player, player.worn[slot], trigger, target, claimed)) { answers--; look("answered " + trigger + " slot " + slot); } }
+        for (int slot = 0; slot < SLOTS.size() && answers > 0; slot++) { looking = slot; if ((!click || slot == 0) && input(player, player.worn[slot], slot, trigger, target, claimed)) { answers--; look("answered " + trigger + " slot " + slot); } }
         if (wanting && player.goal != null) look("scan while wanting: led");
     }
 
     /** As the plugin's dispatcher does: the ability used longest ago goes first, and any use makes the whole item recover. */
-    private boolean input(Player player, Worn worn, AbilityTrigger trigger, Thing target, Set<String> claimed) {
+    private boolean input(Player player, Worn worn, int slot, AbilityTrigger trigger, Thing target, Set<String> claimed) {
         boolean answered = false;
-        long tick = ecosystem.pool().gameTick();
+        long tick = ecosystem.pool().gameTick() + later;
         var item = worn.item;
+        long window = obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks();
         for (var ability : worn.abilities.stream().filter(ability -> ability.trigger() == trigger && !claimed.contains(ability.id()))
                 .sorted(Comparator.comparingLong(ability -> item.abilityReadyAt(ability.id()))).toList()) {
             boolean harvest = ability.id().equals("survival.gentle_harvest");
-            if (tick < item.abilitiesReadyAt()) { look("recovering " + trigger + " slot " + looking); return answered; }
+            if (terms.doing != null && !click(trigger) && !hears(ability, trigger, slot)) continue;
+            // An ability with charges of its own pays with those, and one that is only for show has nothing to pay for.
+            // The worlds without deeds keep the rules they were run with: every ability there waits for its item.
+            var pace = terms.doing == null || ability.sense() == null ? Sense.Pace.SHARED : ability.sense().pace();
+            boolean rests = terms.doing == null || pace.charges() == 0 && (ability.sense() == null || !ability.sense().tell().stream().allMatch(reading -> reading.act() != null && catalog.acts().show(reading)));
+            if (rests && tick < item.abilitiesReadyAt()) { look("recovering " + trigger + " slot " + looking); if (terms.doing == null) return answered; continue; }
+            obtuseloot.abilities.sense.Charge charge = null;
+            if (pace.charges() > 0) {
+                charge = item.abilityCharge(ability.id()).settled(pace, price(ability.sense()), clock(tick), tick, player.id);
+                item.setAbilityCharge(ability.id(), charge);
+                if (charge.left(pace) < 1) continue;
+            }
             answered = true; claimed.add(ability.id());
             var here = player.site.position(player.x, player.z);
             boolean deliberate = trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS;
             if (harvest) {
-                ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.CROP_REPLANT, 1, List.of(), 0, deliberate), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+                // A harvest is no click, so in a world that follows the plugin as it is now the replanting counts for nothing by itself.
+                if (terms.doing == null || DEEDS) ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.CROP_REPLANT, 1, List.of(), 0, deliberate), target.kind(), window);
                 replants.add(new Credit(turn, worn.number, ability.id(), target.kind(), null));
                 continue;
             }
@@ -566,6 +861,15 @@ final class ModeledWorld implements AutoCloseable {
             Thing remembered = null;
             List<Sense.Act> acted = List.of();
             var base = sense != null ? null : catalog.registrationById(ability.id());
+            if (base != null && terms.doing != null && !click(trigger) && filing != null && base.liveEffect() instanceof obtuseloot.abilities.effects.Lendable reaction) {
+                // One of the abilities that answer what happens to their holder. It rests as the plugin has it, and nobody asked for it.
+                if (!BASE_REACTIONS || !reacts(ability.id(), player)) continue;
+                item.setAbilityReadyAt(ability.id(), tick + reaction.ticks());
+                if (DEEDS) ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), reaction.ticks(), true, answer(ability, trigger)), filing, window);
+                deeds.add(new Credit(turn, worn.number, ability.id(), filing, null));
+                if (reaction.ticks() > 0) return true;
+                continue;
+            }
             if (base != null && base.liveEffect() instanceof obtuseloot.abilities.effects.Lendable) {
                 // One of the abilities that act. Here it has something to do only where the world has what it acts on, and when clicked on that.
                 var spot = target == null || !click(trigger) ? null : spot(player.site, target);
@@ -573,7 +877,7 @@ final class ModeledWorld implements AutoCloseable {
                 if (doing == null) continue;
                 doing.commit().run();
                 item.setAbilityReadyAt(ability.id(), tick + doing.ticks());
-                ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), doing.ticks(), true), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+                ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), doing.ticks(), true), target.kind(), window);
                 deeds.add(new Credit(turn, worn.number, ability.id(), target.kind(), null));
                 return true;
             }
@@ -582,16 +886,21 @@ final class ModeledWorld implements AutoCloseable {
                 if (ability.id().equals("engineering.redstone_sympathy") && !Set.of("powered", "lit").stream().anyMatch(target.state()::containsKey)) continue;
                 subjects = target == null ? List.of() : List.of(target.id());
             } else {
-                var around = new Around(player, item, target, Sense.click(trigger)); var alone = around.alone();
+                var around = new Around(player, item, target, Sense.click(trigger), trigger); var alone = around.alone();
                 for (var condition : sense.when()) if (fails(sense, condition, alone)) doubted.computeIfAbsent(ability.id(), ignored -> new HashSet<>()).add(condition);
                 var report = sense.sense(around);
                 if (report == null) { look("silent " + trigger); continue; }
+                // What is only for show costs nothing, earns nothing and is not told.
+                if (terms.doing != null && report.showOnly()) { report.acts().forEach(act -> act.commit().run()); continue; }
                 recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
                 remembered = report.remember();
                 acted = report.acts();
-                did = !report.acts().isEmpty() && Sense.click(trigger);
+                // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with what it concerned.
+                did = terms.doing != null ? report.did() && (Sense.click(trigger) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
+                        : !report.acts().isEmpty() && Sense.click(trigger);
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
-                boolean quiet = trigger != AbilityTrigger.ON_BLOCK_INSPECT && trigger != AbilityTrigger.ON_ENTITY_INSPECT
+                // Whatever did something is said each time.
+                boolean quiet = !(terms.doing != null && report.did()) && trigger != AbilityTrigger.ON_BLOCK_INSPECT && trigger != AbilityTrigger.ON_ENTITY_INSPECT
                         && last != null && last.text().equals(report.text()) && turn - last.turn() <= 15;
                 subjects = quiet ? List.of() : report.about().stream().map(Thing::id).toList();
                 if (!quiet && !report.text().isEmpty() && !Sense.click(trigger)) player.line += (player.line > 0 ? Sense.BETWEEN.length() : 0) + ability.name().length() + 2 + report.text().length();
@@ -604,7 +913,7 @@ final class ModeledWorld implements AutoCloseable {
                     boolean mark = thing.id().startsWith(Thing.MARKED);
                     String spotted = mark ? thing.id().substring(Thing.MARKED.length()) : thing.id();
                     String way = Thing.way(thing.x() - player.x, 0, thing.z() - player.z);
-                    if (way.isEmpty() || report.text().contains(way)) player.goal = player.site.byName.getOrDefault(player.need.name(), List.of()).stream().filter(spot -> id(spot).equals(spotted)).findFirst().orElse(null);
+                    if (way.isEmpty() || report.text().contains(way) || report.acts().stream().anyMatch(act -> takes(act) && act.at().id().equals(thing.id()))) player.goal = player.site.byName.getOrDefault(player.need.name(), List.of()).stream().filter(spot -> id(spot).equals(spotted)).findFirst().orElse(null);
                     if (player.goal != null) { look("led by " + trigger + " slot " + looking); player.leader = worn.number + ability.id(); player.marker = mark ? ecosystem.marks().on(spotted).maker().item() : null; player.markForm = marking.get(spotted); player.form = form(sense, alone, thing.id(), doubted.getOrDefault(ability.id(), Set.of())); }
                 }
             }
@@ -614,12 +923,18 @@ final class ModeledWorld implements AutoCloseable {
             }
             if (remembered != null) item.setAbilityWaypoint("perception.sense", new obtuseloot.artifacts.ArtifactWaypoint(WORLD, remembered.x(), 64, remembered.z()));
             // Done last: how the sense led here is read from the world as the sense saw it, and a fire that burns is no longer found as unlit.
-            if (sense != null) for (var act : acted) { act.commit().run(); borrowed.add(new Credit(turn, worn.number, ability.id(), act.at().kind(), null)); }
-            item.setAbilityReadyAt(ability.id(), tick + recovery);
-            // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with it.
-            if (did) ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true), target.kind(), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+            if (sense != null) for (var act : acted) {
+                act.commit().run(); borrowed.add(new Credit(turn, worn.number, ability.id(), act.at().kind(), null));
+                if (terms.doing != null && !act.show()) done.add(new Done(turn, worn.number, ability.id(), filing != null ? filing : target == null ? ActionTarget.NONE : target.kind(), trigger + " " + where(act.at()) + " " + act.name()));
+            }
+            if (charge != null) item.setAbilityCharge(ability.id(), charge.spent());
+            else item.setAbilityReadyAt(ability.id(), tick + recovery);
+            // As in the plugin: what was done in answer to the holder counts at once, anything else when the holder deals with it.
+            String kind = filing != null ? filing : target == null ? ActionTarget.NONE : target.kind();
+            if (did) ecosystem.pool().record(terms.doing == null ? observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true)
+                    : observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true, answer(ability, trigger)), kind, window);
             else ecosystem.observe(observation(item, ability, here, AbilityOutcomeType.INFORMATION, 1, subjects, recovery, deliberate), target == null ? null : target.id());
-            if (recovery > 0) return true;
+            if (recovery > 0 && charge == null) return true;
         }
         return answered;
     }
@@ -755,11 +1070,16 @@ final class ModeledWorld implements AutoCloseable {
         final Player player; final Artifact item; final Thing target, holder;
         /** Whether the holder asked by a click. */
         final boolean asked;
-        Around(Player player, Artifact item, Thing target, boolean asked) { this.player = player; this.item = item; this.target = target; this.asked = asked; holder = ModeledWorld.this.holder(player); }
+        /** The occasion, or null where only something about the world is read. */
+        final AbilityTrigger on;
+        Around(Player player, Artifact item, Thing target, boolean asked) { this(player, item, target, asked, null); }
+        Around(Player player, Artifact item, Thing target, boolean asked, AbilityTrigger on) {
+            this.player = player; this.item = item; this.target = target; this.asked = asked; this.on = on; holder = ModeledWorld.this.holder(player);
+        }
         @Override public Thing holder() { return holder; }
         /** Asked how a sense works, not what it tells now: then the line is empty. */
         private boolean alone;
-        Around alone() { var free = new Around(player, item, target, asked); free.alone = true; return free; }
+        Around alone() { var free = new Around(player, item, target, asked, on); free.alone = true; return free; }
         @Override public int taken() { return SHARED && !alone ? player.line : 0; }
         @Override public Thing target() { return target; }
         @Override public Thing mark() {
@@ -776,6 +1096,19 @@ final class ModeledWorld implements AutoCloseable {
             var spot = target == null || !asked ? null : spot(player.site, at);
             return spot == null ? null : ModeledWorld.this.act(name, spot, at);
         }
+        /** As the plugin decides it: whom or what a verb may be done to depends on the occasion and on what the thing is. */
+        @Override public Sense.Act act(String name, List<String> args, Thing at) {
+            var verb = terms.doing == null || catalog.verbs() == null ? null : catalog.verbs().get(name);
+            if (verb == null) return args.isEmpty() ? act(name, at) : null;
+            if (on == null) return null;
+            boolean self = at.id().equals(Thing.HOLDER), about = !self && target != null && target.id().equals(at.id());
+            if (!self && nowhere(at)) return null;
+            var reaches = verb.skill().reaches();
+            Sense.Reach reach = self ? Sense.Reach.HOLDER
+                    : about && shot(at) && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(on) ? Sense.Reach.OWN
+                    : about && (foe(at) || creature(player, at)) && reaches.contains(Sense.Reach.MET) && Sense.Reach.MET.on(on) ? Sense.Reach.MET : Sense.Reach.TOWARD;
+            return reaches.contains(reach) ? verb(player, verb, verb.skill().settled(args), reach, at) : null;
+        }
         @Override public Thing nearest(Thing from, Sense.Nearest near) {
             var wanted = near.kind();
             int range = near.range();
@@ -791,6 +1124,10 @@ final class ModeledWorld implements AutoCloseable {
                 var thing = ModeledWorld.this.thing(spot);
                 if (wanted.fits(thing)) { best = thing; closest = far; }
             }
+            // The creature they are fighting is there to be found too.
+            var foe = player.foe;
+            if (foe != null && !foe.id().equals(from.id()) && wanted.fits(foe) && Math.abs(foe.x() - from.x()) <= range && Math.abs(foe.z() - from.z()) <= range
+                    && Math.pow(foe.x() - from.x(), 2) + Math.pow(foe.z() - from.z(), 2) < closest) best = foe;
             return best;
         }
     }

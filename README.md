@@ -22,7 +22,9 @@ New artifacts inherit from the ones that did well nearby.
 4. **It becomes something.** With enough history an artifact awakens, and later converges with a second theme. The item
    itself stays the same item.
 
-`/ol info` shows the artifact in your hand.
+`/ol info` shows the artifact in your hand. Its name has the colour of its rarity, and its text says how rare it is,
+which traits it inherited and what each ability does; see [how an artifact looks](docs/look.md). Nothing has to be
+downloaded for any of it.
 
 ---
 

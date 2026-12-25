@@ -182,7 +182,7 @@ public final class EquipmentAbilityService {
         if (active == null || !ownCopy && EquipmentBindings.SLOTS.stream()
                 .noneMatch(worn -> key.equals(keyReader.apply(active.getInventory().getItem(worn))))) return;
         if (!dormantCopies.observe(player.getUniqueId(), key, ticks)) return;
-        player.sendMessage(dormantMessage(ArtifactPresentation.NAME_STYLE + artifact.getDisplayName()));
+        player.sendMessage(dormantMessage(ArtifactPresentation.name(artifact)));
         logger.warning("Duplicated artifact '" + artifact.getDisplayName() + "' (" + key + "): "
                 + (ownCopy ? player.getName() + " has two copies equipped" : active.getName() + " is using one copy and "
                 + player.getName() + " has another equipped") + "; the copy in " + player.getName() + "'s " + slot + " slot is dormant.");
@@ -286,7 +286,7 @@ public final class EquipmentAbilityService {
         for (var part : click) for (var result : part.executions()) {
             if (!"ability-recovering".equals(result.suppressionReason())) continue;
             var item = part.context().artifact();
-            obtuseloot.integrations.StateLine.send(player, recoveringMessage(ArtifactPresentation.NAME_STYLE + item.getDisplayName(),
+            obtuseloot.integrations.StateLine.send(player, recoveringMessage(ArtifactPresentation.name(item),
                     item.abilitiesReadyAt() - part.context().gameTick()));
             return;
         }

@@ -345,14 +345,6 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         for (var condition : when) if (!condition.holds(read(condition.of(), around, found))) return false;
         return true;
     }
-    /**
-     * Whether the occasion is something the holder did or that was done to them. Then what an ability does in answer counts
-     * as done at once, as a base ability's act does. Travelling and company only pass: what an item does to its holder by
-     * itself then is nothing anyone brought about.
-     */
-    public static boolean happens(AbilityTrigger input) {
-        return switch (input) { case ON_WORLD_SCAN, ON_PLAYER_WITNESS, ON_WORN -> false; default -> true; };
-    }
 
     /**
      * What one use costs in ticks, as far as the ability itself says: its parts, and what {@code ticks} says each act costs.

@@ -46,6 +46,15 @@ Items (`play`):
 - I2. An item enchanted at a table by the client keeps its new enchantments and receives the same text.
 - I3. After the client takes a found item, `/ol info` prints the same name and lines as the item shows.
 - I4. A name set in an anvil is kept when the abilities are rendered again; other lore lines are kept.
+- L1. The look of an item (added 2026-12-25 with the look, before its first run). The held artifact's name begins with
+  the colour of its rarity; the first line of its text is the rarity with its sign in that colour (`◇ Common`,
+  `◆ Uncommon`, `✦ Rare` or `★ Epic`), a dot and what the item is; the game's own rarity on the item is the same one;
+  the second line names three traits; and under `Abilities` every ability is listed in gold after `▸`.
+  Two script mistakes in its first two runs (2026-12-25), changed before the third; what is expected of the plugin is
+  unchanged. The probe asked the item whether it carries a rarity of its own, and the game keeps none on an item whose
+  rarity is the one its material has anyway (a common axe), so it now reads the rarity the item has in effect. And the
+  check took the second line of a wrapped hint for an ability, because that line begins with its colour and then the
+  indent; it now looks at the text without colours.
 - I5. `/ol force-awaken` and `/ol force-converge` keep the material, enchantments, damage and storage key. A second later,
   and after the restart, the item is still awakened and converged, and its text names no other equipment and no internal id.
 - I6. An ordinary melee kill by an item with enough history awakens and converges it, with the same guarantees.
@@ -337,7 +346,9 @@ motion looks right is not checked. Where the server's own state is meant, the pr
 - F1. The owner's vault. An iron spear with `on_strike tell target.do-push-over-2`; a cow stands three blocks east. One
   strike: the server throws the striker up and east (a velocity for themselves reaches their client, upward and
   eastward), cloud particles reach both players, and neither chat nor the line above
-  the hotbar says anything. The spear then rests and is a possible parent. A second strike while it rests throws nobody.
+  the hotbar says anything. The spear then rests and is no possible parent yet. A second strike while it rests throws
+  nobody, and makes the spear a possible parent: its holder went on with the creature. (Changed 2026-12-25 with the
+  counting rule, before its next run. Until then the throw itself made the spear a possible parent.)
   A fall of five blocks straight after a throw costs no health; the same fall without a throw costs 2.
 - F2. Without `obtuseloot.verb.push` a strike throws nobody and the spear does not rest.
 - F3. Iron spears are found beside that spear until sixty descend from it, or two hundred are found. At least one of
@@ -376,7 +387,10 @@ motion looks right is not checked. Where the server's own state is meant, the pr
   struck.
 - F13. A shot that strikes a creature (added 2026-12-24 with the occasion, before its first run). A bow with
   `on_projectile_hit tell target.do-toss-up-3`; a cow stands seven blocks east in the lane. After one level shot the
-  cow is hurt and is thrown more than a block and a half up, nothing is said, the bow rests and is a possible parent.
+  cow is hurt and is thrown more than a block and a half up, nothing is said, the bow rests and is no possible parent
+  yet. A second shot that strikes the same cow makes it one. (Changed 2026-12-25 with the counting rule, before its
+  next run. Until then the lift itself made the bow a possible parent, and a shot was no way of going on with a
+  creature.)
   (First run, on MySQL and YAML: failed, and rightly. The plugin took the shooter for what the occasion is about, as
   it does for a blow taken, so there was nothing to throw. Fixed in `ServerSurroundings`. The script also asked for a
   creature's health, which the probe did not report; it does now.)
@@ -597,3 +611,9 @@ each player.
 
 **With that change (final state of the day, the save every five minutes as shipped):** 130 of 131 with two players on
 MySQL, SQLite and YAML alike, and 7 of 7 after the restart; the one failure is E5 (6, 8 and 2 of 20).
+
+**2026-12-25, with the counting rule and the look (YAML, two players):** the whole kit 163 of 165 and 8 of 8 after the
+restart. The two failures: E5 again (7 of 20 offspring keep the parent's sense), and L1 in its first run, by the two
+script mistakes noted at L1; run again alone with its scenario, 4 of 4 and 8 of 8. F1 and F13, rewritten for the
+counting rule before this run, passed: a leap at a blow and a lift at a shot leave the item no possible parent, and
+it becomes one when its holder strikes or shoots the creature again. SQLite and MySQL were not run on this state.

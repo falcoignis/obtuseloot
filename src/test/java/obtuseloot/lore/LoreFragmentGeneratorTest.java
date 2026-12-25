@@ -25,15 +25,19 @@ class LoreFragmentGeneratorTest {
     void anItemSaysWhatItIsWhatItBecameAndALittleStory() {
         Artifact artifact = seeded(202L, EquipmentArchetype.DIAMOND_CHESTPLATE);
         List<String> fresh = loreEngine.buildLoreLines(artifact, new ArtifactReputation());
-        assertEquals(2, fresh.size(), fresh.toString());
-        assertEquals("§7Guarding chestplate", fresh.getFirst());
+        assertEquals(3, fresh.size(), fresh.toString());
+        assertEquals("§f◇ Common §8· §7Guarding chestplate", fresh.getFirst());
+        assertTrue(fresh.get(1).matches("§8Traits §7[a-z]+ §8· §7[a-z]+ §8· §7[a-z]+"), fresh.get(1));
+        assertEquals(LoreEngine.traits(artifact), LoreEngine.traits(artifact), "its own, so the same wherever it lies");
         assertTrue(fresh.getLast().startsWith("§7§o"), fresh.toString());
 
         artifact.setAwakeningPath("Executioner's Oath");
         artifact.setConvergencePath("reaper-vow");
         List<String> grown = loreEngine.buildLoreLines(artifact, new ArtifactReputation());
-        assertEquals(List.of("§7Guarding chestplate", "§dAwakened: §fExecutioner's Oath", "§6Converged: §fReaper Vow"), grown.subList(0, 3));
-        assertEquals(4, grown.size(), grown.toString());
+        assertEquals(List.of("§f◇ Common §8· §7Guarding chestplate", fresh.get(1), "§3Awakened: §fExecutioner's Oath", "§3Converged: §fReaper Vow"), grown.subList(0, 4));
+        assertEquals(5, grown.size(), grown.toString());
+        artifact.setRarity(obtuseloot.artifacts.Rarity.RARE, 4);
+        assertEquals("§b✦ Rare §8· §7Guarding chestplate", loreEngine.buildLoreLines(artifact, new ArtifactReputation()).getFirst());
     }
 
     @Test

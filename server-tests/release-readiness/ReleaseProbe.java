@@ -578,6 +578,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("awakening", artifact == null ? null : artifact.getAwakeningPath()); row.put("convergence", artifact == null ? null : artifact.getConvergencePath());
             row.put("name", held.hasItemMeta() && held.getItemMeta().hasDisplayName() ? held.getItemMeta().getDisplayName() : null);
             row.put("lore", held.hasItemMeta() ? held.getItemMeta().getLore() : null);
+            row.put("rarity", held.hasData(io.papermc.paper.datacomponent.DataComponentTypes.RARITY) ? held.getData(io.papermc.paper.datacomponent.DataComponentTypes.RARITY).name() : null);
             if (artifact != null) { var rep = artifact.getItemReputation(); row.put("progress", Map.of("kills", rep.getKills(), "bossKills", rep.getBossKills(), "brutality", rep.getBrutality(), "precision", rep.getPrecision(),
                     "survival", rep.getSurvival(), "mobility", rep.getMobility(), "chaos", rep.getChaos(), "consistency", rep.getConsistency(), "memories", artifact.getMemory().snapshot().toString(), "archetype", artifact.getArchetypePath())); }
             row.put("equipped", core().getEquipmentAbilities().equipped(player.getUniqueId()).keySet().toString());

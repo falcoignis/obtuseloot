@@ -30,8 +30,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
     /** A report such as "Weather Omen: clear sky | no thunder" with its title and separators told apart by color. */
     static String chat(String report) {
         int title = report.indexOf(": ");
-        if (title < 0) return "§7" + report;
-        return "§b" + report.substring(0, title + 1) + "§7" + report.substring(title + 1).replace(" | ", " §8| §7");
+        return obtuseloot.text.Look.told(report);
     }
     protected record Report(String text, String key, double benefit, AbilityOutcomeType type,
                             Runnable commit, Runnable rollback, List<String> subjects, int parts, long extra, boolean apart) {

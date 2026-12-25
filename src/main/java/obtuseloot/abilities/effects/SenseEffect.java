@@ -53,7 +53,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         return now;
     }
     private static String charges(AbilityDefinition definition, int left, int of) {
-        return "§b" + definition.name() + "§8 · §7" + left + " of " + of + (of == 1 ? " charge" : " charges");
+        return obtuseloot.text.Look.pair(obtuseloot.text.Look.NAMED, definition.name(), obtuseloot.text.Look.TEXT + left + " of " + of + (of == 1 ? " charge" : " charges"));
     }
 
     /** What an ability does while its item is worn: nothing sets it off, so it is looked at with the rest of what a player has on. */
@@ -112,12 +112,12 @@ public final class SenseEffect extends MeasuredUtilityEffect {
             item.setAbilityCharge(definition.id(), spent);
             obtuseloot.integrations.StateLine.send(player, charges(definition, spent.left(pace), pace.charges()));
         };
-        // What the holder did or what was done to them, and a click above all, makes what the ability does in answer count
-        // at once, as a base ability's act does. What an item does to its holder by itself while they travel is told like
-        // anything else: nothing brought it about. Whatever did something is said each time.
+        // What was asked for by a click counts at once. What an item does by itself, in answer to a jump or a blow or
+        // while its holder travels, counts like anything it tells: when the holder goes on to deal with what it was done
+        // to. Whatever did something is said each time.
         boolean did = report.did();
         String key = did ? text + ":" + context.gameTick() : text;
-        var kind = did && Sense.happens(context.trigger()) ? AbilityOutcomeType.WORLD_INTERACTION : null;
+        var kind = did && Sense.click(context.trigger()) ? AbilityOutcomeType.WORLD_INTERACTION : null;
         if (report.remember() == null) return new Report(text, key, 1, kind == null ? AbilityOutcomeType.INFORMATION : kind, acts, () -> { })
                 .about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null);
         var previous = item.abilityWaypoint(ID);

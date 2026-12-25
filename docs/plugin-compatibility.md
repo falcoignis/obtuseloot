@@ -34,7 +34,7 @@ All three plugins stay optional; an adapter's classes are only touched with its 
 
 **PlaceholderAPI.** `%obtuseloot_equipped_count%`, `%obtuseloot_integration_<auraskills|luckperms|placeholderapi>%` and, per
 slot (`mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`), `%obtuseloot_<slot>_<field>%` with the fields `present`,
-`name`, `key`, `seed`, `lineage`, `generation`, `evolution`, `reputation`, `abilities`, `passives` and:
+`name`, `key`, `seed`, `lineage`, `generation`, `rarity`, `traits`, `evolution`, `reputation`, `abilities`, `passives` and:
 
 | Field | Value |
 | --- | --- |

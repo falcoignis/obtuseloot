@@ -45,6 +45,8 @@ public final class EquipmentViews {
             values.put("key", binding.key()); values.put("seed", Long.toString(binding.seed()));
             values.put("lineage", Objects.toString(artifact.getLatentLineage(), ""));
             values.put("generation", Integer.toString(artifact.getInheritanceGeneration()));
+            values.put("rarity", artifact.getRarity().word());
+            values.put("traits", String.join(", ", obtuseloot.lore.LoreEngine.traits(artifact)));
             values.put("evolution", Objects.toString(artifact.getEvolutionPath(), ""));
             values.put("reputation", Integer.toString(artifact.getItemReputation().getTotalScore()));
             values.put("abilities", String.join(", ", abilities.getOrDefault(entry.getKey(), List.of())));

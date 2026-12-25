@@ -76,7 +76,7 @@ public class ConvergenceEngine {
             convergencePairFound.incrementAndGet();
             Artifact replacement = createReplacement(context, recipe, expansion);
             if (player != null) {
-                player.sendMessage(TransitionMessage.of("§6", artifact, "converged", recipe.id(),
+                TransitionMessage.mark(player, TransitionMessage.of(obtuseloot.text.Look.STEP, artifact, "converged", recipe.id(),
                         textResolver.compose(replacement, ArtifactTextChannel.CONVERGENCE, recipe.id())));
             }
             convergenceApplied.incrementAndGet();

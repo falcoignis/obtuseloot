@@ -244,8 +244,15 @@ and dated validation status; this is not proof of natural niche formation.
   nothing (`MeasuredUtilityEffect.execute`). One firing
   does one act, and its ticks are added to the recovery (`Report.plus`). An act asked for by a click counts at once as
   `WORLD_INTERACTION`. See `docs/abilities-that-act.md`.
+- **What counts as of use (since 2026-12-25; Claude's decision, the owner's to overturn).** `LocalEcosystem.observe`
+  records an outcome at once only when its trigger is one the holder asks by (`AbilityTrigger.asked`: a click on a block
+  or a creature, the ritual click, a jump pressed in the air). Every other outcome, from a base ability or an evolved
+  one, goes to `FollowThrough` like a report and counts when the holder goes on with what it named. 28 of the 54 base
+  abilities answer a happening by themselves and name nothing, so they are no longer counted and not selected for.
+  Reason and numbers: `docs/open-ended-evolution.md`, "What counts, measured".
 - **`FollowThrough`** holds each report for 600 ticks. It becomes a measured outcome when the holder clicks, breaks, hits or
-  reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). Not credited: clicking the asked thing again,
+  reaches something it named (`FollowThroughListener`, arrivals every 20 ticks). A shot of the holder's that strikes a
+  creature is a hit (since 2026-12-25). Not credited: clicking the asked thing again,
   a punch that breaks nothing, a remembered place the holder already stands on, an item that changed hands.
 - **Parent choice (since 2026-12-23):** `LocalInheritancePool.selectionCandidates` gives each kind of thing the holder deals with
   the same chance (`did` and `kindsOf`: acts within the evidence window, not saved) and shares it among the parents by the

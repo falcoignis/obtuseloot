@@ -174,7 +174,9 @@ class VerbsTest {
         assertTrue(AbilityActivationPolicy.fits(AbilityTrigger.ON_PROJECTILE_HIT, item(EquipmentArchetype.TRIDENT)));
         assertFalse(AbilityActivationPolicy.fits(AbilityTrigger.ON_PROJECTILE_HIT, item(EquipmentArchetype.IRON_SWORD)));
         assertFalse(AbilityActivationPolicy.fits(AbilityTrigger.ON_PROJECTILE_HIT, item(EquipmentArchetype.IRON_HELMET)));
-        assertTrue(Sense.happens(AbilityTrigger.ON_PROJECTILE_HIT));
+        // Nobody asked for it: what it does counts when the holder goes on to deal with the creature, not by happening.
+        assertFalse(AbilityTrigger.ON_PROJECTILE_HIT.asked());
+        assertTrue(AbilityTrigger.ON_ENTITY_INSPECT.asked());
         assertTrue(obtuseloot.abilities.sense.SenseMutation.INPUTS.contains(AbilityTrigger.ON_PROJECTILE_HIT));
         assertEquals(21, obtuseloot.abilities.sense.SenseMutation.INPUTS.size());
     }

@@ -299,6 +299,23 @@ choices for review, not a new owner-confirmed balance policy. Read
   specific, so no custom resource packs or anything, but we need nice looking player facing info showing item rarity
   and traits and name and lore etc".** So: no resource pack and no client mod, ever; one style for an item's name,
   rarity, traits and lore wherever a player meets them.
+- **What was built for it (Claude's design, 2026-12-25; all of it open to the owner).** `docs/look.md` describes it.
+  One palette, `text/Look`, for the item, chat, the line above the hotbar and the commands: a name in the colour of
+  its rarity, gold for what the plugin names (an ability, a heading), dark aqua for a step in an item's own life, grey
+  for what is told, white for what it is told about, dark grey for what holds a line together. An item's text reads:
+  rarity with a sign and what the item is; three traits; awakened and converged when it is; its story; its abilities.
+  Three choices in it are Claude's and not the owner's:
+  1. **Rarity is how much an item tells or does, set beside the last 256 items the server made**, in the game's four
+     rarities and colours (at most one in two is uncommon, one in eight rare, one in thirty-two epic; nothing is rare
+     until 32 items were made). There was no rarity before, and the plugin has no drop table to take one from. It is
+     worked out when an item's abilities are first known and when they change, and kept with the item, so it stays
+     true in a chest. It is a label: no ability and no choice of a parent reads it, so it steers nothing. A rarity by
+     how few items share an ability was considered and left, because every new line would start as the rarest thing
+     there is and every proven one would be common.
+  2. **"Traits" are the three inherited traits an item has most of**, in one word each. The owner's message names
+     traits without saying which; the nine genes are the only inherited traits an item has.
+  3. **The name an item was given by the plugin is recorded on the item**, since its colour now changes with its
+     rarity and can no longer mark it. A name that reads otherwise was given in an anvil and is kept, as before.
 - **The line above the hotbar is for changes only (owner, 2026-12-24): "the line above the hotbar should only be used
   to show state changes etc since we already use it for sontant health/mana info on the server".** So nothing stands
   there for long and nothing is repeated there: a brief word when something begins, ends, is spent or comes back.
@@ -321,6 +338,28 @@ choices for review, not a new owner-confirmed balance policy. Read
 - **Sub-agents (owner, 2026-12-24): "make use of subagents to keep things moving along. be judicious about what type of
   agent since i've still got a 5 hourly limit to worry about".** A few at a time, the light read-only kind for
   surveys, full ones only for work that has to write or test.
+- **What counts as of use (Claude's decision, 2026-12-25; the owner's to overturn).** What an ability does counts at
+  once only when its holder asked for it: a click with the item on a block or a creature, or a jump pressed in the
+  air. Anything else, told or done, counts when the holder goes on with what it concerned (breaks, clicks or strikes
+  it; a shot that strikes counts as a strike). Until this day whatever a base ability did counted every time, and so
+  did what evolved abilities did since 2026-12-24. Measured in the test world with deeds, any credit for what an item
+  does by itself brought finding down to about a third of the hand-made kit's level (trips led 0.41 to 0.52 against
+  1.34); with this rule it is level with the kit (1.40). It is also the owner's fourth requirement read strictly:
+  survival by what is measured in the game, and an effect nobody asked for is not a measured wish. **What it costs,
+  which is why it is the owner's to overturn:** the 28 base abilities that answer a happening by themselves (the
+  replanting hoe, the magnet hands, the soft landing and the like) are no longer selected for, and neither is any
+  evolved leap, shove or change of size that names nothing its holder then deals with. They vary by mutation and
+  travel with items that earn their place by finding or by something asked for. Nothing in the plugin can tell a
+  liked leap from an unwanted one. The alternative the owner may prefer is to count them and accept that they crowd
+  out finding. Numbers and the other rules tried: `docs/open-ended-evolution.md`, "What counts, measured".
+- **Row 5 in a world where abilities act (Claude's reading of the owner's answer on growth, 2026-12-25).** "Plenty of
+  different things done" takes the place of growth: at least ten ways of doing in even use among a hundred abilities
+  that do something, lasting, not owed to the aids, new ways still coming into use, and more acting abilities than
+  random parents give. The threshold of ten is Claude's. Growth is printed and not judged. The sixth registered run
+  is 24,000 turns long, a quarter of the earlier ones, because a turn in these worlds does several times as much.
+- **Fewer sub-agents (owner, 2026-12-25): "reduce your use of sub-agents by 20-30%".** Said after the usage limit
+  was reached during the work. So: work alone as the rule, and a helper only where it clearly saves more than it
+  costs.
 - The version is `0.10.0-dev` and the draft notes are in `releases/unreleased/` (implementation choice). The release workflow
   refuses any other tag. Merging into `main` no longer waits for a tag.
 

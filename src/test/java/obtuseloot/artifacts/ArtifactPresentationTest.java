@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,8 +28,20 @@ class ArtifactPresentationTest {
         List<String> lines = ArtifactPresentation.loreLines(List.of("§7Storied", "", "§oA fragment"),
                 List.of(footprint, harvest, footprint), ability -> Map.of(footprint.id(), "Look down.", harvest.id(), "").get(ability.id()));
 
-        assertEquals(List.of("§7Storied", "§oA fragment", "", "§fAbilities",
-                "§b• Footprint Memory", "  §7Look down.", "§b• Gentle Harvest"), lines);
+        assertEquals(List.of("§7Storied", "§oA fragment", "", "§8Abilities",
+                "§6▸ Footprint Memory", "  §7Look down.", "§6▸ Gentle Harvest"), lines);
+    }
+
+    /** A name a player gave in an anvil is theirs, whatever colour the item's own name has by now. */
+    @Test
+    void knowsItsOwnNameFromOneAPlayerGave() {
+        assertTrue(ArtifactPresentation.ours(null, null));
+        assertTrue(ArtifactPresentation.ours("§dOld Blade", null), "written before names took the colour of their rarity");
+        assertFalse(ArtifactPresentation.ours("Stabby", null));
+        assertTrue(ArtifactPresentation.ours("§bOld Blade", "Old Blade"));
+        assertTrue(ArtifactPresentation.ours("§eOld Blade", "Old Blade"), "its rarity changed");
+        assertFalse(ArtifactPresentation.ours("§dStabby", "Old Blade"));
+        assertFalse(ArtifactPresentation.ours("Stabby", "Old Blade"));
     }
 
     /** Players read these words on the item: every ability that can appear needs them, in plain terms and short. */

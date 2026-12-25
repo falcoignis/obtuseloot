@@ -1259,8 +1259,8 @@ that makes them three. The other fourteen are Claude's, in the same spirit, and 
 way a charge comes back. From the first birth on they belong to their line. With the 54 base abilities that makes 72
 things a new item can start with.
 
-**What counts.** As for the base abilities that act: an evolved ability that did something to the world counts once
-each time, on any occasion that the holder brought about or that happened to them. What an item does by itself while
+**What counts** (as first built; changed on 2026-12-25, see "What counts, measured" below). As for the base abilities
+that act: an evolved ability that did something to the world counts once each time, on any occasion that the holder brought about or that happened to them. What an item does by itself while
 its holder travels still has to lead to something, as before. Shows never count, and what is kept while worn does not
 count either, like the eight worn base abilities. Two limits of this are known and not solved:
 
@@ -1295,3 +1295,144 @@ the starting abilities and what players read (done for names, descriptions and `
 with two test players (YAML first). 6e a measure of variety, the test world extended to match, development on seeds
 221 to 226, then a registered run on 801 to 812. 6f one look for everything players see, with nothing to download. 6g
 close integration with PlaceholderAPI, LuckPerms and AuraSkills.
+
+### What counts, measured (2026-12-25)
+
+**The test world now has what players do.** Beside the three worlds of the earlier rounds, which are untouched, there
+are `steady-doing`, `changing-doing` and `living-doing`: the same worlds, in which players also jump, sneak, fall, eat,
+craft, fight with what they hold (a pickaxe, a sword, a bow or a spear, by turns among the players), are struck, kill,
+break blocks and breed animals. Every occasion an evolved ability can listen to comes about, every verb does in the
+model what it does on a server, charges are spent and come back as in the plugin, and seven base abilities answer what
+happens by themselves, as they do on a server. The catalog is the plugin's own. The old worlds give the same numbers
+as before to the last digit (checked on the changing and the living world, 4,000 turns, seed 221, all arms).
+
+**What this world cannot say.** Its players want things found. Nothing in it wants a leap, a view from an arrow or a
+change of size, so it gives what an ability does no value at all. It can show whether abilities that do things crowd
+out finding, and how varied they stay. It cannot show whether players like them.
+
+**Five ways of counting, tried on the development seeds** (`living-doing`, 24,000 turns, seeds 221 to 223, with the
+aids; last third, for each player in 1,000 turns; the numbers are in
+`docs/data/open-ended-evolution/development-2026-12-25-deeds/counting-rules-living-doing.csv`, made on states of the
+test world during the day's work):
+
+| What counts as of use at once | Wants met | Trips led |
+| --- | --- | --- |
+| Items made by hand for this world (the kit) | 6.43 | 1.34 |
+| Parents chosen at random | 5.58 | 0.09 |
+| Whatever an ability did, every time (as built on 2026-12-24) | 5.76 | 0.41 |
+| The same, once for each kind of doing in the time that is looked back on | 5.69 | 0.48 |
+| Evolved abilities only when asked for; base abilities that answer by themselves once | 5.85 | 0.52 |
+| **Only what the holder asked for; anything else when they go on with what it concerned** | **6.52** | **1.40** |
+| The same, with the seven base reactions switched off | 6.41 | 1.24 |
+
+With any credit for what an item does by itself, finding fell to about a third of the kit's level. The cause is plain
+from the births: an ability that fires at every jump or every broken block is "of use" thousands of times, so it and
+whatever shares its item become the parents, whether or not anybody wanted it. Counting each kind of doing once did
+not help: lines then moved to occasions that are filed under many kinds (crafting, eating, kills), and senses that
+answer travelling all but died out (3 to 12 of about 740 evolved abilities worn at the end).
+
+**The rule as it now is in the plugin** (Claude's decision; the owner's to overturn):
+
+- What an ability does counts at once only when its holder **asked for it**: a click with the item on a block or a
+  creature, or a jump pressed in the air, which does nothing else (`AbilityTrigger.asked`).
+- Anything else, told or done, counts when the holder **goes on with what it concerned**: they break, click or strike
+  the thing that was named or that something was done to. That was already the rule for everything an item tells. A
+  shot of theirs that strikes a creature now counts as going on with it, like a blow; until now nothing a bow told or
+  did could be seen to matter.
+- Shows never count, and what is kept while worn does not count, as before.
+
+This is the owner's fourth requirement read strictly: survival is driven by what is measured in the game, and an
+effect nobody asked for is not a measured wish.
+
+**What follows from it, plainly.** Of the 54 base abilities, 14 answer a click and 28 answer by themselves something
+that happens: a block broken, a harvest, a blow given or taken, a kill, a meal, a sneak (the replanting hoe, the
+magnet hands, the soft landing and so on). None of the 28 names a block or a creature its holder could go on with, so
+none of them is counted any more. (Of the other twelve, eight are kept while worn and never counted, and four tell
+something and count as before.) They, and every evolved ability that fires on a jump, a blow or a meal and
+names nothing its holder then deals with, are **not selected for**. They vary by mutation and travel with items that
+earn their place by finding, or by something asked for. So what abilities *do* is varied by chance and kept by
+descent, not chosen for being liked, and nothing in the plugin can tell a liked leap from an unwanted one. A sense
+that answers "a creature comes at you" earns whenever its holder then fights the creature, which is a weak sign of
+use and is left as it is. What the plugin has to remember is small again: an ability that fires all the time no
+longer leaves a sample each time.
+
+### A measure of variety in what abilities do (2026-12-25)
+
+The owner's answer on growth (2026-12-24) was that plenty of different abilities are wanted and ever larger ones are
+not. So in a world with deeds row 5 no longer asks for growth. Growth is still computed and printed under the rows,
+without being judged.
+
+**What is counted.** An ability *does something in a way* when one item did it at least five times in a third of the
+run. A way is the occasion, whom or what it was done to (the holder, what the occasion was about, or something
+found), and what was done, without how far or how long: a leap at a jump, a halt in the air at a blow taken, a shove
+of the creature a shot struck. Shows are left out. Each ability counts once for each way, however often it fired,
+because how often is exactly what nothing in the game can vouch for.
+
+**Row 5, "Plenty of different things done", passes** when in the last third all of these hold, as means over the seeds:
+
+1. among 100 abilities that do something, drawn at random, the ways are as varied as at least **10** equally common
+   ways would be (the effective number, as for abilities and kinds in rows 1 and 3). Fewer would mean less than one
+   way for each of the ten verbs;
+2. that number **lasts**: it is at least three quarters of what it was in the middle third;
+3. without the aids it is at least three quarters of what it is with them;
+4. ways that worked for nobody in an earlier third still come into use;
+5. more abilities do something, for each player, than when parents are chosen at random, by more than twice the
+   standard error ("beats", as in the other rows).
+
+The numbers for random parents and for abilities drawn anew at each birth are printed beside. They are not part of
+the row, because drawing anew gives the widest variety there can be and almost no ability that anybody keeps.
+
+**What the row does not show.** That there are many kinds of doing is owed to variation and descent, as said above; the
+row would catch a collapse to a few cheap acts, and it would catch acting abilities dying out. The number of ways is
+finite (occasions times targets times what the verbs do), so new ways must become rarer in a long run; how far or how
+long, and under which conditions, varies without end and is not counted.
+
+### With every control, on the development seeds (2026-12-25)
+
+24,000 turns, seeds 221 to 223, all eight arms; numbers and the computed verdict in
+`docs/data/open-ended-evolution/development-2026-12-25-deeds/`. Three seeds make wide errors, and a row that needs
+"beats" can fail on them alone.
+
+| World | Arm | Rows 1 to 4 | Row 5: ways among 100, then (random, redrawn) | Abilities that do something (random) | Trips led | Against the kit, trips led |
+| --- | --- | --- | --- | --- | --- | --- |
+| changing-doing | with the aids | passed | passed: 29.4, then 31.4 (26.4, 44.0) | 12.2 (2.9) | 5.93 | ahead, +0.56 ± 0.07 |
+| changing-doing | without | passed | passed: 35.4, then 29.3 | 11.8 | 4.19 | **behind**, -1.19 ± 0.42 |
+| living-doing | with the aids | **3 failed** | passed: 22.7, then 21.2 (26.6, 33.1) | 9.6 (3.1) | 1.53 | not behind, +0.17 ± 0.28 |
+| living-doing | without | passed | passed: 22.4, then 23.3 | 10.3 | 1.54 | not behind, +0.18 ± 0.33 |
+| steady-doing | with the aids | passed | passed: 24.6, then 23.3 (30.6, 37.5) | 14.2 (3.6) | 10.97 | ahead, +2.82 ± 0.71 |
+| steady-doing | without | passed | passed: 23.3, then 21.0 | 14.6 | 12.44 | ahead, +4.29 ± 0.49 |
+
+The kit led 5.38, 1.36 and 8.15 trips; random parents 0.44, 0.12 and 0.55. Growth, which is no longer judged, failed
+in all six cases as in every round before. New ways of doing came into use at 3.8 to 4.5 per 1,000 turns in the last
+third, about half the rate of the middle third.
+
+### The sixth registered run: fixed before it starts (2026-12-25)
+
+**One run** of 24,000 turns with seeds 801 to 812, which nobody has used, in `changing-doing`, `living-doing` and
+`steady-doing`, all eight arms, made in two pieces of six seeds. It measures the plugin and the model of the commit that
+adds this section.
+
+**It is a quarter as long as the earlier registered runs.** A turn in these worlds does several times as much, and a
+run of the old length would take most of a day on the machine there is. So this run cannot say whether what it finds
+holds over a longer time; a longer one on further unused seeds can follow, and its length would be fixed beforehand
+too.
+
+**Rows 1 to 4 are those fixed for the third round** ("Criteria fixed on 2026-12-23"), word for word and computed by the
+same code, with "lasts" and "beats" as defined there. They are counted on trips that items led, so they are about
+finding, in a world where items also do things. **Row 5 is the one defined above**, in place of growth, as the owner
+decided on 2026-12-24; growth is printed and not judged. **The rule against the kit is the one fixed for the fourth
+run:** by trips led in the last third, plugin with the aids less kit, seed by seed; the same without the aids is
+reported and decides nothing.
+
+**What a result will mean.** All five rows passed with the aids and without, and not behind the kit, in all three
+worlds: the owner's four requirements and the two conditions for an alpha are met *in a world where abilities act and
+only finding has a value*. Whether that is enough for an alpha is the owner's decision, with the limit above in view.
+A failed row is reported as failed; nothing is tuned and the run is not repeated to get another result.
+
+**I expect:** rows 1, 2 and 4 pass everywhere. Row 3 passes in the changing and the steady world; in the living world
+it failed with the aids on three development seeds and I do not know which way twelve seeds will put it. Row 5 passes
+in all six cases. Against the kit: ahead in the steady world, not behind in the living world, and in the changing
+world not behind with the aids; without the aids it may be behind there.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # with TURNS=24000 SEEDS=6 FIRST_SEED=801, then 807
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict

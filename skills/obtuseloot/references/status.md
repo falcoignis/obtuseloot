@@ -1,5 +1,38 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-25 (later): what counts as of use is narrowed; a measure of variety in what abilities do; one look for what players read; the sixth registered run is fixed in writing
+
+- **Not released, no tag, nothing merged since #450.** On `claude/phase-8-3-release-readiness-snXk4`.
+- **What counts (Claude's decision, the owner's to overturn; ledger).** What an ability does counts at once only when
+  its holder asked for it by a click or by a jump pressed in the air. Anything else counts when the holder goes on
+  with what it concerned; a shot of theirs that strikes a creature now counts as going on with it. Measured in the
+  new test worlds with deeds, any credit for what items do by themselves brought finding to about a third of the
+  hand-made kit's level; with this rule it is level with the kit. **The cost:** 28 of the 54 base abilities, and every
+  evolved act that names nothing its holder then deals with, are no longer selected for; they vary by mutation and
+  ride along.
+- **Row 5 in worlds with deeds** is "Plenty of different things done" in place of growth, as the owner decided on
+  2026-12-24; growth is printed and not judged. Definition and thresholds: `docs/open-ended-evolution.md`, "A measure
+  of variety in what abilities do".
+- **Development seeds 221 to 223, 24,000 turns, all controls** (`docs/data/open-ended-evolution/development-2026-12-25-deeds/`):
+  rows 1 to 5 passed with the aids and without in the changing and the steady world with deeds. In the living world
+  with deeds row 3 (new niches) **failed with the aids** and passed without. Against the kit by trips led: ahead in
+  the steady world both ways; ahead with the aids and **behind without them** in the changing world; not behind in
+  the living world. Three seeds; nothing was tuned on these.
+- **The sixth registered run is fixed in writing** ("The sixth registered run: fixed before it starts"): three worlds
+  with deeds, seeds 801 to 812, 24,000 turns, a quarter of the earlier length. **Not made yet at this entry.** The
+  test world gives what an ability does no value to players, so no run in it can show that players like the acts.
+- **The look (Claude's design; all of it the owner's to change; `docs/look.md`).** One palette (`text/Look`). Four
+  rarities, the game's own (Common, Uncommon, Rare, Epic), by how much an item tells or does compared with the last
+  256 items made on the server; a label only, nothing reads it. The name has the rarity's colour; the first line of
+  the item's text says rarity and what the item is; the second names its three strongest traits in words; abilities
+  are listed in gold. A name a player gave on an anvil is kept. Awakening and convergence play a chime with sparks.
+  New placeholders `%obtuseloot_<slot>_rarity%` and `_traits%`. Nothing to download.
+- **Checks.** Quick tier: 1,088 tests, no failures, 5 skipped. Server kit on YAML with two players, the whole of it:
+  163 of 165 and 8 of 8 after the restart. The two: E5, the open finding from before; and the new look check L1,
+  which read the game's rarity wrongly (a script mistake, noted in the kit's README) and passed when its scenario was
+  run again, 4 of 4 and 8 of 8. The checks rewritten for the counting rule (F1, F13) passed in their first run.
+  SQLite, MySQL and the run beside the three other plugins were not repeated on this state.
+
 ## 2026-12-25: closer integration with PlaceholderAPI, LuckPerms and AuraSkills, seen beside all three
 
 - **Not released, no tag, nothing merged since #450.** On `claude/phase-8-3-release-readiness-snXk4`.

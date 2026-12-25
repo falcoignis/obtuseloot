@@ -185,6 +185,11 @@ async function play() {
   });
   await scenario('names', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'info' }); const before = (await request('snapshot')).players.OLAlpha;
+    // Added 2026-12-25 with the look, before its first run: the name has the colour of the item's rarity, the first line says the rarity with its sign in that colour, the game's own rarity agrees, the traits follow, and each ability is listed in gold.
+    const SHADES = { COMMON: ['§f', '◇ Common'], UNCOMMON: ['§e', '◆ Uncommon'], RARE: ['§b', '✦ Rare'], EPIC: ['§d', '★ Epic'] }, shade = SHADES[before.rarity] || [];
+    const listed = before.lore.slice(before.lore.indexOf('§8Abilities') + 1).filter(l => !l.replace(/§./g, '').startsWith('  '));
+    expect('L1:look', before.name.startsWith(shade[0]) && before.lore[0].startsWith(shade[0] + shade[1] + ' §8· §7') && /^§8Traits §7[a-z]+ §8· §7[a-z]+ §8· §7[a-z]+$/.test(before.lore[1])
+      && listed.length > 0 && listed.every(l => l.startsWith('§6▸ ')), { name: before.name, rarity: before.rarity, lore: before.lore });
     const s = await request('rename', { name: 'Grandfathers Blade' }), now = s.players.OLAlpha;
     expect('I4:name', strip(now.name) === 'Grandfathers Blade' && now.lore.at(-1) === '§aKept by another plugin', now.lore);
     expect('I4:abilities', before.lore.every((l, i) => now.lore[i] === l) && now.lore.length === before.lore.length + 1, { before: before.lore, after: now.lore });
@@ -480,8 +485,10 @@ async function play() {
     let pushes = A.pushes, clouds = [A.kinds.cloud || 0, B.kinds.cloud || 0], from = mark(A); await jab(A); await sleep(350); let s = await request('snapshot'); const v = me(s).velocity, said = quiet(A, from);
     expect('F1:thrown', A.pushes > pushes && A.thrown && A.thrown.y > .3 && A.thrown.x > .3 && Math.abs(A.thrown.z) < .05, { pushes: A.pushes - pushes, server: v, client: A.thrown });
     expect('F1:seen-not-told', (A.kinds.cloud || 0) > clouds[0] && (B.kinds.cloud || 0) > clouds[1] && said.length === 0, { clouds, now: [A.kinds.cloud, B.kinds.cloud], said });
-    expect('F1:rests-and-counts', rests(s, 'vault') && await parent('vault'), { readyAt: s.items.vault.readyAt, tick: s.tick });
+    // Changed 2026-12-25 with the counting rule, before its next run: a throw at a blow came unasked and counts for nothing by itself. It counts when its holder goes on with the creature, here by the second blow.
+    const unasked = await parent('vault'); expect('F1:rests-uncounted', rests(s, 'vault') && !unasked, { parent: unasked, readyAt: s.items.vault.readyAt, tick: s.tick });
     pushes = A.pushes; await sleep(700); await jab(A); await sleep(400); expect('F1:resting', A.pushes === pushes, A.pushes - pushes);
+    const went = await parent('vault'); expect('F1:counts-when-gone-on', went, went);
     const own = (await request('snapshot')).items.vault, vault = 'on_strike tell target.do-push-over-2', kin = []; let born = 0; // other items that earned something stand within reach in a full run, so spears are found until sixty descend from this one, or two hundred are found
     while (kin.length < 60 && born < 200) { const found = (await request('offspring', { type: 'iron_spear' })).notes.offspring; born += found.length; kin.push(...found.filter(k => k.parent === own.key)); }
     const tally = {}; for (const k of kin) { const p = k.programs.join(' ; '); tally[p] = (tally[p] || 0) + 1; }
@@ -554,7 +561,9 @@ async function play() {
     // Added 2026-12-24 with the occasion, before its first run: a shot that strikes a creature.
     await request('case', { role: 'feats-creatures' }); await place(.5, -3.5); cow = await cowAt({ x: 7.5 }); await feat('lift', 'on_projectile_hit tell target.do-toss-up-3', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
     const from = mark(A); await shoot(A); let top = 64, hurt = 100; for (let i = 0; i < 10; i++) { const mob = (await request('snapshot')).mobs.cow; top = Math.max(top, mob.y); hurt = Math.min(hurt, mob.health); await sleep(90); } s = await request('snapshot');
-    expect('F13:shot-strikes', hurt < 100 && top > 65.5 && rests(s, 'lift') && quiet(A, from).length === 0 && await parent('lift'), { top, hurt, readyAt: s.items.lift.readyAt, tick: s.tick, said: quiet(A, from) });
+    // Changed 2026-12-25 with the counting rule, before its next run: the lift came unasked, so the bow is no possible parent yet. A second shot that strikes the same cow is going on with it.
+    const lifted = await parent('lift'); expect('F13:shot-strikes', hurt < 100 && top > 65.5 && rests(s, 'lift') && quiet(A, from).length === 0 && !lifted, { top, hurt, parent: lifted, readyAt: s.items.lift.readyAt, tick: s.tick, said: quiet(A, from) });
+    await sleep(600); await shoot(A); await sleep(1500); const after = (await request('snapshot')).mobs.cow.health, again = await parent('lift'); expect('F13:counts-when-shot-again', after < hurt && again, { hurt, after, parent: again });
   });
   await scenario('feats-kept', async () => {
     await place(.5, 4.5); const sees = async () => me(await request('snapshot')).effects.includes('night_vision'); await request('time', { at: 6000 }); await feat('owl', 'on_worn when holder.time is night tell holder.do-give-night_vision-5', { slot: 'HEAD' }); await sleep(1500); const day = await sees();

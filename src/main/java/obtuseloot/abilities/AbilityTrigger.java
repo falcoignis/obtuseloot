@@ -77,4 +77,17 @@ public enum AbilityTrigger {
             default -> false;
         };
     }
+
+    /**
+     * Whether the holder asks for something by it: a click with the item on a block or a creature, or a jump pressed in
+     * the air, which does nothing else. Only then does what an ability does count as of use at once. Whatever an item
+     * does by itself, in answer to a jump from the ground, a blow or a broken block, came unasked, and nothing in the
+     * game says whether its holder wanted it.
+     */
+    public boolean asked() {
+        return switch (this) {
+            case ON_BLOCK_INSPECT, ON_ENTITY_INSPECT, ON_RITUAL_INTERACT, ON_SOCIAL_INTERACT, ON_AIR_JUMP -> true;
+            default -> false;
+        };
+    }
 }
