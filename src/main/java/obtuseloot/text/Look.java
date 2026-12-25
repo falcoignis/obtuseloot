@@ -7,6 +7,10 @@ package obtuseloot.text;
  * <p>Each colour means one thing. An item's name has the colour of its rarity. Whatever the plugin names itself, an
  * ability or a heading, is gold. A step in an item's own life is dark aqua. What is told is grey, what it is told
  * about is white, and what only holds a line together is dark grey.
+ *
+ * <p>Dark grey is for signs only, a dot, a colon, a bar: never for a word. On the dark ground of an item's tooltip and
+ * of the chat it can hardly be read, which the pictures of the server kit showed on 2026-12-25 for "Traits" and
+ * "Abilities". A word that says what a line holds is grey like anything else that is told.
  */
 public final class Look {
     private Look() { }
@@ -14,7 +18,7 @@ public final class Look {
     public static final String TEXT = "§7";
     /** What it is told about: a name or a value within a line. */
     public static final String VALUE = "§f";
-    /** What holds a line together, and what is said in passing. */
+    /** What holds a line together: a sign between words, never a word. */
     public static final String DIM = "§8";
     /** An ability's name and a heading, wherever they stand. */
     public static final String NAMED = "§6";

@@ -46,6 +46,17 @@ Items (`play`):
 - I2. An item enchanted at a table by the client keeps its new enchantments and receives the same text.
 - I3. After the client takes a found item, `/ol info` prints the same name and lines as the item shows.
 - I4. A name set in an anvil is kept when the abilities are rendered again; other lore lines are kept.
+- Pictures (added 2026-12-25 on the owner's instruction "you need to have the script take screenshots or something so you
+  can test tooltips etc."). No game client with a screen runs here, so a run keeps what the two players were sent and
+  draws it: for every artifact a player held, its tooltip (name, enchantments, the plugin's lines, and the game's own
+  "When in Main Hand" lines); every different chat line, line above the hotbar and bar title. The client writes
+  `look-play.json` and `look-restart.json`; `run.sh` draws them with `render/render.cjs` into `look-play/` and
+  `look-restart/` in the run's directory: one picture per tooltip, `chat.png`, `actionbar.png`, `bossbar.png`, an
+  `index.html` with all of them, and `report.json` with every line's width in the game's pixels and warnings (a tooltip
+  too wide for a small window, a chat line that wraps, a name that would be italic, a line in the game's default purple).
+  Colours, sizes and line breaks are the game's, from measurements of the 26.2 client; letter shapes are a stand-in font
+  (`render/README.md` says what is exact). The pictures are for looking at. No check passes or fails by them, and a run
+  prints `LOOK` with their number and place.
 - L1. The look of an item (added 2026-12-25 with the look, before its first run). The held artifact's name begins with
   the colour of its rarity; the first line of its text is the rarity with its sign in that colour (`◇ Common`,
   `◆ Uncommon`, `✦ Rare` or `★ Epic`), a dot and what the item is; the game's own rarity on the item is the same one;
@@ -187,8 +198,20 @@ a known program; everything after that is ordinary play.
 - E3. The item becomes a possible parent when its holder breaks that poppy, not when told, and not when they click another
   block.
 - E4. A sense that names the clicked block answers two clicks on it and earns nothing from them. Breaking the block does.
-- E5. Of twenty items found beside a parent all descend from it, some but not all have its sense unchanged, and all have at
-  least one ability. (Changed 2026-12-23 before the run, because the rule changed: a birth now changes one thing on average
+- E5. Every item found beside parents descends from one of the items the place holds as a possible parent for this holder,
+  the item that just earned credit is one of them, and all have at least one ability. Items are made twenty at a time until
+  sixteen descend from that item, at most 240; of those some but not all have its sense unchanged.
+  (**Rewritten 2026-12-25 on the owner's instruction to find the cause of its failures and fix it.** It used to say "of
+  twenty items found beside a parent all descend from it". That is true only while no other item nearby has been of use.
+  In a run of the whole kit the same player has farmed and looked at blocks on the same ground minutes before, and the
+  plugin's rule is that a new item is meant for one of the kinds of thing its holder deals with, each kind equally likely,
+  and descends from an item that was of use for that kind (`LocalInheritancePool.selectionCandidates`). So the poppy item
+  gets its share and not all twenty, which is the plugin doing what it is meant to do; the check held whenever the sense
+  checks ran alone. The mistake was in the expectation, not in the plugin. The new wording is the same rule said for a
+  place with several parents, and with only one parent it asks what the old one asked. Sixteen descendants, because about
+  a third keep the sense, so fewer could all have changed by chance. What follows in brackets is the history of the old
+  wording.) (Was: "Of twenty items found beside a parent all descend from it, some but not all have its sense unchanged,
+  and all have at least one ability.") (Changed 2026-12-23 before the run, because the rule changed: a birth now changes one thing on average
   instead of half a thing, so about 8 of 20 keep a sense like this one. It was "more than half". That all descend from it is
   unchanged, and so is the open finding below.) (The rule changed again in the fourth round, before the run of that round: every sense
   now changes in one thing per birth on average. A sense with a single reading and no condition, as here, stays as it is
@@ -298,6 +321,15 @@ Added 2026-12-23 after the first full runs and before their own first run:
   standing wish to walk away (a goal as low as wandering) has left its place when the holder clicks another cow, and comes
   within four blocks in the four seconds after, and half a second after the click coming is one of the goals it runs.
   (Added 2026-12-23 with the fix below.)
+
+D23 once more (2026-12-25): it failed once in a run of the whole kit on MySQL, the far cow stopping two blocks short. Thirty
+repeats of the check alone all passed (`AGAIN=30 ONLY=company`). With a cow put to stand in the far cow's line (`BLOCKER=5`)
+the far cow came only half as fast and was still short of three blocks when the call ended. So the cause: the clicked cow,
+which nothing held, had strolled into the line of the cow that was coming, and two animals that meet head-on push against
+each other and neither gets by. The call also lasted three seconds whatever the distance. A product fault, fixed: the call
+now lasts as long as the farthest animal needs, and those that are beside the caller stay there until it is over. What D23
+expects is unchanged. The repeats and the cow in the way stay in the kit as `AGAIN` and `BLOCKER`, for failures that come
+once in many runs.
 
 D23 again (2026-12-23, later): with the half-second calls it still failed in 4 of 8 runs of the whole kit, and never in 7
 runs of its scenario alone. The check now also prints where each cow's path ends and which of its goals run. In the three
@@ -513,6 +545,8 @@ Both were faults in the plugin and were fixed there. After the fixes E1 to E8 he
 
 A code review of the same change found eight more faults, among them senses that read through walls and credit without use.
 E7 and E8 were added for those. Failed preparation, corrected in the client: E1 expected another compass direction.
+
+(2026-12-25: the cause of the E5 failure described next was found and it was a mistake in the expectation; see E5 above.)
 
 **One expectation fails in the full run, on YAML, SQLite and MySQL alike: E5.** It held when only the sense checks ran.
 After the farming checks on the same ground, none to three of the twenty items keep the sense of the item that earned credit

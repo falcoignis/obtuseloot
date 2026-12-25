@@ -179,6 +179,44 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     }
 
     // ---- observation of native generation ----
+    /** The enchantment lines of a tooltip as the game words them, for the pictures of what a player sees. */
+    private static List<String> enchantLines(ItemStack item) {
+        var lines = new ArrayList<String>();
+        if (item != null) item.getEnchantments().forEach((enchantment, level) -> lines.add(words(enchantment.getKey().getKey())
+                + (enchantment.getMaxLevel() == 1 ? "" : " " + List.of("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X").get(Math.clamp(level, 1, 10) - 1))));
+        return lines;
+    }
+    /**
+     * The lines the game itself adds under the lore of a tool, weapon or piece of armour ("When in Main Hand: ..."), from
+     * the material's own modifiers. A tooltip is that much taller than the plugin's lines alone.
+     */
+    private static List<String> attributeLines(ItemStack item) {
+        var lines = new ArrayList<String>();
+        if (item == null || item.getType().isAir()) return lines;
+        var heads = new LinkedHashMap<EquipmentSlot, String>(); heads.put(EquipmentSlot.HAND, "When in Main Hand:"); heads.put(EquipmentSlot.OFF_HAND, "When in Off Hand:");
+        heads.put(EquipmentSlot.HEAD, "When on Head:"); heads.put(EquipmentSlot.CHEST, "When on Body:"); heads.put(EquipmentSlot.LEGS, "When on Legs:"); heads.put(EquipmentSlot.FEET, "When on Feet:");
+        var number = new java.text.DecimalFormat("#.##", java.text.DecimalFormatSymbols.getInstance(Locale.ROOT));
+        for (var head : heads.entrySet()) {
+            var modifiers = item.getType().getDefaultAttributeModifiers(head.getKey());
+            if (modifiers.isEmpty()) continue;
+            lines.add(""); lines.add("\u00a77" + head.getValue());
+            modifiers.forEach((attribute, modifier) -> {
+                String name = words(attribute.getKey().getKey()), id = modifier.getKey().getKey(); double amount = modifier.getAmount();
+                // The two a weapon always has are shown with the player's own share added, in dark green, as the game does.
+                if (id.equals("base_attack_damage")) lines.add("\u00a72 " + number.format(amount + 1) + " " + name);
+                else if (id.equals("base_attack_speed")) lines.add("\u00a72 " + number.format(amount + 4) + " " + name);
+                else if (modifier.getOperation() == org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER)
+                    lines.add((amount < 0 ? "\u00a7c" : "\u00a79+") + number.format(name.equals("Knockback Resistance") ? amount * 10 : amount) + " " + name);
+                else lines.add((amount < 0 ? "\u00a7c" : "\u00a79+") + number.format(amount * 100) + "% " + name);
+            });
+        }
+        return lines;
+    }
+    private static String words(String key) {
+        var out = new StringBuilder();
+        for (String word : key.split("_")) out.append(out.isEmpty() ? "" : " ").append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        return out.toString();
+    }
     private String enchants(ItemStack item) { return item == null ? "" : new TreeMap<>(item.getEnchantments().entrySet().stream()
             .collect(Collectors.toMap(e -> e.getKey().getKey().getKey(), Map.Entry::getValue))).toString(); }
     @EventHandler(priority = EventPriority.LOWEST) public void lootBefore(LootGenerateEvent event) {
@@ -329,6 +367,12 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "sense" -> put(player, slot(request), stack(sensing(player, request.getProperty("item", role), slot(request), request.getProperty("type"), request.getProperty("program").split(";"))));
             case "time" -> world.setTime(Long.parseLong(request.getProperty("at")));
             case "parents" -> notes.put("parents", core().getLocalEcosystem().pool().candidates(obtuseloot.ecology.WorldPosition.from(player.getLocation()), 20, 24_000).stream().map(p -> p.storageKey()).toList());
+            case "chances" -> { // who may be the parent of an item this player finds here, and with what chance
+                var settings = obtuseloot.config.RuntimeSettings.get(); var chances = new TreeMap<String, Double>();
+                for (var candidate : core().getLocalEcosystem().pool().candidates(obtuseloot.ecology.WorldPosition.from(player.getLocation()), player.getUniqueId(),
+                        settings.inheritanceRadiusChunks(), settings.inheritanceOutcomeWindowTicks())) chances.merge(candidate.storageKey(), candidate.fitness(), Double::sum);
+                notes.put("chances", chances);
+            }
             case "offspring" -> { // found beside the player, as the plugin makes any found item
                 var born = new ArrayList<Map<String, Object>>();
                 for (int i = 0; i < 20; i++) born.add(describe(core().getLocalEcosystem().createEquipment(player.getUniqueId(), EquipmentArchetype.fromId(request.getProperty("type", "iron_pickaxe")), obtuseloot.ecology.WorldPosition.from(player.getLocation()))));
@@ -578,6 +622,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("awakening", artifact == null ? null : artifact.getAwakeningPath()); row.put("convergence", artifact == null ? null : artifact.getConvergencePath());
             row.put("name", held.hasItemMeta() && held.getItemMeta().hasDisplayName() ? held.getItemMeta().getDisplayName() : null);
             row.put("lore", held.hasItemMeta() ? held.getItemMeta().getLore() : null);
+            row.put("enchantLines", enchantLines(held)); row.put("attributeLines", attributeLines(held));
             row.put("rarity", held.hasData(io.papermc.paper.datacomponent.DataComponentTypes.RARITY) ? held.getData(io.papermc.paper.datacomponent.DataComponentTypes.RARITY).name() : null);
             if (artifact != null) { var rep = artifact.getItemReputation(); row.put("progress", Map.of("kills", rep.getKills(), "bossKills", rep.getBossKills(), "brutality", rep.getBrutality(), "precision", rep.getPrecision(),
                     "survival", rep.getSurvival(), "mobility", rep.getMobility(), "chaos", rep.getChaos(), "consistency", rep.getConsistency(), "memories", artifact.getMemory().snapshot().toString(), "archetype", artifact.getArchetypePath())); }

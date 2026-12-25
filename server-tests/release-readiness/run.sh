@@ -81,6 +81,15 @@ else
   python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps(r)); sys.exit(not r["passed"])' "$PROBE/play-restart.json" || STATUS=1
   LOGS="play restart"
 fi
+# Pictures of what the two players were sent (item tooltips, chat, the line above the hotbar, the bar at the top), drawn as
+# the game lays them out. They are for looking at; a run neither passes nor fails by them.
+for phase in play restart; do
+  [ -e "$PROBE/look-$phase.json" ] || continue
+  cp "$PROBE/look-$phase.json" "$DIR/look-$phase.json"
+  if timeout 240 node "$HERE/render/render.cjs" "$DIR/look-$phase.json" "$DIR/look-$phase" > "$DIR/look-$phase.log" 2>&1; then
+    echo "LOOK $phase: $(ls "$DIR/look-$phase" | grep -c '\.png$') pictures in $DIR/look-$phase, $(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("warnings", [])))' "$DIR/look-$phase/report.json" 2>/dev/null || echo '?') warnings (report.json)"
+  else echo "LOOK $phase: no pictures, see $DIR/look-$phase.log"; fi
+done
 [ ! -e "$PROBE/failure.txt" ] || { STATUS=1; cat "$PROBE/failure.txt"; echo; }
 for log in $LOGS; do found=$(problems $log); [ -z "$found" ] || { STATUS=1; echo "--- unexpected lines in $log.log"; echo "$found"; }; done
 echo "RESULT $MODE $BACKEND $([ $STATUS = 0 ] && echo passed || echo FAILED)"; exit $STATUS

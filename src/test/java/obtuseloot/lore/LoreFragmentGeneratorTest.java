@@ -27,7 +27,7 @@ class LoreFragmentGeneratorTest {
         List<String> fresh = loreEngine.buildLoreLines(artifact, new ArtifactReputation());
         assertEquals(3, fresh.size(), fresh.toString());
         assertEquals("§f◇ Common §8· §7Guarding chestplate", fresh.getFirst());
-        assertTrue(fresh.get(1).matches("§8Traits §7[a-z]+ §8· §7[a-z]+ §8· §7[a-z]+"), fresh.get(1));
+        assertTrue(fresh.get(1).matches("§7Traits §f[a-z]+ §8· §f[a-z]+ §8· §f[a-z]+"), fresh.get(1));
         assertEquals(LoreEngine.traits(artifact), LoreEngine.traits(artifact), "its own, so the same wherever it lies");
         assertTrue(fresh.getLast().startsWith("§7§o"), fresh.toString());
 

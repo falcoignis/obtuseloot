@@ -6,6 +6,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const plain = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(plain).join('') : v && typeof v === 'object'
   ? plain(v.text ?? v[''] ?? '') + (v.translate ? `<${v.translate}>` : '') + plain(v.extra ?? '') : ''; // <key> marks a message of the game itself
 const text = tag => plain(tag && typeof tag === 'object' && 'type' in tag && 'value' in tag ? nbt.simplify(tag) : tag);
+// The same thing with its colours and styles kept, as the picture tool reads it (render/render.cjs).
+const FLAGS = ['bold', 'italic', 'underlined', 'strikethrough', 'obfuscated'];
+const tidy = v => Array.isArray(v) ? v.map(tidy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => k === '' || k === 'text' || k === 'color' || k === 'extra' || k === 'translate' || FLAGS.includes(k))
+  .map(([k, x]) => [k === '' ? 'text' : k, FLAGS.includes(k) ? !!x : k === 'extra' ? tidy(x) : k === 'translate' ? undefined : x]).concat(v.translate ? [['text', `<${v.translate}>`]] : [])) : v;
+const styled = tag => tidy(tag && typeof tag === 'object' && 'type' in tag && 'value' in tag ? nbt.simplify(tag) : tag);
+const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bossbar: new Map() };
+const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
   constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, kinds: {}, tones: [], cameras: [], modes: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
@@ -14,9 +21,9 @@ class Player {
     c.on('position', p => { this.x = p.x; this.y = p.y; this.z = p.z; c.write('teleport_confirm', { teleportId: p.teleportId }); });
     c.on('chunk_batch_finished', () => c.write('chunk_batch_received', { chunksPerTick: 20 }));
     c.on('login', p => { this.entityId = p.entityId; });
-    c.on('system_chat', p => { (p.isActionBar ? this.bar : this.chat).push(text(p.content)); if (p.isActionBar) this.barAt.push(Date.now()); });
-    c.on('action_bar', p => { this.bar.push(text(p.text)); this.barAt.push(Date.now()); });
-    c.on('boss_bar', p => { if (p.title !== undefined && p.title !== null) this.top.push(text(p.title)); }); // a bar at the top of the screen, when it appears and when its words change
+    c.on('system_chat', p => { (p.isActionBar ? this.bar : this.chat).push(text(p.content)); if (p.isActionBar) this.barAt.push(Date.now()); keep(p.isActionBar ? 'actionbar' : 'chat', styled(p.content), 80); });
+    c.on('action_bar', p => { this.bar.push(text(p.text)); this.barAt.push(Date.now()); keep('actionbar', styled(p.text), 80); });
+    c.on('boss_bar', p => { if (p.title !== undefined && p.title !== null) { this.top.push(text(p.title)); keep('bossbar', styled(p.title), 60); } }); // a bar at the top of the screen, when it appears and when its words change
     c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1; });
     c.on('sound_effect', p => this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]));
     c.on('camera', p => { this.camera = p.cameraId; this.cameras.push(p.cameraId); });
@@ -74,10 +81,19 @@ async function request(action, extra = {}) {
   fs.renameSync(temp, path.join(root, 'request.properties'));
   for (let i = 0; i < 1500; i++) {
     if (fs.existsSync(path.join(root, 'failure.txt'))) throw Error('PROBE ' + fs.readFileSync(path.join(root, 'failure.txt'), 'utf8'));
-    if (fs.existsSync(path.join(root, 'snapshot.json'))) { const value = JSON.parse(fs.readFileSync(path.join(root, 'snapshot.json'))); if (value.id === id) return value; }
+    if (fs.existsSync(path.join(root, 'snapshot.json'))) { const value = JSON.parse(fs.readFileSync(path.join(root, 'snapshot.json'))); if (value.id === id) { look(value); return value; } }
     await sleep(20);
   }
   throw Error('request timeout ' + action);
+}
+let current = 'start';
+const title = s => String(s || '').toLowerCase().replace(/_/g, ' ').replace(/\b[a-z]/g, m => m.toUpperCase());
+function look(value) { // what a player would see on hovering over the item in their hand
+  for (const [who, p] of Object.entries(value.players || {})) {
+    if (!p || !p.key || !(p.lore || []).length) continue;
+    const item = { name: p.name || '', material: title(p.held), lore: p.lore, enchantments: p.enchantLines || [], attributes: p.attributeLines || [], rarity: String(p.rarity || 'common').toLowerCase() };
+    const key = JSON.stringify(item); if (!seenLooks.items.has(key) && seenLooks.items.size < 80) seenLooks.items.set(key, { label: `${current} (${who})`, ...item });
+  }
 }
 const settle = async item => { for (let i = 0; i < 400; i++) { const s = await request('snapshot'); if (s.tick >= s.items[item].readyAt) return s; await sleep(60); } throw Error('recovery never ended ' + item); };
 const results = [];
@@ -85,7 +101,7 @@ const results = [];
 const expect = (id, ok, detail) => { results.push({ id, passed: !!ok, detail }); console.log(ok ? 'PASS' : 'FAIL', id, JSON.stringify(detail) ?? ''); };
 async function scenario(name, body) {
   if (!only.test(name) && name !== 'before-restart') return;
-  try { await request('case', { role: name }); await sleep(300); await body(); }
+  try { current = name; await request('case', { role: name }); await sleep(300); await body(); }
   catch (e) { if (e.message.startsWith('PROBE')) throw e; expect(name + ':completed', false, e.stack.split('\n').slice(0, 3)); }
 }
 const A = new Player('OLAlpha'), B = new Player('OLBeta');
@@ -187,8 +203,8 @@ async function play() {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'info' }); const before = (await request('snapshot')).players.OLAlpha;
     // Added 2026-12-25 with the look, before its first run: the name has the colour of the item's rarity, the first line says the rarity with its sign in that colour, the game's own rarity agrees, the traits follow, and each ability is listed in gold.
     const SHADES = { COMMON: ['§f', '◇ Common'], UNCOMMON: ['§e', '◆ Uncommon'], RARE: ['§b', '✦ Rare'], EPIC: ['§d', '★ Epic'] }, shade = SHADES[before.rarity] || [];
-    const listed = before.lore.slice(before.lore.indexOf('§8Abilities') + 1).filter(l => !l.replace(/§./g, '').startsWith('  '));
-    expect('L1:look', before.name.startsWith(shade[0]) && before.lore[0].startsWith(shade[0] + shade[1] + ' §8· §7') && /^§8Traits §7[a-z]+ §8· §7[a-z]+ §8· §7[a-z]+$/.test(before.lore[1])
+    const listed = before.lore.slice(before.lore.indexOf('§7Abilities') + 1).filter(l => !l.replace(/§./g, '').startsWith('  '));
+    expect('L1:look', before.name.startsWith(shade[0]) && before.lore[0].startsWith(shade[0] + shade[1] + ' §8· §7') && /^§7Traits §f[a-z]+ §8· §f[a-z]+ §8· §f[a-z]+$/.test(before.lore[1])
       && listed.length > 0 && listed.every(l => l.startsWith('§6▸ ')), { name: before.name, rarity: before.rarity, lore: before.lore });
     const s = await request('rename', { name: 'Grandfathers Blade' }), now = s.players.OLAlpha;
     expect('I4:name', strip(now.name) === 'Grandfathers Blade' && now.lore.at(-1) === '§aKept by another plugin', now.lore);
@@ -295,8 +311,12 @@ async function play() {
     await poppy(); got = await crossing(); expect('E1:told', got.bar.length === 0 && got.top.length === 1 && /^Poppy Sense: poppy [45] blocks south-east$/.test(got.top[0]) && got.chat.length === 0, got);
     const before = await parent('poppies'); await A.click(17, 63, 1); const other = await parent('poppies'); await A.dig(19, 64, 3); const after = await parent('poppies'), left = (await request('snapshot')).drops;
     expect('E3:credit', !before && !other && after, { before, other, after, left });
-    const s = await request('offspring'), kin = s.notes.offspring, own = s.items.poppies; const same = kin.filter(k => k.abilities.includes(own.abilities.slice(1, -1))).length;
-    expect('E5:descend', kin.every(k => k.parent === own.key) && same > 0 && same < kin.length && kin.every(k => k.abilities !== '[]'), { own: own.abilities, same, abilities: kin.map(k => k.abilities) });
+    // Every item here that was of use for something this holder deals with may be the parent, each with the chance the place gives it.
+    const chances = (await request('chances')).notes.chances, kin = []; let own = null;
+    for (let batch = 0; batch < 12 && (own === null || kin.filter(k => k.parent === own.key).length < 16); batch++) { const s = await request('offspring'); own = s.items.poppies; kin.push(...s.notes.offspring); }
+    const mine = kin.filter(k => k.parent === own.key), same = mine.filter(k => k.abilities.includes(own.abilities.slice(1, -1))).length, strangers = kin.filter(k => !(k.parent in chances)).length;
+    expect('E5:descend', strangers === 0 && chances[own.key] > 0 && mine.length >= 16 && same > 0 && same < mine.length && kin.every(k => k.abilities !== '[]'),
+      { own: own.abilities, chance: chances[own.key], parents: Object.keys(chances).length, born: kin.length, mine: mine.length, same, strangers, abilities: mine.map(k => k.abilities) });
   });
   await scenario('sense-one-line', async () => {
     await place(14.5, 60.5); await poppy(); await request('at', { x: 19, y: 63, z: 5, data: 'minecraft:grass_block' }); await request('at', { x: 19, z: 5, data: 'minecraft:dandelion' });
@@ -690,6 +710,7 @@ async function restart() {
 (process.env.FIGHTS ? (phase === 'restart' ? afterFights() : fights()) : phase === 'restart' ? restart() : play()).catch(e => { console.error(e.stack); results.push({ id: 'client', passed: false, detail: e.stack.slice(0, 600) }); })
   .finally(async () => {
     const failed = results.filter(r => !r.passed); fs.writeFileSync(path.join(root, `client-${phase}.json`), JSON.stringify({ passed: failed.length === 0, checks: results.length, failed: failed.map(r => r.id), results }, null, 2));
+    fs.writeFileSync(path.join(root, `look-${phase}.json`), JSON.stringify({ items: [...seenLooks.items.values()], chat: [...seenLooks.chat.values()], actionbar: [...seenLooks.actionbar.values()], bossbar: [...seenLooks.bossbar.values()] }, null, 1));
     fs.writeFileSync(path.join(root, `said-${phase}.json`), JSON.stringify({ ...Object.fromEntries(FIGHTERS.map(f => [f.p.name, f.p.chat])), bar: [...A.bar, ...B.bar] }, null, 1)); console.log('SUMMARY', phase, results.length - failed.length + '/' + results.length, failed.map(r => r.id).join(' ')); process.exitCode = failed.length ? 1 : 0;
     for (const { p } of FIGHTERS) { clearInterval(p.loop); p.client?.end(); } setTimeout(() => process.exit(), 1500).unref();
   });

@@ -40,10 +40,10 @@ public final class ArtifactPresentation {
         }
         lines.add("");
         if (abilities.isEmpty()) {
-            lines.add(Look.DIM + "No abilities have formed yet.");
+            lines.add(Look.TEXT + "No abilities have formed yet.");
             return lines;
         }
-        lines.add(Look.DIM + "Abilities");
+        lines.add(Look.TEXT + "Abilities");
         Set<String> seen = new LinkedHashSet<>();
         for (AbilityDefinition ability : abilities) {
             if (!seen.add(ability.id())) {
