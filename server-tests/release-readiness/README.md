@@ -617,3 +617,11 @@ restart. The two failures: E5 again (7 of 20 offspring keep the parent's sense),
 script mistakes noted at L1; run again alone with its scenario, 4 of 4 and 8 of 8. F1 and F13, rewritten for the
 counting rule before this run, passed: a leap at a blow and a lift at a shot leave the item no possible parent, and
 it becomes one when its holder strikes or shoots the creature again. SQLite and MySQL were not run on this state.
+
+**2026-12-25, final state of the day (`8440790`, two players):** SQLite 164 of 165 and 8 of 8 after the restart; the
+one failure is E5 (9 of 20). MySQL 163 of 165 and 8 of 8; the failures are E5 (3 of 20) and **D23**: the farther cow
+came from seven blocks to five and a half while it held the goal of coming, with its path ending at the caller, and
+stopped there, so it never came within four and a half. The other cow came. D23 last failed before the fix of
+2026-12-23. Its scenario run alone on MySQL twice afterwards: 10 of 10 and 8 of 8 both times, the cow at three and a
+half blocks. The cause is not known; nothing in this state touches the ability. The logs of the failed run are kept.
+Beside LuckPerms, PlaceholderAPI and AuraSkills on YAML, the companion scenarios alone: 8 of 8 and 8 of 8.

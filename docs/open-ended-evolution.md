@@ -1312,8 +1312,8 @@ out finding, and how varied they stay. It cannot show whether players like them.
 
 **Five ways of counting, tried on the development seeds** (`living-doing`, 24,000 turns, seeds 221 to 223, with the
 aids; last third, for each player in 1,000 turns; the numbers are in
-`docs/data/open-ended-evolution/development-2026-12-25-deeds/counting-rules-living-doing.csv`, made on states of the
-test world during the day's work):
+`docs/data/open-ended-evolution/counting-rules-2026-12-25/`, with the rule in the first column; made on states of the
+test world during the day's work, so the judging command does not read them):
 
 | What counts as of use at once | Wants met | Trips led |
 | --- | --- | --- |
@@ -1436,3 +1436,53 @@ world not behind with the aids; without the aids it may be behind there.
 
     ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # with TURNS=24000 SEEDS=6 FIRST_SEED=801, then 807
     ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict
+
+### The sixth registered run (2026-12-25)
+
+Made once, on the classes of `a142901`, the commit that fixed its criteria: 36 runs (three worlds, seeds 801 to 812),
+each with all eight arms, in two pieces of six seeds. Every run ended without error. The numbers and the computed
+verdict are in `docs/data/open-ended-evolution/registered-2026-12-25-sixth/`. (The commit after it, `8440790`, changes
+colours in command output and nothing that breeds or is measured.)
+
+**All five rows passed in all three worlds, with the aids and without.**
+
+| World | Arm | Rows 1 to 4 | Row 5: ways among 100, then (random, redrawn) | Abilities that do something (random) | Trips led | Against the kit, trips led |
+| --- | --- | --- | --- | --- | --- | --- |
+| changing-doing | with the aids | passed | passed: 24.3, then 26.5 (28.2, 41.7) | 13.3 (3.1) | 6.43 | not behind, +0.12 ± 0.42 |
+| changing-doing | without | passed | passed: 27.4, then 25.6 | 13.7 | 6.95 | not behind, +0.64 ± 0.55 |
+| living-doing | with the aids | passed | passed: 24.7, then 26.2 (26.3, 36.7) | 9.9 (2.8) | 1.31 | not behind, -0.10 ± 0.14 |
+| living-doing | without | passed | passed: 24.9, then 25.7 | 9.1 | 1.08 | **behind**, -0.32 ± 0.10 |
+| steady-doing | with the aids | passed | passed: 24.8, then 23.5 (29.4, 41.5) | 15.4 (3.9) | 11.91 | ahead, +3.13 ± 0.65 |
+| steady-doing | without | passed | passed: 23.3, then 22.0 | 14.8 | 12.32 | ahead, +3.54 ± 0.36 |
+
+The kit led 6.31, 1.41 and 8.78 trips for each player in 1,000 turns; random parents 0.51, 0.11 and 0.67; abilities
+drawn anew at each birth 0.05, 0.01 and 0.05. New ways of doing came into use at 4.4 to 4.9 per 1,000 turns in the
+last third, down from 6.7 to 8.4 in the middle third.
+
+**By the rule fixed beforehand** the plugin as it ships, with the aids, is not behind the hand-made kit in the changing
+and the living world and ahead of it in the steady one. Without the aids it is behind the kit in the living world by
+about a quarter of what the kit leads; that comparison was fixed as reported and deciding nothing.
+
+**Against what I expected.** Rows 1, 2, 4 and 5 passed everywhere, as expected. Row 3, which I could not call in the
+living world, passed there with the aids and without (newcomers served 0.67 and 0.69 against 0.23 with random
+parents). Against the kit I expected the plugin without the aids to be at risk in the changing world; it was not
+behind there, and was behind in the living world instead, which I had not expected.
+
+**Growth, printed and not judged,** would have failed in all six cases by the rule of the earlier rounds. Abilities in
+use gained working parts in the steady world (2.81, then 3.08 with the aids; 2.86, then 3.21 without) and slightly in
+the changing one, and in no world did the plugin lead more trips than the arm in which nothing new arises after the
+first third (6.94, 1.15 and 11.89). As in every round before: what leads players at the end was mostly there after
+the first third.
+
+**What this shows and what it does not.** In a world where abilities act, the owner's four requirements hold for the
+plugin with its aids and without them, plenty of different things are done and go on being done, and finding is level
+with or ahead of items made by hand. It does not show any of the following:
+
+- that this holds over a longer time. The run is a quarter as long as the earlier registered ones.
+- that players like what the abilities do. The test world gives doing no value; only finding has one.
+- that what abilities do is selected for. Where the holder did not ask and does not go on with what was done, it is
+  varied by mutation and kept by descent; the row would catch its collapse and shows none.
+- that evolution here is open-ended without limit. The ways of doing are finite, new ones come more slowly, and what
+  leads players at the end was mostly there after the first third.
+
+Whether this is enough to call the plugin an alpha is the owner's decision.

@@ -73,9 +73,11 @@ flowchart TD
 ```
 
 - **Identity.** Every artifact has its own seed, genome, reputation and history, saved with the item's key.
-- **Measured results.** What an ability really did (crops replanted, reports someone acted on) counts when a new artifact
-  picks a parent. Abilities pass on with small changes. The first abilities of an item without a parent still depend on
-  hand-set weights. This is not proven open-ended evolution; see [the measurements](docs/open-ended-evolution.md).
+- **Measured results.** What counts when a new artifact picks a parent is what a holder asked an ability for with a
+  click, and what they went on to deal with after an ability told them of it or did something to it. What an item
+  does by itself does not count. Abilities pass on with small changes. The first abilities of an item without a
+  parent still depend on hand-set weights. In a test world the owner's conditions for open-ended evolution hold; that
+  is a model, not proof on a server, and the selection aids remain on. See [the measurements](docs/open-ended-evolution.md).
 - **Ecology.** Artifacts used in similar ways share a niche and compete, and related artifacts form lineages.
 
 The code starts in `obtuseloot.ObtuseLoot`; `src/main/java/obtuseloot/bootstrap/` puts the parts together. The same engine

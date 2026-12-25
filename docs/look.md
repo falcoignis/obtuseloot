@@ -29,7 +29,8 @@ Abilities
 
 The same colours are used in chat, above the hotbar, in `/ol info`, `/ol help` and `/ol ecosystem environment`, and
 for the headings of the staff and debug commands. Light purple, which every heading used to have, now means Epic and
-nothing else. `/ol info` prints what the item says, with the full text of every ability.
+nothing else. `/ol info` prints what the item says, with the full text of every ability. What an item tells by itself while its holder
+travels stands at the top of the screen in plain white, which reads best against the sky.
 
 A name a player gives an item in an anvil is kept. Lines that another plugin adds below the artifact's text are kept
 too.
