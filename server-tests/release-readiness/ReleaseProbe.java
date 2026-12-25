@@ -395,6 +395,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             }
             case "block" -> world.getBlockAt(2, Integer.parseInt(request.getProperty("y", "64")), 0).setBlockData(Bukkit.createBlockData(request.getProperty("data")), false);
             case "op" -> player.setOp(true);
+            case "has" -> notes.put("has", player.hasPermission(request.getProperty("permission")));
             case "mode" -> player.setGameMode(GameMode.valueOf(request.getProperty("mode")));
             case "invisible" -> player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 2000, 0, false, false));
             case "hide" -> player.hidePlayer(this, Bukkit.getPlayerExact(request.getProperty("other")));

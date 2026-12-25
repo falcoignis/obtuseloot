@@ -8,14 +8,14 @@ const plain = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(plain).j
 const text = tag => plain(tag && typeof tag === 'object' && 'type' in tag && 'value' in tag ? nbt.simplify(tag) : tag);
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], particles: 0, pushes: 0, kinds: {}, tones: [], cameras: [], modes: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, kinds: {}, tones: [], cameras: [], modes: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     const c = this.client = mc.createClient({ host: '127.0.0.1', port: 25598, username: this.name, auth: 'offline', version: '26.1' });
     c.on('position', p => { this.x = p.x; this.y = p.y; this.z = p.z; c.write('teleport_confirm', { teleportId: p.teleportId }); });
     c.on('chunk_batch_finished', () => c.write('chunk_batch_received', { chunksPerTick: 20 }));
     c.on('login', p => { this.entityId = p.entityId; });
-    c.on('system_chat', p => (p.isActionBar ? this.bar : this.chat).push(text(p.content)));
-    c.on('action_bar', p => this.bar.push(text(p.text)));
+    c.on('system_chat', p => { (p.isActionBar ? this.bar : this.chat).push(text(p.content)); if (p.isActionBar) this.barAt.push(Date.now()); });
+    c.on('action_bar', p => { this.bar.push(text(p.text)); this.barAt.push(Date.now()); });
     c.on('boss_bar', p => { if (p.title !== undefined && p.title !== null) this.top.push(text(p.title)); }); // a bar at the top of the screen, when it appears and when its words change
     c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1; });
     c.on('sound_effect', p => this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]));
@@ -559,6 +559,21 @@ async function play() {
   await scenario('feats-kept', async () => {
     await place(.5, 4.5); const sees = async () => me(await request('snapshot')).effects.includes('night_vision'); await request('time', { at: 6000 }); await feat('owl', 'on_worn when holder.time is night tell holder.do-give-night_vision-5', { slot: 'HEAD' }); await sleep(1500); const day = await sees();
     await request('time', { at: 18000 }); await sleep(2000); const night = await sees(); await request('time', { at: 6000 }); await sleep(2000); const morning = await sees(); expect('F11:night', !day && night && !morning, { day, night, morning });
+  });
+  // Added 2026-12-24 with the closer integration, before its first run: what the three plugins are shown and asked.
+  if (process.env.COMPANIONS) await scenario('companions-state', async () => {
+    await place(.5, 30.5); await request('op'); await request('clear'); const papi = async name => (await A.command(`papi parse me %obtuseloot_${name}%`)).join('|');
+    await feat('paced', 'on_jump holds 2 by clock tell holder.do-push-up-3', { type: 'iron_boots' }); await request('clear'); await request('give', { item: 'paced', slot: 'FEET' }); await sleep(1200);
+    const full = []; for (const field of ['charges', 'ready', 'recovery', 'awakened', 'converged']) full.push(await papi('feet_' + field));
+    const bar = A.bar.length, pushes = A.pushes; await hop(A); let at = -1; for (let i = 0; i < 20 && at < 0; i++) { at = A.bar.slice(bar).map(strip).findIndex(l => l.endsWith('· 1 of 2 charges')); if (at < 0) await sleep(100); }
+    const shown = bar + at + 1, since = at < 0 ? Date.now() : A.barAt[bar + at], after = await papi('feet_charges'), none = await papi('head_charges') + '/' + await papi('head_ready');
+    await sleep(Math.max(0, 6000 - (Date.now() - since))); const later = A.barAt.slice(shown).map(t => t - since), held = later.filter(t => t < 2500), back = later.filter(t => t >= 2500 && t < 6000), before = A.barAt.slice(Math.max(0, bar - 4), bar + at).map(t => t - since);
+    expect('X6:placeholders', / 2\/2$/.test(full[0]) && full[1] === 'true' && full[2] === '0' && full[3] === 'false' && full[4] === 'false' && / 1\/2$/.test(after) && none === '/false', { full, after, none });
+    expect('X7:state-line', A.pushes > pushes && at >= 0 && held.length === 0 && back.length > 0, { shown: at >= 0, before, held, back: back.slice(0, 3), pushed: A.pushes > pushes });
+    const node = 'lp user OLAlpha permission ', id = 'obtuseloot.probe.context', has = async () => (await request('has', { permission: id })).notes.has;
+    await request('console', { command: `${node}set ${id} false obtuseloot:equipped=true` }); await sleep(1500); const worn = await has(); await request('clear', { slot: 'FEET' }); await sleep(1500); const bare = await has();
+    await request('console', { command: `${node}unset ${id} obtuseloot:equipped=true` }); await sleep(600);
+    expect('X8:context', worn === false && bare === true, { worn, bare });
   });
   await scenario('commands', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'command' }); const help = (await B.command('ol help')).join('\n'), usage = u => help.includes('/ol ' + u + ' ');

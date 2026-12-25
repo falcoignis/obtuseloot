@@ -141,6 +141,30 @@ With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.s
 - X3. PlaceholderAPI shows the worn boots' abilities and an equipped count of 1.
 - X4. AuraSkills leaves the walking speed alone: 0.1 without the boots, 0.105 with them, 0.1 again afterwards.
 - X5. Every other expectation above still holds.
+- X6. More placeholders (added 2026-12-24 with the closer integration, before their first run). Boots whose ability
+  holds two charges: `%obtuseloot_feet_charges%` ends in ` 2/2`, `feet_ready` is `true`, `feet_recovery` is `0`,
+  `feet_awakened` and `feet_converged` are `false`; after one jump the charges end in ` 1/2`. An empty slot gives an
+  empty string for its charges and `false` for `ready`.
+- X7. The line above the hotbar with AuraSkills installed (added with X6). AuraSkills owns that line for health and
+  mana and writes it all the time; what the plugin has to say is sent through it. That jump throws the player and puts a
+  line ending in `· 1 of 2 charges` above the hotbar; for two and a half seconds after it nothing else is written
+  there, and within six seconds AuraSkills writes its own line again. (Corrected 2026-12-25 after the first runs: the
+  script had asked for exactly one line in the second after the jump, and AuraSkills' own line, written just before
+  ours, was counted against it. Ours had arrived. The corrected script then read "nothing else for two and a half
+  seconds" after three commands that together took longer than that; it now goes by the time each line arrived.
+  The arrival times of that run already showed what is expected: AuraSkills' line every quarter of a second before
+  ours, then nothing for 3.0 seconds, then its line again.)
+- X8. A LuckPerms context (added with X6). A permission set to false in the context `obtuseloot:equipped=true` is
+  refused to an operator who wears an artifact and held by the same operator once the boots are off.
+
+Results beside LuckPerms 5.5.95, PlaceholderAPI 2.12.3 and AuraSkills 2.4.2 (2026-12-25, YAML, the `companions`
+scenarios alone): X1 to X4 and X6 to X8 pass, 8 of 8 before the restart and 8 of 8 after. X6: `Springing Leap 2/2`,
+`true`, `0`, `false`, `false`, then `Springing Leap 1/2`; an empty slot gives an empty string and `false`. X7:
+AuraSkills wrote its line every quarter of a second, then ours arrived, then nothing for 3.2 seconds, then its line
+again. X8: the permission was refused with the boots on and held with them off. X5, the whole kit beside the three,
+was not run on this state. LuckPerms and AuraSkills fetch their libraries when they first start and the kit's server
+has no network, so the first run found both disabled; the libraries were fetched once by starting them outside the
+kit, and LuckPerms' `libs` folder is given with the plugins.
 
 Senses and inheritance (`play`, added with inherited abilities, before their first run). The probe gives an item a sense with
 a known program; everything after that is ordinary play.

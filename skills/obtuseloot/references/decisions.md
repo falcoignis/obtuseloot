@@ -309,6 +309,15 @@ choices for review, not a new owner-confirmed balance policy. Read
   needed, but try to keep auraskills optional while still tightly integrating wherever you can".** This replaces the
   ruling of 2026-10-21 that the core must also work standalone: PlaceholderAPI and LuckPerms may be required where that
   buys something; AuraSkills stays optional and is used fully when it is there.
+  What was built for it (implementation choices, 2026-12-25, open to the owner): none of the three became required,
+  because nothing built so far needs one of them to work. PlaceholderAPI gets, for each slot, whether it is ready, how
+  long it recovers, its charges, and whether it is awakened or converged. LuckPerms gets three contexts,
+  `obtuseloot:equipped`, `obtuseloot:awakened` and `obtuseloot:converged`, so that a server can grant or refuse
+  anything by them; the plugin still writes no permissions. With AuraSkills installed, everything the plugin puts
+  above the hotbar is sent through AuraSkills, which holds its own health and mana line back for three seconds.
+  **Not built, and the owner's to decide:** abilities that cost AuraSkills mana, and skill experience for using them.
+  The compatibility contract in `docs/plugin-compatibility.md` forbids duplicating another plugin's rewards and
+  replacing its accounting, and either coupling would touch that.
 - **Sub-agents (owner, 2026-12-24): "make use of subagents to keep things moving along. be judicious about what type of
   agent since i've still got a 5 hourly limit to worry about".** A few at a time, the light read-only kind for
   surveys, full ones only for work that has to write or test.

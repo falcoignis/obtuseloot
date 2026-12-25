@@ -1,5 +1,24 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-25: closer integration with PlaceholderAPI, LuckPerms and AuraSkills, seen beside all three
+
+- **Not released, no tag, nothing merged since #450.** On `claude/phase-8-3-release-readiness-snXk4`.
+- **What the three are given now.** PlaceholderAPI: `%obtuseloot_<slot>_ready%`, `_recovery`, `_charges`, `_awakened`
+  and `_converged` for each of the six slots, beside the earlier ones. LuckPerms: the contexts `obtuseloot:equipped`,
+  `obtuseloot:awakened` and `obtuseloot:converged`, true or false for each player, told to LuckPerms when they change.
+  AuraSkills: every line the plugin puts above the hotbar goes through `StateLine`, which hands it to AuraSkills when
+  that is installed, so that AuraSkills' own health and mana line does not overwrite it at once. All three stay
+  optional (`softdepend`); without them the plugin behaves as before.
+- **Checks.** Quick tier on this state: 1,083 tests, no failures, 5 skipped. On a server beside LuckPerms 5.5.95,
+  PlaceholderAPI 2.12.3 and AuraSkills 2.4.2 (YAML, the companion scenarios alone): 8 of 8 and 8 of 8 after the
+  restart; the new checks are X6 to X8 in `server-tests/release-readiness/README.md`. AuraSkills held its line back
+  for 3.2 seconds after ours. The whole kit beside the three was not rerun on this state, and neither were SQLite and
+  MySQL beside them.
+- **Script mistakes corrected, listed in the kit's README:** twice in X7 (it counted AuraSkills' own line against
+  ours, then read too late). The first run found LuckPerms and AuraSkills disabled because they fetch libraries when
+  first started and the kit's server has no network; that is the kit's doing, not the plugin's.
+- **Left to the owner:** mana costs and skill experience through AuraSkills (see the ledger).
+
 ## 2026-12-24 (late night): round 6 on the branch: evolved abilities do things; seen on a real server; no registered run yet
 
 - **Not released, no tag, nothing merged since #450.** Round 6 is on `claude/phase-8-3-release-readiness-snXk4`.
