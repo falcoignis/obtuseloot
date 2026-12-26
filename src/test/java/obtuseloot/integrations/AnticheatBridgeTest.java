@@ -90,6 +90,42 @@ class AnticheatBridgeTest {
     }
     @AfterEach void tearDown() { Moved.forget(); }
 
+    /**
+     * Started the way the plugin starts it, with an anticheat's event really there. Seen on a server beside Vulcan
+     * on 2026-12-26: the binder reached for the bridge before there was one, and nothing was listened to.
+     */
+    @Test void startedOnAServerItListensToAnEventThatIsThere() {
+        var registered = new ArrayList<Object[]>();
+        ClassLoader loader = getClass().getClassLoader();
+        Object manager = Proxy.newProxyInstance(loader, new Class<?>[]{org.bukkit.plugin.PluginManager.class}, (self, method, args) -> {
+            if (method.getName().equals("registerEvent")) { registered.add(args); return null; }
+            throw new UnsupportedOperationException(method.getName());
+        });
+        Object server = Proxy.newProxyInstance(loader, new Class<?>[]{org.bukkit.Server.class}, (self, method, args) -> {
+            if (method.getName().equals("getPluginManager")) return manager;
+            throw new UnsupportedOperationException(method.getName());
+        });
+        var plugin = (org.bukkit.plugin.Plugin) Proxy.newProxyInstance(loader, new Class<?>[]{org.bukkit.plugin.Plugin.class}, (self, method, args) -> switch (method.getName()) {
+            case "getServer" -> server;
+            case "getLogger" -> logger;
+            default -> throw new UnsupportedOperationException(method.getName());
+        });
+        var bridge = AnticheatBridge.start(plugin, List.of(FLAG, ABSENT), () -> true);
+        assertEquals(List.of("INFO Anticheat flag event " + FLAG + ": listening", "INFO Anticheat flag event " + ABSENT + ": not installed"), logged);
+        assertEquals(1, registered.size());
+        assertEquals(Flag.class, registered.getFirst()[0]);
+        assertNotNull(registered.getFirst()[1], "the listener it is registered under");
+        assertEquals(org.bukkit.event.EventPriority.LOWEST, registered.getFirst()[2]);
+        // What was registered takes a complaint back.
+        var moved = UUID.randomUUID();
+        Moved.mark(player(moved), 20);
+        var complaint = new Flag(player(moved));
+        try { ((EventExecutor) registered.getFirst()[3]).execute((org.bukkit.event.Listener) registered.getFirst()[1], complaint); }
+        catch (org.bukkit.event.EventException failure) { throw new AssertionError(failure); }
+        assertTrue(complaint.isCancelled());
+        assertNotNull(bridge);
+    }
+
     private AnticheatBridge bridge(String... names) {
         return new AnticheatBridge(List.of(names), getClass().getClassLoader(), bound::put, () -> enabled, logger);
     }

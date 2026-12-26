@@ -34,7 +34,7 @@ public final class AnticheatBridge {
     /** Binds one event class to what is done when it is called. Tests have no plugin manager and bring their own. */
     public interface Binder { void bind(Class<? extends Event> type, EventExecutor executor); }
 
-    private final Listener owner = new Listener() { };
+    private final Listener owner;
     private final Map<String, String> state = new LinkedHashMap<>();
     private final Map<String, LongAdder> excused = new ConcurrentHashMap<>();
     private final AtomicBoolean failed = new AtomicBoolean();
@@ -43,7 +43,10 @@ public final class AnticheatBridge {
 
     /** {@code enabled} is asked for every complaint, so the setting can change while the server runs. */
     public AnticheatBridge(List<String> eventClasses, ClassLoader classes, Binder binder, BooleanSupplier enabled, Logger logger) {
-        this.enabled = enabled; this.logger = logger;
+        this(new Listener() { }, eventClasses, classes, binder, enabled, logger);
+    }
+    private AnticheatBridge(Listener owner, List<String> eventClasses, ClassLoader classes, Binder binder, BooleanSupplier enabled, Logger logger) {
+        this.owner = owner; this.enabled = enabled; this.logger = logger;
         for (String listed : eventClasses) {
             String name = listed == null ? "" : listed.trim();
             if (name.isEmpty() || state.containsKey(name)) continue;
@@ -55,12 +58,13 @@ public final class AnticheatBridge {
     }
 
     public static AnticheatBridge start(Plugin plugin, List<String> eventClasses, BooleanSupplier enabled) {
-        var bridge = new AnticheatBridge[1];
-        bridge[0] = new AnticheatBridge(eventClasses, plugin.getClass().getClassLoader(),
+        // The listener is made before the bridge: the bridge binds while it is being made, and a binder that reached
+        // for the bridge's own listener then found no bridge yet. That failed only where an anticheat was installed.
+        var owner = new Listener() { };
+        return new AnticheatBridge(owner, eventClasses, plugin.getClass().getClassLoader(),
                 // First of all listeners, so that whoever acts on a complaint later does not act on one that was ours.
-                (type, executor) -> plugin.getServer().getPluginManager().registerEvent(type, bridge[0].owner, EventPriority.LOWEST, executor, plugin, true),
+                (type, executor) -> plugin.getServer().getPluginManager().registerEvent(type, owner, EventPriority.LOWEST, executor, plugin, true),
                 enabled, plugin.getLogger());
-        return bridge[0];
     }
     public void stop() { HandlerList.unregisterAll(owner); }
 
