@@ -127,7 +127,10 @@ public final class AirJumpService {
         long itemReadyAt = itemTick >= 0 ? Math.addExact(itemTick, recoveryTicks) : 0;
         // Never reduce a stronger launch or take over somebody else's current impulse.
         if (!Double.isFinite(before.getX()) || !Double.isFinite(before.getY()) || !Double.isFinite(before.getZ()) || before.getY() >= upward) return false;
-        Vector velocity = before.clone().setY(upward);
+        // A jump goes out as any throw of this plugin does: no faster than the server allows, and not right after another.
+        if (!Thrown.ready(player)) return false;
+        Vector velocity = Thrown.capped(before.clone().setY(upward), settings.motionMaxSpeed());
+        if (velocity == null) return false;
         var event = new ArtifactAirJumpEvent(player, context.artifact().getArtifactStorageKey(), definition.id(), velocity, recoveryTicks);
         events.accept(event);
         if (event.isCancelled() || !state.reserved(ticket) || !eligible(player) || player.isOnGround()
@@ -135,8 +138,9 @@ public final class AirJumpService {
                 || context.artifact().getGenome() != genome) return false;
         var motion = new Motion(token, definition, context, velocity, player.getLocation().getY(), ticks, recoveryTicks, genome);
         motions.put(player.getUniqueId(), motion);
-        try { player.setVelocity(velocity); }
-        catch (RuntimeException exception) { motions.remove(player.getUniqueId(), motion); throw exception; }
+        try {
+            if (Thrown.player(player, velocity) == null) { motions.remove(player.getUniqueId(), motion); return false; }
+        } catch (RuntimeException exception) { motions.remove(player.getUniqueId(), motion); throw exception; }
         state.complete(ticket, true, ticks, recoveryTicks);
         if (itemTick >= 0) context.artifact().setAbilityReadyAt(definition.id(), itemReadyAt);
         return true;

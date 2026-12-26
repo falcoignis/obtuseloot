@@ -42,6 +42,7 @@ class MySqlBackendRoundTripTest {
         Artifact artifact = new Artifact(playerId, "elytra");
         artifact.setArtifactSeed(-7_000_000_000L); // signed seeds are valid
         store.saveArtifact(playerId, artifact);
+        store.drain();
         Artifact loaded = store.loadArtifact(playerId);
         assertNotNull(loaded);
         assertEquals(-7_000_000_000L, loaded.getArtifactSeed());
@@ -50,26 +51,32 @@ class MySqlBackendRoundTripTest {
         reputation.setPrecision(17);
         store.saveReputation(playerId, reputation);
         store.saveReputation(playerId, reputation); // upsert path
+        store.drain();
         assertEquals(17, store.loadReputation(playerId).getPrecision());
 
         store.saveEcologyState("ecology-payload");
+        store.drain();
         assertEquals("ecology-payload", store.loadEcologyState());
 
         store.saveMarks("marks 1 0\n");
+        store.drain();
         assertEquals("marks 1 0\n", store.loadMarks());
         store.saveNicheState("first");
         store.saveNicheState("niche-payload");
+        store.drain();
         assertEquals("niche-payload", store.loadNicheState());
         assertEquals("ecology-payload", store.loadEcologyState());
 
         assertNull(store.loadLineageState("line-" + playerId));
         store.saveLineageState("line-" + playerId, "lineage-payload");
+        store.drain();
         assertEquals("lineage-payload", store.loadLineageState("line-" + playerId));
 
         ArtifactSpecies species = new ArtifactSpecies("species-" + playerId, null, "lineage-" + playerId,
                 1L, 1, Map.of("precision", 0.5D), Map.of("chaos", 0.25D));
         store.saveSpeciesSnapshot(new SpeciesRegistrySnapshot(Map.of(species.speciesId(), species),
                 Map.of("lineage-" + playerId, species.speciesId())));
+        store.drain();
         SpeciesRegistrySnapshot reloaded = store.loadSpeciesSnapshot();
         assertNotNull(reloaded);
         assertEquals(species.speciesId(), reloaded.lineageRoots().get("lineage-" + playerId));

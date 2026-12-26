@@ -324,6 +324,59 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   `Mannequin` in copies of the viewer's gear stands in their place and passes a blow on. Sneaking, a blow, a teleport,
   a change of mode by anything else, leaving and a stop of the plugin all end it. Other plugins see the change of mode.
 
+## 3c. Round 7: trials of what is done unasked, the gate, storage threads (2026-12-25 and 26; on the branch, not merged)
+
+**What is done unasked is tried like a remedy** (`ecology/Fortunes`, `LocalEcosystem.holdsBack`,
+`MeasuredUtilityEffect.execute`, `events/FortuneListener`; rule and cost in `docs/open-ended-evolution.md`, round 7).
+
+- An ability about to act unasked (`!AbilityTrigger.asked()`, and its `Report` names a deed) is held back one time in
+  `ecology.unasked-pass-one-in` (10; 0 or 1 turns trials off), silently and at no cost: the result is SUPPRESSED with
+  reason `passed-for-comparison`.
+- A deed is the occasion and one thing done, to whom and in which way (`Sense.deed`, "on_hurt: holder push up"); a
+  hand-made ability's id is its deed. An ability that does several things tries each (`Fortunes.deeds`).
+- The holder's health with absorption, food with saturation, experience and things picked up are taken at the
+  occasion and 100 ticks later (`Fortunes.settle` from `LocalEcosystem.advanceTick`), put on one scale per occasion
+  and kind, and pooled per deed for as long as the server runs. The pool is saved inside the ecology record as
+  `trials` (the record's version is still 6) and halved past 4,096 trials in one measure.
+- `Fortunes.worth(deed)` is what answered occasions went better by, beyond three standard errors, over the four
+  measures, less what they are shown to go worse by; 0 until there are eight answered and eight passed. When an
+  answer is not held back and its deed's worth is above 0, `LocalInheritancePool.proved` records a measured use
+  (source `proof`), which competes for parenthood like any other.
+- Since 2026-12-26 (`61c4e8a`): chance decides once for each deed on an occasion for everything the holder carries
+  (`Open.passes`), the occasion counts once for the deed, an ability passes when any of its deeds does, and an
+  ability asked twice in a tick is counted once (`Fortunes.Answer`). A deed that has been let pass 64 times
+  (`KNOWN`) passes ten times more rarely (`RARER`), by count and never by result.
+
+**The gate before every act on the world** (`protection/`: `Wardens`, `ServerWardens`, `Ask`, `Questions`, `Hook`,
+`ArtifactActEvent`, `PlacedMarks`; `docs/protection.md`). Order: plain rules, the bypass permission
+`obtuseloot.protection.bypass`, the plugin's own cancellable `ArtifactActEvent`, reflective hooks into WorldGuard,
+GriefPrevention and GriefDefender (the last written from its jar's API and not yet run beside it), then a standard
+event of the right kind that `Questions` cancels at MONITOR so nothing happens because of it.
+`protection.ask-by-events` is true, false or a list of kinds. A hook that fails is dropped and questions by event
+are then asked whatever the setting. A question by event can set other plugins off: a seat given on a use question
+is undone and read as yes, and a mark that a build question leaves in AuraSkills' record of placed blocks is taken
+off again (`PlacedMarks`, by reflection into AuraSkills' own region manager). A refusal is SUPPRESSED with reason `guard-refused` and costs nothing. Our own listeners skip events
+that `Questions.asked` names.
+
+**Movement** (`movement/Moved`, `movement/Thrown`, `integrations/AnticheatBridge`): every throw is capped at
+`motion.max-speed`, never twice in two ticks, and marked, so that a configured anticheat flag event about a marked
+player can be cancelled. Vulcan's `VulcanFlagEvent` and `VulcanSetbackEvent` are listed; their names are confirmed
+from Vulcan 2.9.7.26 and they arrive off the server thread, which the bridge is safe for. On a sandbox beside Vulcan
+the bridge did not bind at `61c4e8a` (fixed in `7b4dc27`); **it has not been seen taking a complaint back beside a
+real anticheat.**
+
+**Storage threads** (`persistence/WriteBehind`, `StorageThreads`, `ReadAhead`, `StorageCounters`;
+`obtuseengine/PeriodicSave`; `events/StoragePacingListener`; `docs/threading.md`). The server thread encodes and
+hands over; one writer thread per store writes. One record waits per key, loads answer with what waits, a batch is
+one transaction, a failed write is kept and retried. A new item is refused while writes fail or the writer has been
+at one batch for five seconds (`writesFailing`). The periodic save runs in steps within 3 ms a tick. A player's own
+records are read at pre-login, carried items' profiles after the join. `/ol debug persistence status` counts what
+still reads storage on the server thread.
+
+**Cheaper on the server thread** (2026-12-26): an item's identity is read from the stack's data view and not from a
+copy of its meta (`ArtifactItemStorage.readStorageKey`); `HabitatContext.capture` reads nothing above the column's
+highest block; `LocalInheritancePool.prune` runs once a tick.
+
 ## 4. Ecology: niches, bifurcation, lineage, pressure
 
 - **Parent niches are fixed.** They are values of the `MechanicNicheTag` enum. Only child niches (`<PARENT>_A<n>`/`_B<n>`) are created at runtime.

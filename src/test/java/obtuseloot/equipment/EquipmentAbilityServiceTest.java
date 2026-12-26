@@ -50,7 +50,9 @@ class EquipmentAbilityServiceTest {
     private final List<Player> onlinePlayers = new ArrayList<>();
     private final List<String> messages = new ArrayList<>(), warnings = new ArrayList<>(), actionBar = new ArrayList<>();
     private final List<Artifact> refreshed = new ArrayList<>();
-    private final Set<Artifact> recovering = new HashSet<>();
+    private final Set<Artifact> recovering = new HashSet<>(), guarded = new HashSet<>();
+    /** Whether the stand-in ability changes the event that sets it off. */
+    private boolean changesEvent;
     private final ArtifactUsageTracker usage = new ArtifactUsageTracker();
 
 
@@ -61,13 +63,19 @@ class EquipmentAbilityServiceTest {
         var catalog = new AbilityRegistry();
         inspect = catalog.templateById("precision.material_insight"); passive = catalog.templateById("mobility.fleetfoot");
         forecast = catalog.templateById("survival.weather_omen");
-        LiveAbilityEffect report = (d, c, stage) -> {
+        LiveAbilityEffect report = new LiveAbilityEffect() {
+          @Override public boolean amends() { return changesEvent; }
+          @Override public AbilityExecutionResult execute(AbilityDefinition d, AbilityEventContext c, int stage) {
             if (recovering.contains(c.artifact())) return new AbilityExecutionResult(d.id(), d.mechanic(), c.trigger(),
                     c.artifact().getArtifactStorageKey(), c.artifact().getOwnerId(), AbilityExecutionStatus.SUPPRESSED,
                     AbilityOutcomeType.INFORMATION, false, "ability-recovering", null);
+            if (guarded.contains(c.artifact())) return new AbilityExecutionResult(d.id(), d.mechanic(), c.trigger(),
+                    c.artifact().getArtifactStorageKey(), c.artifact().getOwnerId(), AbilityExecutionStatus.SUPPRESSED,
+                    AbilityOutcomeType.INFORMATION, false, obtuseloot.protection.Ask.REASON, null);
             executions.add(c);
             return AbilityExecutionResult.observed(d, c, AbilityOutcomeType.INFORMATION, 1, null, "observed")
                     .withObservationKey("action-" + executions.size());
+          }
         };
         var registry = new AbilityRegistry(List.of(catalog.registrationById("mobility.double_jump"), new AbilityRegistration(inspect, report),
                 new AbilityRegistration(forecast, report), new AbilityRegistration(passive, null).withPassiveEffect(AbilityActivationPolicy.EQUIPMENT, (p, a, d) ->
@@ -396,6 +404,53 @@ class EquipmentAbilityServiceTest {
         assertEquals("x§r§7 is ready again in 1 s", EquipmentAbilityService.recoveringMessage("x", 1));
         assertEquals("x§r§7 is ready again in 1 s", EquipmentAbilityService.recoveringMessage("x", 20));
         assertEquals("x§r§7 is ready again in 2 s", EquipmentAbilityService.recoveringMessage("x", 21));
+    }
+    /**
+     * An event that can still be refused is looked at twice: by the abilities that change it while it can be changed,
+     * and by all others once it is settled that it happens. Each ability acts on one of the two looks, and on an event
+     * that is looked at once every ability acts.
+     */
+    @Test void anAbilityActsOnTheLookAtAnEventThatIsItsOwn() {
+        equip(EquipmentSlot.HAND, "diamond_hoe", forecast);
+        java.util.function.Function<Boolean, Integer> look = amending -> {
+            executions.clear(); inventory.clear(); equip(EquipmentSlot.HAND, "diamond_hoe", forecast);
+            return service.dispatch(player, service.capture(player, AbilityInput.event()), forecast.trigger(), 1, "test",
+                    AbilityRuntimeContext.passive(AbilitySource.OTHER), null, amending).executions().size();
+        };
+        assertEquals(0, look.apply(true), "what leaves the event as it is waits until it is settled");
+        assertEquals(1, look.apply(false));
+        assertEquals(1, look.apply(null));
+        changesEvent = true;
+        assertEquals(1, look.apply(true), "what changes the event does so while it can");
+        assertEquals(0, look.apply(false), "and not a second time");
+        assertEquals(1, look.apply(null));
+    }
+    /** A refusal costs nothing and teaches nothing, so the one thing it leaves is a word to the player who clicked. */
+    @Test void aClickThatAGuardRefusedSaysSoOnceAndIsNoAttemptForTheItemToLearnFrom() {
+        var item = equip(EquipmentSlot.HAND, "diamond_sword", inspect); var other = equip(EquipmentSlot.OFF_HAND, "diamond_sword", inspect);
+        guarded.add(item);
+        var refused = dispatch(service.capture(player, AbilityInput.secondary(EquipmentSlot.HAND, Action.RIGHT_CLICK_BLOCK)));
+        assertTrue(executions.isEmpty());
+        assertEquals(1, refused.executions().size());
+        assertEquals(obtuseloot.protection.Ask.REASON, refused.executions().getFirst().suppressionReason());
+        assertTrue(usage.profileFor(item).utilitySignalsByMechanic().isEmpty(), "what was refused was never tried");
+        assertTrue(movementOutcomes.isEmpty());
+        assertEquals(0, item.abilitiesReadyAt());
+        var answered = dispatch(service.capture(player, AbilityInput.secondary(EquipmentSlot.OFF_HAND, Action.RIGHT_CLICK_BLOCK)));
+        assertFalse(usage.profileFor(other).utilitySignalsByMechanic().isEmpty(), "what was done is learned from as ever");
+        assertFalse(service.explainRefusal(player, List.of()));
+        assertFalse(service.explainRefusal(player, List.of(refused, answered)), "the click did something: nothing to explain");
+        assertTrue(actionBar.isEmpty());
+        assertTrue(service.explainRefusal(player, List.of(new AbilityDispatchResult(null, List.of()), refused)));
+        assertEquals(1, actionBar.size());
+        assertTrue(actionBar.getFirst().endsWith(item.getDisplayName() + "§r§7 may not do that here"), actionBar.getFirst());
+        assertTrue(messages.isEmpty(), "above the hotbar, not in the chat");
+        // A recovering item is a wait the player can sit out; a refusal is not, and it is the one that gets said.
+        guarded.clear(); recovering.add(item);
+        var waiting = dispatch(service.capture(player, AbilityInput.secondary(EquipmentSlot.HAND, Action.RIGHT_CLICK_BLOCK)));
+        assertTrue(service.explainRefusal(player, List.of(waiting, refused)));
+        assertFalse(service.explainRefusal(player, List.of(waiting)));
+        assertEquals(2, actionBar.size());
     }
     /** An item can evolve while it is put away; the check must never replace the stack inside a click or an attack. */
     @Test void anItemsTextIsCheckedOnTheNextTickEachTimeItIsEquipped() {

@@ -80,7 +80,7 @@ public final class RevisionFitnessProbe extends JavaPlugin {
             var child = ecosystem.createEquipment(OWNER, EquipmentArchetype.ELYTRA, position, new Random(12 + phase));
             check(KEY.equals(child.getParentStorageKey()) && child.getParentGenomeRevision() == 1, "Restart/trade lost eligible parent");
         }
-        manager.saveItem(item); ecosystem.save(); store.flushPendingWrites();
+        manager.saveItem(item); ecosystem.save(); store.drain();
         Files.writeString(root.resolve("expected.yml"), ArtifactProfileCodec.encode(item));
         Files.writeString(root.resolve("phase"), Integer.toString(phase + 1));
         if (phase == 2) Files.writeString(root.resolve("result.json"), "{\"standalone_boot\":true,\"captured_delayed_revision\":true,\"unproven_revision_refused\":true,\"current_parent_revision\":true,\"next_penalty_preserved\":true,\"two_restarts\":true,\"trade\":true}");

@@ -78,6 +78,7 @@ class PerItemArtifactPersistenceTest {
             assertEquals(first.getGenome().traits(), saved.getGenome().traits());
             assertEquals(first.getGenomeRevision(), saved.getGenomeRevision());
             assertFalse(new obtuseloot.evolution.GenomeEvolutionEngine().advance(saved));
+            delegate.drain();
             assertEquals(39, countProfiles(database), "Memory eviction must never delete persisted items");
         } finally {
             var field = obtuseloot.config.RuntimeSettings.class.getDeclaredField("current"); field.setAccessible(true); field.set(null, previous);
@@ -97,28 +98,43 @@ class PerItemArtifactPersistenceTest {
         var sword = item(1, 1);
         manager.registerItem(sword);
         manager.activateItem(owner, sword);
+        store.drain(); // the store's writer thread does the writing; the table is counted once it is done
         assertEquals(1, writes(database));
         sword.getItemReputation().recordKill();
         // What one hotbar switch does: the equipment check saves the item, then unbinding the hand saves it again.
-        manager.saveItem(sword); manager.unload(owner); manager.saveAll();
+        manager.saveItem(sword); store.drain(); manager.unload(owner); manager.saveAll();
+        store.drain();
         assertEquals(2, writes(database));
         assertEquals(1, store.loadArtifactProfile(sword.getArtifactStorageKey()).getItemReputation().getKills());
         sword.addLoreHistory("one more change"); manager.saveItem(sword);
+        store.drain();
         assertEquals(3, writes(database));
         try (var connection = database.openConnection(); var statement = connection.createStatement()) {
             statement.executeUpdate("CREATE TRIGGER refuse BEFORE UPDATE ON artifact_profiles BEGIN SELECT RAISE(ABORT,'refused'); END");
         }
         sword.addLoreHistory("refused once");
-        assertThrows(IllegalStateException.class, () -> manager.saveItem(sword));
+        assertThrows(IllegalStateException.class, () -> { manager.saveItem(sword); store.drain(); });
+        assertFalse(stored(database, sword.getArtifactStorageKey()).getLoreHistory().contains("refused once"));
+        assertTrue(store.loadArtifactProfile(sword.getArtifactStorageKey()).getLoreHistory().contains("refused once"),
+                "what could not be written is still what the store answers with");
         try (var connection = database.openConnection(); var statement = connection.createStatement()) { statement.executeUpdate("DROP TRIGGER refuse"); }
         manager.saveItem(sword);
-        assertTrue(store.loadArtifactProfile(sword.getArtifactStorageKey()).getLoreHistory().contains("refused once"), "a failed write is retried");
+        store.drain();
+        assertTrue(stored(database, sword.getArtifactStorageKey()).getLoreHistory().contains("refused once"), "a failed write is retried");
+        assertEquals(4, writes(database));
+    }
+
+    /** What the table holds, read by a store that knows nothing of what another store's writer still has. */
+    private Artifact stored(DatabaseManager database, String storageKey) {
+        return new JdbcPlayerStateStore(database, null, JdbcPlayerStateStore.Dialect.SQLITE).loadArtifactProfile(storageKey);
     }
 
     @Test void aPeriodicSaveWritesAllChangedItemsAsOneTransaction() throws Exception {
         var borrowed = new java.util.concurrent.atomic.AtomicInteger();
         var database = new DatabaseManager("jdbc:sqlite:" + temp.resolve("together.db"), null, null) {
             @Override public java.sql.Connection openConnection() throws java.sql.SQLException { borrowed.incrementAndGet(); return super.openConnection(); }
+            // The store's writer thread writes over a connection of its own.
+            @Override public java.sql.Connection openWriterConnection() throws java.sql.SQLException { borrowed.incrementAndGet(); return super.openWriterConnection(); }
         };
         try (var connection = database.openConnection()) { new SqlSchemaManager().ensureSchema(connection); }
         var store = new JdbcPlayerStateStore(database, null, JdbcPlayerStateStore.Dialect.SQLITE);
@@ -126,13 +142,18 @@ class PerItemArtifactPersistenceTest {
         var items = new ArrayList<Artifact>();
         for (int i = 1; i <= 30; i++) { var item = item(i, i); manager.registerItem(item); items.add(item); }
         for (var item : items) { item.addLoreHistory("changed"); manager.markDirty(item); }
+        store.drain();
         borrowed.set(0);
+        long transactions = store.storageCounters().batches();
         manager.saveAll();
+        store.drain();
         assertTrue(borrowed.get() <= 3, "thirty changed items are one transaction, not thirty: " + borrowed.get());
-        for (var item : items) assertTrue(store.loadArtifactProfile(item.getArtifactStorageKey()).getLoreHistory().contains("changed"));
+        assertEquals(1, store.storageCounters().batches() - transactions, "thirty changed items are one transaction");
+        for (var item : items) assertTrue(stored(database, item.getArtifactStorageKey()).getLoreHistory().contains("changed"));
         // Nothing is left to write: the next save does not touch the database for them.
         borrowed.set(0);
         manager.saveAll();
+        store.drain();
         assertEquals(0, borrowed.get());
     }
 
@@ -150,13 +171,19 @@ class PerItemArtifactPersistenceTest {
         }
         for (var item : items) { item.addLoreHistory("changed"); manager.markDirty(item); }
         var logger = Logger.getLogger("ObtuseLoot"); var level = logger.getLevel(); logger.setLevel(java.util.logging.Level.OFF);
-        try { manager.saveAll(); } finally { logger.setLevel(level); }
+        try {
+            store.drain(); // the twelve births
+            manager.saveAll();
+            assertThrows(IllegalStateException.class, store::drain, "the refused item is reported");
+        } finally { logger.setLevel(level); }
         // The transaction was given up as a whole, so every other item had to be written again, and was.
         for (var item : items) assertEquals(!item.getArtifactStorageKey().equals(refused),
-                store.loadArtifactProfile(item.getArtifactStorageKey()).getLoreHistory().contains("changed"), item.getArtifactStorageKey());
+                stored(database, item.getArtifactStorageKey()).getLoreHistory().contains("changed"), item.getArtifactStorageKey());
+        assertTrue(store.loadArtifactProfile(refused).getLoreHistory().contains("changed"), "the store answers with what it still has to write");
         try (var connection = database.openConnection(); var statement = connection.createStatement()) { statement.executeUpdate("DROP TRIGGER refuse"); }
         manager.saveAll();
-        assertTrue(store.loadArtifactProfile(refused).getLoreHistory().contains("changed"), "the refused item was kept and is written at the next save");
+        store.drain();
+        assertTrue(stored(database, refused).getLoreHistory().contains("changed"), "the refused item was kept and is written at the next save");
     }
 
     @Test void recordsSavedTogetherAreAllStoredOrNoneIs() throws Exception {
@@ -164,7 +191,10 @@ class PerItemArtifactPersistenceTest {
         try (var connection = database.openConnection()) { new SqlSchemaManager().ensureSchema(connection); }
         var store = new JdbcPlayerStateStore(database, null, JdbcPlayerStateStore.Dialect.SQLITE);
         var sword = item(1, 1);
+        long transactions = store.storageCounters().batches();
         assertTrue(store.inOneTransaction(() -> { store.saveArtifactProfile(sword); store.saveLineageState("a", "first"); store.saveLineageState("b", "second"); }));
+        store.drain();
+        assertEquals(1, store.storageCounters().batches() - transactions, "three records, one transaction");
         assertNotNull(store.loadArtifactProfile(sword.getArtifactStorageKey()));
         assertEquals("first", store.loadLineageState("a"));
         assertEquals("second", store.loadLineageState("b"));
@@ -186,6 +216,9 @@ class PerItemArtifactPersistenceTest {
         // And the store is back to one transaction for each record.
         store.saveLineageState("a", "alone");
         assertEquals("alone", store.loadLineageState("a"));
+        store.drain();
+        assertEquals("alone", new JdbcPlayerStateStore(database, null, JdbcPlayerStateStore.Dialect.SQLITE).loadLineageState("a"));
+        assertTrue(stored(database, sword.getArtifactStorageKey()).getLoreHistory().contains("lost to an error"));
     }
 
     private int writes(DatabaseManager database) throws Exception {
@@ -197,9 +230,16 @@ class PerItemArtifactPersistenceTest {
         var store = new YamlPlayerStateStore(plugin());
         var sword = item(1, 1);
         store.saveArtifactProfile(sword);
+        store.drain();
         java.nio.file.Files.delete(temp.resolve("artifacts/" + new UUID(0, 1) + ".yml"));
         store.saveArtifactProfile(sword);
+        store.drain();
+        assertTrue(java.nio.file.Files.exists(temp.resolve("artifacts/" + new UUID(0, 1) + ".yml")));
         assertEquals(1, store.loadArtifactProfile(sword.getArtifactStorageKey()).getArtifactSeed());
+        long written = store.storageCounters().stored();
+        store.saveArtifactProfile(sword);
+        store.drain();
+        assertEquals(written, store.storageCounters().stored(), "an unchanged item whose file is there is not written again");
         store.flushPendingWrites();
     }
 

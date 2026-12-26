@@ -164,7 +164,8 @@ public class NonCombatAbilityListener implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onInteract(PlayerInteractEvent event) {
         // A click at the air never gets here: it starts out with its block use denied, which counts as cancelled.
-        if (event.getHand() == null || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) return;
+        // Nor does a question of ours, which is nobody's click.
+        if (obtuseloot.protection.Questions.asked(event) || event.getHand() == null || event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) return;
         var plugin = ObtuseLoot.get();
         var service = plugin.getEquipmentAbilities();
         Player player = event.getPlayer();
@@ -186,20 +187,22 @@ public class NonCombatAbilityListener implements Listener {
             click.add(service.dispatch(player, token, AbilityTrigger.ON_RITUAL_INTERACT, 1,
                     existingRitual ? AbilitySource.SOCIAL_INTERACT.id() : AbilitySource.RITUAL_GESTURE.id(), runtime, event));
             click.add(service.dispatch(player, token, AbilityTrigger.ON_BLOCK_INSPECT, 1, AbilitySource.BLOCK_INSPECT.id(), runtime, event));
-            service.explainRecovery(player, click);
+            // One line at most: that it was not allowed says more than that something else is still recovering.
+            if (!service.explainRefusal(player, click)) service.explainRecovery(player, click);
         });
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onEntityInspect(PlayerInteractEntityEvent event) {
+        if (obtuseloot.protection.Questions.asked(event)) return;
         obtuseloot.abilities.effects.Gestures.clicked(event.getRightClicked());
         var plugin = ObtuseLoot.get(); var service = plugin.getEquipmentAbilities(); var player = event.getPlayer();
         var token = service.capture(player, obtuseloot.abilities.AbilityInput.secondary(event.getHand(), null));
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (event.isCancelled() || !player.isOnline()) return;
             var runtime = AbilityRuntimeContext.intentional(AbilitySource.ENTITY_INSPECT, player.getWorld().getName(), player.getWorld().getEnvironment().name());
-            service.explainRecovery(player, List.of(
-                    service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event)));
+            var click = List.of(service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event));
+            if (!service.explainRefusal(player, click)) service.explainRecovery(player, click);
             if (!(event.getRightClicked() instanceof Player))
                 service.dispatch(player, token, AbilityTrigger.ON_WITNESS_EVENT, 1, AbilitySource.WITNESS_EVENT.id(), runtime, event);
         });

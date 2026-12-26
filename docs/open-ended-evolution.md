@@ -1486,3 +1486,318 @@ with or ahead of items made by hand. It does not show any of the following:
   leads players at the end was mostly there after the first third.
 
 Whether this is enough to call the plugin an alpha is the owner's decision.
+
+## Round 7: what is done unasked is selected for; does evolution level off (begun 2026-12-25)
+
+### What the owner asked for
+
+After the sixth registered run the owner wrote: "unasked abilities should also be evolved/inherited/mutated.
+evolution needs to not level off,at least not too bad." The first overturns the cost of the counting rule above: what
+an item does by itself was varied by mutation and carried along, and not chosen for anything.
+
+### Tried like a remedy (2026-12-25)
+
+**The difficulty.** Whatever an ability does unasked cannot be counted each time it happens; that was measured above
+and made whatever fires most the parent of everything. It can only count for the difference it makes to its holder,
+and nothing in the plugin knows what any ability is for.
+
+**What the game counts for every player** is health, food, experience and what they pick up. Five seconds after
+something happened to a player each of the four stands higher or lower than before. That is the only measure used.
+
+**Three ways of reading it were built and run; two failed.**
+
+1. *One item against how such occasions usually go.* An item meets too little: in the twenty minutes that are looked
+   back on, almost no item had eight occasions of one kind (1,179 items and kinds with evidence, 2 counted).
+2. *Everybody's items with the same ability against how such occasions usually go.* This had the numbers, and bred a
+   loophole within one run: abilities that answer only "when health is below full" looked good, because health comes
+   back by itself, and so did abilities carried by players who fight little. The comparison was between different
+   moments and different players, not between doing and not doing.
+3. *A trial.* One occasion in ten that an ability would answer unasked passes unanswered, at random, and the answered
+   occasions are compared with the passed ones. Only chance can pick occasions that differ in nothing but the
+   answer. **This is what the plugin now does.**
+
+**The rule** (`ecology/Fortunes`, `LocalEcosystem.holdsBack`; Claude's decision, the owner's to overturn):
+
+- An ability that is about to do something unasked (not a click, not a jump pressed in the air; not something that
+  only tells or shows) is held back one time in ten, by chance. Nothing is said and it costs the item nothing.
+  Chance decides once for each deed on each occasion and for everything the holder carries: when a deed passes, none
+  of their items does it this time, and the occasion counts once for the deed however many items share it. An ability
+  passes when any of its deeds does (changed 2026-12-26, see below).
+- Either way the holder's four counts are taken, and taken again five seconds later. The change is put on one scale
+  by how occasions of that kind go for everybody (mean and spread; one occasion counts for at most two standard
+  deviations either way).
+- What is tried is a **deed**: the occasion and one thing done on it, to whom and in which way, as "when hurt: the
+  holder is pushed up". How strongly, under what condition and how often are left out, so that abilities which differ
+  only in those are tried together. An ability that does several things tries each at once. A hand-made ability is
+  its own deed.
+- Everybody's trials of a deed are added up for as long as the server runs and kept over restarts. Past 4,096 trials
+  in one measure what is known is halved, so that it can stop being true.
+- A deed is **shown to help** when answered occasions went better than passed ones by more than three times what
+  chance alone would show between as many of each, with at least eight of each. Three and not two, because every deed
+  is tried at once in four measures and a deed that passes makes parents: at two, one in forty passes by luck.
+- Each time an item does a deed that is shown to help, that is a **measured use** of the item for the kind of thing
+  the occasion was about, worth the difference beyond chance. It competes for parenthood like any other use.
+- What is shown to go worse is taken from what is shown to go better (changed 2026-12-26): a deed that spares health
+  and is shown to cost as much experience is worth nothing.
+
+**Known deeds are tried more rarely** (added 2026-12-26, after the server kit failed five checks of abilities that
+had been let pass once each, which is what a player would see). Once sixty-four occasions of a deed have been let
+pass on the whole server, about 640 occasions in all, one in a hundred passes and no longer one in ten. It goes by
+how often a deed was tried and never by how the trials went, because stopping a trial by its result bends the
+result. Sixty-four passed show a difference of four tenths of a standard deviation; a smaller one is still found,
+ten times more slowly. When what is known is halved, a deed is tried at the full rate again for a while.
+
+**Three corrections after a second reader went through the rule** (2026-12-26; a helper session on the owner's
+machine read `Fortunes` and reported; the changes are mine). Before any registered run:
+
+1. *An occasion was counted once for every item that shared a deed.* A holder with four items that all heal when
+   hurt gave four equal observations for one blow, and the line of three times chance, which takes observations for
+   independent, was really one and a half times for them: luck passes that about one look in fifteen, and it feeds
+   on itself, because a deed that passes makes parents and kin share deeds. And when chance let one of the four pass
+   while three answered, the blow went into the "passed" side although the deed was done. Now chance decides once
+   for a deed on an occasion for all the holder carries, and the occasion counts once.
+2. *Nothing was ever taken away.* A deed shown to raise one count and lower another earned for the gain alone. Now
+   it earns for what is left.
+3. *"One in a thousand passes by luck" is true of one look,* and a deed is looked at every time it is done. Among
+   some hundreds of deeds a few stand above the line by luck at any time. What such a one earns is only what it
+   stands above the line by, which is little, and it falls back as more is learned; the sentence is corrected, the
+   line is not moved.
+
+An ability asked twice in one tick is also counted once now.
+
+**What it costs.** Every ability that acts unasked stays silent one time in ten until what it does is known, and one
+time in a hundred after, the hand-made ones too: a soft landing fails one fall in ten at first. An ability that does
+three things passes when any of the three does, so about one time in four at first. Proof is slow: with one in ten let pass, a difference of half a standard deviation
+needs about four hundred occasions, and one of a sixth about 3,700, which is the most the memory of 4,096 can show.
+Dials and conditions inside a deed are not told apart, and things done together are not told apart while they are
+only done together. A deed that pleases players and moves none of the four counts is still not selected for.
+`ecology.unasked-pass-one-in: 0` turns the trials off; then nothing done unasked is selected for, as before.
+
+**The test world had nothing for such abilities to be good for,** so it was given something (worlds with deeds only;
+the old worlds are untouched). Players have health. A fall costs 6 unless it is a soft landing; a creature that is
+fought strikes back and costs 5 unless the holder is out of its reach at that moment (in the air, just thrown or
+carried elsewhere, or the creature is held or thrown); health mends by half a point a turn; below 10 a player rests
+until 14; at 0 they are away for 30 turns and come back whole. Players who hold a weapon meet three times as many
+fights as those who hold a pickaxe. Every number here is an assumption of the model and says nothing about a server.
+The model still gives leaps, views and changes of size no value of their own: only what spares harm shows.
+Of the nine verbs added on 2026-12-26, a holder taken back to where they were (recall) is out of reach for one
+exchange, and a creature that goes for a likeness (lure), is tied (tether) or is carried (carry) is kept busy as a
+held one is; riding, guiding a shot, drawing drops in, light and flowers have no value in the model.
+
+**On the development seeds** (`living-doing`, 24,000 turns, seeds 221 and 222, each thing done pooled with the others
+it was done with, which is one step coarser than the rule above; three further runs on 223):
+
+- The soft landing was shown to help in every arm in which it survived long enough: answered falls went 2.2 to 2.3
+  standard deviations better than passed ones (528 to 2,503 answered, 70 to 272 passed), worth 1.8 to 2.0 each.
+- Of what evolution built, one deed was shown to help in one of two runs: "when hurt: hold the creature" (0.64
+  better, 368 answered and 30 passed), counted at 57 of 80 looks during the run.
+- Nothing that cannot matter in this world was shown to help for long: of several hundred deeds tried in each run,
+  two were counted at 3 of 80 looks each and then no more.
+- Finding held: trips led 1.02 and 1.42 in the last third on 221 and 222, and 1.73 on 223 against the hand-made kit's
+  1.56 there. Health lost for each player in 1,000 turns was 99 with the plugin against 114 with the kit and 106 with
+  random parents on 223.
+
+These are development numbers and decide nothing. The registered run is below.
+
+**With each thing done tried by itself** (the rule as it stands; development seeds 221 to 224, `living-doing` and
+`steady-doing`, 24,000 turns, plugin against random parents; one run of 72,000 turns on seed 225):
+
+- Of all worn items, those that do unasked something shown to help were, in the last third, 24% with the plugin and
+  4% with random parents in the living world, and 15% against 3% in the steady one. In one of the eight runs the soft
+  landing died out before it was proven and the share was nothing.
+- In the long run "when a creature notices the holder: the holder is held where they are" was shown to help in the
+  living world at 111 of 240 looks (0.26 better, 2,079 answered and 227 passed), beside the soft landing at 212. In
+  the steady world four evolved deeds were shown to help for between 12 and 40 looks each. One of them is a change of
+  size, which this model gives no value: it was done together with a deed that has one, the limit named above.
+- Health lost for each player in 1,000 turns in the last third: 102 against 108 (living), 104 against 108 (steady).
+
+### Does evolution level off? (2026-12-26)
+
+**The number that fell was bound to fall.** Row 5 counts *ways of doing* that nobody used before: one thing done on
+one occasion. There are only some hundreds of those. In a run three times as long as a registered one (72,000 turns,
+development seed 225, living world) the ways new to the run in each twelfth were 128, 48, 32, 29, 33, 20, 11, 9, 14,
+7, 3, 5, while the ways in use stayed between 130 and 190. That is a measure running out of things to count, and
+says nothing about evolution either way.
+
+**So new things are counted by the shape of a whole ability:** its occasion, everything it does there with whom it is
+done to and in which way, and what its conditions look at and how. Numbers are left out (how far, how long, how
+often, what a condition compares with), so that turning a dial makes nothing new. Of shapes there is no end. A shape
+*works* in a stretch of the run when one item did something with it five times there, as a way does.
+
+**On that count nothing levels off in the long run** (shapes new to the run that worked, in each twelfth of 6,000
+turns):
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| living, plugin | 216 | 257 | 282 | 371 | 399 | 502 | 375 | 408 | 305 | 322 | 287 | 325 |
+| living, random parents | 115 | 120 | 113 | 131 | 100 | 88 | 99 | 85 | 73 | 72 | 57 | 76 |
+| steady, plugin | 451 | 402 | 447 | 444 | 498 | 454 | 575 | 672 | 602 | 589 | 653 | 701 |
+| steady, random parents | 127 | 158 | 148 | 148 | 104 | 149 | 84 | 118 | 106 | 134 | 127 | 93 |
+
+One seed, looked at and not judged. In the living world the rate rises, falls back from its peak and holds; in the
+steady one it rises throughout. With random parents it is a third to a seventh of that and drifts down.
+
+**What this count does not say.** A new shape is new by its description. An ability that gains a condition is a new
+shape, and a player may not notice the difference. And the model gives most of what abilities do no value, so most
+of these shapes are taken up for what they find, with what they do carried along.
+
+**Nothing in the engine was changed for this.** I had recombination of two parents in mind as a remedy; there was
+nothing to remedy, and it stays out.
+
+### The seventh registered run: fixed before it starts (2026-12-26)
+
+**Seeds 901 to 912 are used up and were never read.** The run was started on them on `e6eaa3d` and stopped by me
+after twelve of its 108 pieces, without looking at a number, when the server kit showed what the trials cost players
+and the rule above about known deeds was added. A run must measure the state that is kept. Wherever this section says
+901 to 912 and 901 to 906, the run is made on **1001 to 1012** and **1001 to 1006**; nothing else in it changes.
+
+**Two runs on seeds nobody has used,** on the classes of the first commit after this round's new abilities are in,
+which the next section names. Nothing in the measures or in the criteria changes after this section is committed.
+
+1. **The run as before:** 24,000 turns, seeds 901 to 912, `changing-doing`, `living-doing` and `steady-doing`, all
+   eight arms.
+2. **A long run for one question:** 72,000 turns, seeds 901 to 906, the same three worlds, the plugin and random
+   parents only. Its first third is the same history as the run above on those seeds.
+
+**Rows 1 to 5 and the rule against the kit are those of the sixth run,** word for word and by the same code.
+
+**Row 6, what is done unasked is selected for** (the owner, 2026-12-25: "unasked abilities should also be
+evolved/inherited/mutated"). Every 300 turns the worn items are looked at: what share of them has an ability that
+does, unasked, something trials have shown to help at that moment. The row passes when that share in the last third
+is above nothing and beats the share with random parents (the difference, seed by seed, is on average more than twice
+its standard error). With random parents the trials run as well and prove the same deeds; only nothing is chosen for
+them. Health lost is printed beside it and decides nothing.
+
+**Row 7, new kinds of ability keep coming** (the owner, 2026-12-25: "evolution needs to not level off,at least not
+too bad"). Shapes of ability new to the run that worked, for each 1,000 turns. The row passes when the last third has
+some, has no less than half as many as the middle third, and beats random parents. Half is what I take "not too bad"
+to mean. **The long run decides this row;** the same row in the short run is printed and decides nothing, because a
+run of 24,000 turns cannot show a levelling off that comes later.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without and not behind the kit in all three worlds,
+and row 7 passed in the long run in all three: the owner's four requirements, the two conditions for an alpha and the
+two requirements of 2026-12-25 are met *in a model*, in which finding has a value and, of what abilities do, only
+what spares harm. A failed row is reported as failed; nothing is tuned and neither run is repeated.
+
+**I expect:** rows 1, 2, 4 and 5 pass everywhere. Row 3 is uncertain in the living world, as before. Row 6 passes
+with the aids in all three worlds, by a margin that one seed without a proven deed could close in the living world;
+without the aids I do not know. Row 7 passes in the long run in all three worlds. Against the kit as in the sixth
+run.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=901, then 907
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 901 to 906
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
+
+### The seventh registered run (2026-12-26)
+
+Made once, on the classes of `61c4e8a`, on seeds 1001 to 1012. The short run was 36 runs here (three worlds, twelve
+seeds, all eight arms, in two pieces of six seeds). The long run was 18 runs of 72,000 turns (three worlds, seeds 1001
+to 1006, the plugin and random parents), made by a helper session on the owner's own machine from the same commit,
+which pushed only the outputs; the rows and the verdict were made from them here. Every run ended without error and
+none was repeated. Everything is in `docs/data/open-ended-evolution/registered-2026-12-26-seventh/`.
+
+**Rows 1 to 7 passed in all three worlds, with the aids and without. The plugin as it ships is behind the hand-made
+kit at finding in two of the three worlds.** By what was fixed beforehand, the second sentence means the two
+conditions for an alpha are not both met.
+
+| World | Arm | Rows 1 to 5 | Row 6: worn items that do unasked something shown to help (random) | Health lost (random) | Trips led | Against the kit, trips led |
+| --- | --- | --- | --- | --- | --- | --- |
+| changing-doing | with the aids | passed | passed: 12.3%, then 19.6% (3.8%) | 73.9 (103.7) | 4.74 | **behind**, -1.21 ± 0.33 |
+| changing-doing | without | passed | passed: 10.7%, then 17.8% | 77.1 | 4.57 | **behind**, -1.39 ± 0.40 |
+| living-doing | with the aids | passed | passed: 21.3%, then 35.0% (3.4%) | 69.2 (105.9) | 0.84 | **behind**, -0.64 ± 0.18 |
+| living-doing | without | passed | passed: 17.4%, then 25.6% | 71.6 | 1.16 | not behind, -0.32 ± 0.19 |
+| steady-doing | with the aids | passed | passed: 12.1%, then 15.3% (4.1%) | 78.3 (104.3) | 10.04 | ahead, +1.88 ± 0.55 |
+| steady-doing | without | passed | passed: 8.8%, then 16.2% | 79.7 | 9.12 | not behind, +0.96 ± 0.62 |
+
+**Row 7, decided by the long run, passed in all three worlds.** Shapes of ability new to the run that worked, for each
+1,000 turns, in the three thirds of 72,000 turns:
+
+| World | The plugin | Random parents | Ahead in the last third |
+| --- | --- | --- | --- |
+| changing-doing | 71.2, then 88.3, then 85.7 | 32.2, then 25.9, then 24.0 | 61.76 ± 10.06 |
+| living-doing | 51.8, then 55.4, then 60.9 | 26.9, then 21.1, then 18.6 | 42.38 ± 3.70 |
+| steady-doing | 76.3, then 100.1, then 116.7 | 33.8, then 31.2, then 27.1 | 89.58 ± 5.29 |
+
+Over three times the length of any run in which abilities act, new working shapes of ability did not slow down: the
+last third has as many as the middle one or more, in every world. With random parents they fall.
+
+**What the trials changed for the players in the model.** With the plugin a player lost 69 to 78 health in 1,000
+turns; with random parents 104 to 106; with the hand-made kit 112 to 113, and died two and a half times as often
+(0.13 deaths in 1,000 turns against 0.05). The kit does not evolve and has nothing that answers harm. Health lost was
+fixed as printed and deciding nothing, and it decides nothing here.
+
+**Against the kit.** The rule goes by trips led, as fixed for the fourth run. The kit led 5.96, 1.48 and 8.16; the
+plugin with the aids 4.74, 0.84 and 10.04. In the sixth run the plugin led 6.43, 1.31 and 11.91 against a kit at
+6.31, 1.41 and 8.78: the kit is where it was and the plugin leads fewer trips than it did, in every world. What
+caused that is looked into in the next section; nothing was changed to move this result, and this run is not
+repeated.
+
+**Against what I expected.** Rows 1, 2, 4 and 5 passed everywhere, as expected. Row 3 passed in the living world with
+the aids and without. Row 6 passed with the aids everywhere, and by a wide margin in the living world, where I had
+thought one seed could close it; without the aids, which I could not call, it passed everywhere too. Row 7 passed in
+the long run everywhere, as expected. **Against the kit I expected the sixth run's result and was wrong:** the plugin
+with the aids fell behind in the changing and the living world.
+
+**Growth, printed and not judged,** would have failed in all six cases by the rule of the earlier rounds, as before.
+
+**What this shows and what it does not.** In a model in which finding has a value and, of what abilities do, only
+what spares harm:
+
+- the owner's four requirements hold with the aids and without them, and plenty of different things are done;
+- what is done unasked is selected for by something measured: the share of worn items with a deed that trials have
+  shown to help rises through the run and is four to ten times the share with random parents, and players lose a
+  third less health;
+- new kinds of ability keep coming over 72,000 turns without levelling off;
+- **finding is behind items made by hand in two worlds of three**, which the sixth run did not show.
+
+It does not show that players like what the abilities do, that a deed which pleases without moving health, food,
+experience or things picked up is ever selected for (it is not), or that any of this holds on a server with real
+players: the trials there see four numbers of a real player among everything else that happens to them, and nothing
+has been measured there.
+
+### Why finding fell behind the kit (2026-12-26, development seeds only)
+
+Looked into on seeds 221 to 226, which are for development, 24,000 turns, the changing and the living world with
+deeds, the plugin with its aids against the kit, last third. Four or six seeds are few: a difference of half a trip in
+the changing world is within what chance does. Nothing here is a registered result.
+
+| State | Changing: plugin, kit | Living: plugin, kit | Health lost, plugin |
+| --- | --- | --- | --- |
+| before this round (`5da2e13`) | 6.37, 5.58 | 1.65, 1.35 | not measured then |
+| trials in, before the nine verbs (`0c92f14`) | 6.26, 6.11 | 1.77, 1.40 | |
+| the nine verbs in (`e6eaa3d`) | 4.72, 5.99 | 1.00, 1.43 | |
+| now | 5.14, 5.99 | 1.06, 1.43 | 89.0, 92.2 |
+| now, without the nine verbs | 5.79, 5.76 | 1.18, 1.40 | 105.6, 100.0 |
+| now, trials off | 4.65, 5.99 | 0.99, 1.43 | 82.4, 93.8 |
+| now, the nine starting abilities never drawn, the verbs kept | 4.18, 5.64 | 1.09, 1.41 | 68.2, 64.0 |
+| now, a click gives no credit of its own | 6.49, 5.99 | 0.83, 1.43 | 86.7, 70.1 |
+| now, what is done unasked counts by trial alone | 4.82, 5.92 | 1.16, 1.57 | 93.9, 88.1 |
+| a new reading is as often something done as something told | 4.06, 5.70 | 0.99, 1.49 | 83.6, 72.4 |
+
+The kit's players lose 112 to 113 health in every line.
+
+**The nine verbs are the cause.** The plugin was level with the kit or ahead until the commit that added them, and
+behind from that commit on; with them taken out of today's code it is level again, and its players lose as much
+health as before. Four of the nine do something about an attacker in the model (a likeness draws it off, a line or a
+carry keeps it busy, the holder is taken back out of reach), and every line may turn to any verb.
+
+**It is a trade, not a fault that one change removes.** An item holds two or three abilities, and each listens to one
+occasion. In one run looked at closely (seed 221, changing world), worn senses without the nine verbs listened mostly
+to a block being broken, which is where finding pays (213 of them, 74 to an attacker being noticed); with the verbs
+they listened mostly to an attacker being noticed (111) and 73 to a block being broken. What an item spends on its
+holder's safety it does not spend on finding. Each of the candidates above was tried by itself and none brings finding
+back while keeping the rest: without the trials the verbs still spread and still spare harm; without the starting
+abilities lines reach the verbs by mutation; counting what is done unasked by trial alone keeps the harm spared but
+ends most other doing in use (3 abilities that do something for each player where there were 12). Making a new reading
+as often something done as something told, whatever the number of verbs, was built, did not help, and was taken out
+again.
+
+**What this means for the rule against the kit.** The kit is made only of abilities that find, and the rule goes by
+trips led alone, from a time when finding was the only thing selection paid for. Since this round selection also pays
+for sparing harm, which the owner asked for. In the seventh run the plugin's players are led on 20 to 43 percent
+fewer trips than the kit's in the two worlds where it is behind, lose 34 to 39 percent less health, and die less than
+half as often. By the rule as fixed that is behind. Whether the rule should count both is the owner's decision;
+nothing is changed until they decide.
+
+The switches used are in the test world and off unless named: `obtuseloot.withoutTrials`, `withoutNewVerbs`,
+`withoutNamedStarters`, `clickDoesNotCount`, `byTrialOnly`.

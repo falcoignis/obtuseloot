@@ -28,7 +28,7 @@ class ArtifactPresentationTest {
         List<String> lines = ArtifactPresentation.loreLines(List.of("§7Storied", "", "§oA fragment"),
                 List.of(footprint, harvest, footprint), ability -> Map.of(footprint.id(), "Look down.", harvest.id(), "").get(ability.id()));
 
-        assertEquals(List.of("§7Storied", "§oA fragment", "", "§8Abilities",
+        assertEquals(List.of("§7Storied", "§oA fragment", "", "§7Abilities",
                 "§6▸ Footprint Memory", "  §7Look down.", "§6▸ Gentle Harvest"), lines);
     }
 
@@ -81,7 +81,7 @@ class ArtifactPresentationTest {
 
     @Test
     void saysSoWhenNoAbilitiesHaveFormed() {
-        assertEquals(List.of("§7Storied", "", "§8No abilities have formed yet."),
+        assertEquals(List.of("§7Storied", "", "§7No abilities have formed yet."),
                 ArtifactPresentation.loreLines(List.of("§7Storied"), List.of(), id -> null));
     }
 

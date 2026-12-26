@@ -30,9 +30,11 @@ public final class Strikes {
         @Override public boolean applicable(AbilityEventContext context) { return struck(context) != null; }
         @Override protected final Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
             var target = struck(context);
-            return target == null ? null : strike(definition, player, target, output);
+            return target == null ? null : strike(definition, context, player, target, output);
         }
-        abstract Report strike(AbilityDefinition definition, Player player, LivingEntity target, double output);
+        /** A strike that has to know of the blow itself answers here; any other answers below. */
+        Report strike(AbilityDefinition definition, AbilityEventContext context, Player player, LivingEntity target, double output) { return strike(definition, player, target, output); }
+        Report strike(AbilityDefinition definition, Player player, LivingEntity target, double output) { return null; }
     }
 
     /** The creature struck glows through walls for a while, so it cannot slip away. */
@@ -60,12 +62,14 @@ public final class Strikes {
     /** A blow struck while sneaking pulls the creature to the holder instead of knocking it away. */
     public static LiveAbilityEffect grapple(DeedServer server) {
         return new Strike(server, "grapple-strike", 1.5, 60) {
-            @Override Report strike(AbilityDefinition definition, Player player, LivingEntity target, double output) {
+            @Override Report strike(AbilityDefinition definition, AbilityEventContext context, Player player, LivingEntity target, double output) {
+                var blow = (EntityDamageByEntityEvent) context.liveEvent();
                 var toward = player.getLocation().toVector().subtract(target.getLocation().toVector()).setY(0);
                 if (!player.isSneaking() || toward.lengthSquared() < 1) return null;
                 var pull = toward.normalize().multiply(0.4 * output).setY(0.3);
                 return did(definition, "pulled " + named(target) + " to you", target.getUniqueId().toString(), AbilityOutcomeType.WORLD_INTERACTION,
-                        () -> server.later(() -> { if (target.isValid()) target.setVelocity(pull); }));
+                        // The blow may still have been taken back by then, and a blow that was not struck pulls nobody.
+                        () -> server.later(() -> { if (!blow.isCancelled() && target.isValid()) obtuseloot.movement.Thrown.entity(target, pull); }));
             }
         };
     }
@@ -119,14 +123,15 @@ public final class Strikes {
                         && !(arrow instanceof Trident) && arrow.getPickupStatus() == AbstractArrow.PickupStatus.ALLOWED;
             }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
-                var arrow = (AbstractArrow) ((ProjectileHitEvent) context.liveEvent()).getEntity();
+                var landed = (ProjectileHitEvent) context.liveEvent();
+                var arrow = (AbstractArrow) landed.getEntity();
                 double reach = 8 * output;
                 if (!arrow.getWorld().equals(player.getWorld())) return null;
                 double away = arrow.getLocation().distanceSquared(player.getLocation());
                 if (away > reach * reach || away < 9) return null; // an arrow at the holder's feet has not gone anywhere
                 return did(definition, context, "the arrow came back", () -> server.later(() -> {
                     // Somebody may have taken it in the meantime, and then it is not there to give twice.
-                    if (!arrow.isValid() || !player.isOnline() || !arrow.getWorld().equals(player.getWorld())) return;
+                    if (landed.isCancelled() || !arrow.isValid() || !player.isOnline() || !arrow.getWorld().equals(player.getWorld())) return;
                     var stack = arrow.getItemStack();
                     arrow.remove();
                     player.getWorld().dropItem(player.getLocation(), stack, item -> item.setPickupDelay(0));

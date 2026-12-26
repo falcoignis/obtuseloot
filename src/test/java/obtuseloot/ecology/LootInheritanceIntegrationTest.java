@@ -247,6 +247,7 @@ class LootInheritanceIntegrationTest {
             case "isChunkLoaded" -> overheadDepth != null;
             case "getMinHeight" -> -64;
             case "getMaxHeight" -> 320;
+            case "getHighestBlockYAt" -> 319;
             case "getBlockAt" -> {
                 int y = (Integer) args[1];
                 yield Proxy.newProxyInstance(org.bukkit.block.Block.class.getClassLoader(), new Class<?>[]{org.bukkit.block.Block.class},

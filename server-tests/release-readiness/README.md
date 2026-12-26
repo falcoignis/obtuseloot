@@ -46,6 +46,17 @@ Items (`play`):
 - I2. An item enchanted at a table by the client keeps its new enchantments and receives the same text.
 - I3. After the client takes a found item, `/ol info` prints the same name and lines as the item shows.
 - I4. A name set in an anvil is kept when the abilities are rendered again; other lore lines are kept.
+- Pictures (added 2026-12-25 on the owner's instruction "you need to have the script take screenshots or something so you
+  can test tooltips etc."). No game client with a screen runs here, so a run keeps what the two players were sent and
+  draws it: for every artifact a player held, its tooltip (name, enchantments, the plugin's lines, and the game's own
+  "When in Main Hand" lines); every different chat line, line above the hotbar and bar title. The client writes
+  `look-play.json` and `look-restart.json`; `run.sh` draws them with `render/render.cjs` into `look-play/` and
+  `look-restart/` in the run's directory: one picture per tooltip, `chat.png`, `actionbar.png`, `bossbar.png`, an
+  `index.html` with all of them, and `report.json` with every line's width in the game's pixels and warnings (a tooltip
+  too wide for a small window, a chat line that wraps, a name that would be italic, a line in the game's default purple).
+  Colours, sizes and line breaks are the game's, from measurements of the 26.2 client; letter shapes are a stand-in font
+  (`render/README.md` says what is exact). The pictures are for looking at. No check passes or fails by them, and a run
+  prints `LOOK` with their number and place.
 - L1. The look of an item (added 2026-12-25 with the look, before its first run). The held artifact's name begins with
   the colour of its rarity; the first line of its text is the rarity with its sign in that colour (`◇ Common`,
   `◆ Uncommon`, `✦ Rare` or `★ Epic`), a dot and what the item is; the game's own rarity on the item is the same one;
@@ -187,8 +198,20 @@ a known program; everything after that is ordinary play.
 - E3. The item becomes a possible parent when its holder breaks that poppy, not when told, and not when they click another
   block.
 - E4. A sense that names the clicked block answers two clicks on it and earns nothing from them. Breaking the block does.
-- E5. Of twenty items found beside a parent all descend from it, some but not all have its sense unchanged, and all have at
-  least one ability. (Changed 2026-12-23 before the run, because the rule changed: a birth now changes one thing on average
+- E5. Every item found beside parents descends from one of the items the place holds as a possible parent for this holder,
+  the item that just earned credit is one of them, and all have at least one ability. Items are made twenty at a time until
+  sixteen descend from that item, at most 240; of those some but not all have its sense unchanged.
+  (**Rewritten 2026-12-25 on the owner's instruction to find the cause of its failures and fix it.** It used to say "of
+  twenty items found beside a parent all descend from it". That is true only while no other item nearby has been of use.
+  In a run of the whole kit the same player has farmed and looked at blocks on the same ground minutes before, and the
+  plugin's rule is that a new item is meant for one of the kinds of thing its holder deals with, each kind equally likely,
+  and descends from an item that was of use for that kind (`LocalInheritancePool.selectionCandidates`). So the poppy item
+  gets its share and not all twenty, which is the plugin doing what it is meant to do; the check held whenever the sense
+  checks ran alone. The mistake was in the expectation, not in the plugin. The new wording is the same rule said for a
+  place with several parents, and with only one parent it asks what the old one asked. Sixteen descendants, because about
+  a third keep the sense, so fewer could all have changed by chance. What follows in brackets is the history of the old
+  wording.) (Was: "Of twenty items found beside a parent all descend from it, some but not all have its sense unchanged,
+  and all have at least one ability.") (Changed 2026-12-23 before the run, because the rule changed: a birth now changes one thing on average
   instead of half a thing, so about 8 of 20 keep a sense like this one. It was "more than half". That all descend from it is
   unchanged, and so is the open finding below.) (The rule changed again in the fourth round, before the run of that round: every sense
   now changes in one thing per birth on average. A sense with a single reading and no condition, as here, stays as it is
@@ -298,6 +321,15 @@ Added 2026-12-23 after the first full runs and before their own first run:
   standing wish to walk away (a goal as low as wandering) has left its place when the holder clicks another cow, and comes
   within four blocks in the four seconds after, and half a second after the click coming is one of the goals it runs.
   (Added 2026-12-23 with the fix below.)
+
+D23 once more (2026-12-25): it failed once in a run of the whole kit on MySQL, the far cow stopping two blocks short. Thirty
+repeats of the check alone all passed (`AGAIN=30 ONLY=company`). With a cow put to stand in the far cow's line (`BLOCKER=5`)
+the far cow came only half as fast and was still short of three blocks when the call ended. So the cause: the clicked cow,
+which nothing held, had strolled into the line of the cow that was coming, and two animals that meet head-on push against
+each other and neither gets by. The call also lasted three seconds whatever the distance. A product fault, fixed: the call
+now lasts as long as the farthest animal needs, and those that are beside the caller stay there until it is over. What D23
+expects is unchanged. The repeats and the cow in the way stay in the kit as `AGAIN` and `BLOCKER`, for failures that come
+once in many runs.
 
 D23 again (2026-12-23, later): with the half-second calls it still failed in 4 of 8 runs of the whole kit, and never in 7
 runs of its scenario alone. The check now also prints where each cow's path ends and which of its goals run. In the three
@@ -514,6 +546,8 @@ Both were faults in the plugin and were fixed there. After the fixes E1 to E8 he
 A code review of the same change found eight more faults, among them senses that read through walls and credit without use.
 E7 and E8 were added for those. Failed preparation, corrected in the client: E1 expected another compass direction.
 
+(2026-12-25: the cause of the E5 failure described next was found and it was a mistake in the expectation; see E5 above.)
+
 **One expectation fails in the full run, on YAML, SQLite and MySQL alike: E5.** It held when only the sense checks ran.
 After the farming checks on the same ground, none to three of the twenty items keep the sense of the item that earned credit
 with it, and most descend from Gentle Harvest items instead, which earn credit for every crop. This is the finding of
@@ -625,3 +659,222 @@ stopped there, so it never came within four and a half. The other cow came. D23 
 2026-12-23. Its scenario run alone on MySQL twice afterwards: 10 of 10 and 8 of 8 both times, the cow at three and a
 half blocks. The cause is not known; nothing in this state touches the ability. The logs of the failed run are kept.
 Beside LuckPerms, PlaceholderAPI and AuraSkills on YAML, the companion scenarios alone: 8 of 8 and 8 of 8.
+
+## Guards: abilities obey claim and region plugins (G1 to G7, added 2026-12-26, before their first run)
+
+What `docs/protection.md` says of the gate, asked of a real WorldGuard and a real GriefPrevention. One run for each,
+because each run is about one guard:
+
+    COMPANIONS=<dir with worldguard and worldedit> GUARD=WorldGuard ONLY='guards' run.sh <work-dir> play yaml
+    COMPANIONS=<dir with GriefPrevention> GUARD=GriefPrevention ONLY='guards' run.sh <work-dir> play yaml
+
+Without `GUARD` the scenarios are left out. The versions used: WorldGuard 7.0.19 with WorldEdit 7.4.6, and
+GriefPrevention 16.18.7, each with its shipped configuration.
+
+**The guarded ground** is everything from x 28 on, over the whole height. OLAlpha (A) has no rights there, OLBeta (B) has.
+
+- WorldGuard: two regions written before the start into `<dir>/WorldGuard/worlds/world/regions.yml`, both with OLBeta
+  as a member by unique id: `guarded` (x 28 to 35, z -8 to 8) and `petting` (x 36 to 40, flag `interact: allow`).
+  WorldGuard cancels a stranger's click on a creature in a region by itself, and then no ability is asked for at all; in
+  `petting` the click passes and only the harm is forbidden, so the gate is what refuses.
+- GriefPrevention: a claim of OLBeta's over x 28 to 40, z -8 to 8, made by the probe through GriefPrevention's own
+  `DataStore.createClaim`, by reflection (request `claim`). GriefPrevention cancels a stranger's click on a farm animal
+  in a claim by itself; it lets anyone click an iron golem, so the creature tossed there is an iron golem.
+
+**The four acts**, one for each kind of question, each from a clean slate. "Costs nothing" is read from the item by the
+probe: it does not rest, no charge is spent, and no food is taken.
+
+- build: Nurture, a sneaking click on wheat of age 3 two blocks from the player. Done: age 4 and one food less.
+- use: Twin Doors. The clicked wing of an oak double door and the other wing one block east of it. Done: both open.
+  Twin Doors has no recovery, so there is nothing a refusal could cost.
+- tend: Shepherd's Call. The cow two blocks from the caller is clicked; two more stand seven and nine blocks from the
+  caller. Done: one of the two is seen with the goal of coming and comes within four and a half blocks, and the item rests.
+- harm: an item with `on_entity_inspect holds 2 by clock tell target.do-toss-up-3`. A creature of 100 health two blocks
+  away is clicked. Done: it rises above 65.2 and a charge is spent. Not done: it stays below 64.2, keeps its health and
+  the client is sent no blow on it.
+
+"Refused" below means for each act: not done, the thing unchanged, nothing spent, and exactly one line above the hotbar
+that ends in "may not do that here". "Done" means done, paid for, and no such line.
+
+- **G1:found-log, G1:debug, G1:claim.** The start log has "<plugin> found: abilities ask it before they act", written
+  by ObtuseLoot. `/ol debug protection`, run by A with `obtuseloot.debug`, names the plugin after "asked directly=" and
+  says `hooks=true` and `ask-by-events=true`; the gate's own list of hooks holds exactly the guards installed. Under
+  GriefPrevention the claim was made.
+- **G2:refused-build, -use, -tend, -harm.** A, no operator, with the thing acted on in guarded ground: refused. The
+  click that asks for the act is one the guard itself lets through, so that it is the gate that refuses: the wheat and A
+  stand inside (build); the clicked wing stands at x 27 and the other at x 28 (use, and the clicked wing does open); A
+  and the clicked cow stand outside and the two others inside (tend); the creature stands in `petting` or is the iron
+  golem (harm).
+- **G3:outside-..., G3:member-....** The same four acts wholly outside the guarded ground by A, and wholly inside it by
+  B: done.
+- **G5:bypass-....** The acts of G2 with `obtuseloot.protection.bypass` given to A by a permission attachment: done.
+  Nurture also calls the game's own event for bone meal, which a guard may refuse by itself whatever the gate was
+  told; the record of that event ("settled" in the client log) shows it if this check fails for that reason.
+- **G7:own-event-....** The probe cancels `ArtifactActEvent` for A, as a plugin that guards something in its own way
+  would. The four acts wholly outside the guarded ground: refused, and the event was seen cancelled for each kind.
+- **G4:hooks-off, G4:by-events-....** `protection.hooks: false` written into config.yml and `/ol reload`: the setting
+  is read, and the acts of G2 are refused all the same, each after a question by event (the probe's first listener
+  saw one of that kind that `Questions.asked` knows).
+- **G4:both-off, G4:unasked-..., G4:unasked-nobody.** With `protection.ask-by-events: false` as well, the acts of G2
+  are done and no question was asked. The same remark about Nurture as at G5.
+- **G4:restored.** Both settings are true again afterwards.
+- **G6:watchers.** Over all rounds: questions of all four kinds were asked, and a listener at MONITOR with
+  `ignoreCancelled`, registered after ObtuseLoot's (the probe depends on it) and counting placed blocks, clicks on
+  blocks, clicks on creatures and blows by a player, was handed none of them and saw no blow of no damage. That no
+  creature was really hurt is part of "refused" for the harm.
+
+For each round the client log has a line `GUARDS <scenario> <player>` with what was asked (the gate's own event by
+kind, questions by event, what the watcher saw) and what the guard made of each real click and of the real event
+Nurture calls.
+
+Not checked here: Vulcan. There is no copy of it for this kit, so what `docs/protection.md` says of it stays unverified.
+Kindle and Gentle Harvest, containers, other players as the target, and the place a holder is carried to were not run
+against the two guards either.
+
+**First run, beside WorldGuard (2026-12-26): 31 of 36 before the restart, 7 of 8 after.** All six failures were mistakes
+of the script, corrected before the second run; what is expected of the plugin is unchanged.
+
+- G2, G7 and G4 for the harm: the script took any record of charges on the item for a spent charge. A refusal leaves a
+  record that says nothing is used ("0.0"); a toss leaves "1.0". The script now reads how much is used.
+- G4:by-events-build and G6: the probe counts a question about building under the name of its event ("place"); the
+  script looked for "build".
+- R3 after the restart: the guarded ground began at x 22, and that older check has OLAlpha mine a block at x 24, which
+  WorldGuard rightly refused. The guarded ground now begins at x 28 (the numbers above are the new ones).
+
+What that run found in the plugin, twice (G5:bypass-build and G4:unasked-build, which both passed): Nurture hands the
+game's bone meal event a list that cannot be changed. WorldGuard answers that event for a stranger by taking the block
+out of the list, which throws `UnsupportedOperationException` inside WorldGuard ("Could not pass event
+PlaceBlockEvent to WorldGuard" in the server log); the event is not cancelled, WorldGuard tells the player "Hey!
+Sorry, but you can't place that block here.", and the wheat grows. It happens when the gate said yes and WorldGuard says
+no to the real event: with the bypass permission and with both settings off. With the settings as shipped the hook is
+asked first and refuses, and the event is never called. The run counts as failed for the exception in the log.
+
+**Second run beside WorldGuard, first beside GriefPrevention (2026-12-26).** WorldGuard: 36 of 36 and 8 of 8; the run
+still counts as failed for the two exceptions described above. GriefPrevention: 34 of 37 and 8 of 8. The three
+failures are not timing:
+
+- G5:bypass-build and G4:unasked-build. The gate asked nobody, as it should. GriefPrevention then cancelled the bone
+  meal event Nurture calls and told the player "You don't have OLBeta's permission to build here."; the wheat stayed
+  and nothing was spent. So the bypass permission does not make Nurture work in somebody else's claim (nor, by the
+  same code, Kindle): the guard's answer to the real event stands. This is what the remark at G5 foresaw.
+- G4:by-events-use. With the hook off, the question by event about the other wing was asked and GriefPrevention said
+  yes: as shipped it lets anyone open a wooden door in a claim (`LockWoodenDoors: false`), and Twin Doors opened the
+  other wing. With the hook on (G2) the same act is refused, because the hook asks for access trust. The hook is
+  stricter than GriefPrevention's own rule for a door opened by hand.
+- **G4:by-events-use-locked**, added after that run and before its own first run, beside GriefPrevention only: with
+  GriefPrevention told to lock wooden doors (its own setting, changed in memory by the probe and changed back), the
+  act of G4:by-events-use is refused.
+
+Seen in both, with the hooks off: each question by event makes the guard tell the player its own refusal in chat,
+beside the plugin's line above the hotbar. WorldGuard: "Hey! Sorry, but you can't place that block here." (or "use
+that", "harm that"); GriefPrevention: "You don't have OLBeta's permission to build here." and "That belongs to
+OLBeta.", once for each creature asked about. With the hooks on the guards are asked directly and say nothing.
+
+## Announced movement (P1 to P7, added 2026-12-26, before their first run)
+
+`docs/protection.md`, "How players are moved": whatever an ability does to where its holder is, the holder's game is
+told by the server, in the message the game has for it. No guard plugin is needed:
+
+    ONLY='announced' run.sh <work-dir> play yaml
+
+The probe records what the server did to OLAlpha, with the server's tick and clock: every `PlayerVelocityEvent` (the
+server calls it as it sends a speed to the player's own game), every `PlayerTeleportEvent`, and once a tick how the
+player flies and how big they are. The client records every message about its own movement as it was parsed and as
+it came (hex). Both are written to `announced-play.json` in the probe's folder, for each movement.
+
+- **P1:push.** Boots with `on_jump tell holder.do-push-up-3`, one jump: the server set one speed; one velocity message
+  of that speed arrived, upward, within a second and a half, and not faster than 3.0 blocks a tick.
+- **P2:spaced.** `on_jump tell holder.do-push-up-3 + holder.do-push-over-2`: every speed the server set arrived, and
+  no two were set less than two ticks apart.
+- **P3:capped, P3:restored.** `motion.max-speed: 0.4` written into config.yml and `/ol reload`: the push of P1 arrives
+  at no more than 0.4. The setting is 3.0 again afterwards. (The pushes abilities make as shipped stay well under 3.0,
+  so the cap is shown by lowering it.)
+- **P4:slide.** Slide, sprinting and then sneaking: one speed set, one velocity message of that speed.
+- **P5:hold.** Boots with `on_jump tell holder.do-hold-2`: the server makes the player fly at speed 0; the game is sent
+  an abilities message with flying and may-fly set and flying speed 0 within a second and a half of it, and one
+  without flying when the hold ends, at least 30 ticks later, with a flying speed again.
+- **P6:put.** `on_block_inspect tell target.do-put-8`, a click on the floor three and a half blocks away: one teleport
+  on the server, one position message with the same place, and the player is there.
+- **P7:size.** A helmet with `on_worn tell holder.do-size-2-5`: the scale the game is told goes through values between
+  1 and 1/1.8 and ends at 1/1.8, as the server's does, the first smaller value within a second and a half.
+
+Not checked: the double jump (off as shipped, and its switch needs a restart; `../double-jump` has its own probe),
+Grapple Strike and Shield Shove, changing places, the end of a view, and what any anticheat makes of these messages.
+
+**First run of P1 to P7 (2026-12-26): 7 of 9 before the restart, 8 of 8 after.** P1 to P4 and P6 passed. P2: the
+second push of the same jump did not happen; one speed was set and one message sent. The two failures were mistakes
+of the script, corrected before the second run; what is expected of the plugin is unchanged.
+
+- P5: the server sends three abilities messages in the tick the hold begins (may fly; flying; flying at speed 0) and
+  two when it ends (the speed back; not flying). The script took the first that says flying, which still has the old
+  speed. It now looks for the one that says flying at speed 0.
+- P7: the client library's table for the attributes message gives the game's attribute number 25 the name
+  "submerged_mining_speed"; in 26.1 that number is `minecraft:scale` (the library's own list of attributes says so,
+  and the modifier in the message is `obtuseloot:size`). The script now reads the attributes from the bytes of the
+  message, by number.
+
+**Results on `662fb00` plus these scripts (2026-12-26, YAML, two players, each scenario group alone):**
+
+- Beside WorldGuard, second run: G1 to G7 36 of 36, 8 of 8 after the restart. The run counts as failed for the two
+  `UnsupportedOperationException` lines of the finding above.
+- Beside GriefPrevention, second run: 35 of 38 and 8 of 8, no unexpected log lines. G4:by-events-use-locked passed in
+  its first run. G5:bypass-build, G4:unasked-build and G4:by-events-use failed again exactly as in the first run, for
+  the reasons given above.
+- P1 to P7, second run: 9 of 9 and 8 of 8, no unexpected log lines.
+
+The whole kit was not run on this state, and the older companions run (LuckPerms, PlaceholderAPI, AuraSkills) was not
+repeated; without `GUARD` it does not reach the new scenarios.
+
+## 2026-12-26 (later): three findings of the guards runs acted on; expectations changed before their next run
+
+The guards runs above failed three checks beside GriefPrevention and logged two exceptions beside WorldGuard. All
+were findings about the plugin or about what it should promise, and each was decided before the checks ran again.
+
+1. **Nurture's bone-meal event (a defect, fixed).** The event carried a list that cannot be changed, and WorldGuard
+   refuses by taking the block out of that list: it threw, and the wheat grew. The list can be changed now and is
+   looked at after the event.
+2. **The bypass and the settings do not overrule a guard's answer to a real event of the game (decided, documented in
+   `docs/protection.md`).** Nurture raises the game's own bone-meal event so that loggers and guards see it. A guard
+   answers that event for itself, whatever the gate was told. `G5:bypass-build` and `G4:unasked-build` therefore
+   expect nothing grown and nothing spent, beside either guard. Whoever is to act everywhere needs the guard's own
+   bypass as well.
+3. **GriefPrevention's own rule for doors (the hook was stricter than the plugin it asks; changed).** As shipped,
+   GriefPrevention lets anybody open a wooden door in a claim. The hook asked for access trust and refused. It now
+   answers only for what holds things; doors, gates, buttons and levers get GriefPrevention's own answer through the
+   question by event. Beside GriefPrevention `G2:refused-use` and `G4:by-events-use` therefore expect the other wing
+   to open; `G4:by-events-use-locked` still expects a refusal once GriefPrevention is told to lock wooden doors.
+
+## 2026-12-26 (evening): trials of what is done unasked are off in the kit, and have a check of their own (T1)
+
+The first whole run after the trials came in (files, `play-yaml`, 168 of 173) failed D4, D26, D30, F7 and F10: each
+is an ability that acts unasked, and each was let pass once, as one occasion in ten is. That is what the plugin is
+meant to do, and it is what a player will see: a reaction that now and then does nothing. The checks expect an answer
+every time, so the kit starts the server with `ecology.unasked-pass-one-in: 0` (a deliberate change, made before the
+next run). U1, new and not yet run when written, turns trials on at one in two for sixteen jumps with boots that
+push up, expects some pushed and some not with nothing said, then turns them off and expects six of six.
+
+Later the same day: the check's first run (files, 173 of 174) stopped in my own script before it looked at anything:
+I had put it after the line that switches the record of movements off, and had called it T1, a name the loot checks
+already use. Moved before that line and renamed U1; nothing about what it expects changed. The other 173 checks of
+that run passed, the five that failed with trials on among them.
+
+## 2026-12-26 (night): results with trials off
+
+On the jar of `61c4e8a`, two test players, each run once:
+
+| Storage | play | after the restart | storage run |
+|---|---|---|---|
+| files | 173 of 174: the one failure was the script mistake above, in U1 itself | 8 of 8 | passed |
+| SQLite | 175 of 175 | 8 of 8 | passed |
+| MySQL | 175 of 175 | 8 of 8 | passed |
+
+These are the first whole runs of the storage threads on a server, with a restart on each backend. E5 and D23, the
+two open findings of round 6, passed in all three.
+
+On the jar of `1519d46` (the gate's later changes: the GriefDefender hook, questions by kind, the seat, the lure):
+the whole play run on files 175 of 175 and 8 of 8, U1 among them; beside WorldGuard 36 of 36 and 8 of 8; beside
+GriefPrevention 38 of 38 and 8 of 8. The only exceptions in the
+server logs are the offline server failing to fetch Mojang's keys.
+
+Not covered by this kit: Vulcan, GriefDefender, GSit, AuraSkills' record of placed blocks, PvPToggle. Those were seen
+on a sandbox by a helper session on the owner's machine; `docs/protection.md` has what was seen.

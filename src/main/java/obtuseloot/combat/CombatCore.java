@@ -14,6 +14,8 @@ public class CombatCore implements Listener {
     // Last, so a hit that a protection plugin cancels earns nothing.
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onCombatHit(EntityDamageByEntityEvent event) {
+        // A blow an ability only asked about was never struck.
+        if (obtuseloot.protection.Questions.asked(event)) return;
         Player attacker = CombatCredit.attacker(event.getDamager());
         if (attacker == null || attacker.equals(event.getEntity())
                 || !(event.getEntity() instanceof LivingEntity) || event.getEntity() instanceof ArmorStand) {

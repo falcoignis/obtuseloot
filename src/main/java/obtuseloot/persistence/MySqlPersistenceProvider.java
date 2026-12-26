@@ -20,8 +20,9 @@ public class MySqlPersistenceProvider implements PersistenceProvider {
     }
 
     /**
-     * Saves and item loads run on the server's main thread. The driver waits without limit by default, and a database
-     * that stops answering would then hold the server until its watchdog stops it.
+     * Saves run on the store's writer thread, but the first use of an item that was not read ahead still reads on the
+     * server's main thread. The driver waits without limit by default, and a database that stops answering would
+     * then hold the server until its watchdog stops it. The limits also bound how long shutdown waits for the writer.
      */
     static String jdbcUrl(PersistenceConfig.MySqlConfig config) {
         return "jdbc:mysql://" + config.host() + ":" + config.port() + "/" + config.database()

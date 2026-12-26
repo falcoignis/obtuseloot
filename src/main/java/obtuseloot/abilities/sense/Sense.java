@@ -22,6 +22,21 @@ import java.util.stream.Collectors;
  */
 public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<Reading> tell) {
     public Sense(AbilityTrigger input, List<Condition> when, List<Reading> tell) { this(input, Pace.SHARED, when, tell); }
+    /**
+     * What it does, apart from how strongly, under what condition and how often: the occasion, and each act with whom
+     * it is done to and the way it is done ("on_hurt: holder push up"). Null for an ability that only tells or shows.
+     * Abilities with the same deed differ in numbers, conditions and pace only.
+     */
+    public String deed(java.util.function.Predicate<Reading> shows) {
+        var acts = new java.util.TreeSet<String>();
+        for (var reading : tell) {
+            if (reading.act() == null || shows.test(reading)) continue;
+            var words = new StringBuilder(reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "holder " : "other ").append(reading.act());
+            for (String arg : reading.args()) if (arg.matches("[a-z_]+")) words.append(' ').append(arg);
+            acts.add(words.toString());
+        }
+        return acts.isEmpty() ? null : input.name().toLowerCase(Locale.ROOT) + ": " + String.join(" + ", acts);
+    }
     public static final int TICKS_PER_PART = 20;
     /** Remembers the place instead of telling something about it. */
     public static final String REMEMBER = "remember";

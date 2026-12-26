@@ -79,6 +79,7 @@ public class DebugCommand {
             case "ability" -> ability(sender, label, args);
             case "memory" -> memory(sender, label, args);
             case "persistence" -> persistence(sender, label, args);
+            case "protection" -> protection(sender);
             case "ecosystem" -> ecosystem(sender, label, args);
             case "lineage" -> lineage(sender, label, args);
             case "genome" -> genome(sender, label, args);
@@ -900,6 +901,9 @@ public class DebugCommand {
         if ("status".equals(action) || "backend".equals(action)) {
             sender.sendMessage(Look.NAMED + "Persistence backend: §f" + plugin.getPersistenceManager().backendName());
             sender.sendMessage("§7status=§f" + plugin.getPersistenceManager().statusMessage());
+            // What storage costs the server thread and how the writer keeps up; docs/threading.md says how to read it.
+            var counters = plugin.getPlayerStateStore().storageCounters();
+            if (counters != null) counters.lines().forEach(line -> sender.sendMessage("§7" + line));
             return true;
         }
         if ("test".equals(action)) {
@@ -914,6 +918,20 @@ public class DebugCommand {
             return true;
         }
         sender.sendMessage("§cUsage: /" + label + " debug persistence [status|backend|test]");
+        return true;
+    }
+
+    /** Who is asked before an ability acts, and what was said to the anticheats on this server. */
+    private boolean protection(CommandSender sender) {
+        var settings = RuntimeSettings.get();
+        var wardens = plugin.getWardens();
+        sender.sendMessage(Look.NAMED + "Protection");
+        sender.sendMessage("§7hooks=§f" + settings.protectionHooks() + " §7asked directly=§f" + (wardens == null || wardens.hooks().isEmpty() ? "nobody" : String.join(", ", wardens.hooks()))
+                + " §7ask-by-events=§f" + (settings.protectionAskKinds().size() == 4 ? "true" : settings.protectionAskKinds().isEmpty() ? "false" : String.join(", ", settings.protectionAskKinds())));
+        sender.sendMessage("§7motion.max-speed=§f" + settings.motionMaxSpeed() + " §7excuse-own-movement=§f" + settings.anticheatExcuseOwnMovement());
+        var anticheat = plugin.getAnticheat();
+        if (anticheat == null || anticheat.status().isEmpty()) sender.sendMessage("§7anticheat flag events: §fnone named");
+        else for (String line : anticheat.status()) sender.sendMessage("§7- §f" + line);
         return true;
     }
 
@@ -1140,6 +1158,7 @@ public class DebugCommand {
                 "/" + label + " debug ability [" + String.join("|", DebugTabCompleter.ABILITY_ACTIONS) + "] [player]",
                 "/" + label + " debug memory [player]",
                 "/" + label + " debug persistence [status|backend|test]",
+                "/" + label + " debug protection",
                 "/" + label + " debug artifact [storage|resolve|cache|stats] [player]",
                 "/" + label + " debug ecosystem [health [player]|bias|balance]",
                 "/" + label + " debug lineage [player]",

@@ -78,6 +78,7 @@ Genes scale both together where the last column names one. An output of 0 turns 
 | Smoke Veil | `smoke-veil` | seconds in which creatures cannot find the holder again | 3 | 400 | chaos |
 | Clean Blood | `clean-blood` | unused | 1 | 300 | stability |
 | Shield Shove | `shield-shove` | strength of the shove | 1.5 | 60 | kinetic |
+| Returned Fire | `returned-fire` | share of its speed the shot goes back with, at most 1.5 | 1.0 | 80 | precise |
 | Marking Strike | `marking-strike` | seconds of glowing | 8 | 100 | precision |
 | Staggering Blow | `staggering-blow` | seconds of slowness | 3 | 100 | kinetic |
 | Grapple Strike | `grapple-strike` | strength of the pull | 1.5 | 60 | kinetic |
@@ -101,6 +102,7 @@ Genes scale both together where the last column names one. An output of 0 turns 
 | Stoke | `stoke` | seconds of cooking skipped | 3 | 100 | stability |
 | Glide Burst | `glide-burst` | unused | 1.5 | 100 | kinetic |
 | Slide | `slide` | strength of the push | 1.5 | 60 | kinetic |
+| Ground Slam | `ground-slam` | speed of the dive in blocks a tick, at most 2.5 and never above `motion.max-speed` | 1.5 | 100 | kinetic |
 | Night Eyes | `night-eyes` | seconds of night vision | 45 | 200 | precision |
 | Light Step | `light-step` | unused | 1 | 0 | none |
 | Averted Gaze | `averted-gaze` | unused | 1 | 0 | none |
@@ -114,6 +116,88 @@ Genes scale both together where the last column names one. An output of 0 turns 
 | Deep Lungs | `deep-lungs` | added oxygen bonus | 1 | none | none |
 | Diver's Pick | `divers-pick` | added mining speed under water | 0.4 | none | none |
 | Mire Walker | `mire-walker` | added movement efficiency | 0.5 | none | none |
+
+## More verbs and abilities (2026-12-25)
+
+Nine more plain acts for evolved abilities. What they set going is kept in `Bonds`, which begins and ends with `Stage`:
+it is not restarted by `/ol reload`, and everything it keeps up ends by itself, when the holder leaves, dies or changes
+worlds, and when the plugin stops. Each has a starting ability with a name of its own. The name stays for as long as the
+ability is exactly as it was made; once a line has changed any part of it, it is named after what it does like the rest.
+
+**carry** (Shepherd's Shoulders, tools, on a click at a creature). The creature rides on the holder's shoulders for 5 to
+60 seconds and is then set down on their right, or where they stand if there is no room. It is set down early when the
+holder sneaks, is hurt, dies, leaves or changes worlds. Asks *tend* before lifting, and again once a second whenever the
+holder has moved on to another block: where the creature may not be tended it is set down. Not another player, not a
+boss, nothing wider than one block or taller than two. Known limit: the game does not save a passenger on its own, so a
+server that stops without warning while a creature is carried, after its chunk was saved in that time, loses the
+creature. An orderly stop sets it down first.
+
+**ride** (Borrowed Legs, spears, on a click at a creature). The holder mounts the creature for 5 to 60 seconds. Four
+times a second it is sent, by its own way of walking, to a point six blocks along the holder's gaze. Sneaking gets the
+holder off as it does from any mount; the time running out, death, leaving and another world do too. Asks *tend*. Mobs
+only: no other player, no boss. Known limits: a saddled horse goes by the rider's keys as it always does; a creature
+that wants to attack its rider can; and after a server that stopped without warning the holder is still mounted, as
+they would be on a horse, and gets off by sneaking.
+
+**tether** (Drover's Line, anything held, on a click at a creature). For 3 to 30 seconds a line of particles joins the
+holder and the creature, and whenever it is farther off than 3 to 10 blocks it is given a small speed toward the holder,
+four times a second. Asks *tend* for an animal and *harm* for anything else, and nobody after a blow. Never another
+player. The line ends when its time is up, when either is gone, or when the creature is 24 blocks past the line's
+length. One line to a holder.
+
+**lure** (Shed Skin, armour and shields, when hurt with health below 8). A likeness of the holder, the one `view` leaves
+behind, stands where they stood (or at the place aimed at) for 2 to 20 seconds. Every creature within 16 blocks that is
+after the holder is set after the likeness instead, at once and again every half second; each is asked about once
+(*harm*), and one the holder may not turn stays after them. What strikes the likeness does no harm to anybody. It is put
+only where the holder may build (*build* is asked for the place) and never on a pressure plate or a tripwire, because
+what it stands on feels it. It goes with a puff. It is not saved, so a stopped server leaves none. Not checked: how long each kind of creature stays after
+a likeness before it looks for a player again.
+
+**recall** (Second Thoughts, boots and leggings, when hurt with health below 6). Takes the holder back to where they
+stood 3 to 15 seconds ago, by the same teleport `put` uses, with a trail between the two places. Asks *enter* for the
+place, and does nothing where they would not fit now. Where a player stood is noted once a second, sixteen places at
+most, only for players who have an ability with this act on, and forgotten on leaving, on death, in another world and
+after each use. So it cannot be used again, or right after putting the item on, before that many seconds have passed.
+
+**guide** (Falconer's Arrow, whatever shoots, on shooting). For 1 to 5 seconds the shot turns toward a point 48 blocks
+along the holder's gaze, by at most 2 to 10 degrees a tick and at the speed it has, leaving a trail. It ends when the
+time is up or the shot has landed. Nobody is asked: the shot is the holder's, and what it hits is hit as by any shot.
+
+**gather** (Gravity Well, whatever shoots, where a shot lands). For 2 to 10 seconds loose items and experience orbs
+within 2 to 8 blocks drift to the place, at most 64 at a time. Asks *use* for the place before it begins and *build* for each
+block a thing lies in before that thing is moved: it reaches through walls, so what lies where the holder may not
+build stays, and a harvest or dropped belongings cannot be drawn out of somebody else's claim from its edge. Nothing is
+picked up: the holder still has to walk there, and the game's own rules for picking up apply.
+
+**lantern** (Lantern Bearer, helmets, while worn; or for 10 to 120 seconds). A block of light of level 7 to 15 is shown
+at the holder's head, to them and to players within 32 blocks, whenever that block is air, and what is really there is
+shown again as they move on. Nothing in the world changes, so nobody is asked, no creature spawns differently and a
+stopped server has nothing to undo. Kept while worn it begins when the item goes on and ends when it comes off. Not
+checked without a player's game: that the light is drawn, and how it looks while running.
+
+**strew** (Bloomwalk, boots, while walking about). Only for show, so it costs nothing: one of eight small plants is
+shown on soil within two blocks of the place for three seconds, to players within 32 blocks, and then what is really
+there is shown again. Nothing is planted. At most four patches to a holder at a time.
+
+Two more hand-made abilities came with them:
+
+**Returned Fire** (`combat.returned_fire`, when a blow is blocked). An arrow or a trident that the holder's raised shield
+stops is sent back the way it came, one tick after the game has turned it about, as fast as it came (the gene decides
+the share, at most one and a half times), with a ring of sparks and the sound of the shield. Nobody is asked: whoever
+shot struck first, the shot is still theirs, and what it hits on its way back is hit as by any shot, with every guard
+the game and other plugins have for that. Checked by unit tests only: that the shot is still there a tick after the
+shield stopped it, and that it flies back rather than drops, has to be seen on a server.
+
+**Ground Slam** (`mobility.ground_slam`, on sneaking). Sneaking while falling from three blocks or more sends the holder
+straight down, by one speed set once through `Thrown` like every other throw, with a ring of cloud. The landing that
+follows does not hurt them, however far they fell. When they stand again, every creature within three blocks is tossed
+up a little, with a ring of dust and a thud. Each creature is asked about by itself (*harm*, so another player only
+where fights are allowed), and one the holder may not harm stays where it is. The dive itself asks nobody and is what
+the recovery is paid for. One who does not land within ten seconds, in water or in the void, slams nothing. Not while
+gliding, flying, swimming or riding. Checked by unit tests only: when the player's game reports that they stand again
+is the game's own word, and has to be seen on a server together with an anticheat.
+
+Not done on 2026-12-25: the hand-made ability Wall Kick.
 
 ## What was checked where
 
@@ -137,7 +221,12 @@ test would need the game's registry of effects, so only the server checks it.
 - Hardy Skin answers every tick while its holder stands on a hot floor, because damage that was refused gives no moment of
   safety. Each answer is cheap, but it is twenty a second.
 - Shepherd's Call needs no permission from whoever guards the animals. It does what wheat in the hand does.
-- Shepherd's Call makes coming to the caller one of the animal's goals for three seconds (`DeedServer.summon`), ahead of
+- Shepherd's Call makes coming to the caller one of the animal's goals (`DeedServer.summon`) for as long as the farthest
+  needs to walk there, about half a second a block and two seconds over, at most twelve seconds. One that has arrived
+  stays and looks at the caller until then, and so do those that were beside the caller from the start. (Until
+  2026-12-25 the call lasted three seconds whatever the distance, which is not enough from the far end of its reach, and
+  an animal that had arrived strolled off at once. On the server kit that stopped another cow once: two animals that meet
+  head-on in one line push against each other and neither gets by.) The goal ranks ahead of
   wandering and behind sitting, breeding and, for most animals, panic. A pet that sits is not called. Checked with cows
   only; animals whose behaviour the game does not build from goals (goats, camels, frogs) are given the same path every
   half second and were not tried. Before, it set a path and was meant to set it again every half second; a mistake in the

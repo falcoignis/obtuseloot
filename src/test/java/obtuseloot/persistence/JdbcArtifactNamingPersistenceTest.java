@@ -49,6 +49,7 @@ class JdbcArtifactNamingPersistenceTest {
         long originalNamingSeed = artifact.getNaming().getNamingSeed();
 
         store.saveArtifact(playerId, artifact);
+        store.drain(); // read it back from the database, not from what waits to be written
 
         Artifact reloaded = store.loadArtifact(playerId);
 
@@ -92,6 +93,7 @@ class JdbcArtifactNamingPersistenceTest {
         long originalNamingSeed = artifact.getNaming().getNamingSeed();
 
         store.saveArtifact(playerId, artifact);
+        store.drain(); // read it back from the database, not from what waits to be written
 
         Artifact reloaded = store.loadArtifact(playerId);
 

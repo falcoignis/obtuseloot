@@ -83,6 +83,7 @@ class ConvergenceProceduralValidationTest {
         }
         JdbcPlayerStateStore jdbcStore = new JdbcPlayerStateStore(database, plugin(), JdbcPlayerStateStore.Dialect.SQLITE);
         jdbcStore.saveArtifact(playerId, replacement);
+        jdbcStore.drain();
         Artifact jdbcReloaded = jdbcStore.loadArtifact(playerId);
         assertConvergenceMetadataPreserved(replacement, jdbcReloaded);
     }

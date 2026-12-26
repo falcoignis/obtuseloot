@@ -59,6 +59,7 @@ These act on the artifact in your own hand, so the console can't use them:
 | `obtuseloot.edit.prefixes`, `obtuseloot.edit.suffixes` | operators | One name pool |
 | `obtuseloot.command.*` | operators | One permission for each command above |
 | `obtuseloot.debug` | nobody | Everything under `/ol debug`, operators included. The console can always use it |
+| `obtuseloot.protection.bypass` | nobody | Abilities act without asking any claim or region plugin, operators included: [guide](docs/protection.md) |
 
 Denying an ability also works on operators. A change takes effect within a second.
 
@@ -85,6 +86,7 @@ Ability ids:
 | Smoke Veil | `stealth.smoke_veil` | A blow that leaves you weak makes the creatures hunting you lose sight of you. |
 | Clean Blood | `survival.clean_blood` | Now and then you shake off poison, wither and other afflictions as they set in. |
 | Shield Shove | `combat.shield_shove` | Whoever strikes your raised shield is thrown back. |
+| Returned Fire | `combat.returned_fire` | A shot your raised shield stops flies back the way it came. |
 | Marking Strike | `combat.marking_strike` | A creature you strike glows through walls for a while. |
 | Staggering Blow | `combat.staggering_blow` | Your first blow slows a creature that was not after you. |
 | Grapple Strike | `combat.grapple_strike` | Strike while sneaking to pull a creature toward you. |
@@ -108,6 +110,7 @@ Ability ids:
 | Stoke | `engineering.stoke` | Hold it and right-click a burning furnace to hurry what is cooking. |
 | Glide Burst | `mobility.glide_burst` | Sneak while gliding to be thrown forward. |
 | Slide | `mobility.slide` | Sneak while sprinting to slide forward. |
+| Ground Slam | `mobility.ground_slam` | Sneak while falling three blocks or more to dive: the landing spares you and tosses up what is near. |
 | Night Eyes | `sensing.night_eyes` | Sneak in the dark to see for a while. |
 | Light Step | `survival.light_step` | You do not trample farmland. |
 | Averted Gaze | `stealth.averted_gaze` | Endermen do not mind you looking at them. |
@@ -136,6 +139,7 @@ them all.
 | `debug ecosystem bias`, `debug ecosystem balance`, `debug genome interactions` | Show trait statistics |
 | `debug dashboard` | Write the HTML dashboard and heatmap from the items players have equipped |
 | `debug persistence` | Show the storage in use |
+| `debug protection` | Show which claim plugins are asked directly and what was excused for an anticheat: [guide](docs/protection.md) |
 | `debug save`, `debug reload` | Save a player; the same as `/ol reload` |
 | `debug rep`, `seed`, `archetype set`, `path set`, `instability clear`, `reset` | Change stored values |
 | `debug evolve`, `drift`, `awaken`, `fuse` | Run one step of the engine |

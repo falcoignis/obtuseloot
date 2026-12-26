@@ -61,6 +61,22 @@ public final class ArtifactProfileCodec {
         yaml.set("genome.activated", artifact.getGenome().activatedLatentTraits().stream().map(Enum::name).toList());
         return yaml.saveToString();
     }
+    /**
+     * The lineage an encoded item belongs to, or null when it names none or cannot be read. Only used to read what
+     * that lineage has learned ahead of the item's first use, so it may run off the server thread; the profile
+     * itself is decoded by {@link #decode} when the item is used.
+     */
+    public static String lineageOf(String encoded) {
+        try {
+            var yaml = new YamlConfiguration();
+            yaml.loadFromString(encoded);
+            String lineage = yaml.getString("artifact.latent-lineage");
+            return lineage == null || lineage.isBlank() || "unassigned".equalsIgnoreCase(lineage) ? null : lineage;
+        } catch (Exception unreadable) {
+            return null;
+        }
+    }
+
     public static Artifact decode(String key, String encoded) {
         UUID id = ArtifactStorageKeys.itemId(key);
         try {

@@ -30,7 +30,7 @@ public class SqlitePersistenceProvider implements PersistenceProvider {
     @Override
     public boolean isHealthy() { return true; }
     @Override
-    public String statusMessage() { return "SQLite connected: " + db.jdbcUrl(); }
+    public String statusMessage() { return "SQLite connected: " + db.jdbcUrl() + " (journal " + db.journalMode() + ")"; }
     @Override
     public void close() {
         store.flushPendingWrites();

@@ -28,6 +28,7 @@ public final class Wards {
                                             Consumer<Player> also, DamageCause... causes) {
         var from = EnumSet.copyOf(List.of(causes));
         return new Deed(server, key, points, recovery, quiet) {
+            @Override public boolean amends() { return true; }
             @Override public boolean applicable(AbilityEventContext context) {
                 return context.liveEvent() instanceof EntityDamageEvent event && from.contains(event.getCause());
             }
@@ -97,6 +98,7 @@ public final class Wards {
     /** Refuses a harmful effect as it sets in. What a command or another plugin gives is left alone. */
     public static LiveAbilityEffect cleanBlood(DeedServer server) {
         return new Deed(server, "clean-blood", 1, 300) {
+            @Override public boolean amends() { return true; }
             @Override public boolean applicable(AbilityEventContext context) {
                 return context.liveEvent() instanceof EntityPotionEffectEvent event && event.getNewEffect() != null && !NOT_AN_ATTACK.contains(event.getCause())
                         && HARMFUL.contains(event.getNewEffect().getType().getKey().getKey());
@@ -116,12 +118,42 @@ public final class Wards {
                         && event.getFinalDamage() <= 0 && event.getDamager() instanceof LivingEntity;
             }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
-                var attacker = (LivingEntity) ((EntityDamageByEntityEvent) context.liveEvent()).getDamager();
+                var blow = (EntityDamageByEntityEvent) context.liveEvent();
+                var attacker = (LivingEntity) blow.getDamager();
                 var away = attacker.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
                 if (away.lengthSquared() < 1.0E-6) away = player.getLocation().getDirection().setY(0);
                 if (away.lengthSquared() < 1.0E-6) return null;
                 var push = away.normalize().multiply(0.5 * output).setY(0.35);
-                return did(definition, context, "shoved " + named(attacker) + " back", () -> server.later(() -> { if (attacker.isValid()) attacker.setVelocity(push); }));
+                // The blow may still have been taken back by then, and a blow that was not struck shoves nobody.
+                return did(definition, context, "shoved " + named(attacker) + " back",
+                        () -> server.later(() -> { if (!blow.isCancelled() && attacker.isValid()) obtuseloot.movement.Thrown.entity(attacker, push); }));
+            }
+        };
+    }
+
+    /**
+     * A shot the holder's raised shield stops goes back the way it came. Nobody is asked: whoever shot struck first, and
+     * the shot is still theirs, so what it hits on the way back is hit as by any shot and answered for by the game.
+     */
+    public static LiveAbilityEffect returnedFire(DeedServer server) {
+        return new Deed(server, "returned-fire", 1.0, 80) {
+            @Override public boolean applicable(AbilityEventContext context) {
+                return context.liveEvent() instanceof EntityDamageByEntityEvent event && event.getEntity() instanceof Player player && player.isBlocking()
+                        && event.getFinalDamage() <= 0 && event.getDamager() instanceof org.bukkit.entity.AbstractArrow;
+            }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var blow = (EntityDamageByEntityEvent) context.liveEvent();
+                var shot = (org.bukkit.entity.AbstractArrow) blow.getDamager();
+                var came = shot.getVelocity();
+                if (came.lengthSquared() < 1.0E-4) return null;
+                // As fast as it came, or by that share of it: never faster than half as fast again.
+                var back = came.clone().multiply(-Math.min(1.5, output));
+                // The game turns a stopped shot about and lets it drop. Once it has, it is sent on its way back instead.
+                return did(definition, context, "sent the shot back", () -> server.later(() -> {
+                    if (blow.isCancelled() || !shot.isValid()) return;
+                    shot.setVelocity(back);
+                    server.shown(player, shot.getLocation(), 0.4, "electric_spark", "ring", "item.shield.block", 1.6f);
+                }));
             }
         };
     }

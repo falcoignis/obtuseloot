@@ -93,13 +93,56 @@ public final class LocalEcosystem {
     private static Logger logger() {
         return ObtuseLoot.get() != null ? ObtuseLoot.get().getLogger() : Logger.getLogger("ObtuseLoot");
     }
-    public void advanceTick() { pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks()); }
+    public void advanceTick() {
+        pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        fortunes().settle(pool.gameTick(), standings);
+    }
+    /** Whether what items do unasked helps their holders, as trials show it ({@link Fortunes}). Read from what was saved. */
+    private Fortunes fortunes;
+    private Fortunes fortunes() { return fortunes == null ? fortunes = Fortunes.decode(pool.trials()) : fortunes; }
+    /** How a holder stands right now, or null when they are not there. Without it nothing is tried. */
+    private java.util.function.Function<UUID, Fortunes.Standing> standings;
+    public void standings(java.util.function.Function<UUID, Fortunes.Standing> standings) { this.standings = standings; }
+    /**
+     * One occasion in so many that an ability would answer unasked passes unanswered, at random, so that the answered
+     * ones can be compared with them. Nothing else shows whether such an ability does its holder any good. Below 2
+     * none passes, and then what items do unasked earns nothing beyond what the holder goes on to do with it.
+     */
+    private int passOneIn = 10;
+    public void passOneIn(int passOneIn) { this.passOneIn = Math.max(0, passOneIn); }
+    public int passOneIn() { return passOneIn; }
+    /**
+     * An ability is about to do {@code trial.deed()} unasked, about this kind of thing. True when it is held back for
+     * comparison. When it is not and the deed has been shown to help, doing it is a measured use of the item, worth
+     * what trials have shown an answer to be worth.
+     */
+    public boolean holdsBack(Fortunes.Trial trial, String kind) { return holdsBack(trial, kind, pool.gameTick(), java.util.concurrent.ThreadLocalRandom.current()); }
+    /** {@code tick} is when in the game it happens, for a world that does several things in one step. */
+    public boolean holdsBack(Fortunes.Trial trial, String kind, long tick, java.util.random.RandomGenerator random) {
+        if (standings == null || !ActionTarget.valid(kind)) return false;
+        var told = fortunes().held(trial, kind, tick, standings.apply(trial.holder()), passOneIn, random);
+        if (told == Fortunes.Answer.PASSED) return true;
+        // Asked a second time in one tick it has its answer, and what it did is counted once.
+        if (told == Fortunes.Answer.ANSWERED_BEFORE) return false;
+        double worth = fortunes().worth(trial.deed());
+        if (worth > 0) pool.proved(trial, kind, worth, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        return false;
+    }
+    /** The holder died: whatever was being watched for them ended there. */
+    public void died(UUID holder) { fortunes().died(holder); }
+    /** The holder left the server. */
+    public void left(UUID holder) { fortunes().forget(holder); }
+    /** What one unasked answer with this deed is worth just now; 0 when it is not shown to help. For looking at. */
+    public double worth(String deed) { return fortunes().worth(deed); }
+    /** What trials have shown so far, for looking at. */
+    public java.util.List<Fortunes.Tried> tried() { return fortunes().tried(); }
     public Marks marks() { return marks; }
     /**
      * What an ability did counts at once when its holder asked for it by a click. Anything else counts when the holder
      * goes on to deal with what it named or was done to, as a report does. An effect that came by itself is no sign that
      * anyone wanted it, however real it is: counted each time it happened, such effects took all parenthood from the
-     * abilities whose use can be seen, and items led their holders to a third as much.
+     * abilities whose use can be seen, and items led their holders to a third as much. What is done unasked counts
+     * besides when trials have shown that doing it helps ({@link #holdsBack}).
      */
     public void observe(AbilityOutcomeObservation observation) {
         if (FollowThrough.isReport(observation) || !observation.context().trigger().asked()) observe(observation, asked(observation.context().liveEvent()));
@@ -162,7 +205,14 @@ public final class LocalEcosystem {
     /** What holders everywhere did lately. A founder has no parent to learn from, so it learns from those near its birthplace. */
     private final java.util.ArrayDeque<Act> lately = new java.util.ArrayDeque<>();
     public FollowThrough followThrough() { return followThrough; }
+    /** What {@link #save()} does as two steps, for a periodic save that spreads the encoding over ticks. */
+    public java.util.List<Runnable> saveSteps() {
+        return java.util.List.of(
+                () -> store.saveEcologyState(pool.encode()),
+                () -> { if (marks.changed()) { store.saveMarks(marks.encode()); marks.saved(); } });
+    }
     public void save() {
+        if (fortunes != null) pool.trials(fortunes.encode());
         try { store.saveEcologyState(pool.encode()); }
         finally { // one that cannot be written does not hold up the other
             if (marks.changed()) { store.saveMarks(marks.encode()); marks.saved(); }

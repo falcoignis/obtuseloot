@@ -317,6 +317,9 @@ public class ItemAbilityManager {
         }
         dispatchResult.executions().forEach(result -> {
             if (result.status() == AbilityExecutionStatus.PENDING) return;
+            // What a guard of the ground refused was never tried. It says nothing about the ability, so it is kept out of
+            // what the item learns from: neither an attempt nor a failure.
+            if (obtuseloot.protection.Ask.REASON.equals(result.suppressionReason())) return;
             AbilityDefinition definition = definitionsById.get(result.abilityId());
             if (definition != null) {
                 double delta = tracker.trackAbilityExecution(context.artifact(), context, result, definition);

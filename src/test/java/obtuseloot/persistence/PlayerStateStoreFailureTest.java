@@ -42,8 +42,14 @@ class PlayerStateStoreFailureTest {
         Artifact artifact = new Artifact(playerId, "wooden_sword");
         artifact.setArtifactSeed(1L);
 
+        // The store's writer thread does the writing; drain() waits for it and throws what the record failed with.
+        assertThrows(PlayerStateSaveException.class, () -> { store.saveArtifact(playerId, artifact); store.drain(); });
+        assertThrows(PlayerStateSaveException.class, () -> { store.saveReputation(playerId, new ArtifactReputation()); store.drain(); });
+        // What could not be stored is still what the store answers with, so nothing is regenerated over it.
+        assertEquals(1L, store.loadArtifact(playerId).getArtifactSeed());
+        // And once the writer is stopped, a save that cannot be stored throws where it is made.
+        store.flushPendingWrites();
         assertThrows(PlayerStateSaveException.class, () -> store.saveArtifact(playerId, artifact));
-        assertThrows(PlayerStateSaveException.class, () -> store.saveReputation(playerId, new ArtifactReputation()));
     }
 
     @Test
@@ -72,8 +78,10 @@ class PlayerStateStoreFailureTest {
         JdbcPlayerStateStore store = new JdbcPlayerStateStore(database, plugin(), JdbcPlayerStateStore.Dialect.SQLITE);
 
         assertThrows(IllegalStateException.class, store::loadSpeciesSnapshot);
-        assertThrows(IllegalStateException.class, () -> store.saveSpeciesSnapshot(
-                new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of(), java.util.Map.of())));
+        assertThrows(IllegalStateException.class, () -> {
+            store.saveSpeciesSnapshot(new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of(), java.util.Map.of()));
+            store.drain();
+        });
     }
 
     @Test
@@ -93,6 +101,8 @@ class PlayerStateStoreFailureTest {
         YamlPlayerStateStore store = new YamlPlayerStateStore(plugin());
         store.saveSpeciesSnapshot(new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of(), java.util.Map.of()));
         assertTrue(store.loadSpeciesSnapshot().speciesById().isEmpty());
+        store.drain();
+        assertTrue(store.loadSpeciesSnapshot().speciesById().isEmpty(), "read back from the file");
         Files.writeString(file, "", StandardCharsets.UTF_8);
         assertThrows(IllegalStateException.class, store::loadSpeciesSnapshot);
         assertEquals("", Files.readString(file, StandardCharsets.UTF_8));
@@ -152,6 +162,7 @@ class PlayerStateStoreFailureTest {
                 java.util.Map.of("precision", 0.5D), java.util.Map.of());
         store.saveSpeciesSnapshot(new obtuseloot.species.SpeciesRegistrySnapshot(java.util.Map.of("s1", species),
                 java.util.Map.of("lin-1", "s1")));
+        store.drain(); // read it back from the file, not from what waits to be written
         var reloaded = store.loadSpeciesSnapshot();
         assertEquals(java.util.Set.of("s1"), reloaded.speciesById().keySet());
         assertEquals("s1", reloaded.lineageRoots().get("lin-1"));

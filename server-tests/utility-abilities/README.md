@@ -54,3 +54,9 @@ recovery shared between two abilities on one item (fixtures are single-ability b
 walking-scan rejection of unloaded destinations,
 graphical 26.2 clients, LuckPerms/PAPI/AuraSkills, claim plugins, anticheat,
 player-perceived usefulness and natural ecology. No live deployment is authorized.
+
+## 2026-12-26: the wire's reading is worded shorter (a deliberate change, made before this kit's next run)
+
+A redstone wire's four sides in full ran to a line and a half of chat. The report now has one fact for each way of
+connecting ("connects north, east", "climbs south") and "connected to nothing" for a wire on its own. The expected
+reading of `redstone-wire` is changed to match. Not run since.

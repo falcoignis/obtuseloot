@@ -45,6 +45,7 @@ class AbilityPerformanceTest {
         inherited.put("stealth.smoke_veil", GenomeTrait.CHAOS_AFFINITY);
         inherited.put("survival.clean_blood", GenomeTrait.STABILITY);
         inherited.put("combat.shield_shove", GenomeTrait.KINETIC_BIAS);
+        inherited.put("combat.returned_fire", GenomeTrait.PRECISION_AFFINITY);
         inherited.put("combat.marking_strike", GenomeTrait.PRECISION_AFFINITY);
         inherited.put("combat.staggering_blow", GenomeTrait.KINETIC_BIAS);
         inherited.put("combat.grapple_strike", GenomeTrait.KINETIC_BIAS);
@@ -64,6 +65,7 @@ class AbilityPerformanceTest {
         inherited.put("engineering.stoke", GenomeTrait.STABILITY);
         inherited.put("mobility.glide_burst", GenomeTrait.KINETIC_BIAS);
         inherited.put("mobility.slide", GenomeTrait.KINETIC_BIAS);
+        inherited.put("mobility.ground_slam", GenomeTrait.KINETIC_BIAS);
         inherited.put("sensing.night_eyes", GenomeTrait.PRECISION_AFFINITY);
         inherited.put("support.companions_pace", GenomeTrait.RESONANCE);
         for (var entry : catalog.registrations()) {

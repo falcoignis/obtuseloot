@@ -209,6 +209,9 @@ final class LivePlay implements AutoCloseable {
         @Override public boolean hasItemMeta() { return true; }
         @Override public org.bukkit.inventory.meta.ItemMeta getItemMeta() { return meta; }
         @Override public boolean setItemMeta(org.bukkit.inventory.meta.ItemMeta changed) { return true; }
+        // The plugin reads an item's identity from the stack's own view of its data, without a copy of the meta.
+        @Override public boolean isEmpty() { return false; }
+        @Override public io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer() { return data; }
     }
     private static final class Store implements PlayerStateStore {
         final Map<String, Artifact> items = new HashMap<>();

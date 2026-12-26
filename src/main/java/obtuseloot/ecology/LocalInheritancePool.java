@@ -48,6 +48,28 @@ public final class LocalInheritancePool {
                 target));
         prune(windowTicks);
     }
+    /** The source of a use that was counted because the deed had been shown to help. */
+    static final String BY_PROOF = "proof";
+    /**
+     * An item did, unasked, a deed that trials have shown to help ({@link Fortunes}): a measured use like any other, for
+     * the kind of thing the occasion was about, worth what an answer has been shown to be worth.
+     */
+    public void proved(Fortunes.Trial trial, String kind, double worth, long windowTicks) {
+        if (!ActionTarget.valid(kind) || !(worth > 0) || !Double.isFinite(worth)) throw new IllegalArgumentException("Invalid proven use");
+        var artifact = trial.item();
+        if (trial.where() == null || trial.genome() == null || !ArtifactStorageKeys.isItem(artifact.getArtifactStorageKey())) return;
+        var outcome = new UtilityOutcomeRecord(trial.ability().id(), trial.ability().mechanic(), trial.occasion(), AbilityExecutionStatus.SUCCESS,
+                AbilityOutcomeType.WORLD_INTERACTION, true, false, 1.0, 0, BY_PROOF, gameTick, null,
+                new obtuseloot.abilities.AbilityPerformanceMeasurement(worth, 0), trial.genome());
+        var identity = new Identity(artifact.getArtifactStorageKey(), trial.genome());
+        Evidence current = evidence.computeIfAbsent(identity, ignored -> new Evidence(identity, artifact.getLatentLineage()));
+        current.samples.addLast(new Sample(gameTick, trial.where(), outcome, trial.holder(), kind));
+        prune(windowTicks);
+    }
+    /** What trials have shown of every deed, kept here only so that it is saved and read with the rest. */
+    private String trials = "";
+    public String trials() { return trials; }
+    public void trials(String trials) { this.trials = trials == null ? "" : trials; }
     /** Everyone with useful measured activity here, with all of it added up. For reading only: births do not use this sum. */
     public List<ParentCandidate> candidates(WorldPosition origin, int radiusChunks, long windowTicks) {
         prune(windowTicks);
@@ -203,8 +225,13 @@ public final class LocalInheritancePool {
         return candidates.getLast();
     }
     public void forget(String key) { evidence.keySet().removeIf(identity -> identity.key().equals(key)); }
+    /** The tick and the window of the last pruning. Within one tick the same window has nothing more to remove. */
+    private long prunedTick = Long.MIN_VALUE, prunedWindow;
     private void prune(long windowTicks) {
         if (windowTicks <= 0) throw new IllegalArgumentException("Outcome window must be positive game ticks");
+        // Every outcome comes through here, and this walks everything the place remembers.
+        if (prunedTick == gameTick && prunedWindow == windowTicks) return;
+        prunedTick = gameTick; prunedWindow = windowTicks;
         long cutoff = gameTick - windowTicks;
         for (Evidence parent : evidence.values()) {
             while (!parent.samples.isEmpty() && parent.samples.getFirst().tick <= cutoff) parent.samples.removeFirst();
@@ -217,6 +244,7 @@ public final class LocalInheritancePool {
     public String encode() {
         var yaml = new YamlConfiguration();
         yaml.set("version", 6); yaml.set("game-tick", gameTick); yaml.set("parent-count", evidence.size());
+        if (!trials.isEmpty()) yaml.set("trials", trials);
         // Written only when there is any, so a place that made nothing is stored as it always was.
         if (!makes.snapshot().isEmpty()) yaml.set("made", makes.snapshot());
         int index = 0;
@@ -257,6 +285,7 @@ public final class LocalInheritancePool {
             pool.gameTick = yaml.getLong("game-tick");
             if (pool.gameTick < 0) throw new IllegalArgumentException("Negative game tick");
             pool.makes = Makes.of(yaml.getIntegerList("made"));
+            pool.trials = yaml.getString("trials", "");
             var parents = yaml.getConfigurationSection("parents");
             int parentCount = parents == null ? 0 : parents.getKeys(false).size();
             if (!yaml.isInt("parent-count") || yaml.getInt("parent-count") != parentCount) throw new IllegalArgumentException("Incomplete ecology parent state");

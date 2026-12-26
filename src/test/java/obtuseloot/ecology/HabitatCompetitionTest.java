@@ -152,6 +152,7 @@ class HabitatCompetitionTest {
                 case "isChunkLoaded" -> loaded;
                 case "getMinHeight" -> -64;
                 case "getMaxHeight" -> 320;
+                case "getHighestBlockYAt" -> 319;
                 case "getBlockAt" -> {
                     assertTrue(loaded); int y = (Integer) args[1];
                     yield Proxy.newProxyInstance(Block.class.getClassLoader(), new Class<?>[]{Block.class},

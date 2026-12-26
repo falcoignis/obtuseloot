@@ -25,12 +25,19 @@ Abilities
 | A step in the item's own life (awakened, converged, drifted) | Dark aqua |
 | What is told | Grey |
 | What it is told about: a name, a value | White |
-| Separators, and what is said in passing | Dark grey |
+| Signs between words: a dot, a colon, a bar | Dark grey |
 
 The same colours are used in chat, above the hotbar, in `/ol info`, `/ol help` and `/ol ecosystem environment`, and
 for the headings of the staff and debug commands. Light purple, which every heading used to have, now means Epic and
 nothing else. `/ol info` prints what the item says, with the full text of every ability. What an item tells by itself while its holder
 travels stands at the top of the screen in plain white, which reads best against the sky.
+
+Dark grey is never used for a word. Until 2026-12-25 the words "Traits" and "Abilities" on an item were dark grey, and
+the first pictures of what a player is sent (`server-tests/release-readiness/render`) showed that they can hardly be read
+on the dark ground of a tooltip or of the chat. They are grey now and the traits themselves are white.
+
+A tool, a weapon or a piece of armour also shows the game's own lines under the artifact's ("When in Main Hand: 9 Attack
+Damage ..."). The plugin leaves them as they are.
 
 A name a player gives an item in an anvil is kept. Lines that another plugin adds below the artifact's text are kept
 too.

@@ -103,6 +103,8 @@ class EngineSchedulerTimingTest {
     @AfterEach
     void tearDown() throws Exception {
         if (scheduler != null) scheduler.stopAll();
+        // The every-tick task counts the ticks by which movement is told apart; other tests start from none.
+        obtuseloot.movement.Moved.forget();
         Field server = Bukkit.class.getDeclaredField("server");
         server.setAccessible(true);
         server.set(null, previousServer);

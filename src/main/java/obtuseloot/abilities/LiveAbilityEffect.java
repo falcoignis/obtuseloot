@@ -6,6 +6,13 @@ public interface LiveAbilityEffect {
     default boolean enabledForSelection() { return true; }
     /** Triggers it can answer besides the catalog entry's own. */
     default java.util.Set<AbilityTrigger> otherTriggers() { return java.util.Set.of(); }
+    /**
+     * Whether the ability changes the event that sets it off: takes damage off a blow, refuses an effect, keeps soil from
+     * being trampled, turns what a block drops into something else. Such an ability has to act while the event can still
+     * be changed. Every other one acts once it is settled that the event happens, so that nothing is done to the world
+     * on account of a blow or a broken block that a guard then refuses.
+     */
+    default boolean amends() { return false; }
     /** Input applicability is checked before an attempt or budget is recorded. */
     default boolean applicable(AbilityEventContext context) { return true; }
     /** Whether something that happens on this occasion matters to the ability although it does not answer it. */

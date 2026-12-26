@@ -37,7 +37,7 @@ public final class Harvests {
                 var event = (BlockDropItemEvent) context.liveEvent();
                 var items = List.copyOf(event.getItems());
                 return did(definition, "drops come to you", at(event.getBlock()), AbilityOutcomeType.WORLD_INTERACTION, () -> server.later(() -> {
-                    if (!player.isOnline()) return;
+                    if (event.isCancelled() || !player.isOnline()) return;
                     for (Item item : items) if (item.isValid() && item.getWorld().equals(player.getWorld())) { item.teleport(player.getLocation()); item.setPickupDelay(0); }
                 }));
             }
@@ -50,6 +50,9 @@ public final class Harvests {
     /** Raw ore that a block drops is smelted as it falls. */
     public static LiveAbilityEffect smeltersTouch(DeedServer server) {
         return new Deed(server, "smelters-touch", 1, 0, true) {
+            // It changes what the event drops and nothing in the world: if the drop is refused, no ingot ever lies there.
+            // It has to do so before the plugins that gather drops for their players take them out of the event.
+            @Override public boolean amends() { return true; }
             private List<Item> ore(AbilityEventContext context) {
                 // Only what the ore itself gives: a broken chest drops what was in it through the same event.
                 return context.liveEvent() instanceof BlockDropItemEvent event && event.getBlockState().getType().name().endsWith("_ORE") ? event.getItems().stream()
@@ -95,10 +98,12 @@ public final class Harvests {
                 Material sapling = sapling(event.getBlockState().getType());
                 int slot = holding(player, sapling);
                 if (slot < 0 || !block.isEmpty() || player.getGameMode() != GameMode.SURVIVAL || GentleHarvestEffect.spawnProtected(player, block)) return null;
+                // Whoever guards this ground is asked before anything stands there.
+                if (!mayBuild(player, block)) return null;
                 var held = player.getInventory().getItem(slot);
                 var empty = block.getState();
                 block.setType(sapling, false);
-                // As with a sapling set by hand, whatever guards this ground sees the placement and may refuse it.
+                // The planting itself, as a hand would do it: whoever keeps a record of the ground sees the sapling, and may still refuse it.
                 var placement = new BlockPlaceEvent(block, empty, block.getRelative(BlockFace.DOWN), held.asOne(), player, true, EquipmentSlot.HAND);
                 if (!server.allowed(placement) || !placement.canBuild() || block.getType() != sapling) {
                     if (block.getType() == sapling) empty.update(true, false);
@@ -138,10 +143,11 @@ public final class Harvests {
         return new Deed(server, "nursery", 3, 100) {
             @Override public boolean applicable(AbilityEventContext context) { return context.liveEvent() instanceof EntityBreedEvent event && event.getEntity() instanceof Ageable; }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
-                var young = (Ageable) ((EntityBreedEvent) context.liveEvent()).getEntity();
+                var breeding = (EntityBreedEvent) context.liveEvent();
+                var young = (Ageable) breeding.getEntity();
                 double left = Math.max(0, 1 - output / 10);
                 return did(definition, context, "the young " + words(young.getType().name()) + " will grow up sooner",
-                        () -> server.later(() -> { if (young.isValid() && !young.isAdult()) young.setAge((int) (young.getAge() * left)); }));
+                        () -> server.later(() -> { if (!breeding.isCancelled() && young.isValid() && !young.isAdult()) young.setAge((int) (young.getAge() * left)); }));
             }
         };
     }

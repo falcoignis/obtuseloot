@@ -1,0 +1,35 @@
+package obtuseloot.protection;
+
+import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+
+/**
+ * How an ability asks {@link Wardens}. It also keeps in mind that somebody refused, so that whoever ran the ability can
+ * tell "there was nothing to do" from "it was not allowed": the second costs nothing and, after a click, is told.
+ */
+public final class Ask {
+    private Ask() { }
+    /** Why an ability that was refused did nothing, as its result says it. */
+    public static final String REASON = "guard-refused";
+    // Abilities run on the server thread, one at a time. Kept per thread so that tests running side by side do not
+    // hear each other's refusals.
+    private static final ThreadLocal<Boolean> REFUSED = ThreadLocal.withInitial(() -> false);
+
+    public static boolean build(Player actor, Block block) { return heard(Wardens.get().mayBuild(actor, block)); }
+    public static boolean use(Player actor, Block block) { return heard(Wardens.get().mayUse(actor, block)); }
+    public static boolean tend(Player actor, Entity creature) { return heard(Wardens.get().mayTend(actor, creature)); }
+    public static boolean harm(Player actor, Entity target) { return heard(Wardens.get().mayHarm(actor, target)); }
+    public static boolean enter(Player actor, Location place) { return heard(Wardens.get().mayEnter(actor, place)); }
+
+    private static boolean heard(boolean allowed) {
+        if (!allowed) REFUSED.set(true);
+        return allowed;
+    }
+
+    /** Forgets earlier refusals: called before an ability looks at what it could do. */
+    public static void begin() { REFUSED.set(false); }
+    /** Whether anything asked since {@link #begin} was refused. */
+    public static boolean refused() { return REFUSED.get(); }
+}

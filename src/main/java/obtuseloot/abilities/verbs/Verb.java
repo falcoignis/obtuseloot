@@ -51,6 +51,20 @@ public abstract class Verb {
     /** What it keeps up on a holder for as long as the item is worn; null for a verb that keeps nothing up. */
     public Sense.Kept keep(Stage stage, Player player, List<String> args) { return null; }
 
+    /** The occasions on which a blow passed between the holder and the creature at hand. */
+    private static final java.util.Set<AbilityTrigger> BLOWS = java.util.EnumSet.of(AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT,
+            AbilityTrigger.ON_BLOCKED, AbilityTrigger.ON_PROJECTILE_HIT);
+    /**
+     * Whether this may be done to a creature the holder met. Nobody is asked about one they have just traded a blow
+     * with: the game and whoever guards the two let that blow pass. A click is no such leave. Then the guards are asked,
+     * as for a blow when it is done {@code against} the creature's will and as for a helping hand when it is not.
+     * The holder, and a shot of their own, are theirs to do with as they like.
+     */
+    protected static boolean may(Doing doing, org.bukkit.entity.Entity other, boolean against) {
+        if (doing.reach() != Sense.Reach.MET || other == doing.player() || BLOWS.contains(doing.occasion())) return true;
+        return against ? obtuseloot.protection.Ask.harm(doing.player(), other) : obtuseloot.protection.Ask.tend(doing.player(), other);
+    }
+
     /** Seen, not told: what a verb does needs no line of text. */
     protected final Sense.Act doing(Doing doing, List<String> args, Runnable commit) {
         return new Sense.Act(name(), doing.at(), "", ticks(args), commit, false, skill.show());

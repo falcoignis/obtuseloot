@@ -78,7 +78,7 @@ public final class GenomeProbe extends JavaPlugin {
         }
         assertReadStable(core, item);
         manager.saveItem(item);
-        store.flushPendingWrites();
+        store.drain();
         Files.writeString(root.resolve("expected.yml"), ArtifactProfileCodec.encode(item));
         Files.writeString(root.resolve("phase"), Integer.toString(phase + 1));
         if (phase == 2) Files.writeString(root.resolve("result.json"), "{\"standalone_boot\":true,\"evolution_drift_awakening\":true,\"baseline_resets\":true,\"two_restarts\":true,\"trade\":true,\"read_stability\":true,\"revision\":5}");

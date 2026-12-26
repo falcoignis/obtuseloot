@@ -86,6 +86,23 @@ public class ReputationManager {
         }
     }
 
+    /**
+     * What {@link #saveAll()} does, one player at a time, for a periodic save that spreads the encoding over ticks.
+     * A reputation that belongs to a held item is that item's profile; when the artifact manager's steps saved the
+     * item earlier in the same round ({@code savedInRound}), encoding it again would only find the same thing.
+     */
+    public java.util.List<Runnable> saveSteps(java.util.Set<obtuseloot.artifacts.Artifact> savedInRound) {
+        var steps = new java.util.ArrayList<Runnable>();
+        for (UUID playerId : java.util.List.copyOf(loadedReputations.keySet())) {
+            steps.add(() -> {
+                var item = itemBindings.get(playerId);
+                if (item == null || !savedInRound.contains(item)) save(playerId);
+            });
+        }
+        steps.add(stateStore::retryFailedWrites);
+        return steps;
+    }
+
     public void saveAll() {
         loadedReputations.keySet().forEach(this::save);
         stateStore.retryFailedWrites();

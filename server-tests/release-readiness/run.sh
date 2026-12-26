@@ -40,7 +40,7 @@ generator-settings={"biome"\:"minecraft\:plains","layers"\:[{"block"\:"minecraft
 allow-flight=true
 EOF
 echo "eula=true" > "$DIR/eula.txt" # requires the owner's acceptance for this disposable server
-unzip -p "$WORK"/jars/ObtuseLoot-*.jar config.yml | sed "s/^  backend: yaml/  backend: $BACKEND/; s/^  port: 3306/  port: 33917/; s/^  host: localhost/  host: 127.0.0.1/; s/^  username: root/  username: probe/; s/^  password: change-me/  password: disposable/; s/^  autosave-interval-seconds: 300/  autosave-interval-seconds: ${AUTOSAVE:-300}/" > "$DIR/plugins/ObtuseLoot/config.yml"
+unzip -p "$WORK"/jars/ObtuseLoot-*.jar config.yml | sed "s/^  unasked-pass-one-in: 10/  unasked-pass-one-in: 0/; s/^  backend: yaml/  backend: $BACKEND/; s/^  port: 3306/  port: 33917/; s/^  host: localhost/  host: 127.0.0.1/; s/^  username: root/  username: probe/; s/^  password: change-me/  password: disposable/; s/^  autosave-interval-seconds: 300/  autosave-interval-seconds: ${AUTOSAVE:-300}/" > "$DIR/plugins/ObtuseLoot/config.yml"
 
 if [ "$BACKEND" = mysql ]; then
   DB=$DIR/mysql; mkdir -p "$DB"
@@ -81,6 +81,15 @@ else
   python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print(json.dumps(r)); sys.exit(not r["passed"])' "$PROBE/play-restart.json" || STATUS=1
   LOGS="play restart"
 fi
+# Pictures of what the two players were sent (item tooltips, chat, the line above the hotbar, the bar at the top), drawn as
+# the game lays them out. They are for looking at; a run neither passes nor fails by them.
+for phase in play restart; do
+  [ -e "$PROBE/look-$phase.json" ] || continue
+  cp "$PROBE/look-$phase.json" "$DIR/look-$phase.json"
+  if timeout 240 node "$HERE/render/render.cjs" "$DIR/look-$phase.json" "$DIR/look-$phase" > "$DIR/look-$phase.log" 2>&1; then
+    echo "LOOK $phase: $(ls "$DIR/look-$phase" | grep -c '\.png$') pictures in $DIR/look-$phase, $(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1])).get("warnings", [])))' "$DIR/look-$phase/report.json" 2>/dev/null || echo '?') warnings (report.json)"
+  else echo "LOOK $phase: no pictures, see $DIR/look-$phase.log"; fi
+done
 [ ! -e "$PROBE/failure.txt" ] || { STATUS=1; cat "$PROBE/failure.txt"; echo; }
 for log in $LOGS; do found=$(problems $log); [ -z "$found" ] || { STATUS=1; echo "--- unexpected lines in $log.log"; echo "$found"; }; done
 echo "RESULT $MODE $BACKEND $([ $STATUS = 0 ] && echo passed || echo FAILED)"; exit $STATUS

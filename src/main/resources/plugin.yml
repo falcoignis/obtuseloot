@@ -5,7 +5,9 @@ description: Weapons, tools and armor that become artifacts and evolve from how 
 authors:     [ falcoignis ]
 website:     ""
 api-version: "26.2"
-softdepend: [PlaceholderAPI, LuckPerms, AuraSkills]
+softdepend: [PlaceholderAPI, LuckPerms, AuraSkills, WorldGuard, GriefPrevention, GriefDefender, Vulcan]
+# A question an ability asks by a standard event is taken back before these plugins see it: see docs/protection.md.
+loadbefore: [CoreProtect, mcMMO, Jobs, CombatLogX, PvPManager, DeluxeCombat, LogBlock, Prism]
 
 commands:
   obtuseloot:
@@ -38,6 +40,9 @@ permissions:
   obtuseloot.edit.suffixes:
     description: Edit the artifact suffix name pool only (addname / removename suffixes).
     default: op
+  obtuseloot.protection.bypass:
+    description: Abilities act for this player without asking claim or region plugins first. The plain rules of the game (PvP off, spawn protection, hidden players) still hold. Not granted to operators by default; grant it explicitly.
+    default: false
   obtuseloot.debug:
     description: Access the full debug surface — artifact inspection, progression simulation, seed control, ecosystem debug, and runtime diagnostics. Not granted to operators by default; grant it explicitly. The server console bypasses this check.
     default: false

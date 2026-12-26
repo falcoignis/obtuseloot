@@ -25,7 +25,7 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
 
     /** {@code act} runs once recovery is reserved. Two deeds on the same {@code subject} are one observation to scoring. */
     protected static Report did(AbilityDefinition definition, String told, String subject, AbilityOutcomeType type, Runnable act) {
-        return new Report(definition.name() + ": " + told, definition.id() + ":" + subject, 1, type, act, () -> { });
+        return new Report(definition.name() + ": " + told, definition.id() + ":" + subject, 1, type, act, () -> { }).doing(definition.id());
     }
     protected static Report did(AbilityDefinition definition, AbilityEventContext context, String told, Runnable act) {
         return did(definition, told, String.valueOf(context.gameTick()), AbilityOutcomeType.WORLD_INTERACTION, act);
@@ -48,17 +48,22 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
     static boolean seen(Player by, Player other) {
         return other.isOnline() && !other.isDead() && other.getGameMode() != org.bukkit.GameMode.SPECTATOR && !other.isInvisible() && by.canSee(other);
     }
-    /**
-     * Asks whatever guards this ground whether the player may change the block, in the way such plugins all understand:
-     * as a block put where it already is.
-     */
-    protected boolean mayBuild(Player player, org.bukkit.block.Block block) {
-        var asked = new org.bukkit.event.block.BlockPlaceEvent(block, block.getState(), block.getRelative(org.bukkit.block.BlockFace.DOWN),
-                player.getInventory().getItemInMainHand(), player, true, org.bukkit.inventory.EquipmentSlot.HAND);
-        return server.allowed(asked) && asked.canBuild();
-    }
+    /** Whether whatever guards this ground lets the player change the block. */
+    protected boolean mayBuild(Player player, org.bukkit.block.Block block) { return obtuseloot.protection.Ask.build(player, block); }
+    /** Whether the player may use the block as a hand would: open it, switch it, look into it. */
+    protected boolean mayUse(Player player, org.bukkit.block.Block block) { return obtuseloot.protection.Ask.use(player, block); }
+    /** Whether the player may call or help a creature that may be somebody's. */
+    protected boolean mayTend(Player player, Entity creature) { return obtuseloot.protection.Ask.tend(player, creature); }
 
     static String named(Entity entity) { return entity instanceof Player player ? player.getName() : "the " + words(entity.getType().name()); }
     static String words(String name) { return name.toLowerCase(Locale.ROOT).replace('_', ' '); }
     static String count(int number, String one, String many) { return number + " " + (number == 1 ? one : many); }
+    /** More than one of a creature, by its English name: "cows", "wolves", "foxes", "sheep". */
+    static String many(String creature) {
+        if (creature.endsWith("sheep") || creature.endsWith("cod") || creature.endsWith("salmon") || creature.endsWith("fish")) return creature;
+        if (creature.endsWith("wolf")) return creature.substring(0, creature.length() - 1) + "ves";
+        if (creature.endsWith("x") || creature.endsWith("s") || creature.endsWith("ch") || creature.endsWith("sh")) return creature + "es";
+        if (creature.endsWith("man")) return creature.substring(0, creature.length() - 2) + "en";
+        return creature + "s";
+    }
 }

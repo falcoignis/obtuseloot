@@ -33,7 +33,7 @@ public final class Moves {
             @Override boolean fits(Player player) { return player.isGliding(); }
             @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
                 // The server does not know how fast a gliding player flies, so a speed set from here could as well slow them.
-                return did(definition, context, "the wind takes you", () -> server.boost(player));
+                return did(definition, context, "the wind takes you", () -> { if (server.boost(player)) obtuseloot.movement.Moved.mark(player, 40); });
             }
         };
     }
@@ -46,7 +46,30 @@ public final class Moves {
                 var along = player.getLocation().getDirection().setY(0);
                 if (along.lengthSquared() < 1.0E-6) return null;
                 var push = along.normalize().multiply(0.5 * output).setY(player.getVelocity().getY());
-                return did(definition, context, "you slide", () -> player.setVelocity(push));
+                return did(definition, context, "you slide", () -> obtuseloot.movement.Thrown.player(player, push));
+            }
+        };
+    }
+
+    /**
+     * Sneaking while falling from three blocks or more sends the holder straight down. That landing does not hurt them,
+     * and whatever stands within three blocks of it is tossed up a little: each is asked for as for a blow, and one that
+     * may not be harmed stays where it is.
+     */
+    public static LiveAbilityEffect groundSlam(DeedServer server) {
+        return new OnSneak(server, "ground-slam", 1.5, 100) {
+            @Override boolean fits(Player player) {
+                return player.getFallDistance() >= 3 && !player.isGliding() && !player.isSwimming() && !player.isFlying() && !player.isInsideVehicle();
+            }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var down = new org.bukkit.util.Vector(0, -Math.min(2.5, output), 0);
+                return did(definition, context, "you dive", () -> server.dive(player, down, () -> {
+                    for (var near : player.getNearbyEntities(3, 3, 3)) {
+                        if (!(near instanceof org.bukkit.entity.LivingEntity creature) || !creature.isValid() || creature.isInsideVehicle()) continue;
+                        if (obtuseloot.protection.Ask.harm(player, creature)) obtuseloot.movement.Thrown.entity(creature, new org.bukkit.util.Vector(0, 0.45, 0));
+                    }
+                    server.shown(player, player.getLocation(), 0, "dust_plume", "ring", "item.mace.smash_ground", 0.9f);
+                }));
             }
         };
     }
@@ -70,6 +93,7 @@ public final class Moves {
     /** Farmland the holder lands on is not trampled. */
     public static LiveAbilityEffect lightStep(DeedServer server) {
         return new Deed(server, "light-step", 1, 0, true) {
+            @Override public boolean amends() { return true; }
             @Override public boolean applicable(AbilityEventContext context) {
                 return context.liveEvent() instanceof PlayerInteractEvent event && event.getAction() == org.bukkit.event.block.Action.PHYSICAL && event.getClickedBlock() != null
                         && event.getClickedBlock().getType() == org.bukkit.Material.FARMLAND;
@@ -89,6 +113,7 @@ public final class Moves {
     public static LiveAbilityEffect unnoticed(DeedServer server, String key, EntityType... kinds) {
         var by = EnumSet.copyOf(List.of(kinds));
         return new Deed(server, key, 1, 0, true) {
+            @Override public boolean amends() { return true; }
             @Override public boolean applicable(AbilityEventContext context) {
                 return context.liveEvent() instanceof EntityTargetLivingEntityEvent event && event.getReason() == EntityTargetEvent.TargetReason.CLOSEST_PLAYER && by.contains(event.getEntityType());
             }

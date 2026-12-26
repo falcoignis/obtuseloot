@@ -31,6 +31,7 @@ public final class ConfigReload {
             "runtime.activeArtifactCacheMaxEntries",
             "runtime.activeArtifactCacheIdleExpireMs",
             "abilities.double-jump.enabled",
+            "anticheat.flag-events",
             "ecosystem.parameters.telemetryArchiveBatchSize",
             "ecosystem.parameters.telemetryRollupIntervalMs",
             "ecosystem.parameters.telemetryRehydrateReplayWindowEvents"

@@ -275,6 +275,14 @@ safety:
 ecology:
   inheritance-radius-chunks: 20
   inheritance-outcome-window-ticks: 24000
+  # What an item does without being asked (at a blow, a fall, a jump) is tried like a remedy: one occasion in this
+  # many passes unanswered, at random, and the plugin compares how the two kinds of occasion go for the holder in
+  # health, food, experience and what they pick up over the next five seconds. Items that do something shown to
+  # help are chosen as parents for it. The price is that such an ability stays silent one time in this many, until
+  # what it does has been let pass 64 times on the whole server (about 640 occasions); from then on ten times as rarely.
+  # With 0 no occasion passes, and what items do unasked is inherited without being chosen for.
+  # Read when the server starts.
+  unasked-pass-one-in: 10
 
 # Additive means base-speed bonuses sum: two 5% contributions give +10%, never 1.05 squared.
 abilities:
@@ -314,10 +322,40 @@ abilities:
     sense:
       recovery-ticks: 20
     # What an evolved ability does costs recovery too, and the same number is how long one of its charges takes to
-    # come back. Each of the ten plain actions has a base cost in ticks; what grows with its reach or its length is
+    # come back. Each of the plain actions has a base cost in ticks; what grows with its reach or its length is
     # added by the plugin. The defaults are set by hand. To change one, give its base cost here, for example:
     #   verb_push: { recovery-ticks: 40 }    # also verb_toss 40, verb_hold 40, verb_give 40, verb_size 60, verb_put 60,
-    #                                        # verb_view 100, verb_swap 200; verb_show and verb_sound cost nothing
+    #                                        # verb_view 100, verb_swap 200, verb_guide 40, verb_tether 60, verb_gather 60,
+    #                                        # verb_carry 100, verb_lantern 100, verb_ride 200, verb_lure 200,
+    #                                        # verb_recall 300; verb_show, verb_sound and verb_strew cost nothing
     # A charge that comes back by something the holder does is paid in ticks per deed:
     #   deed_on_slay: { recovery-ticks: 600 }   # also deed_on_breed 600, deed_on_eat 300, deed_on_craft 200,
     #                                           # deed_on_block_harvest 100, and 40 for any other (deed_on_jump, ...)
+
+# Before an ability changes a block, touches a creature, acts on another player or carries its holder somewhere, it asks
+# whatever guards that ground, and does nothing when the answer is no. docs/protection.md says what is asked and how.
+# hooks: ask WorldGuard, GriefPrevention and GriefDefender directly when they are installed. Nothing happens without them.
+# ask-by-events: ask every other claim or region plugin the way they all understand, by the event of the same thing
+#   done by hand (a block placed, a block or a creature clicked, a blow of no damage). The event is taken back before
+#   plugins that only watch can count it. Some plugins react to such a question all the same (docs/protection.md
+#   lists what was seen). true asks about everything, false about nothing, and a list asks only about those kinds of
+#   act, as in [harm] or [build, harm]: build, use, tend, harm. A plugin without a direct hook is not asked about
+#   what is left out.
+protection:
+  hooks: true
+  ask-by-events: true
+
+# The fastest an ability may throw or push a player, in blocks a tick. Anything stronger is cut down to this.
+motion:
+  max-speed: 3.0
+
+# An anticheat sees a player move in a way they did not cause when an ability throws, holds or carries them.
+# excuse-own-movement: take back the anticheat's complaint about a player this plugin has just moved.
+# flag-events: the events by which the anticheats on this server announce a complaint, by class name. One that is not
+#   installed is skipped. The two entries for Vulcan were read from Vulcan 2.9.7.26; the plugin has not been run
+#   beside Vulcan yet: see docs/protection.md. Changing this list needs a restart.
+anticheat:
+  excuse-own-movement: true
+  flag-events:
+    - me.frep.vulcan.api.event.VulcanFlagEvent
+    - me.frep.vulcan.api.event.VulcanSetbackEvent

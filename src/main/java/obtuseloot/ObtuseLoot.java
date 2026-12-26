@@ -56,7 +56,13 @@ public class ObtuseLoot extends JavaPlugin {
     private obtuseloot.equipment.EquipmentAbilityService equipmentAbilities;
     private obtuseloot.movement.AirJumpService airJumps;
     public obtuseloot.movement.AirJumpService getAirJumps() { return airJumps; }
+    /** The guards abilities ask on this server; null while the plugin is off. */
+    public obtuseloot.protection.ServerWardens getWardens() { return wardens; }
+    /** What takes back an anticheat's complaints about movement of ours; null while the plugin is off. */
+    public obtuseloot.integrations.AnticheatBridge getAnticheat() { return anticheat; }
     private Runnable integrationShutdown = () -> { };
+    private obtuseloot.protection.ServerWardens wardens;
+    private obtuseloot.integrations.AnticheatBridge anticheat;
     public obtuseloot.equipment.EquipmentAbilityService getEquipmentAbilities() { return equipmentAbilities; }
     private ReputationManager reputationManager;
     private CombatContextManager combatContextManager;
@@ -124,6 +130,12 @@ public class ObtuseLoot extends JavaPlugin {
         equipmentAbilities = new obtuseloot.equipment.EquipmentAbilityService(this);
         airJumps = new obtuseloot.movement.AirJumpService(this);
         integrationShutdown = obtuseloot.integrations.IntegrationSupport.enable(this);
+        // Before any listener of ours, so that a question an ability asks by an event is taken back before they see it.
+        wardens = obtuseloot.protection.ServerWardens.start(this, () -> RuntimeSettings.get().protectionHooks(),
+                kind -> RuntimeSettings.get().protectionAskKinds().contains(kind.name().toLowerCase(java.util.Locale.ROOT)));
+        obtuseloot.protection.Wardens.set(wardens);
+        anticheat = obtuseloot.integrations.AnticheatBridge.start(this, getConfig().getStringList("anticheat.flag-events"),
+                () -> RuntimeSettings.get().anticheatExcuseOwnMovement());
         writeInitialReports();
 
         environmentalPressureTask = EngineBootstrap.scheduleEnvironmentalPressureTask(this, localEcosystem.pool(), experienceEvolutionEngine,
@@ -134,6 +146,8 @@ public class ObtuseLoot extends JavaPlugin {
         engine = new ObtuseEngine(this);
         engine.initialize();
         engineScheduler.startAll();
+        // Startup may wait for storage. From here on, storage access on this thread is time the server does not tick.
+        playerStateStore.countStorageOn(Thread.currentThread());
     }
 
     /**
@@ -194,13 +208,51 @@ public class ObtuseLoot extends JavaPlugin {
             return;
         }
         var niches = artifactUsageTracker.nichePopulationTracker();
+        saveNiches();
+        var inPlay = niches.lineagesInPlay();
+        lineageRegistry.saveChanged(inPlay);
+        saveSpecies(inPlay);
+    }
+
+    /**
+     * What {@link #saveEvolutionState()} does, in small pieces, for a periodic save that spreads the encoding over
+     * ticks: the niches, then one lineage at a time, then the species.
+     */
+    public java.util.List<Runnable> evolutionSaveSteps() {
+        if (playerStateStore == null || lineageRegistry == null || artifactUsageTracker == null) {
+            return java.util.List.of();
+        }
+        var steps = new java.util.ArrayList<Runnable>();
+        steps.add(this::saveNiches);
+        for (String lineageId : lineageRegistry.loadedLineageIds()) {
+            steps.add(() -> lineageRegistry.saveOne(lineageId, lineagesInPlayThisTick()));
+        }
+        steps.add(() -> saveSpecies(lineagesInPlayThisTick()));
+        return steps;
+    }
+
+    private java.util.Set<String> lineagesInPlay = java.util.Set.of();
+    private int lineagesInPlayTick = -1;
+
+    /** A lineage is dropped from memory on this answer, so it is never older than the tick that uses it. */
+    private java.util.Set<String> lineagesInPlayThisTick() {
+        int tick = getServer().getCurrentTick();
+        if (tick != lineagesInPlayTick) {
+            lineagesInPlay = artifactUsageTracker.nichePopulationTracker().lineagesInPlay();
+            lineagesInPlayTick = tick;
+        }
+        return lineagesInPlay;
+    }
+
+    private void saveNiches() {
         try {
-            playerStateStore.saveNicheState(niches.encodeState());
+            playerStateStore.saveNicheState(artifactUsageTracker.nichePopulationTracker().encodeState());
         } catch (RuntimeException exception) {
             getLogger().log(java.util.logging.Level.SEVERE, "Failed saving the niche ecology; retaining it for the next save", exception);
         }
-        var inPlay = niches.lineagesInPlay();
-        lineageRegistry.saveChanged(inPlay);
+    }
+
+    private void saveSpecies(java.util.Set<String> inPlay) {
         lineageRegistry.dropIdleSpecies(inPlay);
         if (!lineageRegistry.speciesRegistry().hasUnsavedChanges()) {
             return;
@@ -244,6 +296,8 @@ public class ObtuseLoot extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // Shutdown may wait for storage, and does: everything below is stored before this returns.
+        if (playerStateStore != null) playerStateStore.countStorageOn(null);
         if (airJumps != null) airJumps.clear();
         try { integrationShutdown.run(); }
         catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Integration shutdown failed", exception); }
@@ -254,9 +308,15 @@ public class ObtuseLoot extends JavaPlugin {
             try { equipmentAbilities.shutdown(); }
             catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Equipment shutdown failed; continuing persistence cleanup", exception); }
         }
+        // Nothing of ours acts any more, so nobody needs to be asked, and no anticheat needs to be told anything.
+        obtuseloot.protection.Wardens.set(obtuseloot.protection.Wardens.NONE);
+        wardens = null;
+        if (anticheat != null) { anticheat.stop(); anticheat = null; }
         if (engineScheduler != null) {
             engineScheduler.stopAll();
         }
+        // The ticks are no longer counted, so a mark would never run out.
+        obtuseloot.movement.Moved.forget();
         if (environmentalPressureTask != null) {
             environmentalPressureTask.cancel();
             environmentalPressureTask = null;
