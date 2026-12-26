@@ -107,7 +107,7 @@ The plain acts of evolved abilities:
 | push, view, show, sound | the holder, or nothing at all | none |
 | carry, ride | a creature the holder met | tend, unless a blow set the ability off; a carried creature is asked for again, once a second, wherever its bearer has moved on to |
 | tether | a creature the holder met | tend for an animal, harm for anything else; none after a blow |
-| lure | each creature that is after the holder | harm, once for each, while the likeness stands |
+| lure | the place the likeness stands, and each creature that is after the holder | build, for the place (never on a pressure plate or a tripwire); harm, once for each creature, while the likeness stands |
 | recall | the holder | enter, for where they stood |
 | gather | loose items and experience | use for the place; build, once for each block a thing lies in (it reaches through walls, so it takes nothing from ground where the holder may not build) |
 | guide, lantern, strew | a shot of the holder's own; blocks that are shown and never set | none |

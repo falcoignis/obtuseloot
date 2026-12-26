@@ -282,8 +282,16 @@ class MoreVerbsTest {
             f.guards = (kind, about) -> about != kept;
             var act = act(f, "lure", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "8");
             assertNotNull(act);
-            assertEquals(List.of(), f.asked);
+            assertEquals(List.of("build"), f.asked, "a body is put only where the holder may build");
             assertEquals(List.of(), f.did);
+            f.asked.clear();
+            // Seen on a server: a likeness on the plate before somebody else's door opened it.
+            f.standsOn = org.bukkit.Material.STONE_PRESSURE_PLATE;
+            assertNull(act(f, "lure", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "8"), "never on a plate");
+            f.standsOn = org.bukkit.Material.TRIPWIRE;
+            assertNull(act(f, "lure", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "8"), "nor on a wire");
+            assertEquals(List.of(), f.asked);
+            f.standsOn = org.bukkit.Material.AIR;
             act.commit().run();
             f.sees("likeness of Bearer @0,64,0", "cue LURE", "zombie.setTarget(likeness)");
             assertEquals(0, f.count("kept zombie.setTarget"), "one the holder may not turn stays after them");
@@ -472,6 +480,19 @@ class MoreVerbsTest {
             off.run();
             shown.ticks(1);
             f.sees("real Bearer @6,65,0", "cue DARK");
+            // Two worn items that keep a light: the brighter has its way, and each takes back only its own.
+            f.did.clear();
+            Runnable bright = lantern.keep(null, body.player, lantern.skill().settled(List.of("13", "60"))).begin().get();
+            Runnable dim = worn.begin().get();
+            shown.ticks(1);
+            f.sees("light Bearer 13 @6,65,0");
+            assertEquals(0, f.count("light Bearer 9 "), "the later one is dimmer and does not win");
+            dim.run();
+            shown.ticks(1);
+            assertEquals(0, f.count("cue DARK"), "the brighter one is still worn");
+            bright.run(); bright.run();
+            shown.ticks(1);
+            f.sees("cue DARK");
             worn.begin().get();
             shown.ticks(1);
             f.did.clear();

@@ -873,6 +873,8 @@ class DeedsTest {
         /** {@code lying} is what lies where a creature fell. */
         final List<Entity> near = new ArrayList<>(), lying = new ArrayList<>();
         final List<Player> players = new ArrayList<>();
+        /** What the block is that a place lies in, wherever no test block was put. */
+        org.bukkit.Material standsOn = org.bukkit.Material.AIR;
         final Map<Object, ItemStack> pockets = new HashMap<>();
         final Deque<Runnable> later = new ArrayDeque<>();
         /**
@@ -930,7 +932,7 @@ class DeedsTest {
             });
             world = fake("world", World.class, "getUID", WORLD, "getPlayers", players, "getEnvironment", World.Environment.NORMAL,
                     "isChunkLoaded", true, "getMaxHeight", 320, "getHighestBlockYAt", 319,
-                    "getBlockAt", fake("the air at eye height", Block.class, "getLightLevel", now(() -> light)), "getNearbyEntities", lying,
+                    "getBlockAt", fake("the air at eye height", Block.class, "getLightLevel", now(() -> light), "getType", now(() -> standsOn)), "getNearbyEntities", lying,
                     "dropItem", when(args -> {
                         note("world.dropItem", args[1], args[0]);
                         var drop = fake("drop", Item.class);

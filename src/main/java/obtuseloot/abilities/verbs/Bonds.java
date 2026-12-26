@@ -119,7 +119,7 @@ public final class Bonds {
         guided.values().removeIf(shot -> shot.player.equals(player));
         stood.remove(id);
         var light = lights.get(id);
-        if (light != null) { dark(light); light.until = -1; light.timed = 0; if (light.kept == 0) lights.remove(id); }
+        if (light != null) { dark(light); light.until = -1; light.timed = 0; if (light.keeps.isEmpty()) lights.remove(id); }
         strewn.removeIf(patch -> { if (!patch.player.equals(player)) return false; wilt(patch); return true; });
     }
     /** The player left the server. */
@@ -446,12 +446,15 @@ public final class Bonds {
 
     private static final class Light {
         final Player player;
-        int kept, timed, level;
+        int timed, level;
+        /** What each worn item that keeps a light wants; the brightest has its way, and each takes back only its own. */
+        final List<Integer> keeps = new ArrayList<>();
         long until = -1;
         Location at;
         final Set<Player> saw = new HashSet<>();
         Light(Player player) { this.player = player; }
-        int wanted() { return Math.max(kept, until >= 0 ? timed : 0); }
+        int kept() { int most = 0; for (int one : keeps) most = Math.max(most, one); return most; }
+        int wanted() { return Math.max(kept(), until >= 0 ? timed : 0); }
     }
     private final Map<UUID, Light> lights = new HashMap<>();
     /** Whether a light that runs out is with the player now. */
@@ -471,9 +474,10 @@ public final class Bonds {
         UUID id = player.getUniqueId();
         var light = lights.computeIfAbsent(id, first -> new Light(player));
         boolean dark = light.wanted() == 0;
-        light.kept = bright;
+        light.keeps.add(bright);
         if (dark && player.isOnline()) server.cue(player, player.getLocation(), Cue.LIT, player.getHeight());
-        return () -> { var held = lights.get(id); if (held != null && held.kept == bright) held.kept = 0; };
+        var taken = new boolean[1];
+        return () -> { var held = lights.get(id); if (held != null && !taken[0]) { taken[0] = true; held.keeps.remove(Integer.valueOf(bright)); } };
     }
     /**
      * The light is a block of light shown where the holder's head is, to them and to whoever is near, whenever nothing
