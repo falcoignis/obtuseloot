@@ -413,6 +413,8 @@ final class ModeledWorld implements AutoCloseable {
         ecosystem = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
                 () -> "artifact:" + new UUID(identities.nextLong(), identities.nextLong()));
         // Only health is counted here: nothing an item does in this world changes food, experience or what is picked up.
+        // For finding out what the trials cost: with this, nothing done unasked is tried or selected for.
+        if (Boolean.getBoolean("obtuseloot.withoutTrials")) ecosystem.passOneIn(0);
         if (terms.doing != null) ecosystem.standings(id -> { var player = byId.get(id); return player == null || player.away > 0 ? null : new Fortunes.Standing(player.health, 0, 0, 0); });
         founding = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
                 () -> "artifact:" + UUID.nameUUIDFromBytes(("founder" + everyone.size()).getBytes()));

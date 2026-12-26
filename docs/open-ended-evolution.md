@@ -1687,3 +1687,70 @@ run.
     ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=901, then 907
     # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 901 to 906
     ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
+
+### The seventh registered run (2026-12-26)
+
+Made once, on the classes of `61c4e8a`, on seeds 1001 to 1012. The short run was 36 runs here (three worlds, twelve
+seeds, all eight arms, in two pieces of six seeds). The long run was 18 runs of 72,000 turns (three worlds, seeds 1001
+to 1006, the plugin and random parents), made by a helper session on the owner's own machine from the same commit,
+which pushed only the outputs; the rows and the verdict were made from them here. Every run ended without error and
+none was repeated. Everything is in `docs/data/open-ended-evolution/registered-2026-12-26-seventh/`.
+
+**Rows 1 to 7 passed in all three worlds, with the aids and without. The plugin as it ships is behind the hand-made
+kit at finding in two of the three worlds.** By what was fixed beforehand, the second sentence means the two
+conditions for an alpha are not both met.
+
+| World | Arm | Rows 1 to 5 | Row 6: worn items that do unasked something shown to help (random) | Health lost (random) | Trips led | Against the kit, trips led |
+| --- | --- | --- | --- | --- | --- | --- |
+| changing-doing | with the aids | passed | passed: 12.3%, then 19.6% (3.8%) | 73.9 (103.7) | 4.74 | **behind**, -1.21 ± 0.33 |
+| changing-doing | without | passed | passed: 10.7%, then 17.8% | 77.1 | 4.57 | **behind**, -1.39 ± 0.40 |
+| living-doing | with the aids | passed | passed: 21.3%, then 35.0% (3.4%) | 69.2 (105.9) | 0.84 | **behind**, -0.64 ± 0.18 |
+| living-doing | without | passed | passed: 17.4%, then 25.6% | 71.6 | 1.16 | not behind, -0.32 ± 0.19 |
+| steady-doing | with the aids | passed | passed: 12.1%, then 15.3% (4.1%) | 78.3 (104.3) | 10.04 | ahead, +1.88 ± 0.55 |
+| steady-doing | without | passed | passed: 8.8%, then 16.2% | 79.7 | 9.12 | not behind, +0.96 ± 0.62 |
+
+**Row 7, decided by the long run, passed in all three worlds.** Shapes of ability new to the run that worked, for each
+1,000 turns, in the three thirds of 72,000 turns:
+
+| World | The plugin | Random parents | Ahead in the last third |
+| --- | --- | --- | --- |
+| changing-doing | 71.2, then 88.3, then 85.7 | 32.2, then 25.9, then 24.0 | 61.76 ± 10.06 |
+| living-doing | 51.8, then 55.4, then 60.9 | 26.9, then 21.1, then 18.6 | 42.38 ± 3.70 |
+| steady-doing | 76.3, then 100.1, then 116.7 | 33.8, then 31.2, then 27.1 | 89.58 ± 5.29 |
+
+Over three times the length of any run in which abilities act, new working shapes of ability did not slow down: the
+last third has as many as the middle one or more, in every world. With random parents they fall.
+
+**What the trials changed for the players in the model.** With the plugin a player lost 69 to 78 health in 1,000
+turns; with random parents 104 to 106; with the hand-made kit 112 to 113, and died two and a half times as often
+(0.13 deaths in 1,000 turns against 0.05). The kit does not evolve and has nothing that answers harm. Health lost was
+fixed as printed and deciding nothing, and it decides nothing here.
+
+**Against the kit.** The rule goes by trips led, as fixed for the fourth run. The kit led 5.96, 1.48 and 8.16; the
+plugin with the aids 4.74, 0.84 and 10.04. In the sixth run the plugin led 6.43, 1.31 and 11.91 against a kit at
+6.31, 1.41 and 8.78: the kit is where it was and the plugin leads fewer trips than it did, in every world. What
+caused that is looked into in the next section; nothing was changed to move this result, and this run is not
+repeated.
+
+**Against what I expected.** Rows 1, 2, 4 and 5 passed everywhere, as expected. Row 3 passed in the living world with
+the aids and without. Row 6 passed with the aids everywhere, and by a wide margin in the living world, where I had
+thought one seed could close it; without the aids, which I could not call, it passed everywhere too. Row 7 passed in
+the long run everywhere, as expected. **Against the kit I expected the sixth run's result and was wrong:** the plugin
+with the aids fell behind in the changing and the living world.
+
+**Growth, printed and not judged,** would have failed in all six cases by the rule of the earlier rounds, as before.
+
+**What this shows and what it does not.** In a model in which finding has a value and, of what abilities do, only
+what spares harm:
+
+- the owner's four requirements hold with the aids and without them, and plenty of different things are done;
+- what is done unasked is selected for by something measured: the share of worn items with a deed that trials have
+  shown to help rises through the run and is four to ten times the share with random parents, and players lose a
+  third less health;
+- new kinds of ability keep coming over 72,000 turns without levelling off;
+- **finding is behind items made by hand in two worlds of three**, which the sixth run did not show.
+
+It does not show that players like what the abilities do, that a deed which pleases without moving health, food,
+experience or things picked up is ever selected for (it is not), or that any of this holds on a server with real
+players: the trials there see four numbers of a real player among everything else that happens to them, and nothing
+has been measured there.
