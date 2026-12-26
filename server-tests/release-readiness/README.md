@@ -659,3 +659,187 @@ stopped there, so it never came within four and a half. The other cow came. D23 
 2026-12-23. Its scenario run alone on MySQL twice afterwards: 10 of 10 and 8 of 8 both times, the cow at three and a
 half blocks. The cause is not known; nothing in this state touches the ability. The logs of the failed run are kept.
 Beside LuckPerms, PlaceholderAPI and AuraSkills on YAML, the companion scenarios alone: 8 of 8 and 8 of 8.
+
+## Guards: abilities obey claim and region plugins (G1 to G7, added 2026-12-26, before their first run)
+
+What `docs/protection.md` says of the gate, asked of a real WorldGuard and a real GriefPrevention. One run for each,
+because each run is about one guard:
+
+    COMPANIONS=<dir with worldguard and worldedit> GUARD=WorldGuard ONLY='guards' run.sh <work-dir> play yaml
+    COMPANIONS=<dir with GriefPrevention> GUARD=GriefPrevention ONLY='guards' run.sh <work-dir> play yaml
+
+Without `GUARD` the scenarios are left out. The versions used: WorldGuard 7.0.19 with WorldEdit 7.4.6, and
+GriefPrevention 16.18.7, each with its shipped configuration.
+
+**The guarded ground** is everything from x 28 on, over the whole height. OLAlpha (A) has no rights there, OLBeta (B) has.
+
+- WorldGuard: two regions written before the start into `<dir>/WorldGuard/worlds/world/regions.yml`, both with OLBeta
+  as a member by unique id: `guarded` (x 28 to 35, z -8 to 8) and `petting` (x 36 to 40, flag `interact: allow`).
+  WorldGuard cancels a stranger's click on a creature in a region by itself, and then no ability is asked for at all; in
+  `petting` the click passes and only the harm is forbidden, so the gate is what refuses.
+- GriefPrevention: a claim of OLBeta's over x 28 to 40, z -8 to 8, made by the probe through GriefPrevention's own
+  `DataStore.createClaim`, by reflection (request `claim`). GriefPrevention cancels a stranger's click on a farm animal
+  in a claim by itself; it lets anyone click an iron golem, so the creature tossed there is an iron golem.
+
+**The four acts**, one for each kind of question, each from a clean slate. "Costs nothing" is read from the item by the
+probe: it does not rest, no charge is spent, and no food is taken.
+
+- build: Nurture, a sneaking click on wheat of age 3 two blocks from the player. Done: age 4 and one food less.
+- use: Twin Doors. The clicked wing of an oak double door and the other wing one block east of it. Done: both open.
+  Twin Doors has no recovery, so there is nothing a refusal could cost.
+- tend: Shepherd's Call. The cow two blocks from the caller is clicked; two more stand seven and nine blocks from the
+  caller. Done: one of the two is seen with the goal of coming and comes within four and a half blocks, and the item rests.
+- harm: an item with `on_entity_inspect holds 2 by clock tell target.do-toss-up-3`. A creature of 100 health two blocks
+  away is clicked. Done: it rises above 65.2 and a charge is spent. Not done: it stays below 64.2, keeps its health and
+  the client is sent no blow on it.
+
+"Refused" below means for each act: not done, the thing unchanged, nothing spent, and exactly one line above the hotbar
+that ends in "may not do that here". "Done" means done, paid for, and no such line.
+
+- **G1:found-log, G1:debug, G1:claim.** The start log has "<plugin> found: abilities ask it before they act", written
+  by ObtuseLoot. `/ol debug protection`, run by A with `obtuseloot.debug`, names the plugin after "asked directly=" and
+  says `hooks=true` and `ask-by-events=true`; the gate's own list of hooks holds exactly the guards installed. Under
+  GriefPrevention the claim was made.
+- **G2:refused-build, -use, -tend, -harm.** A, no operator, with the thing acted on in guarded ground: refused. The
+  click that asks for the act is one the guard itself lets through, so that it is the gate that refuses: the wheat and A
+  stand inside (build); the clicked wing stands at x 27 and the other at x 28 (use, and the clicked wing does open); A
+  and the clicked cow stand outside and the two others inside (tend); the creature stands in `petting` or is the iron
+  golem (harm).
+- **G3:outside-..., G3:member-....** The same four acts wholly outside the guarded ground by A, and wholly inside it by
+  B: done.
+- **G5:bypass-....** The acts of G2 with `obtuseloot.protection.bypass` given to A by a permission attachment: done.
+  Nurture also calls the game's own event for bone meal, which a guard may refuse by itself whatever the gate was
+  told; the record of that event ("settled" in the client log) shows it if this check fails for that reason.
+- **G7:own-event-....** The probe cancels `ArtifactActEvent` for A, as a plugin that guards something in its own way
+  would. The four acts wholly outside the guarded ground: refused, and the event was seen cancelled for each kind.
+- **G4:hooks-off, G4:by-events-....** `protection.hooks: false` written into config.yml and `/ol reload`: the setting
+  is read, and the acts of G2 are refused all the same, each after a question by event (the probe's first listener
+  saw one of that kind that `Questions.asked` knows).
+- **G4:both-off, G4:unasked-..., G4:unasked-nobody.** With `protection.ask-by-events: false` as well, the acts of G2
+  are done and no question was asked. The same remark about Nurture as at G5.
+- **G4:restored.** Both settings are true again afterwards.
+- **G6:watchers.** Over all rounds: questions of all four kinds were asked, and a listener at MONITOR with
+  `ignoreCancelled`, registered after ObtuseLoot's (the probe depends on it) and counting placed blocks, clicks on
+  blocks, clicks on creatures and blows by a player, was handed none of them and saw no blow of no damage. That no
+  creature was really hurt is part of "refused" for the harm.
+
+For each round the client log has a line `GUARDS <scenario> <player>` with what was asked (the gate's own event by
+kind, questions by event, what the watcher saw) and what the guard made of each real click and of the real event
+Nurture calls.
+
+Not checked here: Vulcan. There is no copy of it for this kit, so what `docs/protection.md` says of it stays unverified.
+Kindle and Gentle Harvest, containers, other players as the target, and the place a holder is carried to were not run
+against the two guards either.
+
+**First run, beside WorldGuard (2026-12-26): 31 of 36 before the restart, 7 of 8 after.** All six failures were mistakes
+of the script, corrected before the second run; what is expected of the plugin is unchanged.
+
+- G2, G7 and G4 for the harm: the script took any record of charges on the item for a spent charge. A refusal leaves a
+  record that says nothing is used ("0.0"); a toss leaves "1.0". The script now reads how much is used.
+- G4:by-events-build and G6: the probe counts a question about building under the name of its event ("place"); the
+  script looked for "build".
+- R3 after the restart: the guarded ground began at x 22, and that older check has OLAlpha mine a block at x 24, which
+  WorldGuard rightly refused. The guarded ground now begins at x 28 (the numbers above are the new ones).
+
+What that run found in the plugin, twice (G5:bypass-build and G4:unasked-build, which both passed): Nurture hands the
+game's bone meal event a list that cannot be changed. WorldGuard answers that event for a stranger by taking the block
+out of the list, which throws `UnsupportedOperationException` inside WorldGuard ("Could not pass event
+PlaceBlockEvent to WorldGuard" in the server log); the event is not cancelled, WorldGuard tells the player "Hey!
+Sorry, but you can't place that block here.", and the wheat grows. It happens when the gate said yes and WorldGuard says
+no to the real event: with the bypass permission and with both settings off. With the settings as shipped the hook is
+asked first and refuses, and the event is never called. The run counts as failed for the exception in the log.
+
+**Second run beside WorldGuard, first beside GriefPrevention (2026-12-26).** WorldGuard: 36 of 36 and 8 of 8; the run
+still counts as failed for the two exceptions described above. GriefPrevention: 34 of 37 and 8 of 8. The three
+failures are not timing:
+
+- G5:bypass-build and G4:unasked-build. The gate asked nobody, as it should. GriefPrevention then cancelled the bone
+  meal event Nurture calls and told the player "You don't have OLBeta's permission to build here."; the wheat stayed
+  and nothing was spent. So the bypass permission does not make Nurture work in somebody else's claim (nor, by the
+  same code, Kindle): the guard's answer to the real event stands. This is what the remark at G5 foresaw.
+- G4:by-events-use. With the hook off, the question by event about the other wing was asked and GriefPrevention said
+  yes: as shipped it lets anyone open a wooden door in a claim (`LockWoodenDoors: false`), and Twin Doors opened the
+  other wing. With the hook on (G2) the same act is refused, because the hook asks for access trust. The hook is
+  stricter than GriefPrevention's own rule for a door opened by hand.
+- **G4:by-events-use-locked**, added after that run and before its own first run, beside GriefPrevention only: with
+  GriefPrevention told to lock wooden doors (its own setting, changed in memory by the probe and changed back), the
+  act of G4:by-events-use is refused.
+
+Seen in both, with the hooks off: each question by event makes the guard tell the player its own refusal in chat,
+beside the plugin's line above the hotbar. WorldGuard: "Hey! Sorry, but you can't place that block here." (or "use
+that", "harm that"); GriefPrevention: "You don't have OLBeta's permission to build here." and "That belongs to
+OLBeta.", once for each creature asked about. With the hooks on the guards are asked directly and say nothing.
+
+## Announced movement (P1 to P7, added 2026-12-26, before their first run)
+
+`docs/protection.md`, "How players are moved": whatever an ability does to where its holder is, the holder's game is
+told by the server, in the message the game has for it. No guard plugin is needed:
+
+    ONLY='announced' run.sh <work-dir> play yaml
+
+The probe records what the server did to OLAlpha, with the server's tick and clock: every `PlayerVelocityEvent` (the
+server calls it as it sends a speed to the player's own game), every `PlayerTeleportEvent`, and once a tick how the
+player flies and how big they are. The client records every message about its own movement as it was parsed and as
+it came (hex). Both are written to `announced-play.json` in the probe's folder, for each movement.
+
+- **P1:push.** Boots with `on_jump tell holder.do-push-up-3`, one jump: the server set one speed; one velocity message
+  of that speed arrived, upward, within a second and a half, and not faster than 3.0 blocks a tick.
+- **P2:spaced.** `on_jump tell holder.do-push-up-3 + holder.do-push-over-2`: every speed the server set arrived, and
+  no two were set less than two ticks apart.
+- **P3:capped, P3:restored.** `motion.max-speed: 0.4` written into config.yml and `/ol reload`: the push of P1 arrives
+  at no more than 0.4. The setting is 3.0 again afterwards. (The pushes abilities make as shipped stay well under 3.0,
+  so the cap is shown by lowering it.)
+- **P4:slide.** Slide, sprinting and then sneaking: one speed set, one velocity message of that speed.
+- **P5:hold.** Boots with `on_jump tell holder.do-hold-2`: the server makes the player fly at speed 0; the game is sent
+  an abilities message with flying and may-fly set and flying speed 0 within a second and a half of it, and one
+  without flying when the hold ends, at least 30 ticks later, with a flying speed again.
+- **P6:put.** `on_block_inspect tell target.do-put-8`, a click on the floor three and a half blocks away: one teleport
+  on the server, one position message with the same place, and the player is there.
+- **P7:size.** A helmet with `on_worn tell holder.do-size-2-5`: the scale the game is told goes through values between
+  1 and 1/1.8 and ends at 1/1.8, as the server's does, the first smaller value within a second and a half.
+
+Not checked: the double jump (off as shipped, and its switch needs a restart; `../double-jump` has its own probe),
+Grapple Strike and Shield Shove, changing places, the end of a view, and what any anticheat makes of these messages.
+
+**First run of P1 to P7 (2026-12-26): 7 of 9 before the restart, 8 of 8 after.** P1 to P4 and P6 passed. P2: the
+second push of the same jump did not happen; one speed was set and one message sent. The two failures were mistakes
+of the script, corrected before the second run; what is expected of the plugin is unchanged.
+
+- P5: the server sends three abilities messages in the tick the hold begins (may fly; flying; flying at speed 0) and
+  two when it ends (the speed back; not flying). The script took the first that says flying, which still has the old
+  speed. It now looks for the one that says flying at speed 0.
+- P7: the client library's table for the attributes message gives the game's attribute number 25 the name
+  "submerged_mining_speed"; in 26.1 that number is `minecraft:scale` (the library's own list of attributes says so,
+  and the modifier in the message is `obtuseloot:size`). The script now reads the attributes from the bytes of the
+  message, by number.
+
+**Results on `662fb00` plus these scripts (2026-12-26, YAML, two players, each scenario group alone):**
+
+- Beside WorldGuard, second run: G1 to G7 36 of 36, 8 of 8 after the restart. The run counts as failed for the two
+  `UnsupportedOperationException` lines of the finding above.
+- Beside GriefPrevention, second run: 35 of 38 and 8 of 8, no unexpected log lines. G4:by-events-use-locked passed in
+  its first run. G5:bypass-build, G4:unasked-build and G4:by-events-use failed again exactly as in the first run, for
+  the reasons given above.
+- P1 to P7, second run: 9 of 9 and 8 of 8, no unexpected log lines.
+
+The whole kit was not run on this state, and the older companions run (LuckPerms, PlaceholderAPI, AuraSkills) was not
+repeated; without `GUARD` it does not reach the new scenarios.
+
+## 2026-12-26 (later): three findings of the guards runs acted on; expectations changed before their next run
+
+The guards runs above failed three checks beside GriefPrevention and logged two exceptions beside WorldGuard. All
+were findings about the plugin or about what it should promise, and each was decided before the checks ran again.
+
+1. **Nurture's bone-meal event (a defect, fixed).** The event carried a list that cannot be changed, and WorldGuard
+   refuses by taking the block out of that list: it threw, and the wheat grew. The list can be changed now and is
+   looked at after the event.
+2. **The bypass and the settings do not overrule a guard's answer to a real event of the game (decided, documented in
+   `docs/protection.md`).** Nurture raises the game's own bone-meal event so that loggers and guards see it. A guard
+   answers that event for itself, whatever the gate was told. `G5:bypass-build` and `G4:unasked-build` therefore
+   expect nothing grown and nothing spent, beside either guard. Whoever is to act everywhere needs the guard's own
+   bypass as well.
+3. **GriefPrevention's own rule for doors (the hook was stricter than the plugin it asks; changed).** As shipped,
+   GriefPrevention lets anybody open a wooden door in a claim. The hook asked for access trust and refused. It now
+   answers only for what holds things; doors, gates, buttons and levers get GriefPrevention's own answer through the
+   question by event. Beside GriefPrevention `G2:refused-use` and `G4:by-events-use` therefore expect the other wing
+   to open; `G4:by-events-use-locked` still expects a refusal once GriefPrevention is told to lock wooden doors.

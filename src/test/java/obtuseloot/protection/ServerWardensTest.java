@@ -389,20 +389,20 @@ class ServerWardensTest {
         var stone = block(5, 0); var cow = creature(Cow.class);
         var chest = fake(Block.class, "chest", "getLocation", (Supplier<?>) () -> new Location(world, 6, 64, 0), "getState", fake(Chest.class, "chest as it is"));
         for (Kind kind : List.of(Kind.BUILD, Kind.USE)) assertTrue(hook.allows(kind, actor, stone, null), "ground nobody claimed is free");
-        assertEquals(2, claims.dataStore.looked.size());
+        assertEquals(1, claims.dataStore.looked.size(), "a door is GriefPrevention's own settings' business: the claim is not even looked up");
         var claim = claims.dataStore.here = new Claim();
         assertFalse(hook.allows(Kind.BUILD, actor, stone, null));
-        assertTrue(hook.allows(Kind.USE, actor, stone, null), "a door or a furnace's fire");
+        assertTrue(hook.allows(Kind.USE, actor, stone, null), "a door or a button: nothing is answered here, the question by event gets GriefPrevention's own answer");
         assertFalse(hook.allows(Kind.USE, actor, chest, null), "what holds things");
         assertFalse(hook.allows(Kind.TEND, actor, null, cow));
         assertFalse(hook.allows(Kind.HARM, actor, null, cow));
-        assertEquals(List.of("Build", "Access", "Inventory", "Inventory", "Inventory"), claim.asked);
+        assertEquals(List.of("Build", "Inventory", "Inventory", "Inventory"), claim.asked);
         // It lets anyone fight monsters inside a claim, has its own rules for players, and none for arriving.
         assertTrue(hook.allows(Kind.HARM, actor, null, creature(Zombie.class)));
         assertTrue(hook.allows(Kind.HARM, actor, null, creature(Player.class)));
         assertTrue(hook.allows(Kind.TEND, actor, null, creature(Player.class)));
         assertTrue(hook.allows(Kind.ENTER, actor, null, null));
-        assertEquals(5, claim.asked.size());
+        assertEquals(4, claim.asked.size());
         claim.held = Trust.Build;
         assertTrue(hook.allows(Kind.BUILD, actor, stone, null));
         assertTrue(hook.allows(Kind.USE, actor, chest, null));

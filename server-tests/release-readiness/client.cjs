@@ -34,6 +34,9 @@ class Player {
     c.on('entity_update_attributes', p => { if (p.entityId === this.entityId) for (const a of p.properties) this.attributes[a.key] = a; });
     c.on('damage_event', p => { this.struck.add(p.entityId); });
     c.on('entity_velocity', p => { if (p.entityId === this.entityId) { this.pushes++; this.thrown = p.velocity; } });
+    // P1 to P7: every message about this player's own movement, as parsed and as it came (the bytes after the packet's number).
+    c.on('packet', (data, meta, buffer) => { const n = meta.name; if (!this.heardMoves || !(n === 'position' || n === 'abilities' || ((n === 'entity_velocity' || n === 'entity_update_attributes' || n === 'entity_teleport' || n === 'sync_entity_position') && data.entityId === this.entityId))) return;
+      this.heardMoves.push({ at: Date.now(), name: n, data: JSON.parse(JSON.stringify(data, (k, v) => typeof v === 'bigint' ? String(v) : v)), raw: buffer.toString('hex') }); });
     c.on('entity_status', p => { if (p.entityStatus === 3) this.gone.add(p.entityId); });
     c.on('entity_destroy', p => p.entityIds.forEach(id => this.gone.add(id)));
     c.on('update_health', p => { if (p.health <= 0) { this.fallen = true; this.deaths++; c.write('client_command', { actionId: 'perform_respawn' }); } });
@@ -590,6 +593,137 @@ async function play() {
   await scenario('feats-kept', async () => {
     await place(.5, 4.5); const sees = async () => me(await request('snapshot')).effects.includes('night_vision'); await request('time', { at: 6000 }); await feat('owl', 'on_worn when holder.time is night tell holder.do-give-night_vision-5', { slot: 'HEAD' }); await sleep(1500); const day = await sees();
     await request('time', { at: 18000 }); await sleep(2000); const night = await sees(); await request('time', { at: 6000 }); await sleep(2000); const morning = await sees(); expect('F11:night', !day && night && !morning, { day, night, morning });
+  });
+  // ---- guards: abilities obey whoever guards the ground. G1 to G7, added 2026-12-26 before their first run (README). ----
+  // The ground from x 28 on is guarded against OLAlpha: by WorldGuard a region OLBeta is a member of (from x 36 on a second
+  // one where anyone may click), by GriefPrevention a claim of OLBeta's.
+  const LINE = ' may not do that here', heard = (p, bar, chat) => ({ line: p.bar.slice(bar).map(strip).filter(l => l.endsWith(LINE)), bar: p.bar.slice(bar).map(strip), chat: p.chat.slice(chat).map(strip) });
+  // One act of each kind the gate is asked about, by that player standing at x. Each says whether it was done, whether it cost anything and what the player was told.
+  const acts = {
+    build: async (p, x) => { // Nurture: a sneaking click on young wheat two blocks on
+      await request('goto', { player: p.name, x: x + .5 }); await deed('survival.nurture', { player: p.name, item: 'guard-build' }); await request('state', { player: p.name, food: 20 });
+      await request('at', { x: x + 2, y: 64, z: 0, data: 'minecraft:farmland[moisture=7]' }); await request('at', { x: x + 2, y: 65, z: 0, data: 'minecraft:wheat[age=3]' }); await sleep(600);
+      const bar = p.bar.length, chat = p.chat.length; await p.sneak(true); await p.click(x + 2, 65, 0); await sleep(400); await p.sneak(false);
+      const s = await request('look', { x: x + 2, y: 65, z: 0 }), crop = s.notes.look, food = s.players[p.name].food;
+      return { did: crop === 'minecraft:wheat[age=4]', cost: food !== 20 || rests(s, 'guard-build'), same: crop === 'minecraft:wheat[age=3]', crop, food, ...heard(p, bar, chat) };
+    },
+    use: async (p, x) => { // Twin Doors: the wing at x is clicked, the other wing stands at x + 1
+      await request('goto', { player: p.name, x: x + .5, z: 2.5, yaw: 180 }); await deed('engineering.twin_doors', { player: p.name, item: 'guard-use' });
+      for (const [dx, hinge] of [[0, 'left'], [1, 'right']]) for (const [y, half] of [[64, 'lower'], [65, 'upper']]) await request('at', { x: x + dx, y, z: 0, data: `minecraft:oak_door[facing=north,half=${half},hinge=${hinge},open=false]` });
+      await sleep(600); const bar = p.bar.length, chat = p.chat.length; await p.click(x, 64, 0, 3); await sleep(400);
+      const clicked = (await request('look', { x, z: 0 })).notes.look, s = await request('look', { x: x + 1, z: 0 }), other = s.notes.look;
+      return { did: clicked.includes('open=true') && other.includes('open=true'), cost: rests(s, 'guard-use'), same: other.includes('open=false'), clicked, other, ...heard(p, bar, chat) };
+    },
+    tend: async (p, x) => { // Shepherd's Call: the cow beside the caller is clicked, two others stand seven and nine blocks from the caller
+      await request('goto', { player: p.name, x: x + .5 }); await deed('social.shepherds_call', { player: p.name, item: 'guard-tend' });
+      const near = (await request('mob', { type: 'COW', name: 'near', aware: true, x: x + 2.5 })).notes['mob:near']; for (const [name, far] of [['far', 7.5], ['farther', 9.5]]) await request('mob', { type: 'COW', name, aware: true, x: x + far });
+      await sleep(700); const bar = p.bar.length, chat = p.chat.length; await p.touch(near); const seen = []; let first = null;
+      for (let i = 0; i < 10; i++) { const s = await request('snapshot'); first ??= s; seen.push(['far', 'farther'].map(name => [Math.round((s.mobs[name].x - x - .5) * 10) / 10, (s.mobs[name].goals || []).some(g => g.includes('called'))])); await sleep(400); }
+      const called = seen.some(row => row.some(cow => cow[1])), nearest = Math.min(...seen.flat().map(cow => cow[0]));
+      return { did: called && nearest < 4.5, cost: rests(first, 'guard-tend'), same: !called, called, nearest, seen, ...heard(p, bar, chat) };
+    },
+    harm: async (p, x, type) => { // an item whose holder clicks a creature to toss it three blocks up, with two charges
+      await request('goto', { player: p.name, x: x + .5 }); await feat('guard-harm', 'on_entity_inspect holds 2 by clock tell target.do-toss-up-3', { player: p.name });
+      const id = (await request('mob', { type, name: 'tossed', health: 100, x: x + 2.5 })).notes['mob:tossed']; await sleep(900); p.struck.clear();
+      const bar = p.bar.length, chat = p.chat.length; p.client.write('use_entity', { target: id, hand: 'main_hand', location: { x: 0, y: .7, z: 0 }, sneaking: false });
+      let top = 64, health = 100, s; for (let i = 0; i < 12; i++) { s = await request('snapshot'); top = Math.max(top, s.mobs.tossed.y); health = Math.min(health, s.mobs.tossed.health); await sleep(60); } await sleep(300);
+      const charges = s.items['guard-harm'].charges;
+      return { did: top > 65.2, cost: rests(s, 'guard-harm') || Object.values(charges).some(c => parseFloat(c) > 0), same: top < 64.2 && health === 100 && !p.struck.has(id), top, health, struck: p.struck.has(id), charges, ...heard(p, bar, chat) };
+    } };
+  const KINDS = ['build', 'use', 'tend', 'harm'], EVENT = { build: 'place', use: 'use', tend: 'tend', harm: 'harm' }; // the event by which each kind is asked
+  let guard; const guardOf = async () => guard ??= (g => ({ ...g, names: ['WorldGuard', 'GriefPrevention'].filter(n => g[n] && g[n] !== 'disabled') }))((await request('guards')).notes.guards);
+  // Where the acts are done. In: the thing acted on stands in guarded ground and the click that asks for it is one the guard lets through
+  // (the clicked door wing and the clicked cow stand outside; under WorldGuard the tossed creature stands where anyone may click, under
+  // GriefPrevention it is an iron golem, which that plugin lets anyone click). Out: all of it outside. Member: all of it inside, done by OLBeta.
+  const spots = async () => { const g = await guardOf(), wg = g.names.includes('WorldGuard'); return { tossed: wg ? 'COW' : 'IRON_GOLEM', in: { build: 30, use: 27, tend: 23, harm: wg ? 36 : 33 }, out: { build: 4, use: 8, tend: 3, harm: 6 }, member: { build: 30, use: 30, tend: 28, harm: 30 } }; };
+  const round = async (who, at, tossed) => { // the four acts, each from a clean slate; what was asked and seen meanwhile goes into the log
+    await request('watch'); const other = who === A ? B : A, got = {};
+    for (const kind of KINDS) { await request('case', { role: current }); await request('goto', { player: other.name, x: -4.5 }); await sleep(300); got[kind] = await acts[kind](who, at[kind], tossed); }
+    const n = (await request('snapshot')).notes; console.log('GUARDS', current, who.name, JSON.stringify({ asked: n.watch, settled: n.settled })); got.asked = n.watch[who.name] || {}; return got;
+  };
+  // open (2026-12-26, README): kinds the guard itself lets anybody do there, so the act is done. GriefPrevention as shipped lets anybody open a wooden door.
+  const refusedAll = (id, got, more = () => true, open = []) => { for (const kind of KINDS) open.includes(kind) ? expect(`${id}-${kind}`, got[kind].did && got[kind].line.length === 0, { ...got[kind], asked: got.asked })
+    : expect(`${id}-${kind}`, !got[kind].did && got[kind].same && !got[kind].cost && got[kind].line.length === 1 && more(kind), { ...got[kind], asked: got.asked }); };
+  // kept (2026-12-26, README): kinds whose act raises a real event of the game that the guard answers for itself, whatever the gate was told: nothing done, nothing spent.
+  const doneAll = (id, got, kept = []) => { for (const kind of KINDS) kept.includes(kind) ? expect(`${id}-${kind}`, !got[kind].did && got[kind].same && !got[kind].cost, { ...got[kind], asked: got.asked })
+    : expect(`${id}-${kind}`, got[kind].did && got[kind].line.length === 0 && (kind === 'use' || got[kind].cost), { ...got[kind], asked: got.asked }); };
+  const OPEN = g => g.names.includes('GriefPrevention') ? ['use'] : [];
+  // GUARD names the plugin the run is about (WorldGuard or GriefPrevention); without it these scenarios are left out, as in a run with the other companions.
+  const guards = (name, body) => process.env.GUARD ? scenario(name, async () => { const g = await guardOf(); if (!g.names.includes(process.env.GUARD)) { expect(name + ':guard-installed', false, g); return; } await body(g, await spots()); }) : null;
+  await guards('guards-found', async g => {
+    const log = fs.readFileSync(path.join(root, '..', '..', 'play.log'), 'utf8').split('\n').filter(l => l.includes('found: abilities ask it before they act'));
+    expect('G1:found-log', g.names.every(n => log.some(l => l.includes('[ObtuseLoot] ' + n + ' found: abilities ask it before they act'))), { installed: g, log });
+    await request('permit', { node: 'obtuseloot.debug', value: 'true' }); await sleep(600); const said = (await A.command('ol debug protection')).map(strip); await request('permit', { node: 'obtuseloot.debug', value: 'false' });
+    const line = said.find(l => l.includes('asked directly=')) || '';
+    expect('G1:debug', g.names.every(n => line.includes(n)) && line.includes('hooks=true') && line.includes('ask-by-events=true') && JSON.stringify([...g.askedDirectly].sort()) === JSON.stringify([...g.names].sort()), { said, askedDirectly: g.askedDirectly });
+    if (g.names.includes('GriefPrevention')) { const claim = (await request('claim', { owner: B.name, x1: 28, x2: 40, z1: -8, z2: 8 })).notes.claim; expect('G1:claim', claim.succeeded === true, claim); }
+  });
+  await guards('guards-refused', async (g, at) => { const got = await round(A, at.in, at.tossed); refusedAll('G2:refused', got, kind => kind !== 'use' || got.use.clicked.includes('open=true'), OPEN(g)); });
+  await guards('guards-allowed', async (g, at) => { doneAll('G3:outside', await round(A, at.out, at.tossed)); doneAll('G3:member', await round(B, at.member, at.tossed)); });
+  await guards('guards-bypass', async (g, at) => {
+    await request('permit', { node: 'obtuseloot.protection.bypass', value: 'true' }); await sleep(600);
+    try { doneAll('G5:bypass', await round(A, at.in, at.tossed), ['build']); } finally { await request('permit', { node: 'obtuseloot.protection.bypass', value: 'false' }); }
+  });
+  await guards('guards-own-event', async (g, at) => { // another plugin says no to the gate's own event, on ground nobody guards
+    await request('veto', { value: 'true' });
+    try { const got = await round(A, at.out, at.tossed); refusedAll('G7:own-event', got, kind => (got.asked[`gate:${kind}:cancelled`] || 0) > 0); } finally { await request('veto', { value: 'false' }); }
+  });
+  await guards('guards-by-events', async (g, at) => {
+    try {
+      let set = (await request('protection', { hooks: false })).notes.protection; expect('G4:hooks-off', set.reloaded && set.hooks === false && set.askByEvents === true, set);
+      let got = await round(A, at.in, at.tossed); refusedAll('G4:by-events', got, kind => (got.asked['asked:' + EVENT[kind]] || 0) > 0, OPEN(g));
+      if (g.names.includes('GriefPrevention')) { // added 2026-12-26 after the first run beside GriefPrevention, before its own first run: told to lock wooden doors, GriefPrevention answers the question about the other wing with no
+        await request('gp', { field: 'config_claims_lockWoodenDoors', value: 'true' });
+        try { await request('case', { role: current }); await sleep(300); const locked = await acts.use(A, at.in.use); expect('G4:by-events-use-locked', !locked.did && locked.same && locked.line.length === 1 && locked.clicked.includes('open=true'), locked); }
+        finally { await request('gp', { field: 'config_claims_lockWoodenDoors', value: 'false' }); }
+      }
+      set = (await request('protection', { 'ask-by-events': false })).notes.protection; expect('G4:both-off', set.reloaded && set.hooks === false && set.askByEvents === false, set);
+      got = await round(A, at.in, at.tossed); doneAll('G4:unasked', got, ['build']); expect('G4:unasked-nobody', KINDS.every(kind => !got.asked['asked:' + EVENT[kind]]), got.asked);
+    } finally { const back = (await request('protection', { hooks: true, 'ask-by-events': true })).notes.protection; expect('G4:restored', back.hooks === true && back.askByEvents === true, back); }
+  });
+  await guards('guards-watchers', async g => { // over all the rounds above: questions were asked, and a plugin that only watches was handed none of them
+    const totals = (await request('snapshot')).notes.watchTotals || {}, sum = start => Object.values(totals).reduce((n, row) => n + Object.entries(row).filter(([k]) => k.startsWith(start)).reduce((m, [, v]) => m + v, 0), 0);
+    expect('G6:watchers', sum('asked:') > 0 && KINDS.every(kind => sum('asked:' + EVENT[kind]) > 0) && sum('watcher-saw-question') === 0 && sum('watcher-saw-blow-of-nothing') === 0, totals);
+  });
+  // ---- announced: every movement an ability causes reaches the client as something the server said. P1 to P7, added 2026-12-26 before their first run (README). ----
+  await scenario('announced', async () => {
+    A.heardMoves = []; const evidence = {}, speed = v => Math.hypot(v.x, v.y, v.z), LATE = 1500, effective = a => { let base = a.value, more = 1; for (const m of a.modifiers || []) { const op = String(m.operation); if (op === '0' || op === 'add_value' || op === 'add') base += m.amount; }
+      for (const m of a.modifiers || []) { const op = String(m.operation); if (op === '1' || op === 'add_multiplied_base') more += m.amount; } let total = base * more; for (const m of a.modifiers || []) { const op = String(m.operation); if (op === '2' || op === 'add_multiplied_total') total *= 1 + m.amount; } return total; };
+    // The attributes of a message as they came: the game's own number for each (25 is minecraft:scale in 26.1), its value and its modifiers. The client
+    // library's table for this message still names number 25 "submerged_mining_speed", so its parsed names are not used here.
+    const SCALE = 25, attributesOf = hex => { const b = Buffer.from(hex, 'hex'); let at = 0; const varint = () => { let v = 0, shift = 0, byte; do { byte = b[at++]; v |= (byte & 127) << shift; shift += 7; } while (byte & 128); return v; }, double = () => { const v = b.readDoubleBE(at); at += 8; return v; };
+      varint(); varint(); const rows = []; for (let n = varint(); n > 0; n--) { const row = { id: varint(), value: double(), modifiers: [] }; for (let m = varint(); m > 0; m--) { const length = varint(), id = b.toString('utf8', at, at + length); at += length; row.modifiers.push({ id, amount: double(), operation: b[at++] }); } rows.push(row); } return rows; };
+    // One movement: what the server did to OLAlpha (the probe's record, with the server's tick and clock) beside what OLAlpha's game was sent meanwhile.
+    const stage = async (name, prepare, act, wait) => { await request('case', { role: 'announced' }); await place(.5, 30.5); await prepare(); await sleep(900); await request('watch'); await sleep(200); const from = A.heardMoves.length; await act(); await sleep(wait);
+      const server = ((await request('snapshot')).notes.moves || []).filter(m => m.player === A.name), client = A.heardMoves.slice(from); evidence[name] = { server, client };
+      return { server, client, sped: server.filter(m => m.kind === 'velocity' && !m.cancelled), told: client.filter(m => m.name === 'entity_velocity').map(m => ({ at: m.at, ...m.data.velocity, length: speed(m.data.velocity), raw: m.raw })) }; };
+    // Each speed the server set arrived as one velocity message of that speed, not later than a second and a half after it was set.
+    const thrown = got => got.sped.length > 0 && got.sped.length === got.told.length && got.sped.every((row, i) => Math.abs(row.length - got.told[i].length) < .01 && Math.abs(row.y - got.told[i].y) < .01 && got.told[i].at - row.ms > -100 && got.told[i].at - row.ms < LATE);
+    const boots = program => () => feat('announced', program, { slot: 'FEET' }), lean = got => ({ server: got.sped, client: got.told });
+    let got = await stage('push', boots('on_jump tell holder.do-push-up-3'), () => hop(A), 600);
+    expect('P1:push', thrown(got) && got.told.length === 1 && got.told[0].y > .5 && got.told.every(v => v.length <= 3.0001), lean(got));
+    got = await stage('two-pushes', boots('on_jump tell holder.do-push-up-3 + holder.do-push-over-2'), () => hop(A), 900); const ticks = got.sped.map(row => row.tick);
+    expect('P2:spaced', thrown(got) && ticks.every((tick, i) => i === 0 || tick - ticks[i - 1] >= 2) && got.told.every(v => v.length <= 3.0001), { ticks, ...lean(got) });
+    try { const set = (await request('protection', { 'max-speed': 0.4 })).notes.protection; got = await stage('capped', boots('on_jump tell holder.do-push-up-3'), () => hop(A), 600);
+      expect('P3:capped', set.maxSpeed === .4 && thrown(got) && got.told.every(v => v.length <= .4001), { set, ...lean(got) }); }
+    finally { const back = (await request('protection', { 'max-speed': '3.0' })).notes.protection; expect('P3:restored', back.maxSpeed === 3, back); }
+    got = await stage('slide', () => deed('mobility.slide'), async () => { await A.sprint(); await A.sneak(true); await sleep(300); await A.sneak(false); await A.sprint(false); }, 400);
+    expect('P4:slide', thrown(got) && got.told.length === 1 && got.told.every(v => v.length <= 3.0001), lean(got));
+    // Held in the air: the game is told it flies at no speed, and told again when the hold ends. The player stays where the jump took them meanwhile, as a held player does.
+    got = await stage('hold', boots('on_jump tell holder.do-hold-2'), async () => { A.jumping = true; A.y += .42; await sleep(3200); A.y = 64; A.jumping = false; }, 800);
+    let flights = got.server.filter(m => m.kind === 'flight'), said = got.client.filter(m => m.name === 'abilities').map(m => ({ at: m.at, ...m.data, raw: m.raw })); const up = flights.find(m => m.flying), down = flights.find(m => up && m.tick > up.tick && !m.flying), on = said.find(m => m.flags & 2 && m.flyingSpeed === 0), off = said.find(m => on && m.at > on.at && !(m.flags & 2));
+    expect('P5:hold', !!up && !!down && up.speed === 0 && !!on && !!off && (on.flags & 4) === 4 && on.flyingSpeed === 0 && Math.abs(on.at - up.ms) < LATE && Math.abs(off.at - down.ms) < LATE && down.tick - up.tick >= 30 && off.flyingSpeed > 0, { server: flights, client: said });
+    // Carried somewhere: the place the server put the player is the place their game was told.
+    got = await stage('put', () => feat('announced', 'on_block_inspect tell target.do-put-8'), () => A.click(4, 63, 0), 700);
+    const ports = got.server.filter(m => m.kind === 'teleport' && !m.cancelled), places = got.client.filter(m => m.name === 'position').map(m => ({ at: m.at, ...m.data, raw: m.raw })), now = me(await request('snapshot'));
+    expect('P6:put', ports.length === 1 && places.length === 1 && ['x', 'y', 'z'].every(k => Math.abs(ports[0][k] - places[0][k]) < .01) && Math.abs(now.x - ports[0].x) < .01 && Math.abs(ports[0].x - .5) > 2 && Math.abs(places[0].at - ports[0].ms) < LATE, { server: ports, client: places, player: [now.x, now.y, now.z] });
+    // A change of size: the scale the server holds is the scale the game was told, on the way there and at the end.
+    got = await stage('size', async () => {}, () => feat('announced', 'on_worn tell holder.do-size-2-5', { slot: 'HEAD' }), 2200);
+    const scales = got.server.filter(m => m.kind === 'scale').slice(1), shown = got.client.filter(m => m.name === 'entity_update_attributes').flatMap(m => attributesOf(m.raw).filter(a => a.id === SCALE).map(a => ({ at: m.at, scale: effective(a), key: a.id, raw: m.raw })));
+    const firstSmall = scales.find(m => m.value < 1), toldSmall = shown.find(m => m.scale < 1);
+    expect('P7:size', scales.length > 1 && shown.length > 1 && Math.abs(scales.at(-1).value - 1 / 1.8) < .001 && Math.abs(shown.at(-1).scale - 1 / 1.8) < .001 && shown.some(m => m.scale < .99 && m.scale > 1 / 1.8 + .01) && !!firstSmall && !!toldSmall && Math.abs(toldSmall.at - firstSmall.ms) < LATE, { server: scales, client: shown.map(m => ({ at: m.at, scale: m.scale, key: m.key })), last: shown.at(-1), keys: [...new Set(got.client.filter(m => m.name === 'entity_update_attributes').flatMap(m => attributesOf(m.raw).map(a => a.id)))] });
+    await request('clear', { slot: 'HEAD' }); await sleep(1200); A.heardMoves = null;
+    fs.writeFileSync(path.join(root, `announced-${phase}.json`), JSON.stringify(evidence, null, 1));
   });
   // Added 2026-12-24 with the closer integration, before its first run: what the three plugins are shown and asked.
   if (process.env.COMPANIONS) await scenario('companions-state', async () => {

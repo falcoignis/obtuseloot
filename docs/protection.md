@@ -40,6 +40,15 @@ The first refusal is the answer. Nobody later in the list is asked.
    `BlockPlaceEvent`, a `PlayerInteractEvent`, a `PlayerInteractEntityEvent` or an `EntityDamageByEntityEvent` of no
    damage. Whoever cancels it refuses.
 
+**What the bypass and the two settings do not overrule.** A few abilities raise an event of the game itself for what
+they do, so that loggers and guards see it as they would see a player doing it by hand: Nurture raises the bone-meal
+event, Kindle the ignition event. A guard answers that event for itself, whatever this gate was told. A player who
+is to act everywhere needs the guard's own bypass too. Seen on a server beside WorldGuard and GriefPrevention with
+Nurture; Kindle follows the same pattern and was not run.
+
+**When a guard is asked by event it may speak to the player itself** ("That belongs to ...", "Hey! Sorry, but you
+can't use that here."), beside this plugin's line. Asked directly, the guards say nothing.
+
 A player with the permission `obtuseloot.protection.bypass` is held to step 1 only. Nobody has it by default,
 operators included.
 
@@ -175,8 +184,10 @@ arriving somewhere, so its `entry` and teleport flags are not asked here; they a
 WorldGuard applies them to any teleport.
 
 **GriefPrevention** is asked for the claim at the place and whether the player has the trust the act needs: build trust
-for build, container trust for using something that holds things and access trust for using anything else, container
-trust to tend or harm a creature that is not hostile. It is not asked about hostile creatures, which it lets anyone
+for build, container trust for using something that holds things, container trust to tend or harm a creature that is
+not hostile. Doors, gates, buttons and levers are not answered here: each follows a setting of GriefPrevention's own
+(as it ships, anybody may open a wooden door in a claim), so they get GriefPrevention's own answer in step 4. With
+`protection.ask-by-events` off nobody is asked about those. It is not asked about hostile creatures, which it lets anyone
 fight inside a claim, nor about other players, whom its rules for fights and sieges are about and not its claims. Those
 rules are asked in step 4, by the blow of no damage.
 

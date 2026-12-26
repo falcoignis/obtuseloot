@@ -262,8 +262,11 @@ public final class Gestures {
                 grown.setAge(grown.getAge() + 1);
                 var state = block.getState();
                 state.setBlockData(grown);
-                // As bone meal: that event names the player, so whatever guards the field can refuse them.
-                if (!mayBuild(player, block) || !server.allowed(new org.bukkit.event.block.BlockFertilizeEvent(block, player, List.of(state)))) return null;
+                // As bone meal: that event names the player, so whatever guards the field can refuse them. A guard may refuse
+                // by taking the block out of the list in place of cancelling, as WorldGuard does, so the list can be changed
+                // and is looked at afterwards.
+                var grows = new ArrayList<org.bukkit.block.BlockState>(List.of(state));
+                if (!mayBuild(player, block) || !server.allowed(new org.bukkit.event.block.BlockFertilizeEvent(block, player, grows)) || !grows.contains(state)) return null;
                 return did(definition, context, "the " + words(block.getType().name()) + " grows", () -> {
                     state.update(true);
                     if (!fed) player.setFoodLevel(player.getFoodLevel() - 1);

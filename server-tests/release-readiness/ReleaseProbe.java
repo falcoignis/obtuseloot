@@ -14,8 +14,13 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Chest;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDispenseLootEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.Damageable;
@@ -260,7 +265,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     }
     private void control() {
         try {
-            var file = root.resolve("request.properties"); if (!Files.exists(file)) return;
+            sample(); var file = root.resolve("request.properties"); if (!Files.exists(file)) return;
             var request = new Properties(); try (var input = Files.newInputStream(file)) { request.load(input); }
             String id = request.getProperty("id"); if (id == null || id.equals(last)) return; last = id;
             var player = Bukkit.getPlayerExact(request.getProperty("player", "OLAlpha"));
@@ -461,6 +466,18 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "hits" -> hits(player, request.getProperty("label"));
             case "switches" -> switches(player);
             case "saves" -> saves(request.getProperty("label"));
+            case "watch" -> { // from here on: who was asked what, what a watching plugin saw, and what the server announced to the players
+                watching = true; seen.clear(); settled.clear(); moves.clear(); questions.clear(); lastFlight.clear(); lastScale.clear();
+                notes.put("watch", seen); notes.put("watchTotals", totals); notes.put("settled", settled); notes.put("moves", moves);
+            }
+            case "guards" -> notes.put("guards", guards());
+            case "veto" -> { if (Boolean.parseBoolean(request.getProperty("value"))) vetoed.add(player.getName()); else vetoed.remove(player.getName()); }
+            case "claim" -> notes.put("claim", claim(world, request));
+            case "gp" -> { // one of GriefPrevention's own settings, as its config.yml would set it
+                var gp = Bukkit.getPluginManager().getPlugin("GriefPrevention"); var field = gp.getClass().getField(request.getProperty("field")); boolean was = field.getBoolean(gp);
+                field.setBoolean(gp, Boolean.parseBoolean(request.getProperty("value"))); notes.put("gp:" + request.getProperty("field"), List.of(was, field.getBoolean(gp)));
+            }
+            case "protection" -> protection(request);
             case "snapshot" -> { }
             case "finish" -> { record = true; getServer().shutdown(); }
             default -> throw new AssertionError("Unknown request " + action);
@@ -611,6 +628,118 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         return Map.of("samples", n, "medianMicros", sorted.get(n / 2) / 1000.0, "p95Micros", sorted.get((int) (n * .95)) / 1000.0, "maxMicros", sorted.getLast() / 1000.0);
     }
 
+    // ---- guards and announced movement: README G1 to G6 and P1 to P8 ----
+    private boolean watching;
+    private final Map<String, Map<String, Integer>> seen = new TreeMap<>(), totals = new TreeMap<>();
+    private final List<Map<String, Object>> settled = new ArrayList<>(), moves = new ArrayList<>();
+    private final Set<Event> questions = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Map<UUID, String> lastFlight = new HashMap<>(); private final Map<UUID, Double> lastScale = new HashMap<>();
+    private void tally(Player by, String what) {
+        if (watching) for (var into : List.of(seen, totals)) into.computeIfAbsent(by.getName(), name -> new TreeMap<>()).merge(what, 1, Integer::sum);
+    }
+    /** A plugin that guards something in its own way: it answers the gate's own event with no for the players named. */
+    private final Set<String> vetoed = new HashSet<>();
+    @EventHandler public void gateVetoed(obtuseloot.protection.ArtifactActEvent event) { if (vetoed.contains(event.getActor().getName())) event.setCancelled(true); }
+    /** The gate's own event: one for each question that got past the plain rules of the game, for a player without the bypass. */
+    @EventHandler(priority = EventPriority.MONITOR) public void gateAsked(obtuseloot.protection.ArtifactActEvent event) {
+        tally(event.getActor(), "gate:" + event.getKind().name().toLowerCase(Locale.ROOT) + (event.isCancelled() ? ":cancelled" : ""));
+    }
+    // First of all listeners: is this a question of the gate, or something that happened?
+    private void heard(Event event, Player by, String kind) {
+        if (obtuseloot.protection.Questions.asked(event)) { if (watching) questions.add(event); tally(by, "asked:" + kind); } else tally(by, "real:" + kind);
+    }
+    @EventHandler(priority = EventPriority.LOWEST) public void heardPlace(BlockPlaceEvent event) { heard(event, event.getPlayer(), "place"); }
+    @EventHandler(priority = EventPriority.LOWEST) public void heardUse(PlayerInteractEvent event) { if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null) heard(event, event.getPlayer(), "use"); }
+    @EventHandler(priority = EventPriority.LOWEST) public void heardTend(PlayerInteractEntityEvent event) { heard(event, event.getPlayer(), "tend"); }
+    @EventHandler(priority = EventPriority.LOWEST) public void heardHarm(EntityDamageByEntityEvent event) { if (event.getDamager() instanceof Player by) heard(event, by, "harm"); }
+    // A watcher as a plugin that logs or rewards is one: last of all, not for cancelled events, registered after ObtuseLoot
+    // (this probe depends on it). It must never be handed a question.
+    private void watched(Event event, Player by, String kind) {
+        tally(by, "watcher:" + kind);
+        if (questions.contains(event) || obtuseloot.protection.Questions.asked(event)) tally(by, "watcher-saw-question:" + kind);
+    }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void watchedPlace(BlockPlaceEvent event) { watched(event, event.getPlayer(), "place"); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void watchedUse(PlayerInteractEvent event) { if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null) watched(event, event.getPlayer(), "use"); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void watchedTend(PlayerInteractEntityEvent event) { watched(event, event.getPlayer(), "tend"); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void watchedHarm(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player by)) return;
+        watched(event, by, "harm"); if (event.getDamage() == 0) tally(by, "watcher-saw-blow-of-nothing");
+    }
+    // What whoever guards the ground made of a player's own click, and of the real event an ability calls after its question.
+    private void settle(String what, Player by, String on, int x, boolean passed) {
+        if (!watching || settled.size() >= 200) return;
+        var row = new LinkedHashMap<String, Object>(); row.put("what", what); row.put("by", by.getName()); row.put("on", on); row.put("x", x); row.put("passed", passed); settled.add(row);
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void clickSettled(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null || questions.contains(event) || obtuseloot.protection.Questions.asked(event)) return;
+        settle("click", event.getPlayer(), event.getClickedBlock().getType().name(), event.getClickedBlock().getX(), event.useInteractedBlock() != Event.Result.DENY);
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void touchSettled(PlayerInteractEntityEvent event) {
+        if (questions.contains(event) || obtuseloot.protection.Questions.asked(event)) return;
+        settle("touch", event.getPlayer(), event.getRightClicked().getType().name(), event.getRightClicked().getLocation().getBlockX(), !event.isCancelled());
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void fertilizeSettled(org.bukkit.event.block.BlockFertilizeEvent event) {
+        if (event.getPlayer() != null) settle("BlockFertilizeEvent", event.getPlayer(), event.getBlock().getType().name(), event.getBlock().getX(), !event.isCancelled());
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void igniteSettled(org.bukkit.event.block.BlockIgniteEvent event) {
+        if (event.getPlayer() != null) settle("BlockIgniteEvent", event.getPlayer(), event.getBlock().getType().name(), event.getBlock().getX(), !event.isCancelled());
+    }
+    // What the server announces to a player's game: PlayerVelocityEvent is called as the speed is sent, PlayerTeleportEvent as
+    // the place is. How a player flies and how big they are is read once a tick.
+    private void moved(Player player, String kind, Map<String, Object> more) {
+        if (!watching || moves.size() >= 600) return;
+        var row = new LinkedHashMap<String, Object>(); row.put("tick", Bukkit.getCurrentTick()); row.put("ms", System.currentTimeMillis()); row.put("player", player.getName()); row.put("kind", kind);
+        row.putAll(more); moves.add(row);
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void velocityAnnounced(org.bukkit.event.player.PlayerVelocityEvent event) {
+        var speed = event.getVelocity(); moved(event.getPlayer(), "velocity", Map.of("x", speed.getX(), "y", speed.getY(), "z", speed.getZ(), "length", speed.length(), "cancelled", event.isCancelled()));
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void teleportAnnounced(org.bukkit.event.player.PlayerTeleportEvent event) {
+        var to = event.getTo(); moved(event.getPlayer(), "teleport", Map.of("cause", event.getCause().name(), "x", to.getX(), "y", to.getY(), "z", to.getZ(), "cancelled", event.isCancelled()));
+    }
+    private void sample() {
+        if (!watching) return;
+        for (var player : Bukkit.getOnlinePlayers()) {
+            String flight = player.getAllowFlight() + ";" + player.isFlying() + ";" + player.getFlySpeed();
+            if (!flight.equals(lastFlight.put(player.getUniqueId(), flight))) moved(player, "flight", Map.of("allowed", player.getAllowFlight(), "flying", player.isFlying(), "speed", player.getFlySpeed()));
+            double scale = player.getAttribute(Attribute.SCALE).getValue(); Double before = lastScale.put(player.getUniqueId(), scale);
+            if (before == null || before != scale) moved(player, "scale", Map.of("value", scale));
+        }
+    }
+    /** Which guards run here, whether ObtuseLoot asks them directly, and the settings of both that the checks turn on. */
+    private Map<String, Object> guards() throws Exception {
+        var row = new LinkedHashMap<String, Object>(); var manager = Bukkit.getPluginManager();
+        for (String name : List.of("WorldGuard", "WorldEdit", "GriefPrevention")) { var plugin = manager.getPlugin(name); row.put(name, plugin == null ? null : plugin.isEnabled() ? plugin.getPluginMeta().getVersion() : "disabled"); }
+        var settings = obtuseloot.config.RuntimeSettings.get(); row.put("askedDirectly", core().getWardens().hooks());
+        row.put("hooks", settings.protectionHooks()); row.put("askByEvents", settings.protectionAskByEvents()); row.put("maxSpeed", settings.motionMaxSpeed());
+        var gp = manager.getPlugin("GriefPrevention");
+        if (gp != null && gp.isEnabled()) for (String field : List.of("config_claims_lockWoodenDoors", "config_claims_preventTheft", "config_claims_protectCreatures")) row.put(field, gp.getClass().getField(field).getBoolean(gp));
+        return row;
+    }
+    /** A claim of that player's over the given ground, made by GriefPrevention's own code. The probe is built without GriefPrevention, so by reflection. */
+    private Map<String, Object> claim(World world, Properties request) throws Exception {
+        var gp = Bukkit.getPluginManager().getPlugin("GriefPrevention"); var loader = gp.getClass().getClassLoader(); var store = gp.getClass().getField("dataStore").get(gp);
+        var owner = Bukkit.getPlayerExact(request.getProperty("owner"));
+        var create = Class.forName("me.ryanhamshire.GriefPrevention.DataStore", false, loader).getMethod("createClaim", World.class, int.class, int.class, int.class, int.class, int.class, int.class,
+                UUID.class, Class.forName("me.ryanhamshire.GriefPrevention.Claim", false, loader), Long.class, Player.class);
+        var result = create.invoke(store, world, Integer.parseInt(request.getProperty("x1")), Integer.parseInt(request.getProperty("x2")), world.getMinHeight(), world.getMaxHeight() - 1,
+                Integer.parseInt(request.getProperty("z1")), Integer.parseInt(request.getProperty("z2")), owner.getUniqueId(), null, null, null);
+        var made = result.getClass().getField("claim").get(result); var row = new LinkedHashMap<String, Object>();
+        row.put("succeeded", result.getClass().getField("succeeded").getBoolean(result)); row.put("id", made == null ? null : String.valueOf(made.getClass().getMethod("getID").invoke(made)));
+        row.put("owner", owner.getName()); row.put("ownerId", made == null ? null : String.valueOf(made.getClass().getMethod("getOwnerID").invoke(made))); return row;
+    }
+    /** Writes the settings into ObtuseLoot's config.yml as whoever runs the server would, and has the plugin read it again. */
+    private void protection(Properties request) throws Exception {
+        var file = core().getDataFolder().toPath().resolve("config.yml"); String text = Files.readString(file);
+        for (String key : List.of("hooks", "ask-by-events", "max-speed")) {
+            if (request.getProperty(key) == null) continue;
+            String line = "  " + key + ": " + request.getProperty(key), next = text.replaceFirst("(?m)^  " + key + ": \\S+$", line);
+            require(next.contains("\n" + line + "\n"), "No " + key + " in config.yml"); text = next;
+        }
+        Files.writeString(file, text); boolean reloaded = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "ol reload"); var settings = obtuseloot.config.RuntimeSettings.get();
+        notes.put("protection", Map.of("reloaded", reloaded, "hooks", settings.protectionHooks(), "askByEvents", settings.protectionAskByEvents(), "maxSpeed", settings.motionMaxSpeed()));
+    }
+
     private void snapshot(String id) throws Exception {
         var world = Bukkit.getWorlds().getFirst(); var players = new LinkedHashMap<String, Object>();
         for (var player : Bukkit.getOnlinePlayers()) {
@@ -632,6 +761,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("health", player.getHealth()); row.put("food", player.getFoodLevel()); row.put("air", player.getRemainingAir()); row.put("fire", player.getFireTicks());
             row.put("y", player.getLocation().getY()); row.put("z", player.getLocation().getZ()); row.put("mode", player.getGameMode().name()); row.put("scale", player.getAttribute(Attribute.SCALE).getValue());
             row.put("velocity", List.of(player.getVelocity().getX(), player.getVelocity().getY(), player.getVelocity().getZ())); row.put("fall", player.getFallDistance());
+            row.put("flying", player.isFlying()); row.put("allowFlight", player.getAllowFlight()); row.put("flySpeed", player.getFlySpeed());
             row.put("through", player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() != null ? player.getSpectatorTarget().getType().name() : null);
             row.put("effects", player.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);

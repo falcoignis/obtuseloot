@@ -80,8 +80,10 @@ interface Hook {
             @Override public boolean allows(ArtifactActEvent.Kind kind, Player actor, Block block, Entity entity) throws Exception {
                 Object needed = switch (kind) {
                     case BUILD -> build;
-                    // What holds things is opened with the trust for chests, anything else with the trust for doors and buttons.
-                    case USE -> block != null && block.getState() instanceof Container ? inventory : access;
+                    // What holds things is opened with the trust for chests. Doors, gates, buttons and levers each follow a
+                    // setting of GriefPrevention's own (wooden doors are open to everybody as it ships), so nothing is
+                    // answered for them here: the question by event that follows gets GriefPrevention's own answer.
+                    case USE -> block != null && block.getState() instanceof Container ? inventory : null;
                     // Help for another player is no matter for the claim they happen to stand in.
                     case TEND -> entity instanceof Player ? null : inventory;
                     case HARM -> entity instanceof Player || entity instanceof Enemy ? null : inventory;
