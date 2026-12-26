@@ -847,7 +847,7 @@ async function play() {
     await place(.5, -3.5); await request('stock', { type: 'BOW' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(600); const plainShot = await northward();
     await request('case', { role: 'n7-guide' }); await place(.5, -3.5); await feat('guide', 'on_shoot tell target.do-guide-6-3', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
     const guided = await northward(), s = await request('snapshot');
-    expect('N7-6:bends', plainShot.seen > 0 && Math.abs(plainShot.north - .5) < .4 && guided.north < -1.5, { plain: plainShot, guided, rests: rests(s, 'guide') });
+    expect('N7-6:bends', plainShot.seen > 0 && Math.abs(plainShot.north - .5) < .4 && guided.north < -1.5, { plain: plainShot, guided, rests: rests(s, 'guide'), programs: s.items.guide.programs, readyAt: s.items.guide.readyAt, tick: s.tick, loosed: s.notes.loosed });
   });
   await scenario('n7-gather', async () => {
     await place(.5, -3.5); await feat('gather', 'on_projectile_land tell target.do-gather-6-5', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
@@ -868,14 +868,25 @@ async function play() {
     expect('N7-8:dark-when-taken-off', off.at(-1) === 0 && await real(6, 65, 0) === 'minecraft:air', { sent: off });
   });
   await scenario('n7-strew', async () => {
-    await place(.5, 30.5); for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) await request('at', { x, y: 63, z, data: 'minecraft:grass_block' });
-    const from = A.blocks.length; await feat('strew', 'on_world_scan tell holder.do-strew-poppy'); let first = null;
-    for (let i = 0; i < 300 && !first; i++) { await sleep(100); first = A.blocks.slice(from).find(b => b.y === 64 && b.type !== 0); }
-    if (!first) return expect('N7-9:shown', false, { sent: A.blocks.slice(from).length });
+    // The world is looked over when the holder walks into another chunk (first run, 2026-12-26: the script stood still and nothing was looked over).
+    await place(.5, 30.5); for (let x = 13; x <= 20; x++) for (let z = -2; z <= 2; z++) await request('at', { x, y: 63, z, data: 'minecraft:grass_block' });
+    await request('goto', { player: A.name, x: 14.5 }); await sleep(500); await feat('strew', 'on_world_scan tell holder.do-strew-poppy'); await sleep(900); const from = A.blocks.length; await A.walk(3); let first = null;
+    for (let i = 0; i < 50 && !first; i++) { await sleep(100); first = A.blocks.slice(from).find(b => b.y === 64 && b.type !== 0); }
+    if (!first) { const before = A.blocks.length, scan = (await request('scan')).notes.scan; await sleep(500); const s = await request('snapshot'); return expect('N7-9:shown', false, { askedDirectly: scan, sentAfterAsking: A.blocks.length - before, soil: (await request('soil', { x: 17 })).notes.soil, y: me(s).y, sent: A.blocks.slice(from).length, crossed: s.notes['crossed:OLAlpha'], tick: s.tick, x: me(s).x, programs: s.items.strew.programs, ground: await real(17, 63, 0), above: await real(17, 64, 0), top: A.top.slice(-2).map(strip), bar: A.bar.slice(-2).map(strip) }); }
     await sleep(400); const shown = A.blocks.slice(from).filter(b => b.y === 64 && b.type !== 0), realNow = await real(first.x, 64, first.z);
-    expect('N7-9:shown', shown.length >= 1 && shown.every(b => Math.abs(b.x) <= 2 && Math.abs(b.z) <= 2) && realNow === 'minecraft:air', { places: shown.map(b => [b.x, b.z, b.type]), real: realNow, after: first.at - A.blocks[from]?.at });
+    expect('N7-9:shown', shown.length >= 1 && shown.every(b => b.x >= 14 && b.x <= 19 && Math.abs(b.z) <= 2) && realNow === 'minecraft:air', { places: shown.map(b => [b.x, b.z, b.type]), real: realNow });
     await sleep(4500); const all = A.blocks.slice(from), kept = shown.filter(b => !all.some(c => c.x === b.x && c.z === b.z && c.y === 64 && c.type === 0 && c.at >= b.at));
     expect('N7-9:taken-back', kept.length === 0 && await real(first.x, 64, first.z) === 'minecraft:air', { stillShown: kept.map(b => [b.x, b.z]), changes: all.filter(b => b.y === 64).length });
+  });
+  await scenario('n7-strew-dirt', async () => {
+    await place(.5, 30.5); for (let x = 13; x <= 20; x++) for (let z = -2; z <= 2; z++) await request('at', { x, y: 63, z, data: 'minecraft:dirt' });
+    await request('goto', { player: A.name, x: 14.5 }); await sleep(500); await feat('strew-dirt', 'on_world_scan tell holder.do-strew-poppy'); await sleep(900); const from = A.blocks.length; await A.walk(3); let first = null;
+    for (let i = 0; i < 50 && !first; i++) { await sleep(100); first = A.blocks.slice(from).find(b => b.y === 64 && b.type !== 0); }
+    if (!first) { const s = await request('snapshot'); return expect('N7-9b:shown-on-dirt', false, { sent: A.blocks.slice(from).length, crossed: s.notes['crossed:OLAlpha'], soil: (await request('soil', { x: 17 })).notes.soil }); }
+    await sleep(400); const shown = A.blocks.slice(from).filter(b => b.y === 64 && b.type !== 0), realNow = await real(first.x, 64, first.z);
+    expect('N7-9b:shown-on-dirt', shown.length >= 1 && shown.every(b => b.x >= 14 && b.x <= 19 && Math.abs(b.z) <= 2) && realNow === 'minecraft:air', { places: shown.map(b => [b.x, b.z, b.type]), real: realNow });
+    await sleep(4500); const all = A.blocks.slice(from), kept = shown.filter(b => !all.some(c => c.x === b.x && c.z === b.z && c.y === 64 && c.type === 0 && c.at >= b.at));
+    expect('N7-9b:taken-back-on-dirt', kept.length === 0 && await real(first.x, 64, first.z) === 'minecraft:air', { stillShown: kept.map(b => [b.x, b.z]), changes: all.filter(b => b.y === 64).length });
   });
   // An arrow at 1.6 blocks a tick against a raised shield; the fastest it is then seen going east.
   const shotAtShield = async () => {

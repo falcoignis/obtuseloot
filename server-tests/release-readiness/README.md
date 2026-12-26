@@ -945,3 +945,14 @@ For this the probe has four more requests and the snapshot six more fields, none
 
 Server and method: Purpur 26.2 build 2633 (the probe refuses any other game version), files as storage, the jar built
 from `6105053`, two protocol clients as in every `play` run.
+
+### N7-9b, added 2026-12-26 after N7-9's first runs and before its own first run (not yet run)
+
+N7-9 failed on grass (see the results below) and stays as written. So that the rest of strew is seen at all, the same
+check on plain dirt, which the server's own "dirt" tag does hold:
+
+- N7-9b strew on dirt. `shown-on-dirt`: on a patch of dirt, within 5 seconds of the holder walking into the next
+  chunk their client is sent blocks that are not air one block above the ground within 2 blocks of where they were
+  when the world was looked over (x 14 to 19), and the real block at the first of them is air. `taken-back-on-dirt`:
+  4.5 seconds after the first, every one of those places has been sent air again after it was shown, and the real
+  block is still air.
