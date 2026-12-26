@@ -64,6 +64,9 @@ public final class ServerWardens implements Wardens {
     private final java.util.function.Predicate<Kind> askByEvents;
     private final IntSupplier tick;
     private final Function<Player, DamageSource> blow;
+    /** Whose record of placed blocks a question about building must leave as it was. */
+    private PlacedMarks marks = PlacedMarks.NONE;
+    void marks(PlacedMarks marks) { this.marks = Objects.requireNonNull(marks); }
 
     private record Asked(UUID actor, Kind kind, Object about) { }
     private final Map<Asked, Boolean> answers = new HashMap<>();
@@ -100,8 +103,10 @@ public final class ServerWardens implements Wardens {
         found(plugin, "GriefPrevention", Hook::griefPrevention, hooks);
         found(plugin, "GriefDefender", Hook::griefDefender, hooks);
         manager.registerEvents(new Questions(), plugin);
-        return new ServerWardens(plugin.getLogger(), manager::callEvent, hooks, useHooks, askByEvents, Bukkit::getCurrentTick,
+        var wardens = new ServerWardens(plugin.getLogger(), manager::callEvent, hooks, useHooks, askByEvents, Bukkit::getCurrentTick,
                 actor -> DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(actor).withDirectEntity(actor).build());
+        wardens.marks(PlacedMarks.auraSkills(manager.getPlugin("AuraSkills"), plugin.getLogger()));
+        return wardens;
     }
 
     private interface Finder { Hook find(Object plugin) throws ReflectiveOperationException; }
@@ -206,7 +211,11 @@ public final class ServerWardens implements Wardens {
                 // The block put where it already is: what every such plugin takes for a hand changing it.
                 var question = new BlockPlaceEvent(block, block.getState(), block.getRelative(BlockFace.DOWN),
                         actor.getInventory().getItemInMainHand(), actor, true, EquipmentSlot.HAND);
-                return Questions.ask(question, events, () -> Questions.built(question));
+                boolean marked = marks.marked(block);
+                boolean allowed = Questions.ask(question, events, () -> Questions.built(question));
+                // Nothing was placed, so a record of placed blocks is left as it was.
+                if (!marked && marks.marked(block)) marks.unmark(block);
+                return allowed;
             }
             case USE -> {
                 // An empty hand, so that the answer is about the block and not about what the player happens to hold.

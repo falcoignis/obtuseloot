@@ -226,6 +226,39 @@ class ServerWardensTest {
         seated = false;
     }
 
+    /** A stand-in with the shape of what AuraSkills 2.4.2 has for this, as read from its jar. */
+    public static final class Skills {
+        public final Regions regions = new Regions();
+        public Regions getRegionManager() { return regions; }
+        public static final class Regions {
+            public final List<Block> placed = new ArrayList<>();
+            public int removed;
+            public boolean isPlacedBlock(Block block) { return placed.contains(block); }
+            public void removePlacedBlock(Block block) { placed.remove(block); removed++; }
+        }
+    }
+
+    /** Seen beside AuraSkills on 2026-12-26: the question about a log left it marked as placed by a player. */
+    @Test void aMarkThatAQuestionAboutBuildingLeavesInAnotherPluginsRecordIsTakenOffAgain() throws Exception {
+        var skills = new Skills();
+        wardens().marks(PlacedMarks.auraSkills((Object) skills, logger));
+        var log = block(5, 0);
+        others = event -> { if (event instanceof BlockPlaceEvent build) skills.regions.placed.add(build.getBlock()); };
+        assertTrue(wardens().mayBuild(actor, log));
+        assertEquals(List.of(), skills.regions.placed, "nothing was placed");
+        assertEquals(1, skills.regions.removed);
+        // A block a player did place stays marked.
+        var plank = block(6, 0);
+        skills.regions.placed.add(plank);
+        others = event -> { };
+        assertTrue(wardens().mayBuild(actor, plank));
+        assertEquals(List.of(plank), skills.regions.placed);
+        assertEquals(1, skills.regions.removed);
+        // A version that names things otherwise is named once and changes nothing.
+        assertThrows(NoSuchMethodException.class, () -> PlacedMarks.auraSkills(new Object(), logger));
+        assertSame(PlacedMarks.NONE, PlacedMarks.auraSkills((org.bukkit.plugin.Plugin) null, logger));
+    }
+
     @Test void questionsByEventCanBeAskedForSomeKindsOfActOnly() {
         var some = new ServerWardens(logger, this::call, hooks, () -> useHooks, (java.util.function.Predicate<Kind>) kind -> kind == Kind.HARM, () -> tick,
                 by -> fake(DamageSource.class, "a blow by " + by));

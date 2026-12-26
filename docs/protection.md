@@ -206,7 +206,7 @@ server with ordinary settings (a helper session ran it on a copy of a real plugi
 | Question | Plugin | What happened | What is done about it |
 |---|---|---|---|
 | use, about a stair | GSit 3.9.0 | the player was sat down and the click cancelled, which read as a refusal | the seat is taken for what it is: nobody before refused. The player is stood up again and the answer is yes. They may see the seat for a moment |
-| build, about a log | AuraSkills 2.4.2 | the log was marked as placed by a player, so felling it would give no experience | not solved yet. Leave `build` out of the list below if a claim plugin is asked directly |
+| build, about a log | AuraSkills 2.4.2 | the log was marked as placed by a player, so felling it would give no experience. AuraSkills marks the block of every placement event, taken back or not | a mark that was not there before the question is taken off again, through AuraSkills' own region manager (not part of its published API, which cannot remove a mark; tried on the sandbox by hand, and it worked). If a later version names it otherwise, one warning says so and the mark stays |
 | harm, about another player | PvPToggle 3.0.3 | the question was refused and the actor was told that PvP is off | nothing: that is the guard's own answer |
 | use, about a sign, chest, lever, trapdoor | all of the below | nothing | |
 | tend and harm, about a cow or a villager | all of the below | nothing | |
