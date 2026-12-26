@@ -253,6 +253,8 @@ class HeldArtifactCommandTest {
             @Override public boolean hasItemMeta() { return true; }
             @Override public ItemMeta getItemMeta() { return meta; }
             @Override public boolean setItemMeta(ItemMeta ignored) { return true; }
+            @Override public boolean isEmpty() { return false; }
+            @Override public io.papermc.paper.persistence.PersistentDataContainerView getPersistentDataContainer() { return pdc; }
         };
         plugin.getArtifactItemStorage().stampMinimalIdentity(held, artifact);
         return artifact;
