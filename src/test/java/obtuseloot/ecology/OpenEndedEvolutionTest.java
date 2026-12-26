@@ -30,7 +30,7 @@ class OpenEndedEvolutionTest {
 
     /** One third of one run. */
     private record Row(String world, int turns, ModeledWorld.Heredity arm, long seed, int third, OpenEndedness.Third value) {
-        static final String HEAD = "world,turns,arm,seed,third,wants_met,trips_led,acted_per_item_life,abilities_in_100,kinds_in_100,kinds_served,new_ways,new_ways_at_equal_trips,working_parts,families_born,families_lost,newcomers,ways_of_doing_in_100,abilities_that_do,new_ways_of_doing,health_lost,deaths";
+        static final String HEAD = "world,turns,arm,seed,third,wants_met,trips_led,acted_per_item_life,abilities_in_100,kinds_in_100,kinds_served,new_ways,new_ways_at_equal_trips,working_parts,families_born,families_lost,newcomers,ways_of_doing_in_100,abilities_that_do,new_ways_of_doing,health_lost,deaths,items_with_proven_deed";
         @Override public String toString() {
             return String.join(",", world, "" + turns, arm.name().toLowerCase(Locale.ROOT), "" + seed, "" + third,
                     java.util.Arrays.stream(value.cells()).mapToObj(Double::toString).collect(java.util.stream.Collectors.joining(",")));
@@ -72,8 +72,8 @@ class OpenEndedEvolutionTest {
             if (arm == ModeledWorld.Heredity.SELECTION) founders = world.foundersByTime();
             var thirds = OpenEndedness.measure(world, turns).thirds();
             if (deeds) System.err.println("doing " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + ": " + world.doingNow(turns));
-            if (deeds) System.err.println("ways " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + " in twelfths, new to the run / not in the twelfth before / working: "
-                    + OpenEndedness.freshByPeriod(world, turns, 12).stream().map(one -> one[0] + "/" + one[1] + "/" + one[2]).collect(java.util.stream.Collectors.joining(" ")));
+            if (deeds) System.err.println("ways " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + " in twelfths, ways new to the run / not in the twelfth before / working, then shapes new to the run / working: "
+                    + OpenEndedness.freshByPeriod(world, turns, 12).stream().map(one -> one[0] + "/" + one[1] + "/" + one[2] + " " + one[3] + "/" + one[4]).collect(java.util.stream.Collectors.joining(", ")));
             for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, turns, arm, seed, i + 1, thirds.get(i)));
             // Beside the criteria, to see what the abilities that act are doing: none of this is judged.
             var late = world.births.subList(Math.max(0, world.births.size() - 500), world.births.size());

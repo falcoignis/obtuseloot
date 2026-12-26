@@ -131,6 +131,23 @@ final class ModeledWorld implements AutoCloseable {
     /** For looking at: how often, at a look every 300 turns, an ability counted for how occasions went, by what it does. */
     final SortedMap<String, Integer> countedWays = new TreeMap<>();
     /** Health lost and deaths, by turn: for telling whether what items do unasked spares their holders anything. */
+    /** Looked at every 300 turns: the share of worn items with an ability that does, unasked, something shown to help just then. */
+    record Carried(int turn, double share) { }
+    final List<Carried> carried = new ArrayList<>();
+    private double carriedNow() {
+        var worth = new HashMap<String, Boolean>();
+        int items = 0, carrying = 0;
+        for (var player : players) for (var worn : player.worn) {
+            items++;
+            boolean any = false;
+            for (var ability : worn.abilities) {
+                String deed = ability.sense() == null ? ability.id() : ability.sense().deed(catalog.acts()::show);
+                if (deed != null && worth.computeIfAbsent(deed, one -> ecosystem.worth(one) > 0)) { any = true; break; }
+            }
+            if (any) carrying++;
+        }
+        return items == 0 ? 0 : (double) carrying / items;
+    }
     record Harm(int turn, double lost, boolean died) { }
     final List<Harm> harms = new ArrayList<>();
     record Birth(int item, int parent, int turn, List<String> abilities) { }
@@ -454,8 +471,11 @@ final class ModeledWorld implements AutoCloseable {
         for (int end = turn + turns, freeze = turn + turns / 3; turn < end; turn++) {
             if (heredity == Heredity.FROZEN && turn == freeze) ceiling = reached();
             for (int t = 0; t < TICKS; t++) ecosystem.advanceTick();
-            if (terms.doing != null && turn % 300 == 299) for (var one : ecosystem.tried())
-                if (one.worth() > 0) countedWays.merge(one.deed() + " (" + one.measure().name().toLowerCase(Locale.ROOT) + ")", 1, Integer::sum);
+            if (terms.doing != null && turn % 300 == 299) {
+                for (var one : ecosystem.tried())
+                    if (one.worth() > 0) countedWays.merge(one.deed() + " (" + one.measure().name().toLowerCase(Locale.ROOT) + ")", 1, Integer::sum);
+                carried.add(new Carried(turn, carriedNow()));
+            }
             if (terms.needChangeTurns > 0 && turn > 0 && turn % terms.needChangeTurns == 0)
                 settle(sites.get(terrain.nextInt(terms.sites)), terrain.nextInt(terms.kindsPerSite));
             for (var player : players) {
