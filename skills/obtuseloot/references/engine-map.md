@@ -338,22 +338,32 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   occasion and 100 ticks later (`Fortunes.settle` from `LocalEcosystem.advanceTick`), put on one scale per occasion
   and kind, and pooled per deed for as long as the server runs. The pool is saved inside the ecology record as
   `trials` (the record's version is still 6) and halved past 4,096 trials in one measure.
-- `Fortunes.worth(deed)` is what answered occasions went better by, beyond three standard errors, summed over the
-  four measures; 0 until there are eight answered and eight passed. When an answer is not held back and its deed's
-  worth is above 0, `LocalInheritancePool.proved` records a measured use (source `proof`), which competes for
-  parenthood like any other.
+- `Fortunes.worth(deed)` is what answered occasions went better by, beyond three standard errors, over the four
+  measures, less what they are shown to go worse by; 0 until there are eight answered and eight passed. When an
+  answer is not held back and its deed's worth is above 0, `LocalInheritancePool.proved` records a measured use
+  (source `proof`), which competes for parenthood like any other.
+- Since 2026-12-26 (`61c4e8a`): chance decides once for each deed on an occasion for everything the holder carries
+  (`Open.passes`), the occasion counts once for the deed, an ability passes when any of its deeds does, and an
+  ability asked twice in a tick is counted once (`Fortunes.Answer`). A deed that has been let pass 64 times
+  (`KNOWN`) passes ten times more rarely (`RARER`), by count and never by result.
 
 **The gate before every act on the world** (`protection/`: `Wardens`, `ServerWardens`, `Ask`, `Questions`, `Hook`,
-`ArtifactActEvent`; `docs/protection.md`). Order: plain rules, the bypass permission
-`obtuseloot.protection.bypass`, the plugin's own cancellable `ArtifactActEvent`, reflective hooks into WorldGuard and
-GriefPrevention, then a standard event of the right kind that `Questions` cancels at MONITOR so nothing happens
-because of it. A refusal is SUPPRESSED with reason `guard-refused` and costs nothing. Our own listeners skip events
+`ArtifactActEvent`, `PlacedMarks`; `docs/protection.md`). Order: plain rules, the bypass permission
+`obtuseloot.protection.bypass`, the plugin's own cancellable `ArtifactActEvent`, reflective hooks into WorldGuard,
+GriefPrevention and GriefDefender (the last written from its jar's API and not yet run beside it), then a standard
+event of the right kind that `Questions` cancels at MONITOR so nothing happens because of it.
+`protection.ask-by-events` is true, false or a list of kinds. A hook that fails is dropped and questions by event
+are then asked whatever the setting. A question by event can set other plugins off: a seat given on a use question
+is undone and read as yes, and a mark that a build question leaves in AuraSkills' record of placed blocks is taken
+off again (`PlacedMarks`, by reflection into AuraSkills' own region manager). A refusal is SUPPRESSED with reason `guard-refused` and costs nothing. Our own listeners skip events
 that `Questions.asked` names.
 
 **Movement** (`movement/Moved`, `movement/Thrown`, `integrations/AnticheatBridge`): every throw is capped at
 `motion.max-speed`, never twice in two ticks, and marked, so that a configured anticheat flag event about a marked
-player can be cancelled. **Not tested against any anticheat.** The Vulcan event's class name is a guess from its
-documentation.
+player can be cancelled. Vulcan's `VulcanFlagEvent` and `VulcanSetbackEvent` are listed; their names are confirmed
+from Vulcan 2.9.7.26 and they arrive off the server thread, which the bridge is safe for. On a sandbox beside Vulcan
+the bridge did not bind at `61c4e8a` (fixed in `7b4dc27`); **it has not been seen taking a complaint back beside a
+real anticheat.**
 
 **Storage threads** (`persistence/WriteBehind`, `StorageThreads`, `ReadAhead`, `StorageCounters`;
 `obtuseengine/PeriodicSave`; `events/StoragePacingListener`; `docs/threading.md`). The server thread encodes and

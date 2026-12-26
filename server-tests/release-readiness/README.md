@@ -857,3 +857,23 @@ Later the same day: the check's first run (files, 173 of 174) stopped in my own 
 I had put it after the line that switches the record of movements off, and had called it T1, a name the loot checks
 already use. Moved before that line and renamed U1; nothing about what it expects changed. The other 173 checks of
 that run passed, the five that failed with trials on among them.
+
+## 2026-12-26 (night): results with trials off
+
+On the jar of `61c4e8a`, two test players, each run once:
+
+| Storage | play | after the restart | storage run |
+|---|---|---|---|
+| files | 173 of 174: the one failure was the script mistake above, in U1 itself | 8 of 8 | passed |
+| SQLite | 175 of 175 | 8 of 8 | passed |
+| MySQL | 175 of 175 | 8 of 8 | passed |
+
+These are the first whole runs of the storage threads on a server, with a restart on each backend. E5 and D23, the
+two open findings of round 6, passed in all three.
+
+On the jar of `1519d46` (the gate's later changes: the GriefDefender hook, questions by kind, the seat, the lure):
+beside WorldGuard 36 of 36 and 8 of 8; beside GriefPrevention 38 of 38 and 8 of 8. The only exceptions in the
+server logs are the offline server failing to fetch Mojang's keys.
+
+Not covered by this kit: Vulcan, GriefDefender, GSit, AuraSkills' record of placed blocks, PvPToggle. Those were seen
+on a sandbox by a helper session on the owner's machine; `docs/protection.md` has what was seen.
