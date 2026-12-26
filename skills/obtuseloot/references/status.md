@@ -2,8 +2,7 @@
 
 ## 2026-12-26 (night): the seventh registered run is made; rows 1 to 7 hold in all three worlds; finding is behind the kit in two
 
-- **Not released, no tag.** Round 7 is on `claude/phase-8-3-release-readiness-snXk4`; `main` is still #451. The run
-  measured `61c4e8a`.
+- **Not released, no tag.** Round 7 is on `main` since #452 (`320ee01`, 2026-12-26). The run measured `61c4e8a`.
 - **Result** (seeds 1001 to 1012, 24,000 turns, three worlds with deeds, all controls; the long run 72,000 turns on
   seeds 1001 to 1006, made on the owner's machine by a helper session;
   `docs/data/open-ended-evolution/registered-2026-12-26-seventh/`): rows 1 to 5, row 6 ("what is done unasked is
