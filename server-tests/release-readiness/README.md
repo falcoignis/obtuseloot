@@ -850,5 +850,10 @@ The first whole run after the trials came in (files, `play-yaml`, 168 of 173) fa
 is an ability that acts unasked, and each was let pass once, as one occasion in ten is. That is what the plugin is
 meant to do, and it is what a player will see: a reaction that now and then does nothing. The checks expect an answer
 every time, so the kit starts the server with `ecology.unasked-pass-one-in: 0` (a deliberate change, made before the
-next run). T1, new and not yet run when written, turns trials on at one in two for sixteen jumps with boots that
+next run). U1, new and not yet run when written, turns trials on at one in two for sixteen jumps with boots that
 push up, expects some pushed and some not with nothing said, then turns them off and expects six of six.
+
+Later the same day: the check's first run (files, 173 of 174) stopped in my own script before it looked at anything:
+I had put it after the line that switches the record of movements off, and had called it T1, a name the loot checks
+already use. Moved before that line and renamed U1; nothing about what it expects changed. The other 173 checks of
+that run passed, the five that failed with trials on among them.
