@@ -84,7 +84,7 @@ public final class Gestures {
                 // A pet that was told to sit stays, and whoever is here already has nowhere to come to.
                 int coming = (int) flock.stream().filter(mob -> away(mob, player) && !(mob instanceof org.bukkit.entity.Sittable pet && pet.isSitting())).count();
                 if (coming == 0) return null;
-                return did(definition, count(coming, words(clicked.getType().name()) + " comes", words(clicked.getType().name()) + " come") + " to you",
+                return did(definition, count(coming, words(clicked.getType().name()) + " comes", many(words(clicked.getType().name())) + " come") + " to you",
                         clicked.getUniqueId() + ":" + context.gameTick(), AbilityOutcomeType.WORLD_INTERACTION,
                         () -> {
                             // Long enough for the farthest to walk here: about ten ticks a block at this pace, and two seconds over.

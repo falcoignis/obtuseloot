@@ -82,7 +82,7 @@ const one=(n,recovery)=>(got,samples)=>{assert(got.length===1,'Expected one repo
  // Pre-click fix: the report shows the clicked state; vanilla still changes the block.
  const clicked={'redstone-lever':['Redstone Sympathy: lever | not powered | facing east','powered=true'],
   'redstone-repeater':['Redstone Sympathy: repeater | not powered | delay 1 of 4 | not locked | facing east','delay=2'],
-  'redstone-wire':['Redstone Sympathy: redstone wire | signal 0 of 15 | north is not connected | east is not connected | south is not connected | west is not connected','north=side']};
+  'redstone-wire':['Redstone Sympathy: redstone wire | signal 0 of 15 | connected to nothing','north=side']};
  for(const [role,[text,after]] of Object.entries(clicked))await run(role,'Redstone Sympathy',circuit,(got,samples,state)=>{
   assert(got.length===1&&samples.length===1&&samples[0].count===1,'Expected one circuit reading '+JSON.stringify(got));
   assert(got[0]===text,'Wrong clicked-state reading '+got[0]);assert(state.block.includes(after),'Vanilla click did not change the block '+state.block);});

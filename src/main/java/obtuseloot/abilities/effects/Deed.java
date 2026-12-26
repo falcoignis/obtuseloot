@@ -58,4 +58,12 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
     static String named(Entity entity) { return entity instanceof Player player ? player.getName() : "the " + words(entity.getType().name()); }
     static String words(String name) { return name.toLowerCase(Locale.ROOT).replace('_', ' '); }
     static String count(int number, String one, String many) { return number + " " + (number == 1 ? one : many); }
+    /** More than one of a creature, by its English name: "cows", "wolves", "foxes", "sheep". */
+    static String many(String creature) {
+        if (creature.endsWith("sheep") || creature.endsWith("cod") || creature.endsWith("salmon") || creature.endsWith("fish")) return creature;
+        if (creature.endsWith("wolf")) return creature.substring(0, creature.length() - 1) + "ves";
+        if (creature.endsWith("x") || creature.endsWith("s") || creature.endsWith("ch") || creature.endsWith("sh")) return creature + "es";
+        if (creature.endsWith("man")) return creature.substring(0, creature.length() - 2) + "en";
+        return creature + "s";
+    }
 }

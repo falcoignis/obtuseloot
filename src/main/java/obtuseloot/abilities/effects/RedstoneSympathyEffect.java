@@ -46,9 +46,18 @@ public final class RedstoneSympathyEffect extends MeasuredUtilityEffect {
         if (data instanceof Crafter crafter) facts.add(crafter.isTriggered() ? "triggered" : "not triggered");
         if (redstoneLight) facts.add(((Lightable) data).isLit() ? "lit" : "not lit");
         if (data instanceof Directional facing) facts.add("facing " + facing.getFacing().name().toLowerCase(Locale.ROOT));
-        if (data instanceof RedstoneWire wire) for (var face : wire.getAllowedFaces().stream().sorted().toList())
-            facts.add(face.name().toLowerCase(Locale.ROOT) + switch (wire.getFace(face)) {
-                case UP -> " climbs"; case SIDE -> " connects"; case NONE -> " is not connected"; });
+        if (data instanceof RedstoneWire wire) {
+            // One fact for each way of connecting, not one for each side: four sides in full ran to a line and a half of chat.
+            var sides = new ArrayList<String>(); var climbs = new ArrayList<String>();
+            for (var face : wire.getAllowedFaces().stream().sorted().toList()) switch (wire.getFace(face)) {
+                case UP -> climbs.add(face.name().toLowerCase(Locale.ROOT));
+                case SIDE -> sides.add(face.name().toLowerCase(Locale.ROOT));
+                case NONE -> { }
+            }
+            if (!sides.isEmpty()) facts.add("connects " + String.join(", ", sides));
+            if (!climbs.isEmpty()) facts.add("climbs " + String.join(", ", climbs));
+            if (sides.isEmpty() && climbs.isEmpty()) facts.add("connected to nothing");
+        }
         return information("Redstone Sympathy", facts, output,
                 "block:" + block.getWorld().getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ())
                 .about(java.util.List.of(ServerSurroundings.subject(block)));
