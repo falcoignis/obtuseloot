@@ -862,6 +862,18 @@ final class ModeledWorld implements AutoCloseable {
                 if (far > skill.count("within", args) || far < 1) return null;
                 commit = () -> { player.x = Math.clamp(at.x(), 0, terms.size - 1); player.z = Math.clamp(at.z(), 0, terms.size - 1); if (!foe(at)) safe.run(); };
             }
+            // Round 7's verbs, by what they are physically: a holder taken back to where they were is out of reach for
+            // one exchange, and a creature that goes for a likeness, is tied or is carried is kept busy as a held one
+            // is. Riding, guiding a shot, drawing drops in, light and flowers have no value here.
+            case "recall" -> commit = safe;
+            case "lure" -> {
+                long until = tick + skill.count("lasts", args) * 20L;
+                commit = () -> player.foeHeldUntil = Math.max(player.foeHeldUntil, until);
+            }
+            case "tether", "carry" -> {
+                long until = tick + skill.count("lasts", args) * 20L;
+                if (!self && foe(at)) commit = () -> player.foeHeldUntil = Math.max(player.foeHeldUntil, until);
+            }
             case "hold" -> {
                 long until = tick + skill.count("lasts", args) * 20L;
                 if (!self) { if (foe(at)) commit = () -> player.foeHeldUntil = Math.max(player.foeHeldUntil, until); break; }

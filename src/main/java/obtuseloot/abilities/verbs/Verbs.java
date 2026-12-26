@@ -31,7 +31,9 @@ public final class Verbs {
     private final Map<String, Verb> byName = new LinkedHashMap<>();
     public Verbs(Words words) {
         for (Verb verb : List.of(new Push(), new Toss(), new Hold(), new View(), new Size(), new Put(), new Swap(),
-                new Show(words.particles()), new Sound(words.sounds()), new Give(words.effects()))) byName.put(verb.name(), verb);
+                new Show(words.particles()), new Sound(words.sounds()), new Give(words.effects()),
+                new MoreVerbs.Carry(), new MoreVerbs.Ride(), new MoreVerbs.Tether(), new MoreVerbs.Lure(), new MoreVerbs.Recall(),
+                new MoreVerbs.Guide(), new MoreVerbs.Gather(), new MoreVerbs.Lantern(), new MoreVerbs.Strew())) byName.put(verb.name(), verb);
     }
     public Verb get(String name) { return byName.get(name); }
     public Collection<Verb> all() { return byName.values(); }

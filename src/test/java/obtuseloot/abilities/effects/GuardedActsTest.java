@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class GuardedActsTest {
     /** Not allowed is not the same as nothing to do: it is no attempt, and it starts no recovery. */
-    private static void refused(Fixture f, Artifact item, AbilityExecutionResult result) {
+    static void refused(Fixture f, Artifact item, AbilityExecutionResult result) {
         assertEquals(SUPPRESSED, result.status());
         assertEquals(Ask.REASON, result.suppressionReason());
         assertFalse(result.meaningfulOutcome());
@@ -137,12 +137,12 @@ class GuardedActsTest {
 
     // ------------------------------------------------------------------ what an evolved ability does
 
-    private static AbilityEventContext context(Fixture f, AbilityTrigger trigger, Artifact item, long tick, Event about) {
+    static AbilityEventContext context(Fixture f, AbilityTrigger trigger, Artifact item, long tick, Event about) {
         f.event = about;
         return new AbilityEventContext(trigger, item, item.getItemReputation(), 1, "deeds", AbilityRuntimeContext.intentional(AbilitySource.OTHER),
                 about, true, new WorldPosition(Fixture.WORLD, 0, 0)).withGameTick(tick);
     }
-    private static AbilityDefinition evolved(Fixture f, String program) {
+    static AbilityDefinition evolved(Fixture f, String program) {
         var stored = obtuseloot.abilities.AbilityChoiceFixture.sense(f.registry, Sense.parse(program));
         return stored.ability(stored.entries().getFirst().id(), f.registry);
     }
@@ -151,7 +151,7 @@ class GuardedActsTest {
      * view needs the game's registries; what it would hand to an act is handed over here in the same form, and the acts
      * are the real ones. No stage is running, so an act that is allowed can be weighed but not carried out.
      */
-    private static SenseEffect sense(Fixture f, Object subject, Sense.Reach reach, double x, double z) {
+    static SenseEffect sense(Fixture f, Object subject, Sense.Reach reach, double x, double z) {
         var holder = new Thing(Thing.HOLDER, Thing.HOLDER, new TreeMap<>(), 0, 64, 0);
         var target = new Thing("the thing at hand", "thing", new TreeMap<>(), x, 64, z);
         return new SenseEffect(f.registry::lender, f.registry.verbs(), f.registry.acts(), (player, context, mark, taken) -> new Surroundings() {

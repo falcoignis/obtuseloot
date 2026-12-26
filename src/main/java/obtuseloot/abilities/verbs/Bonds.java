@@ -1,0 +1,544 @@
+package obtuseloot.abilities.verbs;
+
+import obtuseloot.movement.Moved;
+import obtuseloot.movement.Thrown;
+import obtuseloot.protection.Ask;
+import org.bukkit.Location;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Boss;
+import org.bukkit.entity.ComplexLivingEntity;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ExperienceOrb;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * What a verb joins for a while: a creature to the shoulders that carry it, a rider to legs that are not theirs, a
+ * creature to a line, a hunter to a likeness, a shot to its holder's eyes, loose things to a place, a light and flowers
+ * to where somebody walks. Each begins and ends where it can be seen, ends by itself, and ends at once when its holder
+ * leaves, dies or changes worlds, or the plugin stops.
+ *
+ * <p>Nothing here stays in the world when a server stops without warning. A likeness is not saved, light and flowers
+ * are only shown and never set, and a line or a pull is nothing but this class remembering it. Two things the game
+ * itself keeps: a rider who is still mounted is saved with their mount, as on any horse, and gets off by sneaking; and
+ * a creature on somebody's shoulders is, like every passenger, not saved on its own while it rides.
+ *
+ * <p>As with {@link Stage}, nothing here decides whether something may begin: whoever calls has asked. What goes on
+ * asking while it lasts says so where it does.
+ */
+public final class Bonds {
+    /** What begins and ends here, for whoever shows and sounds it. */
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT }
+
+    /** What only a running server can do. Tests supply their own. */
+    public interface Server {
+        /** Shown and sounded for whoever is near and may know the player is there. */
+        void cue(Player source, Location at, Cue cue, double tall);
+        /** A line of particles from one place to another. */
+        void line(Player source, Location from, Location to, Cue as);
+        /** One particle, as of a trail. */
+        void spark(Player source, Location at);
+        /** Whoever is near enough to see what is shown there on the player's account, the player among them. */
+        Collection<Player> near(Player source, Location at);
+        /** Everybody on the server. */
+        Collection<? extends Player> players();
+        /** Whether the player has an ability on that goes back to where they stood. */
+        boolean remembers(Player player);
+        /** A likeness of the player that nothing can hurt and no stopped server keeps; null when there can be none. */
+        LivingEntity likeness(Player of, Location at);
+        /** Takes the player there as an ender pearl would; false when something refused. */
+        boolean put(Player player, Location spot);
+        /** Whether nothing is in that block. */
+        boolean air(Location at);
+        /** Whether a small plant could stand in that block: nothing in it, soil beneath. */
+        boolean soil(Location at);
+        /** Whether a creature could be set down in that block. */
+        boolean open(Location at);
+        /** Shows the viewer a light of that level in that block. Nothing in the world changes. */
+        void light(Player viewer, Location at, int level);
+        /** Shows the viewer that plant in that block. Nothing in the world changes. */
+        void plant(Player viewer, Location at, String what);
+        /** Shows the viewer what is really in that block. */
+        void real(Player viewer, Location at);
+    }
+
+    private static Bonds live;
+    /** Null where there is no server: then none of these verbs can do anything. */
+    public static Bonds live() { return live; }
+    /** Whatever an earlier one kept up ends first. */
+    public static Bonds start(Server server) {
+        if (live != null) live.stop();
+        live = new Bonds(server);
+        return live;
+    }
+
+    private final Server server;
+    private long now;
+    private Bonds(Server server) { this.server = Objects.requireNonNull(server); }
+
+    public void tick() {
+        now++;
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn();
+        if (now % 20 == 0) remember();
+    }
+    /** Everything ends as it would have ended by itself, and nothing is left shown. */
+    public void stop() {
+        for (var carry : List.copyOf(carries.values())) setDown(carry);
+        for (var ride : List.copyOf(rides.values())) dismount(ride);
+        for (var tether : List.copyOf(tethers.values())) loose(tether);
+        for (var lure : List.copyOf(lures.values())) fade(lure);
+        for (var pull : List.copyOf(pulls.values())) settle(pull);
+        for (var light : lights.values()) dark(light);
+        for (var patch : strewn) wilt(patch);
+        lights.clear(); strewn.clear(); guided.clear(); stood.clear();
+        if (live == this) live = null;
+    }
+    /** The player died or went to another world: what was going on about them is over; what their item keeps up is not. */
+    public void ended(Player player) {
+        UUID id = player.getUniqueId();
+        var carry = carries.get(id); if (carry != null) setDown(carry);
+        var ride = rides.get(id); if (ride != null) dismount(ride);
+        var tether = tethers.get(id); if (tether != null) loose(tether);
+        var lure = lures.get(id); if (lure != null) fade(lure);
+        var pull = pulls.get(id); if (pull != null) settle(pull);
+        guided.values().removeIf(shot -> shot.player.equals(player));
+        stood.remove(id);
+        var light = lights.get(id);
+        if (light != null) { dark(light); light.until = -1; light.timed = 0; if (light.kept == 0) lights.remove(id); }
+        strewn.removeIf(patch -> { if (!patch.player.equals(player)) return false; wilt(patch); return true; });
+    }
+    /** The player left the server. */
+    public void gone(Player player) {
+        ended(player);
+        var light = lights.remove(player.getUniqueId());
+        if (light != null) dark(light);
+        // What others showed them needs no taking back: their game is gone.
+        for (var other : lights.values()) other.saw.remove(player);
+    }
+    /** Something hurt the player: nobody fights with a sheep on their shoulders. */
+    public void hurt(Player player) {
+        var carry = carries.get(player.getUniqueId());
+        if (carry != null) setDown(carry);
+    }
+
+    // ------------------------------------------------------------------ carried on the shoulders
+
+    private static final class Carry {
+        final Player player; final LivingEntity creature; final long until;
+        int x, z;
+        Carry(Player player, LivingEntity creature, long until) { this.player = player; this.creature = creature; this.until = until; }
+    }
+    private final Map<UUID, Carry> carries = new HashMap<>();
+    public boolean carrying(Player player) { return carries.containsKey(player.getUniqueId()); }
+    /** A pair of shoulders takes a sheep, a pig or a villager: nothing much wider or taller than the one who carries, no other player and no boss. */
+    public static boolean liftable(LivingEntity creature) {
+        if (creature instanceof Player || creature instanceof Boss || creature instanceof ComplexLivingEntity) return false;
+        var box = creature.getBoundingBox();
+        return box.getWidthX() <= 1.0 && box.getHeight() <= 2.0;
+    }
+    public void carry(Player player, LivingEntity creature, long ticks) {
+        if (carrying(player) || !player.isOnline() || player.isDead() || !creature.isValid() || creature.isInsideVehicle()
+                || !creature.getPassengers().isEmpty() || !player.getPassengers().isEmpty()) return;
+        // The game's own way of sitting on something, which another plugin may refuse: then nothing is carried.
+        if (!player.addPassenger(creature)) return;
+        Moved.mark(player, 20);
+        var carry = new Carry(player, creature, now + ticks);
+        var from = player.getLocation();
+        carry.x = from.getBlockX(); carry.z = from.getBlockZ();
+        carries.put(player.getUniqueId(), carry);
+        server.cue(player, from, Cue.LIFTED, player.getHeight());
+    }
+    private void carries() {
+        for (var carry : List.copyOf(carries.values())) {
+            Player player = carry.player;
+            if (!carry.creature.isValid() || !player.equals(carry.creature.getVehicle())) { carries.remove(player.getUniqueId()); continue; }
+            if (now >= carry.until || !player.isOnline() || player.isDead() || player.isSneaking()) { setDown(carry); continue; }
+            if (now % 20 != 0) continue;
+            // Carried somewhere else, it is asked for again: nobody brings a creature to where they may not tend it.
+            var at = player.getLocation();
+            if (at.getBlockX() == carry.x && at.getBlockZ() == carry.z) continue;
+            carry.x = at.getBlockX(); carry.z = at.getBlockZ();
+            if (!Ask.tend(player, carry.creature)) setDown(carry);
+        }
+    }
+    private void setDown(Carry carry) {
+        Player player = carry.player;
+        if (carries.remove(player.getUniqueId()) == null || !carry.creature.isValid() || !player.equals(carry.creature.getVehicle())) return;
+        player.removePassenger(carry.creature);
+        // Beside them, on their right, where there is room; else where they stand.
+        var feet = player.getLocation();
+        double yaw = Math.toRadians(feet.getYaw());
+        var beside = feet.clone().add(-Math.cos(yaw), 0, -Math.sin(yaw));
+        var spot = server.open(beside) ? beside : feet;
+        carry.creature.teleport(spot);
+        carry.creature.setFallDistance(0);
+        Moved.mark(player, 20);
+        if (player.isOnline()) server.cue(player, spot, Cue.SET_DOWN, carry.creature.getHeight());
+    }
+
+    // ------------------------------------------------------------------ riding
+
+    private record Ride(Player player, Mob mount, long until) { }
+    private final Map<UUID, Ride> rides = new HashMap<>();
+    public boolean riding(Player player) { return rides.containsKey(player.getUniqueId()); }
+    /** Any creature that walks by itself, no other player and no boss. */
+    public static boolean rideable(Entity creature) {
+        return creature instanceof Mob && !(creature instanceof Boss) && !(creature instanceof ComplexLivingEntity);
+    }
+    public void ride(Player player, Mob mount, long ticks) {
+        if (riding(player) || !player.isOnline() || player.isDead() || player.isInsideVehicle() || !mount.isValid() || mount.isInsideVehicle()
+                || !mount.getPassengers().isEmpty()) return;
+        // Mounting is the game's own, and so is getting off by sneaking. Marked for as long as it lasts.
+        Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 40, ticks) + 20);
+        if (!mount.addPassenger(player)) return;
+        rides.put(player.getUniqueId(), new Ride(player, mount, now + ticks));
+        server.cue(player, mount.getLocation(), Cue.MOUNTED, mount.getHeight());
+    }
+    private void rides() {
+        for (var ride : List.copyOf(rides.values())) {
+            Player player = ride.player;
+            // Got off as anybody gets off a horse, or was thrown.
+            if (!ride.mount.isValid() || !player.isOnline() || !ride.mount.equals(player.getVehicle())) {
+                rides.remove(player.getUniqueId());
+                if (player.isOnline()) { Moved.mark(player, 20); server.cue(player, player.getLocation(), Cue.DISMOUNTED, player.getHeight()); }
+                continue;
+            }
+            if (now >= ride.until) { dismount(ride); continue; }
+            if ((ride.until - now) % 5 != 0) continue;
+            // It walks where its rider looks: to a point a few blocks along, found by the creature's own way of walking.
+            var gaze = player.getLocation().getDirection().setY(0);
+            if (gaze.lengthSquared() > 1e-6) ride.mount.getPathfinder().moveTo(ride.mount.getLocation().add(gaze.normalize().multiply(6)), 1.2);
+        }
+    }
+    private void dismount(Ride ride) {
+        Player player = ride.player;
+        if (rides.remove(player.getUniqueId()) == null) return;
+        if (ride.mount.isValid() && ride.mount.equals(player.getVehicle())) ride.mount.removePassenger(player);
+        Moved.mark(player, 20);
+        if (player.isOnline()) server.cue(player, player.getLocation(), Cue.DISMOUNTED, player.getHeight());
+    }
+
+    // ------------------------------------------------------------------ on a line
+
+    private record Tether(Player player, LivingEntity creature, double far, long until) { }
+    private final Map<UUID, Tether> tethers = new HashMap<>();
+    /** The line gives this much before it snaps. */
+    private static final double SNAPS = 24;
+    public boolean tethered(Player player, Entity creature) {
+        var tether = tethers.get(player.getUniqueId());
+        return tether != null && tether.creature.equals(creature);
+    }
+    /** One line to a holder: a new one lets the old one go. */
+    public void tether(Player player, LivingEntity creature, int far, long ticks) {
+        if (!player.isOnline() || player.isDead() || !creature.isValid() || creature.isInsideVehicle()) return;
+        var old = tethers.get(player.getUniqueId());
+        if (old != null) loose(old);
+        tethers.put(player.getUniqueId(), new Tether(player, creature, far, now + ticks));
+        server.cue(player, creature.getLocation(), Cue.TIED, creature.getHeight());
+    }
+    private void tethers() {
+        for (var tether : List.copyOf(tethers.values())) {
+            Player player = tether.player;
+            var creature = tether.creature;
+            if (now >= tether.until || !creature.isValid() || !player.isOnline() || player.isDead() || !creature.getWorld().equals(player.getWorld())) { loose(tether); continue; }
+            Location mine = player.getLocation(), its = creature.getLocation();
+            double apart = mine.distance(its);
+            if (apart > tether.far + SNAPS) { loose(tether); continue; }
+            long left = tether.until - now;
+            if (left % 4 == 0) server.line(player, mine.clone().add(0, 1, 0), its.clone().add(0, creature.getHeight() / 2, 0), Cue.TIED);
+            if (left % 5 != 0 || apart <= tether.far || creature.isInsideVehicle()) continue;
+            // Drawn back gently, the more the farther it strayed, and lifted enough to come over the edge of a block.
+            var pull = mine.toVector().subtract(its.toVector()).setY(0);
+            if (pull.lengthSquared() < 1e-6) continue;
+            Thrown.entity(creature, pull.normalize().multiply(Math.min(0.6, 0.25 + 0.05 * (apart - tether.far))).setY(0.15));
+        }
+    }
+    private void loose(Tether tether) {
+        if (!tethers.remove(tether.player.getUniqueId(), tether)) return;
+        if (tether.creature.isValid() && tether.player.isOnline()) server.cue(tether.player, tether.creature.getLocation(), Cue.LOOSED, tether.creature.getHeight());
+    }
+
+    // ------------------------------------------------------------------ a likeness to be hunted
+
+    private static final class Lure {
+        final Player player; final LivingEntity likeness; final long until;
+        /** Each creature is asked about once. */
+        final Map<UUID, Boolean> asked = new HashMap<>();
+        Lure(Player player, LivingEntity likeness, long until) { this.player = player; this.likeness = likeness; this.until = until; }
+    }
+    private final Map<UUID, Lure> lures = new HashMap<>();
+    private static final double DRAWS = 16;
+    /** Whether that is a likeness left to be hunted: whatever strikes it strikes nothing. */
+    public boolean lure(Entity entity) {
+        for (var lure : lures.values()) if (lure.likeness.equals(entity)) return true;
+        return false;
+    }
+    /** One likeness to a holder: a new one takes the old one's place. */
+    public void lure(Player player, Location at, long ticks) {
+        if (!player.isOnline() || player.isDead()) return;
+        var old = lures.get(player.getUniqueId());
+        if (old != null) fade(old);
+        var likeness = server.likeness(player, at);
+        if (likeness == null) return;
+        var lure = new Lure(player, likeness, now + ticks);
+        lures.put(player.getUniqueId(), lure);
+        server.cue(player, at, Cue.LURE, player.getHeight());
+        draw(lure);
+    }
+    /** Whatever is after the holder is after the likeness instead, where the holder may turn it. */
+    private void draw(Lure lure) {
+        for (Entity near : lure.likeness.getNearbyEntities(DRAWS, DRAWS, DRAWS)) {
+            if (!(near instanceof Mob mob) || !mob.isValid() || !lure.player.equals(mob.getTarget())) continue;
+            if (lure.asked.computeIfAbsent(mob.getUniqueId(), first -> Ask.harm(lure.player, mob))) mob.setTarget(lure.likeness);
+        }
+    }
+    private void lures() {
+        for (var lure : List.copyOf(lures.values())) {
+            if (now >= lure.until || !lure.likeness.isValid() || !lure.player.isOnline()) fade(lure);
+            else if ((lure.until - now) % 10 == 0) draw(lure);
+        }
+    }
+    private void fade(Lure lure) {
+        if (!lures.remove(lure.player.getUniqueId(), lure) || !lure.likeness.isValid()) return;
+        if (lure.player.isOnline()) server.cue(lure.player, lure.likeness.getLocation(), Cue.LURE_GONE, lure.likeness.getHeight());
+        lure.likeness.remove();
+    }
+
+    // ------------------------------------------------------------------ back to where they stood
+
+    /** A place a second, newest first, and no more than this many: enough for the longest way back. */
+    private static final int REMEMBERED = 16;
+    private final Map<UUID, ArrayDeque<Location>> stood = new HashMap<>();
+    /** Only for those who have an ability on that could use it. */
+    private void remember() {
+        var holders = new HashSet<UUID>();
+        for (Player player : server.players()) {
+            if (player.isDead() || !server.remembers(player)) continue;
+            holders.add(player.getUniqueId());
+            var past = stood.computeIfAbsent(player.getUniqueId(), first -> new ArrayDeque<>());
+            past.addFirst(player.getLocation());
+            while (past.size() > REMEMBERED) past.removeLast();
+        }
+        stood.keySet().retainAll(holders);
+    }
+    /** Where the player stood that many seconds ago, or null when nothing here remembers that far back. */
+    public Location stood(Player player, int ago) {
+        var past = stood.get(player.getUniqueId());
+        if (past == null || past.size() <= ago) return null;
+        var each = past.iterator();
+        Location then = each.next();
+        for (int back = 0; back < ago; back++) then = each.next();
+        return Objects.equals(then.getWorld(), player.getWorld()) ? then.clone() : null;
+    }
+    /** From there on they are somebody who has just arrived: what lay before is forgotten. */
+    public void recall(Player player, Location spot) {
+        var from = player.getLocation();
+        if (!server.put(player, spot)) return;
+        stood.remove(player.getUniqueId());
+        server.line(player, from.clone().add(0, 1, 0), spot.clone().add(0, 1, 0), Cue.RECALLED);
+    }
+
+    // ------------------------------------------------------------------ a shot that follows the eye
+
+    private record Guided(Player player, Projectile shot, double turn, long until) { }
+    private final Map<UUID, Guided> guided = new HashMap<>();
+    /** The holder looks at a point this far along their gaze. */
+    private static final double AIMED = 48;
+    public void guide(Player player, Projectile shot, int degrees, long ticks) {
+        if (!shot.isValid() || !player.isOnline()) return;
+        guided.put(shot.getUniqueId(), new Guided(player, shot, Math.toRadians(degrees), now + ticks));
+        server.cue(player, shot.getLocation(), Cue.GUIDED, 0);
+    }
+    private void guides() {
+        for (var guide : List.copyOf(guided.values())) {
+            var shot = guide.shot;
+            Player player = guide.player;
+            if (now >= guide.until || !shot.isValid() || shot.isOnGround() || shot instanceof AbstractArrow arrow && arrow.isInBlock()
+                    || !player.isOnline() || !shot.getWorld().equals(player.getWorld())) {
+                guided.remove(shot.getUniqueId());
+                if (shot.isValid() && player.isOnline()) server.cue(player, shot.getLocation(), Cue.GUIDE_OVER, 0);
+                continue;
+            }
+            var going = shot.getVelocity();
+            double speed = going.length();
+            var eye = player.getEyeLocation();
+            var at = shot.getLocation();
+            var aim = eye.toVector().add(eye.getDirection().multiply(AIMED)).subtract(at.toVector());
+            if (speed > 0.05 && aim.lengthSquared() > 1e-6) shot.setVelocity(turned(going, aim, guide.turn).multiply(speed));
+            if ((guide.until - now) % 2 == 0) server.spark(player, at);
+        }
+    }
+    /** The way something goes, turned toward an aim by no more than that angle. Of length one. */
+    static Vector turned(Vector going, Vector aim, double most) {
+        Vector from = going.clone().normalize(), to = aim.clone().normalize();
+        double angle = Math.acos(Math.clamp(from.dot(to), -1, 1));
+        if (angle <= most) return to;
+        // Straight back there is no shorter way round: any side will do.
+        if (angle > Math.PI - 1e-3) { to = from.clone().crossProduct(Math.abs(from.getY()) < 0.9 ? new Vector(0, 1, 0) : new Vector(1, 0, 0)).normalize(); angle = Math.PI / 2; }
+        double part = most / angle, sine = Math.sin(angle);
+        return from.multiply(Math.sin((1 - part) * angle) / sine).add(to.multiply(Math.sin(part * angle) / sine)).normalize();
+    }
+
+    // ------------------------------------------------------------------ loose things drift to a place
+
+    private static final class Pull {
+        final Player player; final Location at; final double wide; final long until;
+        /** Whoever guards the ground a thing lies on is asked once for each block. */
+        final Map<List<Integer>, Boolean> asked = new HashMap<>();
+        Pull(Player player, Location at, double wide, long until) { this.player = player; this.at = at; this.wide = wide; this.until = until; }
+    }
+    private final Map<UUID, Pull> pulls = new HashMap<>();
+    /** No more things than this are moved in one go. */
+    private static final int MOVED = 64;
+    /** One place to a holder: a new one ends the old one. */
+    public void gather(Player player, Location at, int wide, long ticks) {
+        if (!player.isOnline() || player.isDead()) return;
+        var old = pulls.get(player.getUniqueId());
+        if (old != null) settle(old);
+        pulls.put(player.getUniqueId(), new Pull(player, at, wide, now + ticks));
+        server.cue(player, at, Cue.GATHER, 1);
+    }
+    private void gathers() {
+        for (var pull : List.copyOf(pulls.values())) {
+            Player player = pull.player;
+            if (now >= pull.until || !player.isOnline() || !Objects.equals(pull.at.getWorld(), player.getWorld())) { settle(pull); continue; }
+            long left = pull.until - now;
+            if (left % 10 == 0) server.cue(player, pull.at, Cue.GATHERING, 1);
+            if (left % 4 != 0) continue;
+            int moved = 0;
+            for (Entity loose : pull.at.getWorld().getNearbyEntities(pull.at, pull.wide, pull.wide, pull.wide)) {
+                // Things that lie about and belong to nobody yet. Nothing that lives, and nothing that was built.
+                if (!(loose instanceof Item) && !(loose instanceof ExperienceOrb) || !loose.isValid()) continue;
+                var lies = loose.getLocation();
+                var way = pull.at.toVector().subtract(lies.toVector());
+                double apart = way.length();
+                if (apart < 0.8 || apart > pull.wide) continue;
+                if (!pull.asked.computeIfAbsent(List.of(lies.getBlockX(), lies.getBlockY(), lies.getBlockZ()), first -> Ask.use(player, lies.getBlock()))) continue;
+                var drift = way.multiply(Math.min(0.4, 0.12 + 0.04 * apart) / apart);
+                Thrown.entity(loose, drift.setY(Math.max(drift.getY(), 0.1)));
+                if (++moved >= MOVED) break;
+            }
+        }
+    }
+    private void settle(Pull pull) {
+        if (pulls.remove(pull.player.getUniqueId(), pull) && pull.player.isOnline()) server.cue(pull.player, pull.at, Cue.GATHER_OVER, 1);
+    }
+
+    // ------------------------------------------------------------------ a light that goes along
+
+    private static final class Light {
+        final Player player;
+        int kept, timed, level;
+        long until = -1;
+        Location at;
+        final Set<Player> saw = new HashSet<>();
+        Light(Player player) { this.player = player; }
+        int wanted() { return Math.max(kept, until >= 0 ? timed : 0); }
+    }
+    private final Map<UUID, Light> lights = new HashMap<>();
+    /** Whether a light that runs out is with the player now. */
+    public boolean lit(Player player) {
+        var light = lights.get(player.getUniqueId());
+        return light != null && light.until >= 0;
+    }
+    public void light(Player player, int bright, long ticks) {
+        if (!player.isOnline() || player.isDead()) return;
+        var light = lights.computeIfAbsent(player.getUniqueId(), first -> new Light(player));
+        boolean dark = light.wanted() == 0;
+        light.timed = bright; light.until = now + ticks;
+        if (dark) server.cue(player, player.getLocation(), Cue.LIT, player.getHeight());
+    }
+    /** For as long as an item is worn. Of two that want a light, the brighter has its way. */
+    public Runnable keepLight(Player player, int bright) {
+        UUID id = player.getUniqueId();
+        var light = lights.computeIfAbsent(id, first -> new Light(player));
+        boolean dark = light.wanted() == 0;
+        light.kept = bright;
+        if (dark && player.isOnline()) server.cue(player, player.getLocation(), Cue.LIT, player.getHeight());
+        return () -> { var held = lights.get(id); if (held != null && held.kept == bright) held.kept = 0; };
+    }
+    /**
+     * The light is a block of light shown where the holder's head is, to them and to whoever is near, whenever nothing
+     * else is there. It is never set: the world is as dark as it was, and what was shown is taken back as they move on.
+     */
+    private void lanterns() {
+        for (var each = lights.values().iterator(); each.hasNext();) {
+            var light = each.next();
+            Player player = light.player;
+            if (light.until >= 0 && now >= light.until) { light.until = -1; light.timed = 0; }
+            int want = light.wanted();
+            if (want == 0 || !player.isOnline()) {
+                dark(light);
+                each.remove();
+                if (player.isOnline()) server.cue(player, player.getLocation(), Cue.DARK, player.getHeight());
+                continue;
+            }
+            Location head = null;
+            if (!player.isDead()) {
+                var eye = player.getEyeLocation();
+                head = new Location(eye.getWorld(), eye.getBlockX(), eye.getBlockY(), eye.getBlockZ());
+                if (!server.air(head)) head = null;
+            }
+            if (!Objects.equals(head, light.at) || want != light.level) { dark(light); light.at = head; light.level = want; }
+            if (head == null || !light.saw.isEmpty() && now % 10 != 0) continue;
+            // Again every half second, for whoever has come near since.
+            for (Player viewer : server.near(player, head)) { server.light(viewer, head, want); light.saw.add(viewer); }
+        }
+    }
+    private void dark(Light light) {
+        if (light.at != null) for (Player viewer : light.saw) if (viewer.isOnline() && Objects.equals(viewer.getWorld(), light.at.getWorld())) server.real(viewer, light.at);
+        light.saw.clear(); light.at = null;
+    }
+
+    // ------------------------------------------------------------------ flowers underfoot
+
+    private record Patch(Player player, List<Location> plants, List<Player> saw, long until) { }
+    private final List<Patch> strewn = new ArrayList<>();
+    /** Flowers stand this long, and one holder has no more patches of them at a time than this. */
+    private static final int STANDS = 60, PATCHES = 4;
+    /** Small plants on the soil within two blocks, for whoever is near to see. They are shown, not planted. */
+    public void strew(Player player, Location at, String what) {
+        if (!player.isOnline() || strewn.stream().filter(patch -> patch.player.equals(player)).count() >= PATCHES) return;
+        var plants = new ArrayList<Location>();
+        var random = new java.util.Random(now * 31 + at.getBlockX() * 7L + at.getBlockZ());
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            if (x * x + z * z > 5 || random.nextInt(3) == 0) continue;
+            for (int y = 1; y >= -1; y--) {
+                var spot = new Location(at.getWorld(), at.getBlockX() + x, at.getBlockY() + y, at.getBlockZ() + z);
+                if (strewn.stream().anyMatch(patch -> patch.plants.contains(spot)) || !server.soil(spot)) continue;
+                plants.add(spot);
+                break;
+            }
+        }
+        if (plants.isEmpty()) return;
+        var saw = List.copyOf(server.near(player, at));
+        for (Player viewer : saw) for (Location plant : plants) server.plant(viewer, plant, what);
+        strewn.add(new Patch(player, plants, saw, now + STANDS));
+        server.cue(player, at, Cue.BLOOM, 1);
+    }
+    private void strewn() {
+        strewn.removeIf(patch -> { if (now < patch.until) return false; wilt(patch); return true; });
+    }
+    private void wilt(Patch patch) {
+        for (Player viewer : patch.saw) {
+            if (!viewer.isOnline() || !Objects.equals(viewer.getWorld(), patch.plants.getFirst().getWorld())) continue;
+            for (Location plant : patch.plants) server.real(viewer, plant);
+        }
+        if (patch.player.isOnline()) server.cue(patch.player, patch.plants.getFirst(), Cue.WILT, 1);
+    }
+}

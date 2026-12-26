@@ -73,7 +73,7 @@ public record StoredAbilities(String profileId, List<Entry> entries) {
         AbilityTemplate template = registry.templateById(entry.id());
         if (template == null) return null;
         Sense sense = entry.sense();
-        return new AbilityDefinition(entry.id(), sense == null ? template.name() : sense.name(registry.acts()), template.family(), entry.trigger(), entry.mechanic(),
+        return new AbilityDefinition(entry.id(), sense == null ? template.name() : registry.name(sense), template.family(), entry.trigger(), entry.mechanic(),
                 entry.effectPattern(), template.evolutionVariant(), template.driftVariant(), template.awakeningVariant(),
                 template.convergenceVariant(), entry.memoryVariant(), entry.modifiers(), entry.effects(),
                 sense == null ? template.metadata() : registry.withBudgetDefaults(entry.trigger(), template.metadata()),

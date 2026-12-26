@@ -1549,6 +1549,9 @@ carried elsewhere, or the creature is held or thrown); health mends by half a po
 until 14; at 0 they are away for 30 turns and come back whole. Players who hold a weapon meet three times as many
 fights as those who hold a pickaxe. Every number here is an assumption of the model and says nothing about a server.
 The model still gives leaps, views and changes of size no value of their own: only what spares harm shows.
+Of the nine verbs added on 2026-12-26, a holder taken back to where they were (recall) is out of reach for one
+exchange, and a creature that goes for a likeness (lure), is tied (tether) or is carried (carry) is kept busy as a
+held one is; riding, guiding a shot, drawing drops in, light and flowers have no value in the model.
 
 **On the development seeds** (`living-doing`, 24,000 turns, seeds 221 and 222, each thing done pooled with the others
 it was done with, which is one step coarser than the rule above; three further runs on 223):

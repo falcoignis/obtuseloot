@@ -162,7 +162,7 @@ class VerbsTest {
         }
         assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
         assertTrue(telling > 60, "and many still find and tell: " + telling);
-        assertEquals(Set.of("give", "show", "size"), helmet, "what is worn keeps up what can be kept");
+        assertEquals(Set.of("give", "lantern", "show", "size"), helmet, "what is worn keeps up what can be kept");
     }
 
     /** A bow's commonest deed is an occasion of its own, about the creature and not about the shot. */

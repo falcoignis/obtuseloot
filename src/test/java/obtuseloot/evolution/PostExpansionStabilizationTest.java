@@ -27,7 +27,7 @@ class PostExpansionStabilizationTest {
                 .flatMap(t -> taxonomy.nichesFor(t.mechanic(), t.trigger()).stream())
                 .collect(Collectors.groupingBy(tag -> tag, Collectors.counting()));
 
-        assertEquals(136, registry.templates().size()); // 91 until 45 were added on 2026-12-23
+        assertEquals(138, registry.templates().size()); // 91 until 45 were added on 2026-12-23, and two more on 2026-12-25
         assertTrue(counts.getOrDefault(MechanicNicheTag.ENVIRONMENTAL_SENSING, 0L) >= 10L);
         // 31 of 136 since 2026-12-23 (28 of 91 before). How the labels spread is no design goal (decisions.md); this only notices a change.
         assertTrue(counts.getOrDefault(MechanicNicheTag.ENVIRONMENTAL_SENSING, 0L) <= 31L,

@@ -130,4 +130,31 @@ public final class Wards {
             }
         };
     }
+
+    /**
+     * A shot the holder's raised shield stops goes back the way it came. Nobody is asked: whoever shot struck first, and
+     * the shot is still theirs, so what it hits on the way back is hit as by any shot and answered for by the game.
+     */
+    public static LiveAbilityEffect returnedFire(DeedServer server) {
+        return new Deed(server, "returned-fire", 1.0, 80) {
+            @Override public boolean applicable(AbilityEventContext context) {
+                return context.liveEvent() instanceof EntityDamageByEntityEvent event && event.getEntity() instanceof Player player && player.isBlocking()
+                        && event.getFinalDamage() <= 0 && event.getDamager() instanceof org.bukkit.entity.AbstractArrow;
+            }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var blow = (EntityDamageByEntityEvent) context.liveEvent();
+                var shot = (org.bukkit.entity.AbstractArrow) blow.getDamager();
+                var came = shot.getVelocity();
+                if (came.lengthSquared() < 1.0E-4) return null;
+                // As fast as it came, or by that share of it: never faster than half as fast again.
+                var back = came.clone().multiply(-Math.min(1.5, output));
+                // The game turns a stopped shot about and lets it drop. Once it has, it is sent on its way back instead.
+                return did(definition, context, "sent the shot back", () -> server.later(() -> {
+                    if (blow.isCancelled() || !shot.isValid()) return;
+                    shot.setVelocity(back);
+                    server.shown(player, shot.getLocation(), 0.4, "electric_spark", "ring", "item.shield.block", 1.6f);
+                }));
+            }
+        };
+    }
 }

@@ -68,8 +68,10 @@ public final class Stage implements Listener {
 
     private final Plugin plugin;
     private long now;
+    /** What joins two things for a while has a keeper of its own, which begins and ends with this one. */
+    private final Bonds bonds;
 
-    private Stage(Plugin plugin) { this.plugin = plugin; }
+    private Stage(Plugin plugin) { this.plugin = plugin; this.bonds = Bonds.start(server()); }
     public static Stage start(Plugin plugin) {
         if (live != null) live.stop();
         live = new Stage(plugin);
@@ -78,11 +80,12 @@ public final class Stage implements Listener {
         return live;
     }
     public void stop() {
+        bonds.stop();
         for (var viewing : new ArrayList<>(views.values())) end(viewing, true);
         for (var hold : new ArrayList<>(holds.values())) release(hold);
         holds.clear();
         for (var body : bodies.values()) scale(body.entity, 1);
-        bodies.clear(); auras.clear(); kept.clear(); soft.clear(); shots.clear(); trails.clear();
+        bodies.clear(); auras.clear(); kept.clear(); soft.clear(); shots.clear(); trails.clear(); dives.clear();
         for (var notice : notices.values()) notice.bar.removeAll();
         notices.clear();
         org.bukkit.event.HandlerList.unregisterAll(this);
@@ -91,6 +94,7 @@ public final class Stage implements Listener {
     public void tick() {
         now++;
         sizes(); holds(); views(); landings(); shots(); notices();
+        bonds.tick();
         if (now % 10 == 0) auras();
         if (now % 20 == 0) effects();
     }
@@ -432,7 +436,7 @@ public final class Stage implements Listener {
         if (!event.isFlying() && hovering(event.getPlayer()) && !event.getPlayer().isOnGround()) event.setCancelled(true);
     }
     /** Another world has its own rules for who flies there. */
-    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { drop(event.getPlayer()); }
+    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { drop(event.getPlayer()); bonds.ended(event.getPlayer()); }
 
     // ------------------------------------------------------------------ being thrown
 
@@ -450,6 +454,17 @@ public final class Stage implements Listener {
             cue(player, player, Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_JUMP, 1.1f);
         });
     }
+    private record Dive(long since, Runnable landed) { }
+    private final Map<UUID, Dive> dives = new HashMap<>();
+    /** Straight down, now. The landing does not hurt however far the fall, and {@code landed} runs once they stand again. */
+    public boolean dive(Player player, Vector down, Runnable landed) {
+        if (!player.isOnline() || player.isDead() || Thrown.player(player, down) == null) return false;
+        soft.put(player.getUniqueId(), new Landing(now, 512));
+        dives.put(player.getUniqueId(), new Dive(now, landed));
+        trails.put(player.getUniqueId(), now + 12);
+        cue(player, player, Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_JUMP, 0.7f);
+        return true;
+    }
     public void toss(Entity thrown, Vector velocity) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!thrown.isValid() || !Thrown.entity(thrown, velocity)) return;
@@ -457,6 +472,16 @@ public final class Stage implements Listener {
         });
     }
     private void landings() {
+        for (var each = dives.entrySet().iterator(); each.hasNext();) {
+            var entry = each.next();
+            Player player = Bukkit.getPlayer(entry.getKey());
+            long fallen = now - entry.getValue().since;
+            // One who never lands, in water or in the void, has slammed nothing.
+            if (player == null || player.isDead() || fallen > 200) { each.remove(); continue; }
+            if (fallen < 2 || !player.isOnGround()) continue;
+            each.remove();
+            entry.getValue().landed.run();
+        }
         soft.entrySet().removeIf(entry -> {
             Player player = Bukkit.getPlayer(entry.getKey());
             long flown = now - entry.getValue().since;
@@ -492,13 +517,14 @@ public final class Stage implements Listener {
         play(seen, at, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f);
     }
     /** As an ender pearl would take them, so that ground closed to pearls is closed to this as well. */
-    public void put(Player player, Location spot) {
+    public boolean put(Player player, Location spot) {
         var from = player.getLocation();
-        if (!player.isOnline() || player.isDead()) return;
+        if (!player.isOnline() || player.isDead()) return false;
         Moved.mark(player, 20);
-        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return;
+        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return false;
         player.setFallDistance(0);
         blink(from, player); blink(spot, player);
+        return true;
     }
     public void swap(Player player, LivingEntity other) {
         if (!other.isValid() || !player.isOnline() || player.isDead() || !other.getWorld().equals(player.getWorld())) return;
@@ -549,17 +575,7 @@ public final class Stage implements Listener {
         GameMode mode = player.getGameMode();
         boolean mayFly = player.getAllowFlight(), flew = player.isFlying();
         var eyes = world.spawn(eye, ItemDisplay.class, made -> { made.setPersistent(false); made.setTeleportDuration(GLIDE); });
-        var likeness = world.spawn(home, Mannequin.class, made -> {
-            made.setPersistent(false);
-            made.setImmovable(true);
-            made.setProfile(io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
-            made.getPersistentDataContainer().set(LIKENESS, PersistentDataType.STRING, player.getUniqueId().toString());
-            // It wears the look of what the holder wears and nothing of its worth: a plain thing of the same kind.
-            for (var slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND)) {
-                var worn = player.getInventory().getItem(slot);
-                if (worn != null && !worn.getType().isAir()) made.getEquipment().setItem(slot, new ItemStack(worn.getType()));
-            }
-        });
+        var likeness = likeness(player, home);
         player.getPersistentDataContainer().set(VIEW, PersistentDataType.STRING, String.format(Locale.ROOT, "%s;%s;%f;%f;%f;%f;%f",
                 mode.name(), world.getUID(), home.getX(), home.getY(), home.getZ(), home.getYaw(), home.getPitch()));
         ours = true;
@@ -573,6 +589,20 @@ public final class Stage implements Listener {
         Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 100, ticks) + 2 * GLIDE + 40);
         views.put(player.getUniqueId(), new Viewing(player, mode, home, place, eyes, likeness, mayFly, flew, now, now + ticks + 2 * GLIDE));
         play(audience(player, home), home, Sound.BLOCK_BEACON_ACTIVATE, 1.6f);
+    }
+    /** Somebody who looks like the player and stands where they are put. Not saved: a stopped server leaves none behind. */
+    private Mannequin likeness(Player player, Location home) {
+        return home.getWorld().spawn(home, Mannequin.class, made -> {
+            made.setPersistent(false);
+            made.setImmovable(true);
+            made.setProfile(io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
+            made.getPersistentDataContainer().set(LIKENESS, PersistentDataType.STRING, player.getUniqueId().toString());
+            // It wears the look of what the holder wears and nothing of its worth: a plain thing of the same kind.
+            for (var slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HAND, EquipmentSlot.OFF_HAND)) {
+                var worn = player.getInventory().getItem(slot);
+                if (worn != null && !worn.getType().isAir()) made.getEquipment().setItem(slot, new ItemStack(worn.getType()));
+            }
+        });
     }
     private void views() {
         for (var viewing : new ArrayList<>(views.values())) {
@@ -642,13 +672,22 @@ public final class Stage implements Listener {
         var body = bodies.remove(player.getUniqueId());
         if (body != null) scale(player, 1);
         auras.remove(player.getUniqueId()); kept.remove(player.getUniqueId()); soft.remove(player.getUniqueId()); trails.remove(player.getUniqueId());
+        dives.remove(player.getUniqueId());
         var notice = notices.remove(player.getUniqueId());
         if (notice != null) notice.bar.removeAll();
+        // Before the game saves them: a rider who leaves would take the mount along, and a carried creature would be dropped unseen.
+        bonds.gone(player);
     }
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());
         if (viewing != null) end(viewing, false);
         drop(event.getEntity());
+        bonds.ended(event.getEntity());
+    }
+    /** Whatever really hurts a player who carries a creature has them set it down. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHurt(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player && event.getFinalDamage() > 0) bonds.hurt(player);
     }
     /** Leaving the eyes, as a spectator can by sneaking, ends the view; it never leaves the holder free to fly about. */
     @EventHandler(priority = EventPriority.LOWEST)
@@ -678,6 +717,8 @@ public final class Stage implements Listener {
         String whose = event.getEntity().getPersistentDataContainer().get(LIKENESS, PersistentDataType.STRING);
         if (whose == null) return;
         event.setCancelled(true);
+        // One that was left to be hunted is struck in vain until its time is up.
+        if (bonds.lure(event.getEntity())) return;
         var viewing = views.get(UUID.fromString(whose));
         if (viewing == null) { event.getEntity().remove(); return; }
         double damage = event.getDamage();
@@ -709,5 +750,86 @@ public final class Stage implements Listener {
             if (watched.rising > 0 && rising <= 0) { each.remove(); reached.add(watched); } else watched.rising = Math.max(watched.rising, rising);
         }
         for (var watched : reached) highest.accept(watched.shooter, watched.shot);
+    }
+
+    // ------------------------------------------------------------------ what joins two things for a while
+
+    private record Look(Particle particle, String shape, Sound sound, float pitch) { }
+    /** How each beginning and each end looks and sounds. A null sound is one that only shows. */
+    private static Look look(Bonds.Cue cue) {
+        return switch (cue) {
+            case LIFTED -> new Look(Particle.CLOUD, "ring", Sound.ENTITY_HORSE_SADDLE, 1.3f);
+            case SET_DOWN -> new Look(Particle.POOF, "burst", Sound.BLOCK_WOOL_FALL, 0.9f);
+            case MOUNTED -> new Look(Particle.CLOUD, "ring", Sound.ENTITY_PIG_SADDLE, 1.0f);
+            case DISMOUNTED -> new Look(Particle.POOF, "burst", Sound.ENTITY_HORSE_SADDLE, 0.7f);
+            case TIED -> new Look(Particle.CRIT, "ring", Sound.ITEM_LEAD_TIED, 1.0f);
+            case LOOSED -> new Look(Particle.POOF, "burst", Sound.ITEM_LEAD_BREAK, 1.0f);
+            case LURE -> new Look(Particle.POOF, "column", Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1.2f);
+            case LURE_GONE -> new Look(Particle.POOF, "burst", Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1.4f);
+            case RECALLED -> new Look(Particle.REVERSE_PORTAL, "trail", null, 1);
+            case GUIDED -> new Look(Particle.END_ROD, "burst", Sound.ENTITY_PHANTOM_FLAP, 1.5f);
+            case GUIDE_OVER -> new Look(Particle.POOF, "trail", Sound.ENTITY_PHANTOM_FLAP, 0.8f);
+            case GATHER -> new Look(Particle.PORTAL, "spiral", Sound.BLOCK_CONDUIT_ACTIVATE, 1.4f);
+            case GATHERING -> new Look(Particle.PORTAL, "ring", null, 1);
+            case GATHER_OVER -> new Look(Particle.POOF, "burst", Sound.BLOCK_CONDUIT_DEACTIVATE, 1.4f);
+            case LIT -> new Look(Particle.SMALL_FLAME, "halo", Sound.ITEM_FLINTANDSTEEL_USE, 1.2f);
+            case DARK -> new Look(Particle.SMOKE, "halo", Sound.BLOCK_CANDLE_EXTINGUISH, 1.0f);
+            case BLOOM -> new Look(Particle.HAPPY_VILLAGER, "ring", Sound.BLOCK_MOSS_PLACE, 1.3f);
+            case WILT -> new Look(Particle.COMPOSTER, "trail", Sound.BLOCK_GRASS_BREAK, 1.3f);
+        };
+    }
+    /** No line is drawn with more particles than this. */
+    private static final int LINE = 48;
+    private Bonds.Server server() {
+        return new Bonds.Server() {
+            @Override public void cue(Player source, Location at, Bonds.Cue cue, double tall) {
+                var look = look(cue);
+                var seen = audience(source, at);
+                puff(seen, at, look.particle, Motion.points(look.shape, tall, now));
+                if (look.sound != null) play(seen, at, look.sound, look.pitch);
+            }
+            @Override public void line(Player source, Location from, Location to, Bonds.Cue as) {
+                if (!from.getWorld().equals(to.getWorld())) return;
+                var along = to.toVector().subtract(from.toVector());
+                int steps = (int) Math.clamp(Math.round(along.length() * 2), 1, LINE);
+                var points = new ArrayList<Vector>();
+                for (int step = 0; step <= steps; step++) points.add(along.clone().multiply(step / (double) steps));
+                puff(audience(source, from), from, look(as).particle, points);
+            }
+            @Override public void spark(Player source, Location at) { puff(audience(source, at), at, Particle.END_ROD, List.of(new Vector())); }
+            @Override public java.util.Collection<Player> near(Player source, Location at) { return audience(source, at); }
+            @Override public java.util.Collection<? extends Player> players() { return Bukkit.getOnlinePlayers(); }
+            @Override public boolean remembers(Player player) {
+                var equipment = plugin instanceof obtuseloot.ObtuseLoot own ? own.getEquipmentAbilities() : null;
+                var worn = equipment == null ? null : equipment.equipped(player.getUniqueId());
+                if (worn == null) return false;
+                for (var binding : worn.values()) {
+                    var abilities = binding.artifact().getAbilities();
+                    if (abilities == null) continue;
+                    for (var entry : abilities.entries()) if (entry.effectPattern() != null && entry.effectPattern().contains(".do-recall-")) return true;
+                }
+                return false;
+            }
+            @Override public LivingEntity likeness(Player of, Location at) { return loaded(at) ? Stage.this.likeness(of, at) : null; }
+            @Override public boolean put(Player player, Location spot) { return Stage.this.put(player, spot); }
+            private static boolean loaded(Location at) { return at.getWorld() != null && at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4); }
+            @Override public boolean air(Location at) { return loaded(at) && at.getBlock().getType().isAir(); }
+            @Override public boolean soil(Location at) {
+                if (!loaded(at)) return false;
+                var block = at.getBlock();
+                return block.getType().isAir() && org.bukkit.Tag.DIRT.isTagged(block.getRelative(org.bukkit.block.BlockFace.DOWN).getType());
+            }
+            @Override public boolean open(Location at) { return loaded(at) && at.getBlock().isPassable() && at.clone().add(0, 1, 0).getBlock().isPassable(); }
+            @Override public void light(Player viewer, Location at, int level) {
+                var light = (org.bukkit.block.data.type.Light) org.bukkit.Material.LIGHT.createBlockData();
+                light.setLevel(Math.clamp(level, 1, light.getMaximumLevel()));
+                viewer.sendBlockChange(at, light);
+            }
+            @Override public void plant(Player viewer, Location at, String what) {
+                var plant = org.bukkit.Material.matchMaterial(what);
+                if (plant != null && plant.isBlock()) viewer.sendBlockChange(at, plant.createBlockData());
+            }
+            @Override public void real(Player viewer, Location at) { if (loaded(at)) viewer.sendBlockChange(at, at.getBlock().getBlockData()); }
+        };
     }
 }

@@ -31,6 +31,16 @@ public interface DeedServer {
     boolean artifact(org.bukkit.inventory.ItemStack stack);
     /** Whether consuming this is eating: a potion, milk or an ominous bottle is consumed just the same. */
     boolean food(org.bukkit.inventory.ItemStack stack);
+    /**
+     * Particles in one of the shapes a verb can show and a sound, by the game's names for them, for whoever is near
+     * and may know the player is there. Nothing where there is no server.
+     */
+    default void shown(Player source, org.bukkit.Location at, double tall, String particle, String shape, String sound, float pitch) { }
+    /**
+     * Sends the player straight down at that speed, as any throw is sent. The landing that follows does not hurt them,
+     * and {@code landed} runs once they stand again. False when they could not be thrown now.
+     */
+    default boolean dive(Player player, org.bukkit.util.Vector down, Runnable landed) { return false; }
     /** Has the creature walk to the player and stay within three blocks of them, for that many ticks. */
     default void summon(org.bukkit.entity.Mob mob, Player to, double speed, int ticks) { mob.getPathfinder().moveTo(to, speed); }
 
@@ -48,6 +58,16 @@ public interface DeedServer {
         }
         @Override public boolean boost(Player player) {
             return player.isGliding() && player.fireworkBoost(new org.bukkit.inventory.ItemStack(org.bukkit.Material.FIREWORK_ROCKET)) != null;
+        }
+        @Override public void shown(Player source, org.bukkit.Location at, double tall, String particle, String shape, String sound, float pitch) {
+            var stage = obtuseloot.abilities.verbs.Stage.live();
+            if (stage == null) return;
+            stage.show(source, at, tall, particle, shape);
+            stage.sound(source, at, sound, pitch);
+        }
+        @Override public boolean dive(Player player, org.bukkit.util.Vector down, Runnable landed) {
+            var stage = obtuseloot.abilities.verbs.Stage.live();
+            return stage != null && stage.dive(player, down, landed);
         }
         @Override public void later(Runnable task) { Bukkit.getScheduler().runTask(ObtuseLoot.get(), task); }
         /** Not a chain of next-tick tasks: a task that a running task schedules for at once runs in the same tick. */

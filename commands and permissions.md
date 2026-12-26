@@ -86,6 +86,7 @@ Ability ids:
 | Smoke Veil | `stealth.smoke_veil` | A blow that leaves you weak makes the creatures hunting you lose sight of you. |
 | Clean Blood | `survival.clean_blood` | Now and then you shake off poison, wither and other afflictions as they set in. |
 | Shield Shove | `combat.shield_shove` | Whoever strikes your raised shield is thrown back. |
+| Returned Fire | `combat.returned_fire` | A shot your raised shield stops flies back the way it came. |
 | Marking Strike | `combat.marking_strike` | A creature you strike glows through walls for a while. |
 | Staggering Blow | `combat.staggering_blow` | Your first blow slows a creature that was not after you. |
 | Grapple Strike | `combat.grapple_strike` | Strike while sneaking to pull a creature toward you. |
@@ -109,6 +110,7 @@ Ability ids:
 | Stoke | `engineering.stoke` | Hold it and right-click a burning furnace to hurry what is cooking. |
 | Glide Burst | `mobility.glide_burst` | Sneak while gliding to be thrown forward. |
 | Slide | `mobility.slide` | Sneak while sprinting to slide forward. |
+| Ground Slam | `mobility.ground_slam` | Sneak while falling three blocks or more to dive: the landing spares you and tosses up what is near. |
 | Night Eyes | `sensing.night_eyes` | Sneak in the dark to see for a while. |
 | Light Step | `survival.light_step` | You do not trample farmland. |
 | Averted Gaze | `stealth.averted_gaze` | Endermen do not mind you looking at them. |

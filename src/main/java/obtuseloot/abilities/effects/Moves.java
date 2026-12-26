@@ -51,6 +51,29 @@ public final class Moves {
         };
     }
 
+    /**
+     * Sneaking while falling from three blocks or more sends the holder straight down. That landing does not hurt them,
+     * and whatever stands within three blocks of it is tossed up a little: each is asked for as for a blow, and one that
+     * may not be harmed stays where it is.
+     */
+    public static LiveAbilityEffect groundSlam(DeedServer server) {
+        return new OnSneak(server, "ground-slam", 1.5, 100) {
+            @Override boolean fits(Player player) {
+                return player.getFallDistance() >= 3 && !player.isGliding() && !player.isSwimming() && !player.isFlying() && !player.isInsideVehicle();
+            }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var down = new org.bukkit.util.Vector(0, -Math.min(2.5, output), 0);
+                return did(definition, context, "you dive", () -> server.dive(player, down, () -> {
+                    for (var near : player.getNearbyEntities(3, 3, 3)) {
+                        if (!(near instanceof org.bukkit.entity.LivingEntity creature) || !creature.isValid() || creature.isInsideVehicle()) continue;
+                        if (obtuseloot.protection.Ask.harm(player, creature)) obtuseloot.movement.Thrown.entity(creature, new org.bukkit.util.Vector(0, 0.45, 0));
+                    }
+                    server.shown(player, player.getLocation(), 0, "dust_plume", "ring", "item.mace.smash_ground", 0.9f);
+                }));
+            }
+        };
+    }
+
     /** Sneaking in the dark lets the holder see for a while. */
     public static LiveAbilityEffect nightEyes(DeedServer server) {
         return new OnSneak(server, "night-eyes", 45, 200) {

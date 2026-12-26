@@ -108,7 +108,7 @@ public final class AbilityInheritance {
         return template.id().equals(SenseEffect.ID) ? sense(change.begin()) : StoredAbilities.entry(template);
     }
 
-    private StoredAbilities.Entry sense(Sense sense) { return StoredAbilities.entry(registry.templateById(SenseEffect.ID), sense, sense.name(registry.acts())); }
+    private StoredAbilities.Entry sense(Sense sense) { return StoredAbilities.entry(registry.templateById(SenseEffect.ID), sense, registry.name(sense)); }
     private static void add(List<StoredAbilities.Entry> entries, StoredAbilities.Entry added) {
         if (entries.stream().noneMatch(entry -> entry.id().equals(added.id()))) entries.add(added);
     }

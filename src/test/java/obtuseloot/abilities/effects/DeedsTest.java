@@ -100,6 +100,13 @@ class DeedsTest {
                 }, f -> f.sees("hunter.setTarget(null)")),
                 use("combat.shield_shove", f -> { f.blocking = true; return f.blocked(f.creature("attacker", Zombie.class, EntityType.ZOMBIE, 3, 0)); },
                         f -> assertTrue(f.vector("attacker.setVelocity").getX() > 0 && f.vector("attacker.setVelocity").getZ() == 0, "away from the holder")),
+                use("combat.returned_fire", f -> { f.blocking = true; return f.blocked(f.creature("shot", Arrow.class, EntityType.ARROW, 3, 0, "getVelocity", new Vector(-2, 0.1, 0))); },
+                        f -> {
+                            assertTrue(f.vector("shot.setVelocity").getX() > 0 && f.vector("shot.setVelocity").getY() < 0, "back the way it came");
+                            assertTrue(f.vector("shot.setVelocity").length() <= 1.5 * new Vector(-2, 0.1, 0).length() + 1e-9, "and not much faster");
+                            f.sees("shown electric_spark ring item.shield.block");
+                            assertEquals(List.of(), f.asked, "whoever shot struck first");
+                        }),
                 use("combat.marking_strike", f -> f.strike(f.creature("target", Zombie.class, EntityType.ZOMBIE, 2, 0)), f -> f.sees("target gets glowing")),
                 use("combat.staggering_blow", f -> f.strike(f.creature("target", Cow.class, EntityType.COW, 2, 0)), f -> f.sees("target gets slowness")),
                 use("combat.grapple_strike", f -> { f.sneaking = true; return f.strike(f.creature("target", Zombie.class, EntityType.ZOMBIE, 4, 0)); },
@@ -152,6 +159,20 @@ class DeedsTest {
                         f -> { assertTrue(f.number("furnace.setCookTime") > 50 && f.number("furnace.setCookTime") < 200); f.sees("furnace.update("); }),
                 use("mobility.glide_burst", f -> { f.gliding = true; f.velocity = new Vector(0, -.2, .4); return f.sneak(true); },
                         f -> f.sees("Holder.boost")),
+                use("mobility.ground_slam", f -> {
+                    f.fall = 5;
+                    f.around(f.creature("cow", Cow.class, EntityType.COW, 2, 0, "isInsideVehicle", false), f.creature("kept cow", Cow.class, EntityType.COW, 0, 2, "isInsideVehicle", false),
+                            f.dropped("gem", Material.DIAMOND, 1));
+                    f.guards = (kind, about) -> !String.valueOf(about).equals("kept cow");
+                    return f.sneak(true);
+                }, f -> {
+                    assertTrue(f.vector("Holder.dive").getY() < -1 && f.vector("Holder.dive").getX() == 0, "straight down");
+                    assertTrue(f.vector("cow.setVelocity").getY() > 0, "tossed up");
+                    assertEquals(0, f.count("kept cow.setVelocity"), "one that may not be harmed stays put");
+                    assertEquals(0, f.count("gem."), "and so does what does not live");
+                    assertEquals(List.of("harm", "harm"), f.asked);
+                    f.sees("shown dust_plume ring item.mace.smash_ground");
+                }),
                 use("mobility.slide", f -> { f.sprinting = true; f.velocity = new Vector(0, -.08, .2); return f.sneak(true); }, f -> {
                     var slide = f.vector("Holder.setVelocity");
                     assertTrue(slide.getZ() > .2 && slide.getX() == 0 && slide.getY() <= 0, "forward along the ground: " + slide);
@@ -233,6 +254,12 @@ class DeedsTest {
                     f.blocking = true;
                     return new EntityDamageByEntityEvent(f.creature("attacker", Zombie.class, EntityType.ZOMBIE, 3, 0), f.holder, DamageCause.ENTITY_ATTACK, f.source, 5);
                 }),
+                idle("combat.returned_fire", "the shield is not raised", f -> f.blocked(f.creature("shot", Arrow.class, EntityType.ARROW, 3, 0, "getVelocity", new Vector(-2, 0.1, 0)))),
+                idle("combat.returned_fire", "a blow is no shot", f -> { f.blocking = true; return f.blocked(f.creature("attacker", Zombie.class, EntityType.ZOMBIE, 3, 0)); }),
+                idle("combat.returned_fire", "the shot got through", f -> {
+                    f.blocking = true;
+                    return new EntityDamageByEntityEvent(f.creature("shot", Arrow.class, EntityType.ARROW, 3, 0, "getVelocity", new Vector(-2, 0.1, 0)), f.holder, DamageCause.PROJECTILE, f.source, 5);
+                }),
                 idle("combat.marking_strike", "it glows already", f -> f.strike(f.creature("target", Zombie.class, EntityType.ZOMBIE, 2, 0, "isGlowing", true))),
                 idle("combat.marking_strike", "the blow kills", f -> f.strike(f.creature("target", Zombie.class, EntityType.ZOMBIE, 2, 0, "getHealth", 2.0))),
                 idle("combat.staggering_blow", "it was after you already", f -> f.strike(f.creature("target", Zombie.class, EntityType.ZOMBIE, 2, 0, "getTarget", f.holder))),
@@ -297,6 +324,10 @@ class DeedsTest {
                 idle("engineering.stoke", "all but done", f -> f.rightClick(f.furnace(100, 199, 200))),
                 idle("mobility.glide_burst", "not gliding", f -> f.sneak(true)),
                 idle("mobility.glide_burst", "standing up again", f -> { f.gliding = true; return f.sneak(false); }),
+                idle("mobility.ground_slam", "not falling", f -> f.sneak(true)),
+                idle("mobility.ground_slam", "a short drop", f -> { f.fall = 2; return f.sneak(true); }),
+                idle("mobility.ground_slam", "gliding", f -> { f.fall = 5; f.gliding = true; return f.sneak(true); }),
+                idle("mobility.ground_slam", "getting up again", f -> { f.fall = 5; return f.sneak(false); }),
                 idle("mobility.slide", "not sprinting", f -> f.sneak(true)),
                 idle("mobility.slide", "gliding", f -> { f.sprinting = f.gliding = true; return f.sneak(true); }),
                 idle("mobility.slide", "looking straight down", f -> { f.sprinting = true; f.pitch = 90; return f.sneak(true); }),
@@ -349,7 +380,7 @@ class DeedsTest {
         var catalog = new AbilityRegistry();
         var deeds = catalog.registrations().stream().filter(entry -> entry.liveEffect() instanceof Deed).toList();
         var worn = catalog.registrations().stream().filter(entry -> entry.passiveEffect() instanceof AttributeBonus).toList();
-        assertEquals(38, deeds.size());
+        assertEquals(40, deeds.size());
         assertEquals(7, worn.size());
         Stream.concat(deeds.stream(), worn.stream()).forEach(entry -> assertFalse(entry.playerHint() == null || entry.playerHint().isBlank(), entry.template().id()));
         var ids = deeds.stream().map(entry -> entry.template().id()).collect(Collectors.toCollection(TreeSet::new));
@@ -853,7 +884,7 @@ class DeedsTest {
         java.util.function.BiPredicate<String, Object> guards = (kind, about) -> this.allow;
         boolean allow = true, granted = true, artifact, hold, online = true, sneaking, gliding, sprinting, blocking, arrowThere = true, lit, otherOpen;
         double health = 20;
-        float pitch;
+        float pitch, fall;
         int food = 20, light, cropAge, creatures;
         Vector velocity = new Vector();
         Material ground = Material.AIR, doorType = Material.OAK_DOOR;
@@ -881,6 +912,8 @@ class DeedsTest {
                 @Override public boolean has(LivingEntity on, String name) { return !granted; }
                 @Override public boolean boost(Player player) { note(player + ".boost"); return true; }
                 @Override public void later(Runnable task) { later.add(task); }
+                @Override public boolean dive(Player player, Vector down, Runnable landed) { note(player + ".dive", down); later.add(landed); return true; }
+                @Override public void shown(Player source, Location at, double tall, String particle, String shape, String sound, float pitch) { did.add("shown " + particle + " " + shape + " " + sound); }
                 @Override public boolean allowed(Event about) { asked.add(about.getClass().getSimpleName()); return allow; }
                 @Override public AttributeInstance attribute(Player player, String name) { attributeAsked = name; return attribute; }
                 @Override public boolean artifact(ItemStack stack) { return artifact; }
@@ -907,7 +940,7 @@ class DeedsTest {
                     }));
             holder = creature("Holder", Player.class, EntityType.PLAYER, 0, 0, "getUniqueId", HOLDER, "hasPermission", true, "isOp", false,
                     "getLocation", now(() -> new Location(world, 0, 64, 0, 0, pitch)), "getEyeLocation", now(() -> new Location(world, 0, 65.6, 0, 0, pitch)),
-                    "isOnline", now(() -> online), "isSneaking", now(() -> sneaking), "isGliding", now(() -> gliding), "isSprinting", now(() -> sprinting),
+                    "isOnline", now(() -> online), "getFallDistance", now(() -> fall), "isSneaking", now(() -> sneaking), "isGliding", now(() -> gliding), "isSprinting", now(() -> sprinting),
                     "isSwimming", false, "isFlying", false, "isInsideVehicle", false, "canSee", true, "isBlocking", now(() -> blocking), "getHealth", now(() -> health),
                     "getFoodLevel", now(() -> food), "getGameMode", now(() -> mode), "getVelocity", now(() -> velocity.clone()), "getMaximumAir", 300,
                     "getStatistic", 1000, "collidesAt", false, "getNearbyEntities", near, "getInventory", fake("pockets", PlayerInventory.class, "getItemInMainHand", new Stack(Material.DIAMOND_AXE, 1),

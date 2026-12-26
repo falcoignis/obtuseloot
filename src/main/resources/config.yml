@@ -321,10 +321,12 @@ abilities:
     sense:
       recovery-ticks: 20
     # What an evolved ability does costs recovery too, and the same number is how long one of its charges takes to
-    # come back. Each of the ten plain actions has a base cost in ticks; what grows with its reach or its length is
+    # come back. Each of the plain actions has a base cost in ticks; what grows with its reach or its length is
     # added by the plugin. The defaults are set by hand. To change one, give its base cost here, for example:
     #   verb_push: { recovery-ticks: 40 }    # also verb_toss 40, verb_hold 40, verb_give 40, verb_size 60, verb_put 60,
-    #                                        # verb_view 100, verb_swap 200; verb_show and verb_sound cost nothing
+    #                                        # verb_view 100, verb_swap 200, verb_guide 40, verb_tether 60, verb_gather 60,
+    #                                        # verb_carry 100, verb_lantern 100, verb_ride 200, verb_lure 200,
+    #                                        # verb_recall 300; verb_show, verb_sound and verb_strew cost nothing
     # A charge that comes back by something the holder does is paid in ticks per deed:
     #   deed_on_slay: { recovery-ticks: 600 }   # also deed_on_breed 600, deed_on_eat 300, deed_on_craft 200,
     #                                           # deed_on_block_harvest 100, and 40 for any other (deed_on_jump, ...)

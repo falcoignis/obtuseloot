@@ -397,8 +397,10 @@ public class AbilityRegistry {
                         "A blow that leaves you weak makes the creatures hunting you lose sight of you.", Wards.smokeVeil(server)),
                 deed("survival.clean_blood", "Clean Blood", survival, AbilityFamily.SURVIVAL, hurt, AbilityMechanic.DEFENSIVE_THRESHOLD, steady,
                         "Now and then you shake off poison, wither and other afflictions as they set in.", Wards.cleanBlood(server)),
-                deed("combat.shield_shove", "Shield Shove", combat, AbilityFamily.BRUTALITY, hurt, AbilityMechanic.RETALIATION, kinetic,
+                deed("combat.shield_shove", "Shield Shove", combat, AbilityFamily.BRUTALITY, AbilityTrigger.ON_BLOCKED, AbilityMechanic.RETALIATION, kinetic,
                         "Whoever strikes your raised shield is thrown back.", Wards.shieldShove(server)),
+                deed("combat.returned_fire", "Returned Fire", combat, AbilityFamily.PRECISION, AbilityTrigger.ON_BLOCKED, AbilityMechanic.RETALIATION, precise,
+                        "A shot your raised shield stops flies back the way it came.", Wards.returnedFire(server)),
                 deed("combat.marking_strike", "Marking Strike", combat, AbilityFamily.PRECISION, strike, AbilityMechanic.MARK, precise,
                         "A creature you strike glows through walls for a while.", Strikes.marking(server)),
                 deed("combat.staggering_blow", "Staggering Blow", combat, AbilityFamily.BRUTALITY, strike, AbilityMechanic.CHAIN_ESCALATION, kinetic,
@@ -443,6 +445,8 @@ public class AbilityRegistry {
                         "Hold it and right-click a burning furnace to hurry what is cooking.", Gestures.stoke(server)),
                 deed("mobility.glide_burst", "Glide Burst", travel, AbilityFamily.MOBILITY, sneak, AbilityMechanic.MOVEMENT_ECHO, kinetic,
                         "Sneak while gliding to be thrown forward.", Moves.glideBurst(server)),
+                deed("mobility.ground_slam", "Ground Slam", travel, AbilityFamily.BRUTALITY, sneak, AbilityMechanic.MOVEMENT_ECHO, kinetic,
+                        "Sneak while falling three blocks or more to dive: the landing spares you and tosses up what is near.", Moves.groundSlam(server)),
                 deed("mobility.slide", "Slide", travel, AbilityFamily.MOBILITY, sneak, AbilityMechanic.MOVEMENT_ECHO, kinetic,
                         "Sneak while sprinting to slide forward.", Moves.slide(server)),
                 deed("sensing.night_eyes", "Night Eyes", AbilityCategory.SENSING_INFORMATION, AbilityFamily.PRECISION, sneak, AbilityMechanic.SENSE_PING, precise,
@@ -542,25 +546,41 @@ public class AbilityRegistry {
      * new item like any base ability and belongs to that item's line from then on, which may turn every part of it into
      * something else. {@code only} narrows the kinds of item it starts on beyond what its occasion already asks for.
      */
-    public record Starter(obtuseloot.abilities.sense.Sense sense, Set<obtuseloot.artifacts.EquipmentRole> only) {
+    public record Starter(obtuseloot.abilities.sense.Sense sense, Set<obtuseloot.artifacts.EquipmentRole> only, String name) {
         public boolean fits(obtuseloot.artifacts.Artifact item) {
             if (only.isEmpty() || !obtuseloot.artifacts.EquipmentArchetype.isEquipment(item.getItemCategory())) return only.isEmpty();
             var kind = obtuseloot.artifacts.EquipmentArchetype.fromId(item.getItemCategory());
             return only.stream().anyMatch(kind::hasRole);
         }
     }
+    /** The names given by hand, by the ability they were given to as it is written. */
+    private final Map<String, String> named = new java.util.HashMap<>();
+    /**
+     * What an evolved ability is called. One that is still exactly a starting ability that was given a name goes by it;
+     * once a line has changed any part of it, it is something else and is named after what it does, like all the others.
+     */
+    public String name(obtuseloot.abilities.sense.Sense sense) {
+        String given = named.get(sense.encode());
+        return given != null ? given : sense.name(acts);
+    }
+    private Starter starter(String name, String program, obtuseloot.artifacts.EquipmentRole... only) {
+        var made = starter(program, only);
+        named.put(made.sense().encode(), name);
+        return new Starter(made.sense(), made.only(), name);
+    }
     private Starter starter(String program, obtuseloot.artifacts.EquipmentRole... only) {
         var written = obtuseloot.abilities.sense.Sense.parse(program);
         // Every dial is set to something this server has: a name the game no longer knows gives way to one it does.
         var tell = written.tell().stream().map(reading -> reading.act() == null || verbs.get(reading.act()) == null ? reading
                 : new obtuseloot.abilities.sense.Sense.Reading(reading.of(), verbs.get(reading.act()).skill().property(reading.args()))).toList();
-        return new Starter(new obtuseloot.abilities.sense.Sense(written.input(), written.pace(), written.when(), tell), Set.of(only));
+        return new Starter(new obtuseloot.abilities.sense.Sense(written.input(), written.pace(), written.when(), tell), Set.of(only), null);
     }
     /**
      * The first four are the owner's own examples (2026-12-24): a shot that hangs at its highest point while its holder
      * looks from there, a spear that vaults over what it strikes, armor that makes its wearer one block tall, and armor
      * that makes them three. The rest are in the same spirit, and between them use every verb and every way an ability
-     * can come back, so that all of it is there for lines to recombine.
+     * can come back, so that all of it is there for lines to recombine. Those with a name of their own came with the
+     * verbs that join two things for a while (2026-12-25).
      */
     private final List<Starter> starters = List.of(
             starter("on_projectile_apex tell target.do-hold-10 + target.do-view-10"),
@@ -580,7 +600,17 @@ public class AbilityRegistry {
             starter("on_worn when holder.time is night tell holder.do-give-night_vision-5 + holder.do-show-end_rod-halo"),
             starter("on_worn tell holder.do-show-flame-spiral"),
             starter("on_strike tell target.do-show-flame-burst + target.do-sound-block.amethyst_block.chime-12"),
-            starter("on_slay tell holder.do-give-speed-6 + holder.do-show-happy_villager-column"));
+            starter("on_slay tell holder.do-give-speed-6 + holder.do-show-happy_villager-column"),
+            starter("Shepherd's Shoulders", "on_entity_inspect tell target.do-carry-20", obtuseloot.artifacts.EquipmentRole.TOOL),
+            starter("Borrowed Legs", "on_entity_inspect holds 2 by clock tell target.do-ride-30", obtuseloot.artifacts.EquipmentRole.SPEAR),
+            starter("Drover's Line", "on_entity_inspect tell target.do-tether-6-15"),
+            starter("Shed Skin", "on_hurt when holder.health below 8 tell holder.do-lure-8"),
+            starter("Second Thoughts", "on_hurt holds 1 by clock when holder.health below 6 tell holder.do-recall-5",
+                    obtuseloot.artifacts.EquipmentRole.BOOTS, obtuseloot.artifacts.EquipmentRole.LEGGINGS),
+            starter("Falconer's Arrow", "on_shoot tell target.do-guide-6-3"),
+            starter("Gravity Well", "on_projectile_land tell target.do-gather-6-5"),
+            starter("Lantern Bearer", "on_worn tell holder.do-lantern-12-60", obtuseloot.artifacts.EquipmentRole.HELMET),
+            starter("Bloomwalk", "on_world_scan tell holder.do-strew-poppy", obtuseloot.artifacts.EquipmentRole.BOOTS));
     public List<Starter> starters() { return starters; }
 
     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */

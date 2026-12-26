@@ -81,6 +81,8 @@ Base abilities:
 | Mender's Touch, Open Hand, Shared Meal, Companion's Pace, Town Crier | help or tell another player | none: they only help or inform |
 | Pack Order, Nursery | act on the holder's own pets and the young they bred | none |
 | Marking Strike, Staggering Blow, Grapple Strike, Shield Shove | follow a blow | none: the blow itself went through the game and through every guard |
+| Ground Slam | tosses up each creature near where its holder lands | harm, for each; the dive itself asks nobody |
+| Returned Fire | sends back a shot the shield stopped | none: whoever shot struck first, and what the shot hits on its way back is the game's own hit |
 | Guardian Strike, Smoke Veil, Averted Gaze, Unhaunted, Hive Friend | change whom a creature is after | none: they concern the holder alone |
 | Magnet Hands, Reaper's Reach, Arrow Recall, Smelter's Touch | move or change drops that are the holder's | none |
 | Light Step and the wards against damage | change the event that set them off | none |
@@ -94,6 +96,12 @@ The plain acts of evolved abilities:
 | swap | a creature the holder met, and the holder | harm for the creature unless a blow set it off; enter for the holder, always |
 | put | the holder | enter |
 | push, view, show, sound | the holder, or nothing at all | none |
+| carry, ride | a creature the holder met | tend, unless a blow set the ability off; a carried creature is asked for again, once a second, wherever its bearer has moved on to |
+| tether | a creature the holder met | tend for an animal, harm for anything else; none after a blow |
+| lure | each creature that is after the holder | harm, once for each, while the likeness stands |
+| recall | the holder | enter, for where they stood |
+| gather | loose items and experience | use, for the place and once for each block a thing lies in |
+| guide, lantern, strew | a shot of the holder's own; blocks that are shown and never set | none |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is
@@ -186,10 +194,13 @@ Every other claim or region plugin is asked by events only. What that cannot cov
 
 An anticheat follows what the server tells a player's game. The plugin keeps to what an anticheat can follow:
 
-- **A throw** (push, toss, Slide, Grapple Strike, Shield Shove, the double jump) is one speed set once, the way a blow
+- **A throw** (push, toss, Slide, Ground Slam, Grapple Strike, Shield Shove, the double jump) is one speed set once, the way a blow
   knocks a player back. It is never faster than `motion.max-speed`, and the same player is not thrown again in that
   tick or the next: a second throw then simply does not happen.
-- **Being carried** (put, swap, the end of a view) is a teleport.
+- **Being carried** (put, swap, recall, the end of a view) is a teleport.
+- **Riding** (ride) is the game's own mounting, and so is a creature on a player's shoulders (carry). The rider is
+  marked for as long as the ride lasts, the bearer for a second when the creature gets on and off. A tethered creature
+  is thrown, never its holder.
 - **Hanging in the air** (hold, on the holder) uses the ability to fly: the player is made to fly at no speed and
   cannot stop flying until the hold ends, when what they could do before is given back. It is also given back when they
   leave, die, change world or game mode, and when the plugin stops; it is written on the player, so that after a crash
