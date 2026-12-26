@@ -97,8 +97,11 @@ final class MoreVerbs {
             // A body that nobody can move stands there, and what it stands on feels it. So it is put only where the
             // holder may build, as a figure set up by hand would be, and never on a plate or a wire: seen on a server,
             // a likeness on the plate before somebody else's iron door opened it.
-            var feet = at.getBlock().getType();
-            if (feet.name().endsWith("_PRESSURE_PLATE") || feet == org.bukkit.Material.TRIPWIRE) return null;
+            // The body is six tenths of a block wide, so near an edge it stands on the next block as well.
+            for (double x : new double[] {-0.3, 0.3}) for (double z : new double[] {-0.3, 0.3}) {
+                var feet = at.clone().add(x, 0, z).getBlock().getType();
+                if (feet.name().endsWith("_PRESSURE_PLATE") || feet == org.bukkit.Material.TRIPWIRE) return null;
+            }
             if (!Ask.build(player, at.getBlock())) return null;
             return doing(doing, args, () -> bonds.lure(player, at, count("lasts", args) * 20L));
         }

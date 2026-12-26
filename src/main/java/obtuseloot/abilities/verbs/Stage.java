@@ -532,6 +532,8 @@ public final class Stage implements Listener {
         Location mine = player.getLocation(), theirs = other.getLocation();
         var spot = standing(player, theirs.clone().setDirection(mine.getDirection()));
         if (spot == null) return;
+        // Asked about where the other stood; where the holder's feet fit only a block or two higher, that is asked about too.
+        if (spot.getBlockY() != theirs.getBlockY() && !obtuseloot.protection.Ask.enter(player, spot)) return;
         Long marked = Moved.marked(player);
         Moved.mark(player, 20);
         if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) { Moved.back(player, marked); return; }

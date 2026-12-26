@@ -140,7 +140,7 @@ public final class Bonds {
 
     private static final class Carry {
         final Player player; final LivingEntity creature; final long until;
-        int x, z;
+        int x, y, z;
         Carry(Player player, LivingEntity creature, long until) { this.player = player; this.creature = creature; this.until = until; }
     }
     private final Map<UUID, Carry> carries = new HashMap<>();
@@ -159,7 +159,7 @@ public final class Bonds {
         Moved.mark(player, 20);
         var carry = new Carry(player, creature, now + ticks);
         var from = player.getLocation();
-        carry.x = from.getBlockX(); carry.z = from.getBlockZ();
+        carry.x = from.getBlockX(); carry.y = from.getBlockY(); carry.z = from.getBlockZ();
         carries.put(player.getUniqueId(), carry);
         server.cue(player, from, Cue.LIFTED, player.getHeight());
     }
@@ -171,8 +171,8 @@ public final class Bonds {
             if (now % 20 != 0) continue;
             // Carried somewhere else, it is asked for again: nobody brings a creature to where they may not tend it.
             var at = player.getLocation();
-            if (at.getBlockX() == carry.x && at.getBlockZ() == carry.z) continue;
-            carry.x = at.getBlockX(); carry.z = at.getBlockZ();
+            if (at.getBlockX() == carry.x && at.getBlockY() == carry.y && at.getBlockZ() == carry.z) continue;
+            carry.x = at.getBlockX(); carry.y = at.getBlockY(); carry.z = at.getBlockZ();
             if (!Ask.tend(player, carry.creature)) setDown(carry);
         }
     }
@@ -236,7 +236,9 @@ public final class Bonds {
 
     // ------------------------------------------------------------------ on a line
 
-    private record Tether(Player player, LivingEntity creature, double far, long until) { }
+    /** {@code asked}: the block the creature stood in when its guard was last asked. */
+    private record Tether(Player player, LivingEntity creature, double far, long until, int[] asked) { }
+    private static int[] block(Location at) { return new int[] {at.getBlockX(), at.getBlockY(), at.getBlockZ()}; }
     private final Map<UUID, Tether> tethers = new HashMap<>();
     /** The line gives this much before it snaps. */
     private static final double SNAPS = 24;
@@ -249,7 +251,7 @@ public final class Bonds {
         if (!player.isOnline() || player.isDead() || !creature.isValid() || creature.isInsideVehicle()) return;
         var old = tethers.get(player.getUniqueId());
         if (old != null) loose(old);
-        tethers.put(player.getUniqueId(), new Tether(player, creature, far, now + ticks));
+        tethers.put(player.getUniqueId(), new Tether(player, creature, far, now + ticks, block(creature.getLocation())));
         server.cue(player, creature.getLocation(), Cue.TIED, creature.getHeight());
     }
     private void tethers() {
@@ -261,6 +263,12 @@ public final class Bonds {
             double apart = mine.distance(its);
             if (apart > tether.far + SNAPS) { loose(tether); continue; }
             long left = tether.until - now;
+            // Drawn somewhere else, it is asked for again, as a carried one is: a line does not take a creature to
+            // where its holder may not tend it.
+            if (left % 20 == 0 && !java.util.Arrays.equals(tether.asked, block(its))) {
+                System.arraycopy(block(its), 0, tether.asked, 0, 3);
+                if (!Ask.tend(player, creature)) { loose(tether); continue; }
+            }
             if (left % 4 == 0) server.line(player, mine.clone().add(0, 1, 0), its.clone().add(0, creature.getHeight() / 2, 0), Cue.TIED);
             if (left % 5 != 0 || apart <= tether.far || creature.isInsideVehicle()) continue;
             // Drawn back gently, the more the farther it strayed, and lifted enough to come over the edge of a block.

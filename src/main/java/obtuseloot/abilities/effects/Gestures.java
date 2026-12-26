@@ -75,8 +75,11 @@ public final class Gestures {
                 for (Entity near : clicked.getNearbyEntities(reach, 4, reach)) if (near instanceof Mob mob && near.getType() == clicked.getType() && !mob.isLeashed()) flock.add(mob);
                 if (flock.size() < 2) return null; // nobody else to call
                 // The click asked for the animal that was clicked. Whoever guards each of the others is asked, and one that may
-                // not be called stays where it is. With nobody left to call, nothing was done.
-                var free = flock.stream().filter(mob -> mob == clicked || !comes(mob, player) || mayTend(player, mob)).toList();
+                // not be called stays where it is. One that stands here already is asked about as well: it is held in its
+                // place as long as the others walk. With nobody left to call, nothing was done.
+                // Where nobody would come, nobody is troubled with a question.
+                if (flock.stream().noneMatch(mob -> comes(mob, player))) return null;
+                var free = flock.stream().filter(mob -> mob == clicked || mayTend(player, mob)).toList();
                 if (free.size() < flock.size()) {
                     flock.retainAll(free);
                     if (flock.stream().noneMatch(mob -> mob != clicked && comes(mob, player))) return null;

@@ -253,6 +253,28 @@ class MoreVerbsTest {
         }
     }
 
+    /** A line pulls a creature along with its holder, so it could take it out of ground where it may be tended. */
+    @Test void aTetheredCreatureDrawnToWhereItMayNotBeTendedIsLetGo() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            double[] at = {3};
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 3, 0, "isInsideVehicle", false, "getHeight", 1.4, "getLocation", now(() -> new Location(f.world, at[0], 64, 0)));
+            act(f, "tether", body.player, CLICK, thing(3, 0), cow, Sense.Reach.MET, "8", "20").commit().run();
+            shown.ticks(40);
+            assertEquals(List.of("tend"), f.asked, "where it stays, nobody is asked again");
+            assertTrue(shown.bonds.tethered(body.player, cow));
+            at[0] = 6;
+            shown.ticks(20);
+            assertEquals(List.of("tend", "tend"), f.asked, "somewhere else, its guard is asked again");
+            assertTrue(shown.bonds.tethered(body.player, cow));
+            at[0] = 2;
+            f.guards = (kind, about) -> false;
+            shown.ticks(20);
+            f.sees("cue LOOSED");
+            assertFalse(shown.bonds.tethered(body.player, cow), "where it may not be tended the line lets go");
+        }
+    }
+
     @Test void aTetherByClickDoesNothingAndCostsNothingWhenTheCreatureMayNotBeTended() throws Exception {
         try (var f = new Fixture(); var shown = new Shown(f)) {
             f.allow = false;
