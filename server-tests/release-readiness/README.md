@@ -1001,7 +1001,7 @@ Other things seen:
 - The very first run stopped after N7-1 with `IllegalStateException: Storage is refusing writes; not creating
   artifact:…` from `ArtifactManager.registerItem`, 15 seconds after the players joined, when the probe made the next
   item. Nothing else was in the log, the machine's disk answered a sync in 2 ms when measured afterwards, and it did
-  not happen again in eight later runs. Not explained. The run's folder is kept on the helper's machine.
+  not happen again in six later runs. Not explained. The run's folder is kept on the helper's machine.
 - N7-4: a holder standing on a plate is refused too (`refused-on-a-plate`), with the plate powered by their own weight
   before and after, as expected.
 - N7-10: the game's own shield sends the arrow back at about 0.15 blocks a tick; Returned Fire at 1.49.
