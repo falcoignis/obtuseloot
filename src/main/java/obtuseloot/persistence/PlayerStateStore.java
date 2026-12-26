@@ -87,6 +87,10 @@ public interface PlayerStateStore extends ArtifactStore, ReputationStore, Lineag
     default boolean writesFailing() {
         return false;
     }
+    /** Why {@link #writesFailing()} is true, for the log: a refusal seen once on a server could not be explained without it. */
+    default String writeTrouble() {
+        return "no reason known";
+    }
 
     /**
      * Reads the player's own records into the store's memory, so that their first use does not wait for storage.

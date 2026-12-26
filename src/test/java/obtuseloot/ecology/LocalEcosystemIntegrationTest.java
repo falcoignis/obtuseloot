@@ -108,6 +108,31 @@ class LocalEcosystemIntegrationTest {
         assertNotEquals(parent.getLatentLineage(), distant.getLatentLineage());
     }
 
+    /** A periodic save wrote the trials as of the last full save, so a crash took what had been tried since back to it. */
+    @Test void aPeriodicSaveWritesTheTrialsAsTheyStand() throws Exception {
+        var store = store();
+        var ecosystem = new LocalEcosystem(store, new ArtifactManager(store));
+        var item = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_BOOTS, origin, new Random(1));
+        double[] health = {20};
+        ecosystem.standings(holder -> new Fortunes.Standing(health[0], 20, 0, 0));
+        var t = new obtuseloot.abilities.AbilityRegistry().templateById("survival.feather_landing");
+        var definition = new obtuseloot.abilities.AbilityDefinition(t.id(), t.name(), t.family(), t.trigger(), t.mechanic(), "", "", "", "", "", "",
+                List.of(), List.of(), t.metadata(), "1", "2", "3", "4", "5");
+        var trial = new Fortunes.Trial(item, GenomeRevision.capture(item), definition, obtuseloot.abilities.AbilityTrigger.ON_HURT, owner, origin, "on_hurt: holder push up");
+        var random = new Random(3);
+        for (int occasion = 0; occasion < 40; occasion++) {
+            health[0] = 20;
+            ecosystem.holdsBack(trial, "zombie", ecosystem.pool().gameTick(), random);
+            health[0] = 20 - 8 * random.nextDouble();
+            for (int tick = 0; tick <= Fortunes.WINDOW_TICKS; tick++) ecosystem.advanceTick();
+        }
+        assertFalse(ecosystem.tried().isEmpty(), "the deed was tried");
+        ecosystem.saveSteps().forEach(Runnable::run);
+        store.drain();
+        var reopened = new LocalEcosystem(store, new ArtifactManager(store));
+        assertEquals(ecosystem.tried(), reopened.tried(), "what the periodic save wrote is what had been tried");
+    }
+
     /** One damaged record used to fail every chest, vault and enchantment near where that item was last used. */
     @Test void anUnreadableParentIsLeftOutAndNeverStopsOtherBirths() throws Exception {
         var store = store();

@@ -503,6 +503,14 @@ public final class Stage implements Listener {
 
     // ------------------------------------------------------------------ being somewhere else
 
+    /**
+     * Ground a flower stands on, by name. The game's own list of dirt cannot be relied on for this: seen on a 26.2
+     * server it held only dirt, coarse dirt and rooted dirt, so nothing was strewn on grass.
+     */
+    static final Set<org.bukkit.Material> SOIL = java.util.stream.Stream.of("GRASS_BLOCK", "DIRT", "COARSE_DIRT", "ROOTED_DIRT", "PODZOL", "MYCELIUM",
+            "MOSS_BLOCK", "PALE_MOSS_BLOCK", "MUD", "MUDDY_MANGROVE_ROOTS", "FARMLAND").map(org.bukkit.Material::getMaterial).filter(java.util.Objects::nonNull)
+            .collect(java.util.stream.Collectors.toUnmodifiableSet());
+
     /** Where the holder's own feet would fit at or just above a place; null when they fit nowhere there. */
     static Location standing(Player player, Location near) {
         for (int up = 0; up <= 2; up++) {
@@ -532,6 +540,8 @@ public final class Stage implements Listener {
         Location mine = player.getLocation(), theirs = other.getLocation();
         var spot = standing(player, theirs.clone().setDirection(mine.getDirection()));
         if (spot == null) return;
+        // Asked about where the other stood; where the holder's feet fit only a block or two higher, that is asked about too.
+        if (spot.getBlockY() != theirs.getBlockY() && !obtuseloot.protection.Ask.enter(player, spot)) return;
         Long marked = Moved.marked(player);
         Moved.mark(player, 20);
         if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) { Moved.back(player, marked); return; }
@@ -826,7 +836,8 @@ public final class Stage implements Listener {
             @Override public boolean soil(Location at) {
                 if (!loaded(at)) return false;
                 var block = at.getBlock();
-                return block.getType().isAir() && org.bukkit.Tag.DIRT.isTagged(block.getRelative(org.bukkit.block.BlockFace.DOWN).getType());
+                var below = block.getRelative(org.bukkit.block.BlockFace.DOWN).getType();
+                return block.getType().isAir() && (SOIL.contains(below) || org.bukkit.Tag.DIRT.isTagged(below));
             }
             @Override public boolean open(Location at) { return loaded(at) && at.getBlock().isPassable() && at.clone().add(0, 1, 0).getBlock().isPassable(); }
             @Override public void light(Player viewer, Location at, int level) {

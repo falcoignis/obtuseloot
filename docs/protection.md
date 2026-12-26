@@ -195,9 +195,33 @@ rules are asked in step 4, by the blow of no damage.
 `canInteractWithEntity`, `canHurtEntity`): changing a block as breaking and placing both; a block that holds things
 with the trust for containers, any other block as a right click with the trust for doors and buttons; a creature
 with the trust for containers; whom one may hurt, players included, as GriefDefender says. Written on 2026-12-26
-from the API that GriefDefender 3.1.10's jar declares. **It has not been run beside GriefDefender yet.** Not
-confirmed: which of the two switches of `canUseBlock` means a right click (taken to be the second), and whether a
-refusal is told to the player by GriefDefender.
+from the API that GriefDefender 3.1.10's jar declares.
+
+Run beside GriefDefender 3.1.10 on a sandbox (2026-12-26, a helper session on the owner's machine, the plugin built
+from `320ee01`, with a claim made by a second player and an actor with no trust in it):
+
+| | In the wilderness | In another's claim | The claim's owner in it |
+|---|---|---|---|
+| build (wheat, a log) | allowed | refused | allowed |
+| use (stairs, chest, lever) | allowed | refused | allowed (chest) |
+| harm (cow, villager, the owner) | allowed | refused | allowed (cow) |
+| tend (villager, cow) | allowed | **allowed** | |
+
+**Tending is not refused there:** `canInteractWithEntity` with the trust for containers answered yes for a stranger.
+Whether that is GriefDefender's own default for these creatures or the wrong question to ask it is not known. An
+ability that tends (feeds, calms, calls, carries, leads) therefore works on another's animals in a GriefDefender
+claim unless the question by event stops it. Nothing was sent to the actor on any refusal. Still not confirmed: which
+of the two switches of `canUseBlock` means a right click (taken to be the second).
+
+**GriefDefender 3.1.10 on a 26.3 server throws in its own listeners** (`NoSuchMethodError` in its
+`NMSUtil.getActiveItem`), on a player joining as on any event, whether or not the player holds anything. A listener
+that throws leaves its event as it was, so there a question by event is answered "allowed" by default: where the
+answer rests on the event alone, a claim plugin that fails in its listener protects nothing. For tending in a claim
+that run cannot tell whether GriefDefender's direct answer allowed it or only the failed event did. So beside that pair every
+question by event prints a stack trace of GriefDefender's to the console, and its listener decides nothing; only the
+direct hook above gets an answer from it. That is between GriefDefender and the server version. To keep the console
+quiet there, set `protection.ask-by-events: false` and rely on the hook, at the cost that other plugins are no longer
+asked by event.
 
 **What a question by event sets off in other plugins.** A question by event is a real event that is taken back at
 the end, and a plugin that acts on such events may act on the question first. Seen on 2026-12-26 on a sandbox
@@ -205,8 +229,8 @@ server with ordinary settings (a helper session ran it on a copy of a real plugi
 
 | Question | Plugin | What happened | What is done about it |
 |---|---|---|---|
-| use, about a stair | GSit 3.9.0 | the player was sat down and the click cancelled, which read as a refusal | the seat is taken for what it is: nobody before refused. The player is stood up again and the answer is yes. They may see the seat for a moment |
-| build, about a log | AuraSkills 2.4.2 | the log was marked as placed by a player, so felling it would give no experience. AuraSkills marks the block of every placement event, taken back or not | a mark that was not there before the question is taken off again, through AuraSkills' own region manager (not part of its published API, which cannot remove a mark; tried on the sandbox by hand, and it worked). If a later version names it otherwise, one warning says so and the mark stays |
+| use, about a stair | GSit 3.9.0 | the player was sat down and the click cancelled, which read as a refusal | the seat is taken for what it is: nobody before refused. The player is stood up again and the answer is yes. Seen on the sandbox after the change: seated and up again within the tick, no seat a tick later; the player sees GSit's line about getting up, and whether onlookers see the seat for a moment is not known. A plugin that refuses the click only after the seating plugin has acted is not heard; none is known that does |
+| build, about a log | AuraSkills 2.4.2 | the log was marked as placed by a player, so felling it would give no experience. AuraSkills marks the block of every placement event, taken back or not | a mark that was not there before the question is taken off again, through AuraSkills' own region manager (not part of its published API, which cannot remove a mark). Seen on the sandbox after the change: the log is not marked. If a later version names it otherwise, one warning says so and the mark stays |
 | harm, about another player | PvPToggle 3.0.3 | the question was refused and the actor was told that PvP is off | nothing: that is the guard's own answer |
 | use, about a sign, chest, lever, trapdoor | all of the below | nothing | |
 | tend and harm, about a cow or a villager | all of the below | nothing | |
@@ -214,6 +238,9 @@ server with ordinary settings (a helper session ran it on a copy of a real plugi
 
 Beside it ran CMI 9.8.10.4, GriefDefender 3.1.10, SignShop 5.2.2, VillagerMarket 1.13.3 and Vulcan 2.9.7.26. Not
 tried: a real SignShop sign, a VillagerMarket shop, CMI's command signs.
+
+With `protection.ask-by-events: [harm]` the same run fired no placement and no click event at all: nobody was
+seated, nothing was marked, and PvPToggle still refused a blow at a player and told them so.
 
 `protection.ask-by-events` takes `true`, `false` or a list of the kinds of act to ask about by event: `build`,
 `use`, `tend`, `harm`. Where the only claim plugin is one that is asked directly, `[harm]` keeps PvP plugins asked
@@ -268,7 +295,22 @@ denying `obtuseloot.verb.<name>` or `obtuseloot.ability.<id>` (see [commands and
 
 ## If you run Vulcan
 
-The plugin has not been run beside Vulcan. What follows was read from a copy of Vulcan 2.9.7.26 (2026-12-26).
+Beside Vulcan 2.9.7.26 on a test server (Purpur 26.2, 2026-12-26, a helper session on the owner's machine, the
+plugin built from `6105053`) the plugin reports both of Vulcan's events as listening, and **complaints raised during
+an announced move were taken back.** The move was the vault spear's throw; right after it a test client rose in a
+way no player can.
+
+| | Complaints by Vulcan | Taken back | Pulled back |
+|---|---|---|---|
+| a second player with no ability, same rise | 6 or 7 | none | only with Vulcan's set-backs switched on |
+| the holder, right after the throw | 1 (2 with set-backs on) | all | no, with set-backs on or off |
+| the holder, six seconds later | 6 or 7 | none | only with Vulcan's set-backs switched on |
+
+A complaint that was taken back did not count against the player afterwards, and with the complaint taken back
+Vulcan announced no pull-back at all. Limits of what was seen: one announced move (not the boots that push up), one
+kind of impossible movement, a protocol client and not a real one. During the announced time Vulcan raised only one
+of its checks where it otherwise raises several; that is taken to be Vulcan's own allowance after a push, which is a
+guess. What follows was read from a copy of Vulcan 2.9.7.26.
 
 - `me.frep.vulcan.api.event.VulcanFlagEvent` exists there, can be cancelled and has `getPlayer()`. So does
   `me.frep.vulcan.api.event.VulcanSetbackEvent`, by which Vulcan pulls a player back; both are in the list as it

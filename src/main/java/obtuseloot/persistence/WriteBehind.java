@@ -242,7 +242,23 @@ final class WriteBehind {
      * {@link #failing} does not say it.
      */
     boolean stuck() {
-        synchronized (lock) { return busySinceNanos != 0 && System.nanoTime() - busySinceNanos > stuckAfterNanos; }
+        synchronized (lock) { return longAtIt(); }
+    }
+    /**
+     * With {@link #lock} held. A batch whose records are all settled is done, though the writer has not yet come back
+     * to say so: without that, a writer just finished with a slow batch still counted as stuck for a moment.
+     */
+    private boolean longAtIt() {
+        return busySinceNanos != 0 && unsettled > 0 && System.nanoTime() - busySinceNanos > stuckAfterNanos;
+    }
+
+    /** What {@link #failing()} or {@link #stuck()} is about, in words for the log. */
+    String trouble() {
+        synchronized (lock) {
+            if (longAtIt())
+                return "the writer has been at one batch for " + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - busySinceNanos) + " ms";
+            return failing ? "the last write failed and is being tried again" : "nothing is wrong now";
+        }
     }
 
     boolean closed() {

@@ -208,4 +208,11 @@ readAhead: fetched=74 hits=61 warm=9
   small, and its result is the inert item described under Births, but it is not zero.
 - A database writer that hangs inside the driver at shutdown is bounded by the driver's own timeouts, not by the
   12 seconds above.
-- MySQL was not run for this change; the SQLite path and the file store were.
+- A stop while the database cannot be reached tries it once and then gives up what was still queued. After a connect
+  that failed slowly the next one is refused for ten seconds, so a stop inside those ten seconds gives the queue up
+  even if the database is back by then.
+- A file store whose rename hangs in the operating system (a dead network mount) holds the stop up for as long as it
+  hangs; the timed waits of the shutdown do not cover it.
+- A player's file that cannot be looked for, because its folder cannot be read at that moment, is reported as
+  unreadable and the join fails; it is not taken for a new player, whose first save would have replaced the real file.
+- Run on a server with a restart on files, SQLite and MySQL (the kit's play and storage runs, 2026-12-26).

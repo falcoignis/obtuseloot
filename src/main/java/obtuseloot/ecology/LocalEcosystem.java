@@ -208,7 +208,9 @@ public final class LocalEcosystem {
     /** What {@link #save()} does as two steps, for a periodic save that spreads the encoding over ticks. */
     public java.util.List<Runnable> saveSteps() {
         return java.util.List.of(
-                () -> store.saveEcologyState(pool.encode()),
+                // With the trials as they stand now, as save() writes them: without this a periodic save wrote the trials of
+                // the last full save, and a crash took the counts and what was learned back to it.
+                () -> { if (fortunes != null) pool.trials(fortunes.encode()); store.saveEcologyState(pool.encode()); },
                 () -> { if (marks.changed()) { store.saveMarks(marks.encode()); marks.saved(); } });
     }
     public void save() {

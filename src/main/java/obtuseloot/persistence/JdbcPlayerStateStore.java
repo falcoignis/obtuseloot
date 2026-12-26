@@ -286,6 +286,7 @@ public class JdbcPlayerStateStore implements PlayerStateStore {
     @Override public boolean awaitWrites(long millis) { return threads.awaitWrites(millis); }
     @Override public void drain() { threads.drain(); }
     @Override public boolean writesFailing() { return threads.writer().failing() || threads.writer().stuck(); }
+    @Override public String writeTrouble() { return threads.writer().trouble(); }
     @Override public void handOverTogether(Runnable saves) { threads.asOneBatch(saves); }
     @Override public void countStorageOn(Thread serverThread) { threads.counters().countOn(serverThread); }
     @Override public StorageCounters.Snapshot storageCounters() { return threads.snapshot(); }

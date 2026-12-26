@@ -281,6 +281,25 @@ final class OpenEndedness {
     private static double[] growths(List<Result> arm) { return arm.stream().mapToDouble(result -> result.thirds().get(2).parts() - result.thirds().get(1).parts()).toArray(); }
     /** How far this arm is ahead of another in the last third, with the error of that difference over the seeds. */
     static String ahead(List<Result> arm, List<Result> other, java.util.function.ToDoubleFunction<Third> of) { return spread(differences(arm, other, of)); }
+
+    /**
+     * The owner's rule of 2026-12-26 for the comparison with items made by hand: finding and safety both count. Finding is
+     * trips led, safety is health lost, each this arm less the kit, seed by seed in the last third; more than twice the
+     * error from zero is clear. Behind in one and not ahead in the other is behind. Ahead in one and not behind in the
+     * other is ahead. Anything else, behind in one and ahead in the other included, is not behind. Where nothing takes
+     * health both arms lose none, and the word goes by finding alone, as it did before.
+     */
+    static String against(List<Result> arm, List<Result> kit) {
+        int finding = beats(arm, kit, Third::led) ? 1 : beats(kit, arm, Third::led) ? -1 : 0;
+        int safety = beats(kit, arm, Third::harm) ? 1 : beats(arm, kit, Third::harm) ? -1 : 0;
+        String word = finding < 0 && safety <= 0 || safety < 0 && finding <= 0 ? "**behind**" : finding > 0 && safety >= 0 || safety > 0 && finding >= 0 ? "ahead" : "not behind";
+        var own = mean(arm).get(2); var made = mean(kit).get(2);
+        String sides = finding == 0 && safety == 0 ? "" : " (finding " + side(finding) + ", safety " + side(safety) + ")";
+        return word + sides + ". Trips led " + ahead(arm, kit, Third::led) + share(own.led(), made.led()) + ", health lost " + ahead(arm, kit, Third::harm) + share(own.harm(), made.harm())
+                + ", wants met " + ahead(arm, kit, Third::met);
+    }
+    private static String side(int side) { return side > 0 ? "ahead" : side < 0 ? "behind" : "level"; }
+    private static String share(double own, double made) { return made == 0 ? "" : text(" (%+.0f%% of the kit's %.2f)", 100 * (own - made) / made, made); }
     static String growth(List<Result> arm) {
         var middle = mean(arm).get(1); var last = mean(arm).get(2);
         return text("working parts per ability %.2f, then %.2f, difference %s; new ways per 1,000 turns in equally many trips %.3f, then %.3f", middle.parts(), last.parts(), spread(growths(arm)), middle.evenWays(), last.evenWays());

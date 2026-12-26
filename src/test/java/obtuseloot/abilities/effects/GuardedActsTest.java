@@ -64,7 +64,7 @@ class GuardedActsTest {
             assertEquals(SUCCESS, result.status());
             f.sees("free cow comes(Holder");
             assertEquals(0, f.count("kept cow comes"));
-            assertEquals(List.of("tend", "tend"), f.asked, "the clicked animal was asked for by the click, and one that is here already is not called");
+            assertEquals(List.of("tend", "tend", "tend"), f.asked, "the clicked animal was asked for by the click; one that is here already is held where it stands, so it is asked about too");
             assertTrue(item.abilitiesReadyAt() > 100);
         }
     }

@@ -258,6 +258,7 @@ public class YamlPlayerStateStore implements PlayerStateStore {
     @Override public boolean awaitWrites(long millis) { return threads.awaitWrites(millis); }
     @Override public void drain() { threads.drain(); }
     @Override public boolean writesFailing() { return threads.writer().failing() || threads.writer().stuck(); }
+    @Override public String writeTrouble() { return threads.writer().trouble(); }
     @Override public void handOverTogether(Runnable saves) { threads.asOneBatch(saves); }
     @Override public void countStorageOn(Thread serverThread) { threads.counters().countOn(serverThread); }
     @Override public StorageCounters.Snapshot storageCounters() { return threads.snapshot(); }
@@ -398,7 +399,10 @@ public class YamlPlayerStateStore implements PlayerStateStore {
     private String readPlayerText(UUID playerId) {
         File file = fileFor(playerId);
         if (!file.exists()) {
-            return null;
+            // Only a file that is known not to be there is absent. One that cannot be looked for, because its folder
+            // cannot be read just now, must not be taken for a new player: the next save would replace the real file.
+            if (Files.notExists(file.toPath())) return null;
+            throw new PlayerStateLoadException(playerId, "Cannot tell whether player data file " + file.getName() + " exists", null);
         }
         try {
             // Decoded as the configuration loader always did: bytes that are not text become replacement characters.

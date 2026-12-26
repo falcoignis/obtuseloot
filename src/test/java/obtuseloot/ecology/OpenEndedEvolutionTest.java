@@ -99,6 +99,32 @@ class OpenEndedEvolutionTest {
      * Writes every number and the computed verdict to target/open-ended-evolution; it asserts nothing about them. With
      * {@code obtuseloot.rows} it runs nothing and judges the numbers that earlier runs wrote below that directory.
      */
+    /** The owner's rule of 2026-12-26: against items made by hand, finding and safety both count. */
+    @Test void againstTheKitFindingAndSafetyBothCount() {
+        // Trips led and health lost in the last third, for four seeds.
+        var kit = results(new double[] {6.0, 6.2, 5.8, 6.1}, new double[] {112, 113, 111, 112});
+        assertTrue(OpenEndedness.against(results(new double[] {4.9, 5.0, 4.7, 4.8}, new double[] {75, 73, 76, 74}), kit).startsWith("not behind (finding behind, safety ahead)"));
+        assertTrue(OpenEndedness.against(results(new double[] {4.9, 5.0, 4.7, 4.8}, new double[] {112, 114, 110, 112}), kit).startsWith("**behind** (finding behind, safety level)"));
+        assertTrue(OpenEndedness.against(results(new double[] {6.1, 6.1, 5.9, 6.0}, new double[] {130, 131, 129, 131}), kit).startsWith("**behind** (finding level, safety behind)"));
+        assertTrue(OpenEndedness.against(results(new double[] {6.1, 6.1, 5.9, 6.0}, new double[] {75, 73, 76, 74}), kit).startsWith("ahead (finding level, safety ahead)"));
+        assertTrue(OpenEndedness.against(results(new double[] {7.1, 7.3, 6.9, 7.2}, new double[] {130, 131, 129, 131}), kit).startsWith("not behind (finding ahead, safety behind)"));
+        assertTrue(OpenEndedness.against(results(new double[] {6.1, 6.1, 5.9, 6.0}, new double[] {112, 114, 110, 112}), kit).startsWith("not behind. "));
+        // Where nothing takes health the word goes by finding alone, as before.
+        var plain = results(new double[] {6.0, 6.2, 5.8, 6.1}, new double[4]);
+        assertTrue(OpenEndedness.against(results(new double[] {4.9, 5.0, 4.7, 4.8}, new double[4]), plain).startsWith("**behind**"));
+        assertTrue(OpenEndedness.against(results(new double[] {7.1, 7.3, 6.9, 7.2}, new double[4]), plain).startsWith("ahead"));
+    }
+    private static List<OpenEndedness.Result> results(double[] led, double[] harm) {
+        var results = new ArrayList<OpenEndedness.Result>();
+        for (int seed = 0; seed < led.length; seed++) {
+            double[] cells = new double[19];
+            cells[1] = led[seed]; cells[15] = harm[seed];
+            var third = OpenEndedness.Third.of(cells);
+            results.add(new OpenEndedness.Result(List.of(third, third, third)));
+        }
+        return results;
+    }
+
     @Test @EnabledIfSystemProperty(named = "obtuseloot.experiments", matches = "true")
     void measureOpenEndedEvolution() throws Exception {
         Path out = Files.createDirectories(Path.of("target", "open-ended-evolution"));
@@ -170,10 +196,8 @@ class OpenEndedEvolutionTest {
             // The owner's other condition: not behind items made by hand for this world. Told beside the rows, as before.
             var kit = of.apply(ModeledWorld.Heredity.KIT);
             if (!kit.isEmpty()) for (var arm : List.of(ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.UNAIDED)) if (of.apply(arm).size() == kit.size())
-                report.addAll(List.of("", "Against the hand-made kit, " + arm.name().toLowerCase(Locale.ROOT) + ": "
-                        + (OpenEndedness.beats(of.apply(arm), kit, OpenEndedness.Third::led) ? "ahead" : OpenEndedness.beats(kit, of.apply(arm), OpenEndedness.Third::led) ? "**behind**" : "not behind")
-                        + ". Trips led " + OpenEndedness.ahead(of.apply(arm), kit, OpenEndedness.Third::led) + ", wants met " + OpenEndedness.ahead(of.apply(arm), kit, OpenEndedness.Third::met)
-                        + " (this arm less the kit, seed by seed in the last third, for each player in 1,000 turns; the word goes by trips led, as fixed for the fourth run: more than twice the error above zero is ahead, more than twice below is behind)."));
+                report.addAll(List.of("", "Against the hand-made kit, " + arm.name().toLowerCase(Locale.ROOT) + ": " + OpenEndedness.against(of.apply(arm), kit)
+                        + " (this arm less the kit, seed by seed in the last third, for each player in 1,000 turns; finding and safety both count, as the owner decided on 2026-12-26: behind in one and not ahead in the other is behind; more than twice the error from zero is clear)."));
             report.add("");
         }
         return report;

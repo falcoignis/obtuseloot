@@ -1801,3 +1801,113 @@ nothing is changed until they decide.
 
 The switches used are in the test world and off unless named: `obtuseloot.withoutTrials`, `withoutNewVerbs`,
 `withoutNamedStarters`, `clickDoesNotCount`, `byTrialOnly`.
+
+### Against the kit, finding and safety both count (the owner, 2026-12-26)
+
+Shown the seventh run and three ways forward, the owner chose to count both. The rule, written into
+`OpenEndedness.against` before any run it decides:
+
+- **Finding** is trips led and **safety** is health lost, each the plugin less the kit, seed by seed in the last
+  third, for each player in 1,000 turns. A difference is clear when it is more than twice its standard error from
+  zero, as before.
+- **Behind:** clearly behind in one and not clearly ahead in the other.
+- **Ahead:** clearly ahead in one and not clearly behind in the other.
+- **Not behind:** anything else, which includes clearly behind in one and clearly ahead in the other.
+- In worlds where nothing takes health both lose none, and the word goes by finding alone, as it always did.
+
+This is slightly stricter than the sentence the owner was shown: it also calls the plugin behind when its players
+lose clearly more health than the kit's and it does not find clearly more. **It does not weigh how much safety makes
+up for how much finding.** A small clear gain in one excuses a large loss in the other; rows 1 to 4 are what catch
+finding collapsing altogether. Both differences are printed as shares of the kit's level so that the owner can see
+the size of the trade.
+
+The seventh run was judged by the rule in force when it was made and that verdict stands. Read by the new rule, for
+information only, its two worlds that were behind would be "not behind (finding behind, safety ahead)". That is not a
+registered result: the rule was written after those numbers were seen.
+
+### The eighth registered run: fixed before it starts (2026-12-26)
+
+**One run on seeds nobody has used: 1101 to 1112,** 24,000 turns, `changing-doing`, `living-doing` and
+`steady-doing`, all eight arms, on the classes of the commit that adds this section. Each seed once, nothing repeated,
+nothing tuned.
+
+**What it decides:** the comparison with the kit by the rule above, with the aids. Without the aids it is reported and
+decides nothing, as before. Rows 1 to 6 are judged again, word for word and by the same code as in the seventh run.
+
+**The long run is not made again.** Row 7 was decided by the seventh run's long run and that stands. Since `61c4e8a`,
+which it measured, nothing that breeds, varies or is measured has changed: the changes are in the gate before acts on
+the world, the anticheat bridge, the server kit and documents, and switches in the test world that are off unless
+named. This is checked and not assumed: one job on the same seed is run on the classes of `61c4e8a` and on this
+commit's, and the outputs must be identical byte for byte before the run starts; if they are not, the run is not
+started and the difference is found first. Row 7 in this short run is printed and decides nothing.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, and the plugin with its aids not behind
+the kit in all three worlds by the rule above: with row 7 from the seventh run, the owner's four requirements, the two
+conditions for an alpha and the two requirements of 2026-12-25 are met *in a model*, in which finding has a value
+and, of what abilities do, only what spares harm. Whether that makes it an alpha is then the owner's to say. A failed
+row or a "behind" is reported as it is.
+
+**I expect:** rows 1 to 6 pass everywhere, as in the seventh run. Against the kit with the aids: finding behind and
+safety ahead in the changing and the living world, so "not behind"; ahead in the steady world. The risk is the living
+world, where finding was 43 percent below the kit: if safety there is not clearly ahead on these seeds, it is behind.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1101, then 1107
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict
+
+### The eighth registered run (2026-12-26)
+
+Made once, on the classes of `7b09b9a`, seeds 1101 to 1112, 24,000 turns, three worlds with deeds, all eight arms:
+36 jobs, every one ended cleanly, no exception in any output. Nothing was tuned and nothing repeated. A first start
+was stopped within seconds because it had been given a time limit that would have cut it off; no job had finished
+and nothing had been read. Data and the verdict as the code printed it:
+`docs/data/open-ended-evolution/registered-2026-12-26-eighth/`.
+
+**Rows 1 to 6 passed in all three worlds, with the aids and without.** Row 7 is printed from this short run and
+passed everywhere too; it is decided by the seventh run's long run, which stands.
+
+| With the aids | changing | living | steady |
+|---|---|---|---|
+| 1. Diversity lasts (abilities in 100 trips, last third) | 68.1 | 41.6 | 73.2 |
+| 2. Lineages born / lost, last third | 33.6 / 32.4 | 7.9 / 6.9 | 47.5 / 44.8 |
+| 3. Kinds of want served (random parents) | 38.0 (7.2) | 10.8 (2.0) | 40.6 (12.1) |
+| 4. Trips led (random parents) | 5.81 (0.38) | 0.87 (0.09) | 9.38 (0.53) |
+| 5. Ways of doing among 100 abilities that do | 30.4 | 24.0 | 27.1 |
+| 6. Worn items that do unasked something shown to help (random) | 20.2% (4.0%) | 30.6% (4.0%) | 21.8% (4.0%) |
+| 6. Health lost for each player in 1,000 turns (random) | 72.8 (104.5) | 73.2 (104.5) | 74.1 (103.9) |
+| 7. New working shapes per 1,000 turns, by thirds (not deciding) | 57.3, 71.9, 85.2 | 46.5, 59.7, 63.6 | 55.1, 70.5, 81.2 |
+
+**Against the hand-made kit, by the rule the owner decided (finding and safety both count), in the last third, this
+arm less the kit seed by seed:**
+
+| | Trips led | Health lost | The word |
+|---|---|---|---|
+| changing, with the aids | -0.27 ± 0.22 (-4% of 6.08) | -40.47 ± 3.89 (-36% of 113.30) | **ahead** (finding level, safety ahead) |
+| living, with the aids | -0.61 ± 0.14 (-41% of 1.48) | -39.65 ± 4.16 (-35% of 112.84) | **not behind** (finding behind, safety ahead) |
+| steady, with the aids | +1.04 ± 0.50 (+12% of 8.34) | -39.10 ± 4.63 (-35% of 113.20) | **ahead** (finding ahead, safety ahead) |
+| changing, unaided (decides nothing) | -1.07 ± 0.46 (-18%) | -28.21 ± 4.05 (-25%) | not behind (finding behind, safety ahead) |
+| living, unaided (decides nothing) | -0.84 ± 0.13 (-56%) | -43.56 ± 5.36 (-39%) | not behind (finding behind, safety ahead) |
+| steady, unaided (decides nothing) | +1.48 ± 0.48 (+18%) | -36.71 ± 2.77 (-32%) | ahead |
+
+Players of the plugin died about a third as often as the kit's (0.05 against 0.14 deaths for each player in 1,000
+turns, last third, every world).
+
+**Against what I expected.** Rows 1 to 6 as expected. Against the kit I expected "not behind" in the changing world
+and got "ahead": finding there was level with the kit on these seeds (-0.27 ± 0.22), where on the seventh run's seeds
+it was clearly behind (-1.21 ± 0.33). The code is the same, so that is what twelve other seeds do to this number, and
+the changing world should be read as "about level to somewhat behind at finding", not as settled. The living world
+came out as expected and is the weak place: there the plugin's items lead their holders to **41 percent fewer finds
+than the kit's**, and the word "not behind" rests wholly on the health they spare.
+
+**What this does and does not show.**
+
+- In the model, by the rule fixed beforehand: the owner's four requirements (rows 1 to 4), plenty of different things
+  done (5), what is done unasked selected for by something measured (6), new kinds of ability still coming after
+  72,000 turns (7, seventh run), and the plugin with its aids not behind the hand-made kit in any of the three worlds.
+- The rule does not weigh how much health makes up for how many finds. In the living world a server owner who cares
+  only about finding would call the plugin behind.
+- "Not judged: growth" (abilities getting larger, new ways of doing still arriving as fast) fails in most arms, as
+  before. The owner asked for more different abilities and not ever larger ones, so it is printed and not judged.
+- A model is not a server with players. What finding and sparing harm are worth to real players, and whether real
+  players use what is evolved, is not measured anywhere.
+- The selection aids were on in what decides. Without them rows 1 to 7 pass as well and the plugin is not behind the
+  kit, but that comparison decides nothing by the rule.

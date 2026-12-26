@@ -1,9 +1,40 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-26 (late night): the eighth registered run is made; rows 1 to 7 hold and the plugin is not behind the kit in any world, by the owner's rule
+
+- **Not released, no tag.** Whether this is an alpha is the owner's to say; asked, not answered.
+- **The owner decided (2026-12-26):** against the hand-made kit, finding and safety both count
+  (`references/decisions.md`). The seventh run keeps its verdict under the old rule.
+- **Result** (made once on `7b09b9a`, seeds 1101 to 1112, 24,000 turns, three worlds with deeds, all controls;
+  `docs/data/open-ended-evolution/registered-2026-12-26-eighth/`): rows 1 to 6 passed in all three worlds, with the
+  aids and without; row 7 stands from the seventh run's long run. Against the kit with the aids: **ahead in the
+  changing world** (finding level, -4%; health lost -36%), **not behind in the living world** (finding 41% below the
+  kit, health lost -35%), **ahead in the steady world** (finding +12%, health lost -35%). No "behind" anywhere.
+- **Read it with care:** the living world's "not behind" rests wholly on health spared; the rule does not weigh one
+  against the other. The changing world was clearly behind at finding on the seventh run's seeds and level on these.
+  All of it is a model; nothing is measured with real players; the selection aids were on.
+- **Since the run, on the branch (not what the run measured; none of it breeds, varies or is measured):** fixes from
+  a helper session's sandbox run and a second reader (periodic save writes the trials; held animals are asked about;
+  a tether asks again; the likeness's whole body is kept off plates; a swap asks about a higher place; an unreadable
+  player folder is not a new player), and from the first server run of round 7's eleven new abilities.
+- **Round 7's new abilities on a server** (helper's machine, Purpur 26.2, jar of `6105053`; kit checks N7-1 to
+  N7-12): 23 of 25 passed. Guide never steered a shot (a loosed shot was answered before it was in the world) and
+  strew showed nothing on grass (the game's list of dirt is short there). Both fixed in `bbd277c` and **run again on
+  the kit's own server: both pass** (the guide check's script also had to be corrected: it never turned the player).
+- **Beside Vulcan 2.9.7.26 (jar of `6105053`, a helper's test server):** complaints raised right after the vault
+  spear's throw were taken back and the player was not pulled back; the same movement without an ability, or six
+  seconds later, was complained about and pulled back. One move and one kind of movement tried, with a protocol client.
+- **Beside other plugins on a sandbox:** GriefDefender's hook refuses build, use and harm in another's claim and
+  **allows tending there**; GriefDefender 3.1.10 throws in its own listeners on a 26.3 server; the seat of GSit and
+  the mark of AuraSkills are undone (`docs/protection.md`).
+- **Checks:** quick tier on `bbd277c`: 1,219 tests, no failures, 5 skipped. The server kit's own runs were last made
+  on `1519d46` (175 of 175 on files; guards 36 of 36 and 38 of 38); not repeated on this state here.
+- **Unexplained:** one "Storage is refusing writes" in the helper's first run, not seen in six later ones; the
+  refusal now names its cause.
+
 ## 2026-12-26 (night): the seventh registered run is made; rows 1 to 7 hold in all three worlds; finding is behind the kit in two
 
-- **Not released, no tag.** Round 7 is on `claude/phase-8-3-release-readiness-snXk4`; `main` is still #451. The run
-  measured `61c4e8a`.
+- **Not released, no tag.** Round 7 is on `main` since #452 (`320ee01`, 2026-12-26). The run measured `61c4e8a`.
 - **Result** (seeds 1001 to 1012, 24,000 turns, three worlds with deeds, all controls; the long run 72,000 turns on
   seeds 1001 to 1006, made on the owner's machine by a helper session;
   `docs/data/open-ended-evolution/registered-2026-12-26-seventh/`): rows 1 to 5, row 6 ("what is done unasked is
