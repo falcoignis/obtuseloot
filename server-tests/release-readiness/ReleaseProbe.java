@@ -479,6 +479,18 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 field.setBoolean(gp, Boolean.parseBoolean(request.getProperty("value"))); notes.put("gp:" + request.getProperty("field"), List.of(was, field.getBoolean(gp)));
             }
             case "protection" -> protection(request);
+            // Added 2026-12-26 for the checks of round 7's new abilities (N7-1 to N7-12).
+            case "read" -> notes.put("read", world.getBlockAt(Integer.parseInt(request.getProperty("x")), Integer.parseInt(request.getProperty("y", "64")), Integer.parseInt(request.getProperty("z", "0"))).getBlockData().getAsString());
+            case "arrow" -> { // a full-speed arrow of that creature's, along the lane toward lower x, as a skeleton at that distance would send it
+                var from = new Location(world, Double.parseDouble(request.getProperty("x")), Double.parseDouble(request.getProperty("y", "65.3")), Double.parseDouble(request.getProperty("z", "0.5")));
+                var arrow = world.spawnArrow(from, new org.bukkit.util.Vector(-1, 0.02, 0), 1.6f, 0f); arrow.setShooter(mobs.get(request.getProperty("by"))); arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+                notes.put("arrow", arrow.getEntityId());
+            }
+            case "strike" -> mobs.get(request.getProperty("by")).attack(player); // the creature's own blow, by the game's rules
+            case "loose" -> { // something lying about that nobody picks up
+                var item = world.dropItem(new Location(world, Double.parseDouble(request.getProperty("x")), 64.1, Double.parseDouble(request.getProperty("z", "0.5"))), new ItemStack(Material.valueOf(request.getProperty("type", "DIAMOND"))));
+                item.setVelocity(new org.bukkit.util.Vector(0, 0, 0)); item.setPickupDelay(32767); notes.put("loose", item.getEntityId());
+            }
             case "snapshot" -> { }
             case "finish" -> { record = true; getServer().shutdown(); }
             default -> throw new AssertionError("Unknown request " + action);
@@ -762,6 +774,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("health", player.getHealth()); row.put("food", player.getFoodLevel()); row.put("air", player.getRemainingAir()); row.put("fire", player.getFireTicks());
             row.put("y", player.getLocation().getY()); row.put("z", player.getLocation().getZ()); row.put("mode", player.getGameMode().name()); row.put("scale", player.getAttribute(Attribute.SCALE).getValue());
             row.put("velocity", List.of(player.getVelocity().getX(), player.getVelocity().getY(), player.getVelocity().getZ())); row.put("fall", player.getFallDistance());
+            row.put("vehicle", player.getVehicle() == null ? null : player.getVehicle().getType().name()); row.put("passengers", player.getPassengers().stream().map(e -> e.getType().name()).toList());
+            row.put("sneaking", player.isSneaking()); row.put("blocking", player.isBlocking());
             row.put("flying", player.isFlying()); row.put("allowFlight", player.getAllowFlight()); row.put("flySpeed", player.getFlySpeed());
             row.put("through", player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() != null ? player.getSpectatorTarget().getType().name() : null);
             row.put("effects", player.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
@@ -778,6 +792,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("glowing", mob.isGlowing()); row.put("effects", mob.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             row.put("target", mob.getTarget() == null ? null : mob.getTarget().getName()); row.put("sitting", mob instanceof Sittable sits && sits.isSitting());
             row.put("angry", mob instanceof Wolf wolf && wolf.isAngry());
+            row.put("vehicle", mob.getVehicle() == null ? null : mob.getVehicle().getType().name()); row.put("passengers", mob.getPassengers().stream().map(e -> e.getType().name()).toList());
+            row.put("targetType", mob.getTarget() == null ? null : mob.getTarget().getType().name());
             var path = mob.getPathfinder().getCurrentPath(); var to = path == null ? null : path.getFinalPoint();
             row.put("goals", Bukkit.getMobGoals().getRunningGoals(mob).stream().map(goal -> goal.getKey().getNamespacedKey().getKey()).sorted().toList());
             row.put("z", mob.getLocation().getZ()); row.put("to", to == null ? null : List.of(to.getBlockX(), to.getBlockZ())); seen.put(entry.getKey(), row); }
@@ -786,7 +802,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());
         result.put("drops", world.getEntitiesByClass(Item.class).stream().map(i -> List.of(i.getItemStack().getType().name(), i.getItemStack().getAmount(), i.getLocation().getX())).toList());
         result.put("shots", world.getEntitiesByClass(AbstractArrow.class).stream().map(shot -> { var row = new LinkedHashMap<String, Object>(); row.put("x", shot.getLocation().getX()); row.put("y", shot.getLocation().getY());
-            row.put("gravity", shot.hasGravity()); row.put("speed", shot.getVelocity().length()); row.put("stuck", shot.isInBlock()); return row; }).toList());
+            row.put("gravity", shot.hasGravity()); row.put("speed", shot.getVelocity().length()); row.put("z", shot.getLocation().getZ()); row.put("vx", shot.getVelocity().getX()); row.put("stuck", shot.isInBlock()); return row; }).toList());
         result.put("likeness", world.getEntitiesByClass(Mannequin.class).stream().map(Entity::getEntityId).toList());
         result.put("entities", world.getEntities().stream().filter(e -> !(e instanceof Player)).map(e -> e.getType().name()).sorted().toList());
         synchronized (warnings) { result.put("warnings", List.copyOf(warnings)); }
