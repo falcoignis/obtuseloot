@@ -1,0 +1,39 @@
+doing living-doing 1003 selection: occasions {ON_HURT=50510, ON_NOTICED=75944, ON_STRIKE=214920, ON_SLAY=75810, ON_BLOCK_BREAK=677607, ON_PROJECTILE_LAND=58614, ON_EAT=34712, ON_BREED=1217, ON_SNEAK=172664, ON_SHOOT=147282, ON_PROJECTILE_APEX=147282, ON_BLOCKED=18617, ON_JUMP=518830, ON_CRAFT=34489, ON_PROJECTILE_HIT=88668}
+  third 1: 28.6 ways of doing among 100 abilities that do something, 8.8 such abilities for each player in 1,000 turns, 11.63 new ways in 1,000 turns
+  third 2: 31.6 ways of doing among 100 abilities that do something, 11.7 such abilities for each player in 1,000 turns, 3.29 new ways in 1,000 turns
+  third 3: 34.0 ways of doing among 100 abilities that do something, 12.8 such abilities for each player in 1,000 turns, 2.21 new ways in 1,000 turns
+  what was done most often in the last third: [ON_BLOCK_BREAK found lure:Decoy 16.0%, ON_BLOCK_BREAK holder size:Dwindling 7.5%, ON_JUMP found push:Leap 6.9%, ON_BLOCK_BREAK found view:Gaze 6.7%, ON_JUMP found lure:Decoy 4.3%, ON_NOTICED target lure:Decoy 3.4%, ON_WORLD_SCAN found push:Vault 3.4%, ON_JUMP holder push:Recoil 2.7%, ON_BLOCK_BREAK found push:Lunge 2.7%, ON_BLOCK_BREAK found gather:Gathering 2.3%, ON_JUMP holder recall:Return 2.3%, ON_BLOCK_BREAK found put:Blink 2.0%]
+  filed under 187 kinds of doing
+  things one item tells or does, and how many items: {3=7, 4=6, 5=4, 6=4, 7=1, 8=3, 9=15, 10=22, 11=39, 12=30, 13=26, 14=23, 15=10, 16=17, 17=17, 18=19, 19=12, 20=4, 21=5, 23=1, 24=9, 25=4, 26=8, 27=2}
+  worn at the end: 707 evolved abilities on 288 items, 497 of them act; pace: 161 shared, 398 charges by the clock, 101 by play, 45 by a deed, 2 kept while worn; number dials stand at 43% of their span on average; verbs {gather=33, give=35, hold=38, lantern=21, lure=269, push=388, put=73, recall=6, show=396, size=70, sound=216, strew=200, view=89}; occasions {block_break=90, block_harvest=21, block_inspect=6, breed=42, craft=29, eat=12, entity_inspect=13, hurt=13, jump=107, noticed=136, player_witness=23, projectile_apex=4, projectile_hit=1, projectile_land=2, slay=54, sneak=54, strike=7, world_scan=91, worn=2}
+  base abilities answered what happened 114058 times; evolved ones did something 1495354 times; trips led 2795
+  third 1: health lost 83.0 and deaths 0.068 for each player in 1,000 turns
+  third 2: health lost 54.5 and deaths 0.027 for each player in 1,000 turns
+  third 3: health lost 42.8 and deaths 0.025 for each player in 1,000 turns
+  at the end: 312 deeds tried, 198 of them (in some measure) with at least 8 answered and as many passed, 4 shown to help
+    on_hurt: holder hold, health: +0.457 better, 650 answered and 64 passed, an answer worth 0.064
+    on_hurt: other tether, health: +1.153 better, 66 answered and 8 passed, an answer worth 0.030
+    on_noticed: other lure, health: +0.467 better, 3477 answered and 80 passed, an answer worth 0.130
+    survival.feather_landing, health: +2.016 better, 3705 answered and 81 passed, an answer worth 1.680
+  shown to help during the run, and at how many looks: {on_hurt: holder hold (health)=15, on_hurt: other tether (health)=219, on_jump: holder recall (health)=3, on_noticed: holder hold (health)=27, on_noticed: other lure (health)=86, survival.feather_landing (health)=222}
+ways living-doing 1003 selection in twelfths, ways new to the run / not in the twelfth before / working, then shapes new to the run / working: 144/144/144 307/307, 59/59/156 325/439, 49/66/175 409/557, 27/53/182 442/619, 20/41/167 378/559, 28/66/201 439/682, 22/55/207 383/645, 8/45/183 312/547, 9/54/201 422/634, 18/63/223 424/686, 11/45/210 396/649, 11/46/211 385/652
+also living-doing 1003 selection: base abilities used on purpose 114058 times, acts borrowed by senses 1945442, trips led by an act 724 of 2795; of all 69829 births 64987 carry a sense that acts; of the last 500 births 497 carry a sense and 492 a sense that acts
+doing living-doing 1003 neutral: occasions {ON_HURT=72160, ON_NOTICED=76689, ON_STRIKE=218692, ON_SLAY=76316, ON_BLOCK_BREAK=669373, ON_PROJECTILE_LAND=58945, ON_EAT=34740, ON_BREED=1142, ON_SNEAK=172463, ON_SHOOT=146560, ON_PROJECTILE_APEX=146560, ON_BLOCKED=29226, ON_JUMP=516748, ON_CRAFT=34840, ON_PROJECTILE_HIT=87615}
+  third 1: 39.7 ways of doing among 100 abilities that do something, 2.6 such abilities for each player in 1,000 turns, 9.08 new ways in 1,000 turns
+  third 2: 38.5 ways of doing among 100 abilities that do something, 2.9 such abilities for each player in 1,000 turns, 2.29 new ways in 1,000 turns
+  third 3: 32.7 ways of doing among 100 abilities that do something, 3.1 such abilities for each player in 1,000 turns, 0.79 new ways in 1,000 turns
+  what was done most often in the last third: [ON_JUMP holder push:Leap 30.6%, ON_JUMP found push:Leap 6.1%, ON_SNEAK holder hold:Halt 4.0%, ON_WORLD_SCAN holder size:Towering 3.3%, ON_PLAYER_WITNESS holder recall:Return 2.5%, ON_SNEAK holder lure:Decoy 2.4%, ON_BLOCK_BREAK holder give:Haste 2.2%, ON_JUMP found gather:Gathering 1.8%, ON_JUMP found lure:Decoy 1.6%, ON_JUMP holder lure:Decoy 1.6%, ON_JUMP found push:Recoil 1.4%, ON_WORLD_SCAN holder lure:Decoy 1.4%]
+  filed under 113 kinds of doing
+  things one item tells or does, and how many items: {1=18, 2=41, 3=47, 4=47, 5=19, 6=30, 7=27, 8=16, 9=14, 10=4, 11=3, 12=2, 13=8, 14=2, 15=4, 16=2, 17=1, 20=1, 21=2}
+  worn at the end: 383 evolved abilities on 288 items, 255 of them act; pace: 117 shared, 51 charges by the clock, 109 by play, 95 by a deed, 11 kept while worn; number dials stand at 52% of their span on average; verbs {gather=42, give=32, hold=8, lantern=10, lure=55, push=80, put=59, recall=9, show=90, size=41, sound=59, strew=53, toss=2, view=77}; occasions {block_break=69, block_harvest=25, block_inspect=1, blocked=1, breed=8, craft=47, eat=39, entity_inspect=1, hurt=8, jump=45, noticed=1, player_witness=24, slay=42, sneak=23, strike=2, world_scan=36, worn=11}
+  base abilities answered what happened 90921 times; evolved ones did something 284599 times; trips led 343
+  third 1: health lost 105.9 and deaths 0.110 for each player in 1,000 turns
+  third 2: health lost 103.0 and deaths 0.109 for each player in 1,000 turns
+  third 3: health lost 101.1 and deaths 0.109 for each player in 1,000 turns
+  at the end: 255 deeds tried, 157 of them (in some measure) with at least 8 answered and as many passed, 3 shown to help
+    on_hurt: other hold, health: +0.673 better, 239 answered and 33 passed, an answer worth 0.116
+    on_noticed: other lure, health: +0.882 better, 127 answered and 14 passed, an answer worth 0.037
+    survival.feather_landing, health: +1.942 better, 2830 answered and 98 passed, an answer worth 1.633
+  shown to help during the run, and at how many looks: {on_hurt: other hold (health)=160, on_hurt: other put (health)=60, on_noticed: other lure (health)=128, survival.feather_landing (health)=236}
+ways living-doing 1003 neutral in twelfths, ways new to the run / not in the twelfth before / working, then shapes new to the run / working: 93/93/93 154/154, 68/68/131 184/239, 26/38/115 146/210, 29/54/133 139/226, 12/36/120 124/213, 14/47/117 138/230, 14/39/112 113/192, 14/59/132 126/222, 8/43/122 116/217, 3/43/116 113/214, 3/51/128 111/216, 5/48/130 127/270
+also living-doing 1003 neutral: base abilities used on purpose 90921 times, acts borrowed by senses 382689, trips led by an act 48 of 343; of all 69658 births 50544 carry a sense that acts; of the last 500 births 416 carry a sense and 364 a sense that acts
