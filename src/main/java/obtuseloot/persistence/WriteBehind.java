@@ -245,6 +245,15 @@ final class WriteBehind {
         synchronized (lock) { return busySinceNanos != 0 && System.nanoTime() - busySinceNanos > stuckAfterNanos; }
     }
 
+    /** What {@link #failing()} or {@link #stuck()} is about, in words for the log. */
+    String trouble() {
+        synchronized (lock) {
+            if (busySinceNanos != 0 && System.nanoTime() - busySinceNanos > stuckAfterNanos)
+                return "the writer has been at one batch for " + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - busySinceNanos) + " ms";
+            return failing ? "the last write failed and is being tried again" : "nothing is wrong now";
+        }
+    }
+
     boolean closed() {
         synchronized (lock) { return closed; }
     }

@@ -368,7 +368,7 @@ public class ArtifactManager {
         }
         if (stateStore.writesFailing()) {
             stateStore.retryFailedWrites(); // so that births resume as soon as storage does
-            throw new IllegalStateException("Storage is refusing writes; not creating " + key);
+            throw new IllegalStateException("Storage is refusing writes (" + stateStore.writeTrouble() + "); not creating " + key);
         }
         stateStore.createArtifactProfile(artifact);
         rememberItem(artifact);

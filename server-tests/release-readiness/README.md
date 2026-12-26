@@ -878,3 +878,150 @@ server logs are the offline server failing to fetch Mojang's keys.
 
 Not covered by this kit: Vulcan, GriefDefender, GSit, AuraSkills' record of placed blocks, PvPToggle. Those were seen
 on a sandbox by a helper session on the owner's machine; `docs/protection.md` has what was seen.
+
+## Round 7's new abilities on a server (N7-1 to N7-12, added 2026-12-26, before their first run)
+
+Written by the helper session on the owner's machine, on the primary session's request. The eleven abilities added in
+round 7 (nine verbs and three hand-made abilities; lantern and strew are counted as one check each) had unit tests and
+had never been seen on a server. One scenario each, `ONLY='^n7-'`, trials off as everywhere in the kit, so every
+unasked ability should answer every time. What is recorded: the server's state from the probe's snapshot, and what
+the client was sent (passenger lists, block changes, its own position).
+
+For this the probe has four more requests and the snapshot six more fields, none of which changes an older check:
+`read` (the real block at a place), `arrow` (a creature's arrow along the lane toward lower x at 1.6 blocks a tick),
+`strike` (a creature's own blow against the player), `loose` (an item lying about that nobody can pick up); for players
+`vehicle`, `passengers`, `sneaking`, `blocking`; for creatures `vehicle`, `passengers`, `targetType`; for shots `z` and
+`vx`. The client keeps the block changes and passenger lists it is sent.
+
+**Status when written: not yet run (2026-12-26). Run the same day; the results are in their own section below.**
+
+- N7-1 carry (`on_entity_inspect tell target.do-carry-20`). `lifted`: after the click the cow is the holder's
+  passenger on the server and the holder's client is sent a passenger list for themselves that names it.
+  `set-down-on-sneak`: half a second after the holder sneaks they have no passenger, the cow has no vehicle and stands
+  within 1.6 blocks of them. `set-down-in-time`: with `do-carry-5`, the cow is a passenger at once and none 6 seconds
+  later.
+- N7-2 ride (`on_entity_inspect holds 2 by clock tell target.do-ride-30`). `mounted`: after the click the holder's
+  vehicle is the cow. `goes-where-looked`: looking east for 3 seconds takes the cow more than 1.5 blocks east, looking
+  west for 3.5 seconds more than 1.5 blocks back west, the holder still mounted. `sneak-dismounts`: after sneaking the
+  holder has no vehicle and the cow no passenger.
+- N7-3 tether (`on_entity_inspect tell target.do-tether-6-15`). `drawn-after`: the holder goes 14 blocks away; 3
+  seconds later the cow (which decides nothing for itself) has come more than 2 blocks after them. `ends-in-time`: 15.5
+  seconds after the click the holder goes 14 blocks away again and the cow moves less than half a block in 2.5 seconds.
+- N7-4 lure (`on_hurt when holder.health below 8 tell holder.do-lure-8`, on a chestplate). `likeness`: a zombie is
+  after the holder; a blow at 7 health makes one likeness appear and the zombie's target is no longer the holder but a
+  likeness. `gone-in-time`: 8.5 seconds later there is no likeness. `refused-at-a-plate`: with a stone pressure plate in
+  the next block and the holder standing a quarter of a block from its edge (so that the likeness, six tenths of a
+  block wide, would stand on it and the holder does not), the same blow makes no likeness, and the plate is unpowered
+  before and after. (The primary's wording was "with the holder standing on a pressure plate"; a holder standing on a
+  plate powers it by their own weight, so the plate's state would show nothing. That case is recorded beside it and
+  judges only that no likeness appears.)
+- N7-5 recall (`on_hurt holds 1 by clock when holder.health below 6 tell holder.do-recall-5`, on a chestplate).
+  `back`: the holder wears it for 7.5 seconds at x 0.5, is put at x 10.5, and 2 seconds later is hurt at 5 health:
+  server and client then have them within 0.6 of x 0.5.
+- N7-6 guide (`on_shoot tell target.do-guide-6-3`). `bends`: an arrow shot east along the lane while the holder turns
+  to look north goes more than 2 blocks north of the lane's middle; the same shot from an ordinary bow, the holder
+  turning the same way, stays within 0.4 of it.
+- N7-7 gather (`on_projectile_land tell target.do-gather-6-5`). `drifts`: a diamond laid 3 blocks short of where the
+  arrow landed is within 1.3 blocks of that place 2.5 seconds later, and the item rests.
+- N7-8 lantern (`on_worn tell holder.do-lantern-12-60`, on a helmet). `shown`: within 1.5 seconds the holder's client
+  and that of a player 3 blocks away are sent a block that is not air for the block the holder's head is in, and the
+  real block there is air. `taken-back-on-moving`: after the holder is put 6 blocks on, their client is sent air for
+  the old block and a block that is not air for the new one; both real blocks are air. `dark-when-taken-off`: within 3
+  seconds of the helmet being taken off, the client is sent air for that block.
+- N7-9 strew (`on_world_scan tell holder.do-strew-poppy`). `shown`: on a patch of grass, within 30 seconds the
+  holder's client is sent blocks that are not air one block above the ground within 2 blocks of the holder, and the
+  real block at the first of them is air. `taken-back`: 4.5 seconds after the first, every one of those places has been
+  sent air again after it was shown, and the real block is still air.
+- N7-10 Returned Fire (`combat.returned_fire`, on a shield in the other hand). `flies-back`: the holder faces east
+  with the shield raised (the server says blocking), an arrow comes at 1.6 blocks a tick, the holder loses no health,
+  the arrow is then seen flying east faster than 1.2 blocks a tick and the item rests; with an ordinary shield the same
+  arrow is never seen flying east faster than 1.0 (the game's own shield turns a shot round at half its speed).
+- N7-11 Ground Slam (`mobility.ground_slam`). `spares-and-tosses`: the holder rises 8 blocks, falls 4, sneaks and
+  lands: they lose no health and a cow 2 blocks from the landing is seen above the ground within a second; the same
+  fall without the ability costs health and leaves the cow on the ground.
+- N7-12 Shield Shove (`combat.shield_shove`, on a shield in the other hand). `shoved`: a zombie 1.3 blocks east
+  strikes the holder's raised shield: no health is lost, the item rests, and within a second the zombie is more than a
+  block farther east than the same zombie after the same blow on an ordinary shield.
+
+Server and method: Purpur 26.2 build 2633 (the probe refuses any other game version), files as storage, the jar built
+from `6105053`, two protocol clients as in every `play` run.
+
+### N7-9b, added 2026-12-26 after N7-9's first runs and before its own first run (run since; results below)
+
+N7-9 failed on grass (see the results below) and stays as written. So that the rest of strew is seen at all, the same
+check on plain dirt, which the server's own "dirt" tag does hold:
+
+- N7-9b strew on dirt. `shown-on-dirt`: on a patch of dirt, within 5 seconds of the holder walking into the next
+  chunk their client is sent blocks that are not air one block above the ground within 2 blocks of where they were
+  when the world was looked over (x 14 to 19), and the real block at the first of them is air. `taken-back-on-dirt`:
+  4.5 seconds after the first, every one of those places has been sent air again after it was shown, and the real
+  block is still air.
+
+### 2026-12-26: results of N7-1 to N7-12 and N7-9b (jar from `6105053`, Purpur 26.2 build 2633, files as storage)
+
+Final run, `ONLY='^n7-'`: play 23 of 25, restart 8 of 8. Two expectations failed and stay as written.
+
+| Check | Result |
+| --- | --- |
+| N7-1 carry: lifted, set-down-on-sneak, set-down-in-time | pass |
+| N7-2 ride: mounted, goes-where-looked, sneak-dismounts | pass |
+| N7-3 tether: drawn-after, ends-in-time | pass |
+| N7-4 lure: likeness, gone-in-time, refused-at-a-plate, refused-on-a-plate | pass |
+| N7-5 recall: back | pass |
+| N7-6 guide: bends | **FAIL** |
+| N7-7 gather: drifts | pass |
+| N7-8 lantern: shown, taken-back-on-moving, dark-when-taken-off | pass |
+| N7-9 strew on grass: shown | **FAIL** (taken-back not reached) |
+| N7-9b strew on dirt: shown-on-dirt, taken-back-on-dirt | pass |
+| N7-10 Returned Fire: flies-back | pass |
+| N7-11 Ground Slam: spares-and-tosses | pass |
+| N7-12 Shield Shove: shoved | pass |
+
+**N7-6 guide fails: the ability never answers a shot.** Evidence, the same in four runs:
+`FAIL N7-6:bends {"plain":{"north":0.3157,"seen":1},"guided":{"north":0.3237,"seen":2},"rests":false,"programs":["on_shoot tell target.do-guide-6-3"],"readyAt":0,"loosed":{"type":"ARROW","valid":false,"inWorld":false,"cancelled":false,"listens":true,"validNextTick":true}}`.
+The guided arrow flew as straight as the ordinary one and the item never rested. `loosed` is what the probe saw in
+`EntityShootBowEvent` at MONITOR, where the plugin's own listener hears of the shot: the arrow is not yet in the
+world there (`isValid()` false, true one tick later). `MoreVerbs.Guide.act` returns nothing for a shot that is not
+valid, so on a server `on_shoot … do-guide` can do nothing. Read from the code, not run: the unit test hands the verb
+a shot that is already valid.
+
+**N7-9 strew fails on grass: nothing is shown.** Evidence:
+`FAIL N7-9:shown {"askedDirectly":{"NO_OP":1},"sentAfterAsking":0,"soil":{"block":"GRASS_BLOCK","tagged":false,"tag":["COARSE_DIRT","DIRT","ROOTED_DIRT"],"bonds":true},"y":64,"sent":0,"crossed":{"player":"OLAlpha","from":15.75,"to":16,"cancelled":false,"listens":true},"x":17.5,"ground":"minecraft:grass_block[snowy=false]","above":"minecraft:air"}`.
+The holder walked into the next chunk with the item listening, the world was looked over (asked once more directly,
+the ability ran and did nothing), and no block change reached the client. `soil` is the server's own `Tag.DIRT` on
+26.2: coarse dirt, dirt and rooted dirt, and nothing else. `Stage`'s `soil` asks for that tag beneath the plant, so
+on this server grass, podzol, moss and the rest are no soil. On plain dirt (N7-9b) twelve poppies were shown around
+the holder and all taken back, the real blocks air throughout.
+
+What the script got wrong first, corrected without touching an expectation: the first strew script stood still, and
+the world is looked over only when the holder walks into another chunk.
+
+Other things seen:
+
+- The very first run stopped after N7-1 with `IllegalStateException: Storage is refusing writes; not creating
+  artifact:…` from `ArtifactManager.registerItem`, 15 seconds after the players joined, when the probe made the next
+  item. Nothing else was in the log, the machine's disk answered a sync in 2 ms when measured afterwards, and it did
+  not happen again in six later runs. Not explained. The run's folder is kept on the helper's machine.
+- N7-4: a holder standing on a plate is refused too (`refused-on-a-plate`), with the plate powered by their own weight
+  before and after, as expected.
+- N7-10: the game's own shield sends the arrow back at about 0.15 blocks a tick; Returned Fire at 1.49.
+- N7-12: the zombie went from x 1.8 to 5.5; with an ordinary shield it did not move.
+- N7-2: the cow covered 8 blocks in 3 seconds each way, with the holder looking level.
+
+### 2026-12-26 (after the results above): the two failures acted on; not yet run again
+
+Both failures were faults of the plugin, not of the checks, and the expectations stand as written.
+
+- **N7-6 (guide).** The loosing of a shot was answered inside the bow's event, when the shot is not yet in the world,
+  so nothing done to the holder's own shot on that occasion could take: not the steering, and by the same look not a
+  hold or a push either. The loosing is now answered at the start of the next tick, when the shot flies
+  (`ReactionAbilityListener.onceThere`). The apex and landing occasions were never affected.
+- **N7-9 (strew on grass).** The ground a flower stands on is now named by the plugin (grass, dirt, coarse and rooted
+  dirt, podzol, mycelium, moss, mud, farmland) and no longer taken from the game's list of dirt alone, which on this
+  server held three kinds.
+- **The refused write of the very first run** is not explained. The refusal now says which of its two causes it had
+  (a write that failed, or the writer at one batch for longer than five seconds, with the time), so the next one can
+  be read from the log.
+
+N7-6 and N7-9 have not been run on a server since the change. Every other N7 check ran before it and is not affected
+by it, except that anything answering the loosing of a shot now does so one tick later.

@@ -369,6 +369,12 @@ class MoreVerbsTest {
 
     // ------------------------------------------------------------------ guide
 
+    @Test void flowersAreStrewnOnOrdinaryGround() {
+        for (var ground : List.of(org.bukkit.Material.GRASS_BLOCK, org.bukkit.Material.DIRT, org.bukkit.Material.PODZOL, org.bukkit.Material.MOSS_BLOCK))
+            assertTrue(obtuseloot.abilities.verbs.StageSoil.is(ground), ground + " is ground a flower stands on");
+        assertFalse(obtuseloot.abilities.verbs.StageSoil.is(org.bukkit.Material.STONE));
+    }
+
     @Test void aGuidedShotBendsTowardWhereTheHolderLooksByNoMoreThanItsTurnAndThenFliesOn() throws Exception {
         try (var f = new Fixture(); var shown = new Shown(f)) {
             var body = bearer(f);

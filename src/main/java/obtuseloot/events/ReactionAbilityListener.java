@@ -76,12 +76,22 @@ public final class ReactionAbilityListener implements Listener {
         if (event.getProjectile() instanceof org.bukkit.entity.Trident) shot(event.getPlayer(), event.getProjectile(), event);
     }
     private static void shot(Player player, org.bukkit.entity.Projectile shot, Event event) {
-        react(player, AbilityTrigger.ON_SHOOT, true, 1, event);
         var plugin = ObtuseLoot.get();
+        onceThere(shot, plugin == null ? null : act -> plugin.getServer().getScheduler().runTask(plugin, act),
+                () -> { if (player.isOnline()) react(player, AbilityTrigger.ON_SHOOT, true, 1, event); });
         var stage = obtuseloot.abilities.verbs.Stage.live();
         // Only a shot that goes up has a highest point, and only the shots of those whose items care are watched.
         if (stage != null && plugin != null && plugin.getEquipmentAbilities() != null && shot.getVelocity().getY() > 0
                 && plugin.getEquipmentAbilities().listens(player, AbilityTrigger.ON_PROJECTILE_APEX)) stage.watch(player, shot);
+    }
+    /**
+     * A shot being loosed joins the world only when its event is over, and what an ability does to a shot is done to
+     * one that is there. Seen on a server: asked during the event, no ability that steers, holds or pushes the
+     * holder's own shot ever answered. So the loosing is answered at the start of the next tick, when the shot flies.
+     */
+    static void onceThere(org.bukkit.entity.Entity shot, java.util.function.Consumer<Runnable> nextTick, Runnable answer) {
+        if (shot.isValid() || nextTick == null) answer.run();
+        else nextTick.accept(answer);
     }
     /** Called by the plugin itself once a watched shot has stopped rising. */
     public static void highest(Player player, org.bukkit.entity.Projectile shot) {
