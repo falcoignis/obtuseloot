@@ -1801,3 +1801,55 @@ nothing is changed until they decide.
 
 The switches used are in the test world and off unless named: `obtuseloot.withoutTrials`, `withoutNewVerbs`,
 `withoutNamedStarters`, `clickDoesNotCount`, `byTrialOnly`.
+
+### Against the kit, finding and safety both count (the owner, 2026-12-26)
+
+Shown the seventh run and three ways forward, the owner chose to count both. The rule, written into
+`OpenEndedness.against` before any run it decides:
+
+- **Finding** is trips led and **safety** is health lost, each the plugin less the kit, seed by seed in the last
+  third, for each player in 1,000 turns. A difference is clear when it is more than twice its standard error from
+  zero, as before.
+- **Behind:** clearly behind in one and not clearly ahead in the other.
+- **Ahead:** clearly ahead in one and not clearly behind in the other.
+- **Not behind:** anything else, which includes clearly behind in one and clearly ahead in the other.
+- In worlds where nothing takes health both lose none, and the word goes by finding alone, as it always did.
+
+This is slightly stricter than the sentence the owner was shown: it also calls the plugin behind when its players
+lose clearly more health than the kit's and it does not find clearly more. **It does not weigh how much safety makes
+up for how much finding.** A small clear gain in one excuses a large loss in the other; rows 1 to 4 are what catch
+finding collapsing altogether. Both differences are printed as shares of the kit's level so that the owner can see
+the size of the trade.
+
+The seventh run was judged by the rule in force when it was made and that verdict stands. Read by the new rule, for
+information only, its two worlds that were behind would be "not behind (finding behind, safety ahead)". That is not a
+registered result: the rule was written after those numbers were seen.
+
+### The eighth registered run: fixed before it starts (2026-12-26)
+
+**One run on seeds nobody has used: 1101 to 1112,** 24,000 turns, `changing-doing`, `living-doing` and
+`steady-doing`, all eight arms, on the classes of the commit that adds this section. Each seed once, nothing repeated,
+nothing tuned.
+
+**What it decides:** the comparison with the kit by the rule above, with the aids. Without the aids it is reported and
+decides nothing, as before. Rows 1 to 6 are judged again, word for word and by the same code as in the seventh run.
+
+**The long run is not made again.** Row 7 was decided by the seventh run's long run and that stands. Since `61c4e8a`,
+which it measured, nothing that breeds, varies or is measured has changed: the changes are in the gate before acts on
+the world, the anticheat bridge, the server kit and documents, and switches in the test world that are off unless
+named. This is checked and not assumed: one job on the same seed is run on the classes of `61c4e8a` and on this
+commit's, and the outputs must be identical byte for byte before the run starts; if they are not, the run is not
+started and the difference is found first. Row 7 in this short run is printed and decides nothing.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, and the plugin with its aids not behind
+the kit in all three worlds by the rule above: with row 7 from the seventh run, the owner's four requirements, the two
+conditions for an alpha and the two requirements of 2026-12-25 are met *in a model*, in which finding has a value
+and, of what abilities do, only what spares harm. Whether that makes it an alpha is then the owner's to say. A failed
+row or a "behind" is reported as it is.
+
+**I expect:** rows 1 to 6 pass everywhere, as in the seventh run. Against the kit with the aids: finding behind and
+safety ahead in the changing and the living world, so "not behind"; ahead in the steady world. The risk is the living
+world, where finding was 43 percent below the kit: if safety there is not clearly ahead on these seeds, it is behind.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1101, then 1107
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict

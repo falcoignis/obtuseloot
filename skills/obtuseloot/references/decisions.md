@@ -464,13 +464,19 @@ choices for review, not a new owner-confirmed balance policy. Read
   failed five checks of abilities that had each been let pass once. Once sixty-four occasions of a deed have been let
   pass on the whole server, one in a hundred passes and no longer one in ten. It goes by counts and never by results.
   Cost: a difference smaller than four tenths of a standard deviation is found ten times more slowly.
-- **2026-12-26, open: what "not behind the kit" is measured by.** The seventh registered run: all seven rows pass
-  in all three worlds, and by trips led the plugin with its aids is behind the hand-made kit in the changing and the
-  living world. The cause is this round's verbs that deal with attackers: items spend abilities on their holder's
-  safety, and the kit is made only of abilities that find. The plugin's players lose a third less health than the
-  kit's and die less than half as often. The rule fixed for the fourth run goes by trips led alone; by it the
-  condition is not met. Whether it should count both is the owner's to decide. Until then the rule stands, nothing is
-  tuned, and the plugin is not called an alpha.
+- **2026-12-26, decided by the owner: against the kit, finding and safety both count.** The seventh registered run:
+  all seven rows pass in all three worlds, and by trips led the plugin with its aids is behind the hand-made kit in
+  the changing and the living world, while its players lose a third less health than the kit's. The cause is this
+  round's verbs that deal with attackers: items spend abilities on their holder's safety, and the kit is made only of
+  abilities that find. Asked "count both finding and safety against the kit, keep finding alone and let items hold
+  more abilities, or give the kit the new abilities too?", the owner answered "1": **count both**. The rule as
+  written down before the next run (`OpenEndedness.against`): finding is trips led, safety is health lost, each the
+  plugin less the kit, seed by seed in the last third, clear when more than twice its error from zero. Behind in one
+  and not ahead in the other is behind; behind in one and ahead in the other is not behind. This is a little stricter
+  than the sentence the owner was shown ("not behind on finding or, where it is, ahead on health kept"): it also
+  calls the plugin behind when it loses clearly more health than the kit without finding clearly more. How much
+  safety makes up for how much finding is not weighed; both shares are printed. The seventh run was judged by the
+  old rule and stays so; the new rule decides from the eighth run on.
 
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
