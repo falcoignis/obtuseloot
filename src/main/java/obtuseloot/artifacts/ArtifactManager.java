@@ -128,6 +128,53 @@ public class ArtifactManager {
         cache.saveOwner(playerId);
     }
 
+    /**
+     * What {@link #saveAll()} does, in small pieces, for a periodic save that spreads the encoding over ticks. What
+     * is to be saved is decided now. Each step looks again when it runs: an item unloaded or replaced meanwhile is
+     * skipped, and one changed meanwhile is saved as it then is. Every loaded item a step saved is added to
+     * {@code savedInRound}, so that whoever else would save the same item in the same round can leave it.
+     */
+    public java.util.List<Runnable> saveSteps(java.util.Set<Artifact> savedInRound) {
+        var steps = new java.util.ArrayList<Runnable>();
+        for (var entry : Map.copyOf(loadedArtifacts).entrySet()) {
+            UUID holder = entry.getKey();
+            Artifact artifact = entry.getValue();
+            steps.add(() -> {
+                if (loadedArtifacts.get(holder) != artifact) return;
+                if (ObtuseLoot.get() != null) {
+                    artifact.setLastUtilityHistory(ObtuseLoot.get().getArtifactUsageTracker().utilityHistoryFor(artifact).encode());
+                }
+                if (saveOrKeepDirty(holder, artifact)) savedInRound.add(artifact);
+            });
+        }
+        for (String key : java.util.Set.copyOf(dirtyItemProfiles)) {
+            steps.add(() -> {
+                Artifact profile = itemProfiles.get(key);
+                // A held item was saved by its holder's step above and is no longer marked.
+                if (profile != null && !profile.isReplaced() && dirtyItemProfiles.contains(key)) saveOrKeepDirty(profile.getOwnerId(), profile);
+            });
+        }
+        steps.add(cache::saveAllDirty);
+        steps.add(stateStore::retryFailedWrites);
+        return steps;
+    }
+
+    /** Whether the item's profile is in memory, so that nothing needs to be read to use it. */
+    public boolean isItemLoaded(String storageKey) {
+        return itemProfiles.containsKey(storageKey);
+    }
+
+    /**
+     * Has the store read these items' profiles ahead of their use, on a thread of its own. Those already in memory
+     * are left out. The result completes when the store has tried them all; an item used before that is read then.
+     */
+    public java.util.concurrent.CompletableFuture<Void> prefetchItems(java.util.Collection<String> storageKeys) {
+        var missing = new java.util.LinkedHashSet<String>();
+        for (String key : storageKeys) if (ArtifactStorageKeys.isItem(key) && !itemProfiles.containsKey(key)) missing.add(key);
+        if (missing.isEmpty()) return java.util.concurrent.CompletableFuture.completedFuture(null);
+        return stateStore.prefetchItems(missing);
+    }
+
     public void saveAll() {
         if (ObtuseLoot.get() != null) {
             loadedArtifacts.values().forEach(artifact ->
@@ -140,10 +187,11 @@ public class ArtifactManager {
     }
 
     /**
-     * A periodic save may hold hundreds of changed items, and a database waits for the disk at every transaction: on a
-     * test server 2,048 items written one by one held the main thread for four seconds. So a database gets them as one
-     * transaction. If that cannot be kept, nothing of it counts as saved and they are written one by one as before, so
-     * that an item that cannot be written holds up only itself. Files are written one by one.
+     * A save of everything may hold hundreds of changed items, and a database waits for the disk at every
+     * transaction: on a test server 2,048 items written one by one took four seconds. So a database gets them as one
+     * transaction. If that cannot be kept, they are written one by one, so that an item that cannot be written holds
+     * up only itself. Files are written one by one. The store's writer thread does the writing and the falling back;
+     * here the items are encoded and handed over.
      */
     private void saveChangedItems() {
         var changed = new java.util.ArrayList<Artifact>();
@@ -290,14 +338,39 @@ public class ArtifactManager {
         return null;
     }
 
-    /** Persist identity before an item can be stamped. Caller owns no world/item mutation here. */
+    /**
+     * Records a new item's identity before the item can be stamped. Caller owns no world/item mutation here.
+     *
+     * <p>The profile is handed to the store's writer thread and this returns before it is stored: a birth happens
+     * inside a chest opening, a trade or an enchantment, and must not make that wait for a disk. Whether that is safe
+     * depends on what happens to a stamped item whose profile is missing when it is next resolved, and that is
+     * harmless: {@link #resolveByStorageKey} throws {@link PlayerStateLoadException}, which every caller takes to mean
+     * "this item cannot be used now". The equipment check leaves its slot unbound, the held item is not activated,
+     * the ecosystem leaves it out as a parent. Nothing is generated in its place and no other record is touched; the
+     * load guard reports it once and looks again every 30 seconds. So a lost birth costs one item that does nothing,
+     * and a birth can only be lost if the server dies between the world saving the item and the writer storing its
+     * profile. A normal stop stores everything first.
+     *
+     * <p>Three things keep that window small. The writer starts on the record at once. Every world save gives the
+     * writer up to a second to finish what it holds ({@code StoragePacingListener}), so a profile is normally
+     * stored before the world that contains its item. And while the store's last write failed, nothing is born at
+     * all: this throws, as it did when the write happened here, and the caller leaves the generated item unstamped.
+     *
+     * <p>A record already stored under the key is never replaced; the writer refuses that and reports it. Keys are
+     * fresh random UUIDs, so it does not happen. Reading storage here to rule it out, as this once did, would put a
+     * read on the server thread into every birth.
+     */
     public void registerItem(Artifact artifact) {
         String key = artifact.getArtifactStorageKey();
         ArtifactStorageKeys.itemId(key);
-        if (itemProfiles.containsKey(key) || stateStore.loadArtifactProfile(key) != null) {
+        if (itemProfiles.containsKey(key)) {
             throw new IllegalStateException("Artifact identity already exists: " + key);
         }
-        stateStore.saveArtifactProfile(artifact);
+        if (stateStore.writesFailing()) {
+            stateStore.retryFailedWrites(); // so that births resume as soon as storage does
+            throw new IllegalStateException("Storage is refusing writes; not creating " + key);
+        }
+        stateStore.createArtifactProfile(artifact);
         rememberItem(artifact);
     }
 

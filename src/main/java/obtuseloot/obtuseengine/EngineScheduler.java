@@ -25,6 +25,7 @@ public class EngineScheduler {
     private final NonCombatEvolutionQueue evolutionQueue = new NonCombatEvolutionQueue();
 
     private BukkitTask autosaveTask;
+    private PeriodicSave periodicSave;
     private BukkitTask decayTask;
     private BukkitTask combatCleanupTask;
     private BukkitTask instabilityCleanupTask;
@@ -62,6 +63,9 @@ public class EngineScheduler {
     }
 
     public void stopAll() {
+        // A periodic save that is under way is finished here and now, so that nothing it started is left out.
+        if (periodicSave != null) periodicSave.finish();
+        periodicSave = null;
         cancelTask(autosaveTask);
         cancelTask(decayTask);
         cancelTask(combatCleanupTask);
@@ -78,17 +82,25 @@ public class EngineScheduler {
     public void startAutosaveTask() {
         if (autosaveTask != null && !autosaveTask.isCancelled()) return;
         long ticks = RuntimeSettings.get().autosaveIntervalSeconds() * 20L;
-        autosaveTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            artifactManager.saveAll();
-            reputationManager.saveAll();
-            if (localEcosystem != null) {
-                try { localEcosystem.save(); }
-                catch (RuntimeException exception) {
-                    plugin.getLogger().log(Level.SEVERE, "Failed saving local ecology; retaining state for the next autosave", exception);
-                }
-            }
-            if (plugin instanceof obtuseloot.ObtuseLoot main) main.saveEvolutionState();
-        }, ticks, ticks);
+        // Runs every tick: it starts a round every {@code ticks} ticks and gives each tick a small share of it.
+        periodicSave = new PeriodicSave(ticks, this::autosaveSteps, this::handOverTogether, System::nanoTime, plugin.getLogger());
+        autosaveTask = Bukkit.getScheduler().runTaskTimer(plugin, periodicSave::tick, 1L, 1L);
+    }
+
+    /** Everything the periodic save covers, as small steps: what saveAll(), save() and saveEvolutionState() do at once. */
+    private java.util.List<Runnable> autosaveSteps() {
+        java.util.Set<Artifact> saved = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        var steps = new java.util.ArrayList<Runnable>(artifactManager.saveSteps(saved));
+        steps.addAll(reputationManager.saveSteps(saved));
+        if (localEcosystem != null) steps.addAll(localEcosystem.saveSteps());
+        if (plugin instanceof obtuseloot.ObtuseLoot main) steps.addAll(main.evolutionSaveSteps());
+        return steps;
+    }
+
+    /** What one tick's steps save goes to the store as one batch, which a database stores as one transaction. */
+    private void handOverTogether(Runnable saves) {
+        var store = plugin instanceof obtuseloot.ObtuseLoot main ? main.getPlayerStateStore() : null;
+        if (store == null) saves.run(); else store.handOverTogether(saves);
     }
 
     public void startDecayTask() {

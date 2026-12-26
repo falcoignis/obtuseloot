@@ -88,8 +88,9 @@ public class LineageRegistry {
     /**
      * Saves lineages that changed, then drops the ones without an item in play. They are loaded again when needed.
      * The changed ones go to a database as one transaction; if that cannot be kept, or the store is files, they are
-     * written one by one, and one that cannot be written is kept in memory for the next attempt. A changed lineage is
-     * never dropped before it is stored.
+     * written one by one, and one that cannot be written is kept for the next attempt. A changed lineage is never
+     * dropped before the store has it: either stored, or held by the store's writer, which answers a later load with
+     * what it holds.
      */
     public void saveChanged(Set<String> inPlay) {
         if (stateStore == null) {
@@ -128,6 +129,42 @@ public class LineageRegistry {
             savedStates.remove(lineageId);
             unreadable.remove(lineageId);
         }
+    }
+
+    /** The lineages in memory now, for a periodic save that goes through them with {@link #saveOne}. */
+    public java.util.List<String> loadedLineageIds() {
+        return java.util.List.copyOf(lineages.keySet());
+    }
+
+    /**
+     * What {@link #saveChanged} does, for one lineage: saves it if it changed, then drops it if no item of it is in
+     * play. Encoding a lineage is the only way to tell whether it changed, so a periodic save does this for one
+     * lineage at a time and not for all of them in one tick. {@code inPlay} must be current: a lineage is dropped on
+     * its word.
+     */
+    public void saveOne(String lineageId, Set<String> inPlay) {
+        ArtifactLineage lineage = lineages.get(lineageId);
+        if (stateStore == null || lineage == null) {
+            return;
+        }
+        if (!unreadable.contains(lineageId)) {
+            String state = lineage.encode();
+            if (!state.equals(savedStates.get(lineageId))) {
+                try {
+                    stateStore.saveLineageState(lineageId, state);
+                } catch (RuntimeException exception) {
+                    logger.log(Level.SEVERE, "Failed saving lineage " + lineageId + "; retaining it for the next save", exception);
+                    return;
+                }
+                savedStates.put(lineageId, state);
+            }
+        }
+        if (inPlay.contains(lineageId)) {
+            return;
+        }
+        lineages.remove(lineageId);
+        savedStates.remove(lineageId);
+        unreadable.remove(lineageId);
     }
 
     /** Forgets species that only unused loot ever belonged to; see {@link SpeciesRegistry#dropIdleRoots}. */

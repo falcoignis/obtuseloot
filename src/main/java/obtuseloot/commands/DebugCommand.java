@@ -901,6 +901,9 @@ public class DebugCommand {
         if ("status".equals(action) || "backend".equals(action)) {
             sender.sendMessage(Look.NAMED + "Persistence backend: §f" + plugin.getPersistenceManager().backendName());
             sender.sendMessage("§7status=§f" + plugin.getPersistenceManager().statusMessage());
+            // What storage costs the server thread and how the writer keeps up; docs/threading.md says how to read it.
+            var counters = plugin.getPlayerStateStore().storageCounters();
+            if (counters != null) counters.lines().forEach(line -> sender.sendMessage("§7" + line));
             return true;
         }
         if ("test".equals(action)) {

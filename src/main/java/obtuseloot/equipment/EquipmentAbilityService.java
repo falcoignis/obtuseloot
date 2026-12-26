@@ -37,6 +37,19 @@ public final class EquipmentAbilityService {
     void gameClock(java.util.function.LongSupplier clock) { gameClock = clock; }
     private final Set<UUID> initialized = new HashSet<>();
     private final Set<UUID> suspended = new HashSet<>();
+    /** Players whose carried items are still being read ahead; see {@link #holdArrival}. */
+    private final Map<UUID, Object> arriving = new HashMap<>();
+    /**
+     * Until {@link #endArrival} the player's equipment is not looked at, so that no item is read from storage on the
+     * server thread while the store's loader thread is reading it anyway. Returns what ends this hold and no later one.
+     */
+    public Object holdArrival(UUID player) {
+        Object hold = new Object();
+        arriving.put(player, hold);
+        return hold;
+    }
+    /** True when this hold was still in place. */
+    public boolean endArrival(UUID player, Object hold) { return arriving.remove(player, hold); }
     public EquipmentAbilityService(ObtuseLoot plugin) {
         this(plugin.getArtifactManager(), plugin.getItemAbilityManager(), plugin.getReputationManager(),
                 plugin.getCombatContextManager(), plugin.getArtifactUsageTracker(), plugin.getArtifactItemStorage()::readStorageKey,
@@ -92,6 +105,7 @@ public final class EquipmentAbilityService {
     public void reconcile(Player player) {
         UUID id = player.getUniqueId();
         if (!player.isOnline() || suspended.contains(id)) { release(id); return; }
+        if (arriving.containsKey(id)) return;
         if (initialized.add(id)) for (var registration : abilities.registry().registrations())
             if (registration.passiveEffect() != null) registration.passiveEffect().cleanupPlayer(player);
         var manager = artifacts;
@@ -360,6 +374,7 @@ public final class EquipmentAbilityService {
     }
     public void forget(Player player) {
         release(player.getUniqueId()); suspended.remove(player.getUniqueId()); initialized.remove(player.getUniqueId());
+        arriving.remove(player.getUniqueId());
         for (var registration : abilities.registry().registrations())
             if (registration.liveEffect() != null) registration.liveEffect().forget(player.getUniqueId());
     }

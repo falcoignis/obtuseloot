@@ -129,6 +129,8 @@ public final class LocalEcosystem {
     public void died(UUID holder) { fortunes().died(holder); }
     /** The holder left the server. */
     public void left(UUID holder) { fortunes().forget(holder); }
+    /** What one unasked answer with this deed is worth just now; 0 when it is not shown to help. For looking at. */
+    public double worth(String deed) { return fortunes().worth(deed); }
     /** What trials have shown so far, for looking at. */
     public java.util.List<Fortunes.Tried> tried() { return fortunes().tried(); }
     public Marks marks() { return marks; }
@@ -200,6 +202,12 @@ public final class LocalEcosystem {
     /** What holders everywhere did lately. A founder has no parent to learn from, so it learns from those near its birthplace. */
     private final java.util.ArrayDeque<Act> lately = new java.util.ArrayDeque<>();
     public FollowThrough followThrough() { return followThrough; }
+    /** What {@link #save()} does as two steps, for a periodic save that spreads the encoding over ticks. */
+    public java.util.List<Runnable> saveSteps() {
+        return java.util.List.of(
+                () -> store.saveEcologyState(pool.encode()),
+                () -> { if (marks.changed()) { store.saveMarks(marks.encode()); marks.saved(); } });
+    }
     public void save() {
         if (fortunes != null) pool.trials(fortunes.encode());
         try { store.saveEcologyState(pool.encode()); }

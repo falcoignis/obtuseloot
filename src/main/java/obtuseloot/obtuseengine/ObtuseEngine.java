@@ -25,6 +25,8 @@ public class ObtuseEngine {
         Bukkit.getPluginManager().registerEvents(new EventCore(), plugin);
         Bukkit.getPluginManager().registerEvents(new PlayerJoinLoadListener(), plugin);
         Bukkit.getPluginManager().registerEvents(new PlayerStateCleanupListener(), plugin);
+        Bukkit.getPluginManager().registerEvents(
+                new obtuseloot.events.StoragePacingListener(ObtuseLoot.get().getPlayerStateStore(), plugin.getLogger()), plugin);
         Bukkit.getPluginManager().registerEvents(new NonCombatAbilityListener(), plugin);
         Bukkit.getPluginManager().registerEvents(new obtuseloot.events.ReactionAbilityListener(), plugin);
         obtuseloot.abilities.verbs.Stage.start(plugin).onHighest(obtuseloot.events.ReactionAbilityListener::highest);

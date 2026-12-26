@@ -27,6 +27,7 @@ class LocalEcosystemIntegrationTest {
         manager.saveItem(parent);
         ecosystem.observe(LocalInheritancePoolTest.observation(parent, origin, true, 1, 1, "local-use"));
         ecosystem.advanceTick(); ecosystem.save();
+        store.drain(); // what is read after the restart is what storage holds
         var reopenedManager = new ArtifactManager(store);
         var reopened = new LocalEcosystem(store, reopenedManager);
         var child = reopened.createEquipment(owner, EquipmentArchetype.IRON_AXE, origin, new Random(2));
@@ -39,6 +40,7 @@ class LocalEcosystemIntegrationTest {
         assertNotEquals(parent.getGenome().traits(), child.getGenome().traits());
         assertNotEquals(parent.getSeedPrecisionAffinity(), child.getSeedPrecisionAffinity());
         assertEquals(parent.getSeedPrecisionAffinity(), child.getSeedPrecisionAffinity(), 0.16D);
+        store.drain();
         assertEquals(child.getSeedPrecisionAffinity(), store.loadArtifactProfile(child.getArtifactStorageKey()).getSeedPrecisionAffinity());
         assertEquals(parent.getSeedPrecisionAffinity(), store.loadArtifactProfile(parent.getArtifactStorageKey()).getSeedPrecisionAffinity());
         for (var trait : GenomeTrait.values()) assertTrue(Math.abs(child.getGenome().trait(trait) - parent.getGenome().trait(trait)) < 0.1);
@@ -115,6 +117,7 @@ class LocalEcosystemIntegrationTest {
         ecosystem.observe(LocalInheritancePoolTest.observation(damaged, origin, true, 1, 1, "damaged"));
         ecosystem.observe(LocalInheritancePoolTest.observation(missing, origin, true, 1, 1, "missing"));
         ecosystem.save();
+        store.drain(); // the records must be stored before they are damaged behind the store's back
         var database = database();
         try (var connection = database.openConnection(); var damage = connection.prepareStatement("UPDATE artifact_profiles SET payload='damaged' WHERE storage_key=?");
              var delete = connection.prepareStatement("DELETE FROM artifact_profiles WHERE storage_key=?")) {
@@ -212,6 +215,7 @@ class LocalEcosystemIntegrationTest {
         ecosystem.observe(current);
         manager.activateItem(new UUID(0, 91), parent);
         manager.saveItem(parent); ecosystem.save();
+        store.drain();
         var reopened = new LocalEcosystem(store, new ArtifactManager(store));
         var child = reopened.createEquipment(owner, EquipmentArchetype.ELYTRA, origin, new Random(3));
         assertEquals(parent.getArtifactStorageKey(), child.getParentStorageKey());
@@ -238,6 +242,7 @@ class LocalEcosystemIntegrationTest {
         assertEquals(replacement.getArtifactStorageKey(), child.getParentStorageKey());
         assertEquals(replacement.getGenomeRevision(), child.getParentGenomeRevision());
         assertEquals(-711L, child.getParentGenomeSeed());
+        store.drain();
         assertEquals(child.getParentGenomeSeed(), store.loadArtifactProfile(child.getArtifactStorageKey()).getParentGenomeSeed());
         assertEquals(2, ecosystem.pool().candidates(origin, 20, 6000).size(), "Old evidence remains separately attributable");
     }
