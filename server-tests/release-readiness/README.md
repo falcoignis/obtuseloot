@@ -893,7 +893,7 @@ For this the probe has four more requests and the snapshot six more fields, none
 `vehicle`, `passengers`, `sneaking`, `blocking`; for creatures `vehicle`, `passengers`, `targetType`; for shots `z` and
 `vx`. The client keeps the block changes and passenger lists it is sent.
 
-**Status of every expectation below: not yet run (2026-12-26).**
+**Status when written: not yet run (2026-12-26). Run the same day; the results are in their own section below.**
 
 - N7-1 carry (`on_entity_inspect tell target.do-carry-20`). `lifted`: after the click the cow is the holder's
   passenger on the server and the holder's client is sent a passenger list for themselves that names it.
@@ -946,7 +946,7 @@ For this the probe has four more requests and the snapshot six more fields, none
 Server and method: Purpur 26.2 build 2633 (the probe refuses any other game version), files as storage, the jar built
 from `6105053`, two protocol clients as in every `play` run.
 
-### N7-9b, added 2026-12-26 after N7-9's first runs and before its own first run (not yet run)
+### N7-9b, added 2026-12-26 after N7-9's first runs and before its own first run (run since; results below)
 
 N7-9 failed on grass (see the results below) and stays as written. So that the rest of strew is seen at all, the same
 check on plain dirt, which the server's own "dirt" tag does hold:
@@ -956,3 +956,54 @@ check on plain dirt, which the server's own "dirt" tag does hold:
   when the world was looked over (x 14 to 19), and the real block at the first of them is air. `taken-back-on-dirt`:
   4.5 seconds after the first, every one of those places has been sent air again after it was shown, and the real
   block is still air.
+
+### 2026-12-26: results of N7-1 to N7-12 and N7-9b (jar from `6105053`, Purpur 26.2 build 2633, files as storage)
+
+Final run, `ONLY='^n7-'`: play 23 of 25, restart 8 of 8. Two expectations failed and stay as written.
+
+| Check | Result |
+| --- | --- |
+| N7-1 carry: lifted, set-down-on-sneak, set-down-in-time | pass |
+| N7-2 ride: mounted, goes-where-looked, sneak-dismounts | pass |
+| N7-3 tether: drawn-after, ends-in-time | pass |
+| N7-4 lure: likeness, gone-in-time, refused-at-a-plate, refused-on-a-plate | pass |
+| N7-5 recall: back | pass |
+| N7-6 guide: bends | **FAIL** |
+| N7-7 gather: drifts | pass |
+| N7-8 lantern: shown, taken-back-on-moving, dark-when-taken-off | pass |
+| N7-9 strew on grass: shown | **FAIL** (taken-back not reached) |
+| N7-9b strew on dirt: shown-on-dirt, taken-back-on-dirt | pass |
+| N7-10 Returned Fire: flies-back | pass |
+| N7-11 Ground Slam: spares-and-tosses | pass |
+| N7-12 Shield Shove: shoved | pass |
+
+**N7-6 guide fails: the ability never answers a shot.** Evidence, the same in four runs:
+`FAIL N7-6:bends {"plain":{"north":0.3157,"seen":1},"guided":{"north":0.3237,"seen":2},"rests":false,"programs":["on_shoot tell target.do-guide-6-3"],"readyAt":0,"loosed":{"type":"ARROW","valid":false,"inWorld":false,"cancelled":false,"listens":true,"validNextTick":true}}`.
+The guided arrow flew as straight as the ordinary one and the item never rested. `loosed` is what the probe saw in
+`EntityShootBowEvent` at MONITOR, where the plugin's own listener hears of the shot: the arrow is not yet in the
+world there (`isValid()` false, true one tick later). `MoreVerbs.Guide.act` returns nothing for a shot that is not
+valid, so on a server `on_shoot … do-guide` can do nothing. Read from the code, not run: the unit test hands the verb
+a shot that is already valid.
+
+**N7-9 strew fails on grass: nothing is shown.** Evidence:
+`FAIL N7-9:shown {"askedDirectly":{"NO_OP":1},"sentAfterAsking":0,"soil":{"block":"GRASS_BLOCK","tagged":false,"tag":["COARSE_DIRT","DIRT","ROOTED_DIRT"],"bonds":true},"y":64,"sent":0,"crossed":{"player":"OLAlpha","from":15.75,"to":16,"cancelled":false,"listens":true},"x":17.5,"ground":"minecraft:grass_block[snowy=false]","above":"minecraft:air"}`.
+The holder walked into the next chunk with the item listening, the world was looked over (asked once more directly,
+the ability ran and did nothing), and no block change reached the client. `soil` is the server's own `Tag.DIRT` on
+26.2: coarse dirt, dirt and rooted dirt, and nothing else. `Stage`'s `soil` asks for that tag beneath the plant, so
+on this server grass, podzol, moss and the rest are no soil. On plain dirt (N7-9b) twelve poppies were shown around
+the holder and all taken back, the real blocks air throughout.
+
+What the script got wrong first, corrected without touching an expectation: the first strew script stood still, and
+the world is looked over only when the holder walks into another chunk.
+
+Other things seen:
+
+- The very first run stopped after N7-1 with `IllegalStateException: Storage is refusing writes; not creating
+  artifact:…` from `ArtifactManager.registerItem`, 15 seconds after the players joined, when the probe made the next
+  item. Nothing else was in the log, the machine's disk answered a sync in 2 ms when measured afterwards, and it did
+  not happen again in eight later runs. Not explained. The run's folder is kept on the helper's machine.
+- N7-4: a holder standing on a plate is refused too (`refused-on-a-plate`), with the plate powered by their own weight
+  before and after, as expected.
+- N7-10: the game's own shield sends the arrow back at about 0.15 blocks a tick; Returned Fire at 1.49.
+- N7-12: the zombie went from x 1.8 to 5.5; with an ordinary shield it did not move.
+- N7-2: the cow covered 8 blocks in 3 seconds each way, with the holder looking level.
