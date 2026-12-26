@@ -140,7 +140,7 @@ In `config.yml`:
 | Key | Default | Meaning |
 |---|---|---|
 | `protection.hooks` | `true` | Ask WorldGuard, GriefPrevention and GriefDefender directly when they are installed |
-| `protection.ask-by-events` | `true` | Ask everybody else by the event of the same thing done by hand |
+| `protection.ask-by-events` | `true` | Ask everybody else by the event of the same thing done by hand. `true`, `false`, or a list of kinds: `build`, `use`, `tend`, `harm` |
 | `motion.max-speed` | `3.0` | The fastest an ability may throw a player, in blocks a tick. Anything stronger is cut down to it |
 | `anticheat.excuse-own-movement` | `true` | Take back an anticheat's complaint about a player the plugin has just moved |
 | `anticheat.flag-events` | Vulcan's `VulcanFlagEvent` and `VulcanSetbackEvent` | The events by which anticheats announce a complaint, by class name. Needs a restart |
@@ -199,11 +199,26 @@ from the API that GriefDefender 3.1.10's jar declares. **It has not been run bes
 confirmed: which of the two switches of `canUseBlock` means a right click (taken to be the second), and whether a
 refusal is told to the player by GriefDefender.
 
-**If a claim plugin is asked directly, consider turning `protection.ask-by-events` off.** A question by event is a
-real event that is taken back at the end, and other plugins that act on such events (a sitting plugin on a right
-click of a stair, a shop on a click at its villager, a fight tagger on a blow of no strength) may act on the
-question before it is taken back. What they do in fact has not been observed yet. A hook that stops working turns
-the questions by event back on by itself.
+**What a question by event sets off in other plugins.** A question by event is a real event that is taken back at
+the end, and a plugin that acts on such events may act on the question first. Seen on 2026-12-26 on a sandbox
+server with ordinary settings (a helper session ran it on a copy of a real plugin set and reported what happened):
+
+| Question | Plugin | What happened | What is done about it |
+|---|---|---|---|
+| use, about a stair | GSit 3.9.0 | the player was sat down and the click cancelled, which read as a refusal | the seat is taken for what it is: nobody before refused. The player is stood up again and the answer is yes. They may see the seat for a moment |
+| build, about a log | AuraSkills 2.4.2 | the log was marked as placed by a player, so felling it would give no experience | not solved yet. Leave `build` out of the list below if a claim plugin is asked directly |
+| harm, about another player | PvPToggle 3.0.3 | the question was refused and the actor was told that PvP is off | nothing: that is the guard's own answer |
+| use, about a sign, chest, lever, trapdoor | all of the below | nothing | |
+| tend and harm, about a cow or a villager | all of the below | nothing | |
+| tend, about a Shopkeepers shop | Shopkeepers 2.28.1 | no question was asked: its shopkeepers cannot be hurt, and such a creature is left alone | |
+
+Beside it ran CMI 9.8.10.4, GriefDefender 3.1.10, SignShop 5.2.2, VillagerMarket 1.13.3 and Vulcan 2.9.7.26. Not
+tried: a real SignShop sign, a VillagerMarket shop, CMI's command signs.
+
+`protection.ask-by-events` takes `true`, `false` or a list of the kinds of act to ask about by event: `build`,
+`use`, `tend`, `harm`. Where the only claim plugin is one that is asked directly, `[harm]` keeps PvP plugins asked
+and sets nothing else off. A plugin without a direct hook is not asked about what is left out. A hook that stops
+working turns every question by event back on by itself.
 
 Every other claim or region plugin is asked by events only. What that cannot cover:
 

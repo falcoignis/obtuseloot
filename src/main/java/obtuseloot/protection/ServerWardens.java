@@ -60,7 +60,8 @@ public final class ServerWardens implements Wardens {
     private final Logger logger;
     private final Consumer<Event> events;
     private final List<Hook> hooks;
-    private final BooleanSupplier useHooks, askByEvents;
+    private final BooleanSupplier useHooks;
+    private final java.util.function.Predicate<Kind> askByEvents;
     private final IntSupplier tick;
     private final Function<Player, DamageSource> blow;
 
@@ -74,6 +75,11 @@ public final class ServerWardens implements Wardens {
      */
     ServerWardens(Logger logger, Consumer<Event> events, List<Hook> hooks, BooleanSupplier useHooks, BooleanSupplier askByEvents,
                   IntSupplier tick, Function<Player, DamageSource> blow) {
+        this(logger, events, hooks, useHooks, kind -> askByEvents.getAsBoolean(), tick, blow);
+    }
+    /** {@code askByEvents} says for each kind of act whether it is asked about by event. */
+    ServerWardens(Logger logger, Consumer<Event> events, List<Hook> hooks, BooleanSupplier useHooks, java.util.function.Predicate<Kind> askByEvents,
+                  IntSupplier tick, Function<Player, DamageSource> blow) {
         this.logger = Objects.requireNonNull(logger); this.events = Objects.requireNonNull(events);
         this.hooks = new CopyOnWriteArrayList<>(hooks);
         this.useHooks = Objects.requireNonNull(useHooks); this.askByEvents = Objects.requireNonNull(askByEvents);
@@ -85,6 +91,9 @@ public final class ServerWardens implements Wardens {
      * questions back. A plugin that is there but cannot be asked is named once in the log and left to the events.
      */
     public static ServerWardens start(Plugin plugin, BooleanSupplier useHooks, BooleanSupplier askByEvents) {
+        return start(plugin, useHooks, kind -> askByEvents.getAsBoolean());
+    }
+    public static ServerWardens start(Plugin plugin, BooleanSupplier useHooks, java.util.function.Predicate<Kind> askByEvents) {
         var manager = plugin.getServer().getPluginManager();
         var hooks = new ArrayList<Hook>();
         found(plugin, "WorldGuard", Hook::worldGuard, hooks);
@@ -140,7 +149,7 @@ public final class ServerWardens implements Wardens {
         if (own.isCancelled()) return false;
         // Nobody can be asked directly about arriving somewhere; the teleport that follows is that question.
         if (kind != Kind.ENTER && useHooks.getAsBoolean()) for (Hook hook : hooks) if (!allows(hook, kind, actor, block, entity)) return false;
-        return !(askByEvents.getAsBoolean() || hookLost) || byEvent(kind, actor, block, entity);
+        return !(askByEvents.test(kind) || hookLost) || byEvent(kind, actor, block, entity);
     }
 
     /**
@@ -202,7 +211,13 @@ public final class ServerWardens implements Wardens {
             case USE -> {
                 // An empty hand, so that the answer is about the block and not about what the player happens to hold.
                 var question = new PlayerInteractEvent(actor, Action.RIGHT_CLICK_BLOCK, null, block, BlockFace.UP, EquipmentSlot.HAND);
-                return Questions.ask(question, events, () -> Questions.used(question));
+                boolean sat = actor.isInsideVehicle();
+                boolean allowed = Questions.ask(question, events, () -> Questions.used(question));
+                // A plugin that seats whoever clicks a stair with an empty hand took the question for a click: seen with
+                // GSit, which sat the player down and cancelled the click. Such a plugin acts only on a click nobody
+                // before it refused, so the seat is the answer: nobody refused. The player is stood up again.
+                if (!sat && actor.isInsideVehicle()) { actor.leaveVehicle(); return true; }
+                return allowed;
             }
             case TEND -> {
                 var question = new PlayerInteractEntityEvent(actor, entity, EquipmentSlot.HAND);

@@ -68,6 +68,7 @@ class ServerWardensTest {
     private final Logger logger = Logger.getAnonymousLogger();
     private World world;
     private Player actor;
+    private boolean seated; private int stoodUp;
     private ServerWardens wardens;
     private Object previousServer;
 
@@ -84,6 +85,7 @@ class ServerWardensTest {
                 "getPVP", (Supplier<?>) () -> pvp, "getSpawnLocation", (Supplier<?>) () -> new Location(world, 0, 64, 0));
         actor = fake(Player.class, "Actor", "getUniqueId", new UUID(0, 2), "hasPermission", (Supplier<?>) () -> bypass, "isOp", (Supplier<?>) () -> op,
                 "canSee", (Supplier<?>) () -> sees, "getWorld", world,
+                "isInsideVehicle", (Supplier<?>) () -> seated, "leaveVehicle", (Supplier<?>) () -> { seated = false; stoodUp++; return true; },
                 "getInventory", fake(PlayerInventory.class, "pockets", "getItemInMainHand", (Supplier<?>) () -> null));
     }
     @AfterEach void tearDown() throws Exception {
@@ -207,6 +209,31 @@ class ServerWardensTest {
             others = event -> refuse(event, EntityDamageByEntityEvent.class);
             assertFalse(wardens().mayHarm(actor, creature(Cow.class)));
         }
+    }
+
+    /** Seen beside GSit on 2026-12-26: the question about a stair sat the player down, and the cancelled click read as a refusal. */
+    @Test void aSittingPluginThatSeatsThePlayerOnTheQuestionIsNoRefusalAndThePlayerStandsUpAgain() {
+        others = event -> { if (event instanceof PlayerInteractEvent use) { seated = true; use.setCancelled(true); } };
+        assertTrue(wardens().mayUse(actor, block(5, 0)), "a seat is given only where nobody before refused");
+        assertFalse(seated);
+        assertEquals(1, stoodUp);
+        // Somebody who already sat is left sitting, and a refusal stays one.
+        seated = true; tick++;
+        others = event -> { if (event instanceof PlayerInteractEvent use) use.setCancelled(true); };
+        assertFalse(wardens().mayUse(actor, block(5, 0)));
+        assertTrue(seated);
+        assertEquals(1, stoodUp);
+        seated = false;
+    }
+
+    @Test void questionsByEventCanBeAskedForSomeKindsOfActOnly() {
+        var some = new ServerWardens(logger, this::call, hooks, () -> useHooks, (java.util.function.Predicate<Kind>) kind -> kind == Kind.HARM, () -> tick,
+                by -> fake(DamageSource.class, "a blow by " + by));
+        others = event -> refuse(event, BlockPlaceEvent.class);
+        assertTrue(some.mayBuild(actor, block(5, 0)), "building is not asked about by event");
+        assertEquals(List.of("ArtifactActEvent"), names());
+        others = event -> refuse(event, EntityDamageByEntityEvent.class);
+        assertFalse(some.mayHarm(actor, creature(Cow.class)), "a blow is");
     }
 
     @Test void aClaimPluginThatThrowsIsNamedOnceAndNotAskedAgainWhileEverythingElseCarriesOn() {

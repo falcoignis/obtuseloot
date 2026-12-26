@@ -927,7 +927,7 @@ public class DebugCommand {
         var wardens = plugin.getWardens();
         sender.sendMessage(Look.NAMED + "Protection");
         sender.sendMessage("§7hooks=§f" + settings.protectionHooks() + " §7asked directly=§f" + (wardens == null || wardens.hooks().isEmpty() ? "nobody" : String.join(", ", wardens.hooks()))
-                + " §7ask-by-events=§f" + settings.protectionAskByEvents());
+                + " §7ask-by-events=§f" + (settings.protectionAskKinds().size() == 4 ? "true" : settings.protectionAskKinds().isEmpty() ? "false" : String.join(", ", settings.protectionAskKinds())));
         sender.sendMessage("§7motion.max-speed=§f" + settings.motionMaxSpeed() + " §7excuse-own-movement=§f" + settings.anticheatExcuseOwnMovement());
         var anticheat = plugin.getAnticheat();
         if (anticheat == null || anticheat.status().isEmpty()) sender.sendMessage("§7anticheat flag events: §fnone named");

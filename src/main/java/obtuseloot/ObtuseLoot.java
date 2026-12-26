@@ -132,7 +132,7 @@ public class ObtuseLoot extends JavaPlugin {
         integrationShutdown = obtuseloot.integrations.IntegrationSupport.enable(this);
         // Before any listener of ours, so that a question an ability asks by an event is taken back before they see it.
         wardens = obtuseloot.protection.ServerWardens.start(this, () -> RuntimeSettings.get().protectionHooks(),
-                () -> RuntimeSettings.get().protectionAskByEvents());
+                kind -> RuntimeSettings.get().protectionAskKinds().contains(kind.name().toLowerCase(java.util.Locale.ROOT)));
         obtuseloot.protection.Wardens.set(wardens);
         anticheat = obtuseloot.integrations.AnticheatBridge.start(this, getConfig().getStringList("anticheat.flag-events"),
                 () -> RuntimeSettings.get().anticheatExcuseOwnMovement());

@@ -334,11 +334,13 @@ abilities:
 
 # Before an ability changes a block, touches a creature, acts on another player or carries its holder somewhere, it asks
 # whatever guards that ground, and does nothing when the answer is no. docs/protection.md says what is asked and how.
-# hooks: ask WorldGuard and GriefPrevention directly when they are installed. Nothing happens without them.
+# hooks: ask WorldGuard, GriefPrevention and GriefDefender directly when they are installed. Nothing happens without them.
 # ask-by-events: ask every other claim or region plugin the way they all understand, by the event of the same thing
 #   done by hand (a block placed, a block or a creature clicked, a blow of no damage). The event is taken back before
-#   plugins that only watch can count it. Switch this off only if a plugin on your server reacts to those questions;
-#   plugins without a direct hook are then not asked at all.
+#   plugins that only watch can count it. Some plugins react to such a question all the same (docs/protection.md
+#   lists what was seen). true asks about everything, false about nothing, and a list asks only about those kinds of
+#   act, as in [harm] or [build, harm]: build, use, tend, harm. A plugin without a direct hook is not asked about
+#   what is left out.
 protection:
   hooks: true
   ask-by-events: true

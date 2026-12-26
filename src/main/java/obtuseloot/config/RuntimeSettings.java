@@ -67,7 +67,7 @@ public final class RuntimeSettings {
                 config.getInt("abilities.material-insight.base-facts", 4),
                 config.getLong("abilities.material-insight.recovery-ticks", 60L),
                 readUtilityTuning(config),
-                config.getBoolean("protection.ask-by-events", true),
+                !askByEvents(config).isEmpty(), askByEvents(config),
                 config.getBoolean("protection.hooks", true),
                 config.getDouble("motion.max-speed", 3.0D),
                 config.getBoolean("anticheat.excuse-own-movement", true)
@@ -95,6 +95,18 @@ public final class RuntimeSettings {
     public static Snapshot get() { return current; }
 
     /** Effect classes own their defaults; configuration does not enumerate catalog IDs. */
+    /** The kinds of act that are asked about by event: all four for true, none for false, or the ones listed. */
+    static java.util.Set<String> askByEvents(org.bukkit.configuration.ConfigurationSection config) {
+        var all = java.util.List.of("build", "use", "tend", "harm");
+        if (!config.isList("protection.ask-by-events")) return config.getBoolean("protection.ask-by-events", true) ? java.util.Set.copyOf(all) : java.util.Set.of();
+        var listed = new java.util.TreeSet<String>();
+        for (String kind : config.getStringList("protection.ask-by-events")) {
+            String name = kind == null ? "" : kind.trim().toLowerCase(java.util.Locale.ROOT);
+            if (all.contains(name)) listed.add(name);
+        }
+        return java.util.Collections.unmodifiableSet(listed);
+    }
+
     private static Map<String, UtilityTuning> readUtilityTuning(FileConfiguration config) {
         var section = config.getConfigurationSection("abilities.utility");
         if (section == null) return Map.of();
@@ -163,7 +175,7 @@ public final class RuntimeSettings {
             boolean doubleJumpEnabled, double doubleJumpVelocity, long doubleJumpCooldownTicks,
             int materialInsightBaseFacts, long materialInsightRecoveryTicks,
             Map<String, UtilityTuning> utilityTuning,
-            boolean protectionAskByEvents, boolean protectionHooks,
+            boolean protectionAskByEvents, java.util.Set<String> protectionAskKinds, boolean protectionHooks,
             double motionMaxSpeed,
             boolean anticheatExcuseOwnMovement
     ) {
@@ -193,7 +205,7 @@ public final class RuntimeSettings {
                     300, 0.96D, 120, 10.0D, 10, 25, 45, 70, 4.0D, 2.0D, 0.05D, 0.40D, 0.01D, 0.005D, 600, 300,
                     ArtifactLexemeRegistry.defaultPools(),
                     4, 18, 16, 18, 16, 16, 16, 16, true, true, 2048, 300000L, 100L, 20, 24000L, 0.05D, obtuseloot.abilities.PassiveAbilityEffect.Stacking.STRONGEST, false, 0.42D, 60L, 4, 60L, Map.of(),
-                    true, true, 3.0D, true);
+                    true, java.util.Set.of("build", "use", "tend", "harm"), true, 3.0D, true);
         }
     }
 }
