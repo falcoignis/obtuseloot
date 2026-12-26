@@ -896,7 +896,7 @@ class DeedsTest {
                 @Override public boolean mayEnter(Player actor, Location place) { return answer("enter", place); }
             });
             world = fake("world", World.class, "getUID", WORLD, "getPlayers", players, "getEnvironment", World.Environment.NORMAL,
-                    "isChunkLoaded", true, "getMaxHeight", 320,
+                    "isChunkLoaded", true, "getMaxHeight", 320, "getHighestBlockYAt", 319,
                     "getBlockAt", fake("the air at eye height", Block.class, "getLightLevel", now(() -> light)), "getNearbyEntities", lying,
                     "dropItem", when(args -> {
                         note("world.dropItem", args[1], args[0]);

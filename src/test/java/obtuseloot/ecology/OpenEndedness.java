@@ -33,15 +33,15 @@ final class OpenEndedness {
      * the way to a thing, every condition that matters and every mark left is one.
      */
     record Third(double met, double led, double acted, double abilities, double kinds, double served, double ways, double evenWays, double parts,
-                 double born, double lost, double newcomers, double doing, double doers, double fresh, double harm, double died, double proven) {
-        double[] cells() { return new double[]{met, led, acted, abilities, kinds, served, ways, evenWays, parts, born, lost, newcomers, doing, doers, fresh, harm, died, proven}; }
+                 double born, double lost, double newcomers, double doing, double doers, double fresh, double harm, double died, double proven, double shapes) {
+        double[] cells() { return new double[]{met, led, acted, abilities, kinds, served, ways, evenWays, parts, born, lost, newcomers, doing, doers, fresh, harm, died, proven, shapes}; }
         /**
          * Numbers written before abilities did anything have twelve cells, those written before a fight could go
          * otherwise have fifteen, and those written before what is done unasked was tried have seventeen.
          */
         static Third of(double[] v) {
             return new Third(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v.length > 12 ? v[12] : 0, v.length > 12 ? v[13] : 0, v.length > 12 ? v[14] : 0,
-                    v.length > 15 ? v[15] : 0, v.length > 15 ? v[16] : 0, v.length > 17 ? v[17] : 0);
+                    v.length > 15 ? v[15] : 0, v.length > 15 ? v[16] : 0, v.length > 17 ? v[17] : 0, v.length > 17 ? v[18] : 0);
         }
     }
     record Result(List<Third> thirds) { }
@@ -80,13 +80,14 @@ final class OpenEndedness {
         // Health lost and deaths, for each player in 1,000 turns.
         double[] harm = new double[3], died = new double[3];
         for (var hurt : world.harms) if (hurt.turn() < turns) { harm[third(hurt.turn(), turns)] += hurt.lost(); if (hurt.died()) died[third(hurt.turn(), turns)]++; }
+        var shapes = freshByPeriod(world, turns, 3);
         double[] proven = new double[3]; int[] looks = new int[3];
         for (var look : world.carried) if (look.turn() < turns) { proven[third(look.turn(), turns)] += look.share(); looks[third(look.turn(), turns)]++; }
         return new Result(IntStream.range(0, 3).mapToObj(i -> new Third(met[i] / thousands / players, led[i] / thousands / players, acted[i] / thousands / items,
                 effective(trips.get(i), ModeledWorld.Credit::ability), effective(trips.get(i), ModeledWorld.Credit::kind),
                 trips.get(i).stream().collect(Collectors.groupingBy(ModeledWorld.Credit::kind, Collectors.counting())).values().stream().filter(count -> count >= WORKS).count(),
                 ways[i] / thousands, even[i] / thousands, working[i] == 0 ? 0 : parts[i] / working[i], born[i], lost[i], newcomers[i] / thousands,
-                doing.get(i)[0], doing.get(i)[1] / thousands / players, doing.get(i)[2] / thousands, harm[i] / thousands / players, died[i] / thousands / players, looks[i] == 0 ? 0 : proven[i] / looks[i])).toList());
+                doing.get(i)[0], doing.get(i)[1] / thousands / players, doing.get(i)[2] / thousands, harm[i] / thousands / players, died[i] / thousands / players, looks[i] == 0 ? 0 : proven[i] / looks[i], shapes.get(i)[3] / thousands)).toList());
     }
     /**
      * What abilities did besides telling, for each third: the effective number of ways of doing among {@link #SAMPLE}
@@ -241,9 +242,23 @@ final class OpenEndedness {
                     text("%.1f%%, then %.1f%% of worn items do unasked something shown to help; random %.1f%%, difference %s; health lost for each player in 1,000 turns %.1f, random %.1f, difference %s",
                             100 * middle.proven(), 100 * last.proven(), 100 * chance.proven(), spread(java.util.Arrays.stream(differences(arm, all.neutral, Third::proven)).map(share -> 100 * share).toArray()),
                             last.harm(), chance.harm(), spread(differences(arm, all.neutral, Third::harm)))));
+            rows.add(keepsComing(arm, all.neutral));
             rows.add(new Verdict("Not judged: growth", grows(arm) && beats(arm, all.frozen, Third::led), growth(arm)));
         }
         return List.copyOf(rows);
+    }
+    /**
+     * Round 7, the owner's "evolution needs to not level off, at least not too bad": shapes of ability that worked for
+     * nobody before still come into use in the last third at no less than half the rate of the middle third, and at a
+     * higher rate than when parents are chosen at random. Half is what "not too bad" is taken to mean. Shapes and not
+     * single ways, because there are only some hundreds of single ways and new ones must run out (see
+     * {@link #freshByPeriod}).
+     */
+    static Verdict keepsComing(List<Result> arm, List<Result> neutral) {
+        var own = mean(arm); var chance = mean(neutral);
+        return new Verdict("7. New kinds of ability keep coming", own.get(2).shapes() > 0 && own.get(2).shapes() >= own.get(1).shapes() / 2 && beats(arm, neutral, Third::shapes),
+                text("shapes of ability new to the run that worked, per 1,000 turns: %.1f, then %.1f, then %.1f; random %.1f, then %.1f, then %.1f; ahead of random in the last third by %s",
+                        own.get(0).shapes(), own.get(1).shapes(), own.get(2).shapes(), chance.get(0).shapes(), chance.get(1).shapes(), chance.get(2).shapes(), spread(differences(arm, neutral, Third::shapes))));
     }
     private static List<Verdict> judged(List<Result> arm, Arms all, boolean changing, List<Third> own, Third middle, Third last, Third chance, Third anew, double withAids) {
         return List.of(

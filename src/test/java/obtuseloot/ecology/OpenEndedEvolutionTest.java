@@ -30,7 +30,7 @@ class OpenEndedEvolutionTest {
 
     /** One third of one run. */
     private record Row(String world, int turns, ModeledWorld.Heredity arm, long seed, int third, OpenEndedness.Third value) {
-        static final String HEAD = "world,turns,arm,seed,third,wants_met,trips_led,acted_per_item_life,abilities_in_100,kinds_in_100,kinds_served,new_ways,new_ways_at_equal_trips,working_parts,families_born,families_lost,newcomers,ways_of_doing_in_100,abilities_that_do,new_ways_of_doing,health_lost,deaths,items_with_proven_deed";
+        static final String HEAD = "world,turns,arm,seed,third,wants_met,trips_led,acted_per_item_life,abilities_in_100,kinds_in_100,kinds_served,new_ways,new_ways_at_equal_trips,working_parts,families_born,families_lost,newcomers,ways_of_doing_in_100,abilities_that_do,new_ways_of_doing,health_lost,deaths,items_with_proven_deed,new_shapes";
         @Override public String toString() {
             return String.join(",", world, "" + turns, arm.name().toLowerCase(Locale.ROOT), "" + seed, "" + third,
                     java.util.Arrays.stream(value.cells()).mapToObj(Double::toString).collect(java.util.stream.Collectors.joining(",")));
@@ -149,6 +149,12 @@ class OpenEndedEvolutionTest {
                     .values().stream().map(OpenEndedness.Result::new).toList();
             var seeds = here.stream().map(Row::seed).distinct().sorted().toList();
             report.add("## " + world + ", " + here.getFirst().turns() + " turns, " + seeds.size() + " seeds from " + seeds.getFirst() + " to " + seeds.getLast());
+            if (of.apply(ModeledWorld.Heredity.REDRAWN).isEmpty()) {
+                // A long run of two arms only: it is there for one question, whether new kinds of ability keep coming.
+                var verdict = OpenEndedness.keepsComing(of.apply(ModeledWorld.Heredity.SELECTION), of.apply(ModeledWorld.Heredity.NEUTRAL));
+                report.addAll(List.of("", "| selection | Result | Measured |", "| --- | --- | --- |", "| " + verdict.criterion() + " | " + (verdict.passed() ? "passed" : "**failed**") + " | " + verdict.measured() + " |", ""));
+                continue;
+            }
             var all = new OpenEndedness.Arms(of.apply(ModeledWorld.Heredity.SELECTION), of.apply(ModeledWorld.Heredity.NEUTRAL), of.apply(ModeledWorld.Heredity.REDRAWN), of.apply(ModeledWorld.Heredity.FROZEN));
             for (var arm : List.of(ModeledWorld.Heredity.SELECTION, ModeledWorld.Heredity.UNAIDED)) {
                 report.addAll(List.of("", "| " + arm.name().toLowerCase(Locale.ROOT) + " | Result | Measured |", "| --- | --- | --- |"));

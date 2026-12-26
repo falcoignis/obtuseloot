@@ -1,5 +1,6 @@
 package obtuseloot.ecology;
 
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import java.util.Objects;
 
@@ -17,8 +18,12 @@ public record HabitatContext(Integer columnHeightBlocks) {
         int anchor = location.getBlockY(), minimum = world.getMinHeight(), maximum = world.getMaxHeight();
         if (anchor < minimum) return null;
         if (anchor >= maximum - 1) return new HabitatContext(null);
+        // Above the highest block that is not air there is only air, and the server keeps that height for every
+        // column: under open sky nothing is read at all, where this once read every block up to the build limit at
+        // every use of an ability. One block further is read in case the height names the air above that block.
+        int top = Math.min(maximum - 1, world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE) + 1);
         Integer ceiling = null;
-        for (int y = anchor + 1; y < maximum; y++) {
+        for (int y = anchor + 1; y <= top; y++) {
             if (!world.getBlockAt(x, y, z).isPassable()) { ceiling = y; break; }
         }
         if (ceiling == null) return new HabitatContext(null);

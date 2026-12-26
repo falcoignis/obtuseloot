@@ -25,12 +25,14 @@ public final class ArtifactItemStorage {
         return readStorageKey(item) != null;
     }
 
+    /**
+     * Which stored item this is, or null. Read from the item's data as it lies there: {@code getItemMeta()} copies
+     * the name, the lore and everything else each time, and this is asked for every worn slot of every player
+     * several times a second and again at every hit.
+     */
     public String readStorageKey(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) {
-            return null;
-        }
-        ItemMeta meta = item.getItemMeta();
-        return codec.readStorageKey(meta);
+        if (item == null || item.isEmpty()) return null;
+        return item.getPersistentDataContainer().get(keys.artifactStorageKey(), PersistentDataType.STRING);
     }
 
     /** Equipment that becomes an artifact when a player takes it. Nothing is stored before, as most of it is never taken. */
@@ -38,7 +40,7 @@ public final class ArtifactItemStorage {
         item.editMeta(meta -> meta.getPersistentDataContainer().set(keys.monsterDropKey(), PersistentDataType.BOOLEAN, true));
     }
     public boolean isPromised(ItemStack item) {
-        return item != null && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(keys.monsterDropKey());
+        return item != null && !item.isEmpty() && item.getPersistentDataContainer().has(keys.monsterDropKey());
     }
 
     public void stampMinimalIdentity(ItemStack item, Artifact artifact) {

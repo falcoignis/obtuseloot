@@ -225,8 +225,13 @@ public final class LocalInheritancePool {
         return candidates.getLast();
     }
     public void forget(String key) { evidence.keySet().removeIf(identity -> identity.key().equals(key)); }
+    /** The tick and the window of the last pruning. Within one tick the same window has nothing more to remove. */
+    private long prunedTick = Long.MIN_VALUE, prunedWindow;
     private void prune(long windowTicks) {
         if (windowTicks <= 0) throw new IllegalArgumentException("Outcome window must be positive game ticks");
+        // Every outcome comes through here, and this walks everything the place remembers.
+        if (prunedTick == gameTick && prunedWindow == windowTicks) return;
+        prunedTick = gameTick; prunedWindow = windowTicks;
         long cutoff = gameTick - windowTicks;
         for (Evidence parent : evidence.values()) {
             while (!parent.samples.isEmpty() && parent.samples.getFirst().tick <= cutoff) parent.samples.removeFirst();
