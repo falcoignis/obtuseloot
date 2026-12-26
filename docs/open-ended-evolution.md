@@ -1564,3 +1564,87 @@ it was done with, which is one step coarser than the rule above; three further r
   random parents on 223.
 
 These are development numbers and decide nothing. The registered run is below.
+
+**With each thing done tried by itself** (the rule as it stands; development seeds 221 to 224, `living-doing` and
+`steady-doing`, 24,000 turns, plugin against random parents; one run of 72,000 turns on seed 225):
+
+- Of all worn items, those that do unasked something shown to help were, in the last third, 24% with the plugin and
+  4% with random parents in the living world, and 15% against 3% in the steady one. In one of the eight runs the soft
+  landing died out before it was proven and the share was nothing.
+- In the long run "when a creature notices the holder: the holder is held where they are" was shown to help in the
+  living world at 111 of 240 looks (0.26 better, 2,079 answered and 227 passed), beside the soft landing at 212. In
+  the steady world four evolved deeds were shown to help for between 12 and 40 looks each. One of them is a change of
+  size, which this model gives no value: it was done together with a deed that has one, the limit named above.
+- Health lost for each player in 1,000 turns in the last third: 102 against 108 (living), 104 against 108 (steady).
+
+### Does evolution level off? (2026-12-26)
+
+**The number that fell was bound to fall.** Row 5 counts *ways of doing* that nobody used before: one thing done on
+one occasion. There are only some hundreds of those. In a run three times as long as a registered one (72,000 turns,
+development seed 225, living world) the ways new to the run in each twelfth were 128, 48, 32, 29, 33, 20, 11, 9, 14,
+7, 3, 5, while the ways in use stayed between 130 and 190. That is a measure running out of things to count, and
+says nothing about evolution either way.
+
+**So new things are counted by the shape of a whole ability:** its occasion, everything it does there with whom it is
+done to and in which way, and what its conditions look at and how. Numbers are left out (how far, how long, how
+often, what a condition compares with), so that turning a dial makes nothing new. Of shapes there is no end. A shape
+*works* in a stretch of the run when one item did something with it five times there, as a way does.
+
+**On that count nothing levels off in the long run** (shapes new to the run that worked, in each twelfth of 6,000
+turns):
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| living, plugin | 216 | 257 | 282 | 371 | 399 | 502 | 375 | 408 | 305 | 322 | 287 | 325 |
+| living, random parents | 115 | 120 | 113 | 131 | 100 | 88 | 99 | 85 | 73 | 72 | 57 | 76 |
+| steady, plugin | 451 | 402 | 447 | 444 | 498 | 454 | 575 | 672 | 602 | 589 | 653 | 701 |
+| steady, random parents | 127 | 158 | 148 | 148 | 104 | 149 | 84 | 118 | 106 | 134 | 127 | 93 |
+
+One seed, looked at and not judged. In the living world the rate rises, falls back from its peak and holds; in the
+steady one it rises throughout. With random parents it is a third to a seventh of that and drifts down.
+
+**What this count does not say.** A new shape is new by its description. An ability that gains a condition is a new
+shape, and a player may not notice the difference. And the model gives most of what abilities do no value, so most
+of these shapes are taken up for what they find, with what they do carried along.
+
+**Nothing in the engine was changed for this.** I had recombination of two parents in mind as a remedy; there was
+nothing to remedy, and it stays out.
+
+### The seventh registered run: fixed before it starts (2026-12-26)
+
+**Two runs on seeds nobody has used,** on the classes of the first commit after this round's new abilities are in,
+which the next section names. Nothing in the measures or in the criteria changes after this section is committed.
+
+1. **The run as before:** 24,000 turns, seeds 901 to 912, `changing-doing`, `living-doing` and `steady-doing`, all
+   eight arms.
+2. **A long run for one question:** 72,000 turns, seeds 901 to 906, the same three worlds, the plugin and random
+   parents only. Its first third is the same history as the run above on those seeds.
+
+**Rows 1 to 5 and the rule against the kit are those of the sixth run,** word for word and by the same code.
+
+**Row 6, what is done unasked is selected for** (the owner, 2026-12-25: "unasked abilities should also be
+evolved/inherited/mutated"). Every 300 turns the worn items are looked at: what share of them has an ability that
+does, unasked, something trials have shown to help at that moment. The row passes when that share in the last third
+is above nothing and beats the share with random parents (the difference, seed by seed, is on average more than twice
+its standard error). With random parents the trials run as well and prove the same deeds; only nothing is chosen for
+them. Health lost is printed beside it and decides nothing.
+
+**Row 7, new kinds of ability keep coming** (the owner, 2026-12-25: "evolution needs to not level off,at least not
+too bad"). Shapes of ability new to the run that worked, for each 1,000 turns. The row passes when the last third has
+some, has no less than half as many as the middle third, and beats random parents. Half is what I take "not too bad"
+to mean. **The long run decides this row;** the same row in the short run is printed and decides nothing, because a
+run of 24,000 turns cannot show a levelling off that comes later.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without and not behind the kit in all three worlds,
+and row 7 passed in the long run in all three: the owner's four requirements, the two conditions for an alpha and the
+two requirements of 2026-12-25 are met *in a model*, in which finding has a value and, of what abilities do, only
+what spares harm. A failed row is reported as failed; nothing is tuned and neither run is repeated.
+
+**I expect:** rows 1, 2, 4 and 5 pass everywhere. Row 3 is uncertain in the living world, as before. Row 6 passes
+with the aids in all three worlds, by a margin that one seed without a proven deed could close in the living world;
+without the aids I do not know. Row 7 passes in the long run in all three worlds. Against the kit as in the sixth
+run.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=901, then 907
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 901 to 906
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
