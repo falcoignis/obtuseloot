@@ -2,7 +2,8 @@
 
 ## 2026-12-26 (late night): the eighth registered run is made; rows 1 to 7 hold and the plugin is not behind the kit in any world, by the owner's rule
 
-- **Not released, no tag.** Whether this is an alpha is the owner's to say; asked, not answered.
+- **Not released, no tag.** Round 8 is on `main` since #453 (`8b18169`, 2026-12-26). Whether this is an alpha is the
+  owner's to say; asked, not answered.
 - **The owner decided (2026-12-26):** against the hand-made kit, finding and safety both count
   (`references/decisions.md`). The seventh run keeps its verdict under the old rule.
 - **Result** (made once on `7b09b9a`, seeds 1101 to 1112, 24,000 turns, three worlds with deeds, all controls;
