@@ -1,5 +1,36 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-26 (night): the seventh registered run is made; rows 1 to 7 hold in all three worlds; finding is behind the kit in two
+
+- **Not released, no tag.** Round 7 is on `claude/phase-8-3-release-readiness-snXk4`; `main` is still #451. The run
+  measured `61c4e8a`.
+- **Result** (seeds 1001 to 1012, 24,000 turns, three worlds with deeds, all controls; the long run 72,000 turns on
+  seeds 1001 to 1006, made on the owner's machine by a helper session;
+  `docs/data/open-ended-evolution/registered-2026-12-26-seventh/`): rows 1 to 5, row 6 ("what is done unasked is
+  selected for") and row 7 ("new kinds of ability keep coming", by the long run) **passed in all three worlds, with
+  the aids and without**. New working shapes of ability did not slow down over 72,000 turns. Players lose a third less
+  health than with random parents and with the kit.
+- **Against the hand-made kit by trips led, with the aids, which is what decides: behind in the changing world
+  (-1.21 ± 0.33) and the living world (-0.64 ± 0.18), ahead in the steady world (+1.88 ± 0.55).** By the rule fixed
+  beforehand the owner's two conditions for an alpha are not both met.
+- **Why** (development seeds, not registered; `docs/open-ended-evolution.md`, "Why finding fell behind the kit"): the
+  nine verbs added this round. An item holds two or three abilities; with verbs that deal with attackers, lines spend
+  abilities on their holder's safety and not on finding. Without the nine verbs the plugin is level with the kit and
+  its players lose as much health as the kit's. Four candidate changes were tried on development seeds; none brings
+  finding back without giving something else up, and none is in the code.
+- **Open for the owner:** whether the comparison with the kit should count what items spare their holders as well as
+  what they find, or stay with finding alone. Nothing is changed until they decide.
+- **In this round, built and tested:** the trial rule for what is done unasked (`ecology/Fortunes`); the gate before
+  every act on the world, with hooks for WorldGuard, GriefPrevention and GriefDefender (`protection/`); announced
+  movement and the anticheat bridge; storage on writer threads; pictures of what players see from the kit; nine verbs
+  with starting abilities, Returned Fire, Ground Slam; a build question no longer leaves AuraSkills' placed-block mark.
+- **Checks:** quick tier on the final state: 1,213 tests, no failures, 5 skipped. Server kit with two players, trials off: files,
+  SQLite and MySQL each 175 of 175 and 8 of 8 after the restart, storage runs passed on all three; beside WorldGuard
+  36 of 36, beside GriefPrevention 38 of 38. E5 and D23, round 6's open findings, pass.
+- **Not shown:** the anticheat bridge beside a real Vulcan (it failed to bind on a sandbox at `61c4e8a`, fixed in
+  `7b4dc27`, not seen since); the GriefDefender hook beside GriefDefender; the eleven new abilities on a server (a
+  helper session is writing those checks); anything about real players. Wall Kick is not built.
+
 ## 2026-12-25 (night): the sixth registered run is made; all five conditions hold in all three worlds with deeds; not behind the kit
 
 - **Not released, no tag.** Round 6 is on `main` since #451 (`5da2e13`, 2026-12-25). The run measured `a142901`.

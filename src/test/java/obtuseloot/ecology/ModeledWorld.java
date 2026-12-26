@@ -75,6 +75,10 @@ final class ModeledWorld implements AutoCloseable {
      * in their hand has a click sense for clicks the ground at their feet to ask it, this often a turn while they have
      * nowhere to go.
      */
+    /** For finding out what a click's own credit does: without it, what is done on a click counts like anything else done. */
+    private static final boolean CLICK_COUNTS = !Boolean.getBoolean("obtuseloot.clickDoesNotCount");
+    /** For finding out what the older credit does beside the trials: with this, what is done unasked counts by trial alone. */
+    private static final boolean BY_TRIAL_ONLY = Boolean.getBoolean("obtuseloot.byTrialOnly");
     private static final double ASKING = Double.parseDouble(System.getProperty("obtuseloot.asking", "0"));
     /** What is clicked to ask: any block. No sense has met it, so none knows it by name. */
     private static final String GROUND = "ground";
@@ -413,6 +417,21 @@ final class ModeledWorld implements AutoCloseable {
         ecosystem = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
                 () -> "artifact:" + new UUID(identities.nextLong(), identities.nextLong()));
         // Only health is counted here: nothing an item does in this world changes food, experience or what is picked up.
+        // For finding out what the starting abilities of round 7 cost: with this, a new ability is never drawn from them.
+        if (Boolean.getBoolean("obtuseloot.withoutNamedStarters")) try {
+            var starters = AbilityRegistry.class.getDeclaredField("starters");
+            starters.setAccessible(true);
+            starters.set(catalog, catalog.starters().stream().filter(starter -> starter.name() == null).toList());
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+        // For the same: with this, the nine verbs of round 7 do not exist either.
+        if (Boolean.getBoolean("obtuseloot.withoutNewVerbs")) try {
+            var starters = AbilityRegistry.class.getDeclaredField("starters");
+            starters.setAccessible(true);
+            starters.set(catalog, catalog.starters().stream().filter(starter -> starter.name() == null).toList());
+            var byName = obtuseloot.abilities.verbs.Verbs.class.getDeclaredField("byName");
+            byName.setAccessible(true);
+            ((Map<?, ?>) byName.get(catalog.verbs())).keySet().removeAll(Set.of("carry", "ride", "tether", "lure", "recall", "guide", "gather", "lantern", "strew"));
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
         // For finding out what the trials cost: with this, nothing done unasked is tried or selected for.
         if (Boolean.getBoolean("obtuseloot.withoutTrials")) ecosystem.passOneIn(0);
         if (terms.doing != null) ecosystem.standings(id -> { var player = byId.get(id); return player == null || player.away > 0 ? null : new Fortunes.Standing(player.health, 0, 0, 0); });
@@ -1019,13 +1038,13 @@ final class ModeledWorld implements AutoCloseable {
                 remembered = report.remember();
                 acted = report.acts();
                 // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with what it concerned.
-                did = terms.doing != null ? report.did() && (Sense.click(trigger) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
+                did = terms.doing != null ? report.did() && (CLICK_COUNTS && Sense.click(trigger) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
                         : !report.acts().isEmpty() && Sense.click(trigger);
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
                 // Whatever did something is said each time.
                 boolean quiet = !(terms.doing != null && report.did()) && trigger != AbilityTrigger.ON_BLOCK_INSPECT && trigger != AbilityTrigger.ON_ENTITY_INSPECT
                         && last != null && last.text().equals(report.text()) && turn - last.turn() <= 15;
-                subjects = quiet ? List.of() : report.about().stream().map(Thing::id).toList();
+                subjects = quiet || BY_TRIAL_ONLY && terms.doing != null && report.did() && !report.showOnly() && !Sense.click(trigger) ? List.of() : report.about().stream().map(Thing::id).toList();
                 if (!quiet && !report.text().isEmpty() && !Sense.click(trigger)) player.line += (player.line > 0 ? Sense.BETWEEN.length() : 0) + ability.name().length() + 2 + report.text().length();
                 look((quiet ? "quiet " : "told ") + trigger + " slot " + looking);
                 if (!quiet && turn >= lookFrom - 15) for (var thing : report.about()) toldFrom.put(player.id + thing.id(), new int[] {turn, (int) Math.round(Math.hypot(thing.x() - player.x, thing.z() - player.z))});

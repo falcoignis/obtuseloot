@@ -1754,3 +1754,50 @@ It does not show that players like what the abilities do, that a deed which plea
 experience or things picked up is ever selected for (it is not), or that any of this holds on a server with real
 players: the trials there see four numbers of a real player among everything else that happens to them, and nothing
 has been measured there.
+
+### Why finding fell behind the kit (2026-12-26, development seeds only)
+
+Looked into on seeds 221 to 226, which are for development, 24,000 turns, the changing and the living world with
+deeds, the plugin with its aids against the kit, last third. Four or six seeds are few: a difference of half a trip in
+the changing world is within what chance does. Nothing here is a registered result.
+
+| State | Changing: plugin, kit | Living: plugin, kit | Health lost, plugin |
+| --- | --- | --- | --- |
+| before this round (`5da2e13`) | 6.37, 5.58 | 1.65, 1.35 | not measured then |
+| trials in, before the nine verbs (`0c92f14`) | 6.26, 6.11 | 1.77, 1.40 | |
+| the nine verbs in (`e6eaa3d`) | 4.72, 5.99 | 1.00, 1.43 | |
+| now | 5.14, 5.99 | 1.06, 1.43 | 89.0, 92.2 |
+| now, without the nine verbs | 5.79, 5.76 | 1.18, 1.40 | 105.6, 100.0 |
+| now, trials off | 4.65, 5.99 | 0.99, 1.43 | 82.4, 93.8 |
+| now, the nine starting abilities never drawn, the verbs kept | 4.18, 5.64 | 1.09, 1.41 | 68.2, 64.0 |
+| now, a click gives no credit of its own | 6.49, 5.99 | 0.83, 1.43 | 86.7, 70.1 |
+| now, what is done unasked counts by trial alone | 4.82, 5.92 | 1.16, 1.57 | 93.9, 88.1 |
+| a new reading is as often something done as something told | 4.06, 5.70 | 0.99, 1.49 | 83.6, 72.4 |
+
+The kit's players lose 112 to 113 health in every line.
+
+**The nine verbs are the cause.** The plugin was level with the kit or ahead until the commit that added them, and
+behind from that commit on; with them taken out of today's code it is level again, and its players lose as much
+health as before. Four of the nine do something about an attacker in the model (a likeness draws it off, a line or a
+carry keeps it busy, the holder is taken back out of reach), and every line may turn to any verb.
+
+**It is a trade, not a fault that one change removes.** An item holds two or three abilities, and each listens to one
+occasion. In one run looked at closely (seed 221, changing world), worn senses without the nine verbs listened mostly
+to a block being broken, which is where finding pays (213 of them, 74 to an attacker being noticed); with the verbs
+they listened mostly to an attacker being noticed (111) and 73 to a block being broken. What an item spends on its
+holder's safety it does not spend on finding. Each of the candidates above was tried by itself and none brings finding
+back while keeping the rest: without the trials the verbs still spread and still spare harm; without the starting
+abilities lines reach the verbs by mutation; counting what is done unasked by trial alone keeps the harm spared but
+ends most other doing in use (3 abilities that do something for each player where there were 12). Making a new reading
+as often something done as something told, whatever the number of verbs, was built, did not help, and was taken out
+again.
+
+**What this means for the rule against the kit.** The kit is made only of abilities that find, and the rule goes by
+trips led alone, from a time when finding was the only thing selection paid for. Since this round selection also pays
+for sparing harm, which the owner asked for. In the seventh run the plugin's players are led on 20 to 43 percent
+fewer trips than the kit's in the two worlds where it is behind, lose 34 to 39 percent less health, and die less than
+half as often. By the rule as fixed that is behind. Whether the rule should count both is the owner's decision;
+nothing is changed until they decide.
+
+The switches used are in the test world and off unless named: `obtuseloot.withoutTrials`, `withoutNewVerbs`,
+`withoutNamedStarters`, `clickDoesNotCount`, `byTrialOnly`.

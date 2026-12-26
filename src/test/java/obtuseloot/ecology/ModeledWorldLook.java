@@ -15,11 +15,13 @@ final class ModeledWorldLook {
         long seed = Long.parseLong(args[2]);
         for (int a = 3; a < args.length; a++) {
             var arm = ModeledWorld.Heredity.valueOf(args[a].toUpperCase(Locale.ROOT));
-            var terms = switch (args[0]) {
+            boolean deeds = args[0].endsWith("-doing");
+            var plain = switch (deeds ? args[0].substring(0, args[0].length() - "-doing".length()) : args[0]) {
                 case "steady" -> ModeledWorld.Terms.steady(seed);
                 case "living" -> ModeledWorld.Terms.living(seed);
                 default -> ModeledWorld.Terms.changing(seed);
             };
+            var terms = deeds ? plain.withDeeds() : plain;
             try (var world = new ModeledWorld(terms, arm, new double[0])) {
                 world.lookFrom = turns - turns / 3;
                 world.run(turns);

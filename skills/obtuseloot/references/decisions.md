@@ -464,6 +464,13 @@ choices for review, not a new owner-confirmed balance policy. Read
   failed five checks of abilities that had each been let pass once. Once sixty-four occasions of a deed have been let
   pass on the whole server, one in a hundred passes and no longer one in ten. It goes by counts and never by results.
   Cost: a difference smaller than four tenths of a standard deviation is found ten times more slowly.
+- **2026-12-26, open: what "not behind the kit" is measured by.** The seventh registered run: all seven rows pass
+  in all three worlds, and by trips led the plugin with its aids is behind the hand-made kit in the changing and the
+  living world. The cause is this round's verbs that deal with attackers: items spend abilities on their holder's
+  safety, and the kit is made only of abilities that find. The plugin's players lose a third less health than the
+  kit's and die less than half as often. The rule fixed for the fourth run goes by trips led alone; by it the
+  condition is not met. Whether it should count both is the owner's to decide. Until then the rule stands, nothing is
+  tuned, and the plugin is not called an alpha.
 
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
