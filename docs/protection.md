@@ -35,7 +35,7 @@ The first refusal is the answer. Nobody later in the list is asked.
    (anything marked `NPC`), or anything invulnerable. Nothing is built or used inside the server's spawn protection by
    somebody who is not an operator.
 2. **The plugin's own event**, `obtuseloot.protection.ArtifactActEvent`. See [below](#for-other-plugins).
-3. **Claim plugins that are asked directly**, when they are installed: WorldGuard and GriefPrevention.
+3. **Claim plugins that are asked directly**, when they are installed: WorldGuard, GriefPrevention and GriefDefender.
 4. **The event of the same thing done by hand**, which is how every other claim or region plugin is asked: a
    `BlockPlaceEvent`, a `PlayerInteractEvent`, a `PlayerInteractEntityEvent` or an `EntityDamageByEntityEvent` of no
    damage. Whoever cancels it refuses.
@@ -139,7 +139,7 @@ In `config.yml`:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `protection.hooks` | `true` | Ask WorldGuard and GriefPrevention directly when they are installed |
+| `protection.hooks` | `true` | Ask WorldGuard, GriefPrevention and GriefDefender directly when they are installed |
 | `protection.ask-by-events` | `true` | Ask everybody else by the event of the same thing done by hand |
 | `motion.max-speed` | `3.0` | The fastest an ability may throw a player, in blocks a tick. Anything stronger is cut down to it |
 | `anticheat.excuse-own-movement` | `true` | Take back an anticheat's complaint about a player the plugin has just moved |
@@ -190,6 +190,20 @@ not hostile. Doors, gates, buttons and levers are not answered here: each follow
 `protection.ask-by-events` off nobody is asked about those. It is not asked about hostile creatures, which it lets anyone
 fight inside a claim, nor about other players, whom its rules for fights and sieges are about and not its claims. Those
 rules are asked in step 4, by the blow of no damage.
+
+**GriefDefender** is asked the questions its API has for this (`User.canBreak`, `canPlace`, `canUseBlock`,
+`canInteractWithEntity`, `canHurtEntity`): changing a block as breaking and placing both; a block that holds things
+with the trust for containers, any other block as a right click with the trust for doors and buttons; a creature
+with the trust for containers; whom one may hurt, players included, as GriefDefender says. Written on 2026-12-26
+from the API that GriefDefender 3.1.10's jar declares. **It has not been run beside GriefDefender yet.** Not
+confirmed: which of the two switches of `canUseBlock` means a right click (taken to be the second), and whether a
+refusal is told to the player by GriefDefender.
+
+**If a claim plugin is asked directly, consider turning `protection.ask-by-events` off.** A question by event is a
+real event that is taken back at the end, and other plugins that act on such events (a sitting plugin on a right
+click of a stair, a shop on a click at its villager, a fight tagger on a blow of no strength) may act on the
+question before it is taken back. What they do in fact has not been observed yet. A hook that stops working turns
+the questions by event back on by itself.
 
 Every other claim or region plugin is asked by events only. What that cannot cover:
 

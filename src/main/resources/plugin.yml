@@ -5,7 +5,7 @@ description: Weapons, tools and armor that become artifacts and evolve from how 
 authors:     [ falcoignis ]
 website:     ""
 api-version: "26.2"
-softdepend: [PlaceholderAPI, LuckPerms, AuraSkills, WorldGuard, GriefPrevention, Vulcan]
+softdepend: [PlaceholderAPI, LuckPerms, AuraSkills, WorldGuard, GriefPrevention, GriefDefender, Vulcan]
 # A question an ability asks by a standard event is taken back before these plugins see it: see docs/protection.md.
 loadbefore: [CoreProtect, mcMMO, Jobs, CombatLogX, PvPManager, DeluxeCombat, LogBlock, Prism]
 

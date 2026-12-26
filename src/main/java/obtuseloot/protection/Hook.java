@@ -99,6 +99,49 @@ interface Hook {
         };
     }
 
+    /**
+     * GriefDefender's claims, asked through the questions its API has for exactly this: whether this player may break
+     * and place here, use this block, deal with this creature, hurt it. {@code plugin} is its plugin instance.
+     *
+     * <p>Written from the API of GriefDefender 3.1.10 as its jar declares it. Changing a block is asked as breaking
+     * and placing both, since an ability may do either. A block that holds things is asked for with the trust for
+     * containers, any other with the trust for doors and buttons, as a right click. A creature is dealt with on the
+     * trust for containers, as with GriefPrevention; help for another player is no matter for a claim. Whom one may
+     * hurt, players included, is GriefDefender's to say. It is not asked about arriving somewhere.
+     */
+    static Hook griefDefender(Object plugin) throws ReflectiveOperationException { return griefDefender(plugin.getClass().getClassLoader()); }
+    static Hook griefDefender(ClassLoader classes) throws ReflectiveOperationException {
+        Method core = Class.forName("com.griefdefender.api.GriefDefender", true, classes).getMethod("getCore");
+        Method userOf = core.getReturnType().getMethod("getUser", java.util.UUID.class);
+        Class<?> user = userOf.getReturnType();
+        Class<?> trust = Class.forName("com.griefdefender.api.claim.TrustType", false, classes);
+        Class<?> trusts = Class.forName("com.griefdefender.api.claim.TrustTypes", false, classes);
+        Field container = trusts.getField("CONTAINER"), accessor = trusts.getField("ACCESSOR");
+        Method canBreak = user.getMethod("canBreak", Object.class);
+        Method canPlace = user.getMethod("canPlace", Object.class, Object.class);
+        Method canUse = user.getMethod("canUseBlock", Object.class, trust, boolean.class, boolean.class);
+        Method canTend = user.getMethod("canInteractWithEntity", Object.class, Object.class, trust);
+        Method canHurt = user.getMethod("canHurtEntity", Object.class, Object.class);
+        return new Hook() {
+            @Override public String plugin() { return "GriefDefender"; }
+            @Override public boolean allows(ArtifactActEvent.Kind kind, Player actor, Block block, Entity entity) throws Exception {
+                if (kind == ArtifactActEvent.Kind.ENTER || block == null && entity == null) return true;
+                if (kind == ArtifactActEvent.Kind.TEND && entity instanceof Player) return true;
+                Object running = core.invoke(null);
+                // Somebody it does not know has no claim and no trust for it to speak of: the question by event follows.
+                Object who = running == null ? null : userOf.invoke(running, actor.getUniqueId());
+                if (who == null) return true;
+                var held = actor.getInventory().getItemInMainHand();
+                return switch (kind) {
+                    case BUILD -> block == null || (boolean) canBreak.invoke(who, block.getLocation()) && (boolean) canPlace.invoke(who, block, block.getLocation());
+                    case USE -> block == null || (boolean) canUse.invoke(who, block.getLocation(), (block.getState() instanceof Container ? container : accessor).get(null), false, true);
+                    case TEND -> entity == null || (boolean) canTend.invoke(who, held, entity, container.get(null));
+                    case HARM -> entity == null || (boolean) canHurt.invoke(who, held, entity);
+                    case ENTER -> true;
+                };
+            }
+        };
+    }
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object trust(Method check, String name) {
         return Enum.valueOf((Class<? extends Enum>) check.getParameterTypes()[1], name);

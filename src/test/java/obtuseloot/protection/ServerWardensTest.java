@@ -415,6 +415,49 @@ class ServerWardensTest {
         assertThrows(NoSuchFieldException.class, () -> Hook.griefPrevention(new Object()));
     }
 
+    @Test void griefDefenderIsAskedItsOwnQuestionsForEachKindOfAct() throws Exception {
+        var asked = new ArrayList<String>();
+        var allow = new boolean[] {true};
+        var known = new boolean[] {true};
+        com.griefdefender.api.User user = new com.griefdefender.api.User() {
+            @Override public boolean canBreak(Object location) { asked.add("break " + (location instanceof Location)); return allow[0]; }
+            @Override public boolean canPlace(Object placed, Object location) { asked.add("place " + (placed instanceof Block) + " " + (location instanceof Location)); return allow[0]; }
+            @Override public boolean canUseBlock(Object location, com.griefdefender.api.claim.TrustType trust, boolean left, boolean right) {
+                asked.add("use " + (location instanceof Location) + " " + trust.name() + " " + left + " " + right); return allow[0]; }
+            @Override public boolean canInteractWithEntity(Object with, Object entity, com.griefdefender.api.claim.TrustType trust) { asked.add("tend " + (entity instanceof Entity) + " " + trust.name()); return allow[0]; }
+            @Override public boolean canHurtEntity(Object with, Object entity) { asked.add("hurt " + (entity instanceof Entity)); return allow[0]; }
+        };
+        com.griefdefender.api.GriefDefender.core = id -> known[0] && id.equals(actor.getUniqueId()) ? user : null;
+        try {
+            var hook = Hook.griefDefender(getClass().getClassLoader());
+            assertEquals("GriefDefender", hook.plugin());
+            var stone = block(5, 0); var cow = creature(Cow.class);
+            var chest = fake(Block.class, "chest", "getLocation", (Supplier<?>) () -> new Location(world, 6, 64, 0), "getState", fake(Chest.class, "chest as it is"));
+            assertTrue(hook.allows(Kind.BUILD, actor, stone, null));
+            assertTrue(hook.allows(Kind.USE, actor, stone, null));
+            assertTrue(hook.allows(Kind.USE, actor, chest, null));
+            assertTrue(hook.allows(Kind.TEND, actor, null, cow));
+            assertTrue(hook.allows(Kind.HARM, actor, null, cow));
+            assertEquals(List.of("break true", "place true true", "use true accessor false true", "use true container false true", "tend true container", "hurt true"), asked);
+            asked.clear();
+            assertTrue(hook.allows(Kind.TEND, actor, null, creature(Player.class)), "help for another player is no matter for a claim");
+            assertTrue(hook.allows(Kind.ENTER, actor, null, null));
+            assertEquals(List.of(), asked);
+            assertTrue(hook.allows(Kind.HARM, actor, null, creature(Player.class)));
+            assertEquals(List.of("hurt true"), asked, "whom one may hurt is GriefDefender's to say, players included");
+            allow[0] = false;
+            asked.clear();
+            for (Kind kind : List.of(Kind.BUILD, Kind.USE)) assertFalse(hook.allows(kind, actor, stone, null));
+            assertEquals(List.of("break true", "use true accessor false true"), asked, "refused to break, placing is not asked any more");
+            for (Kind kind : List.of(Kind.TEND, Kind.HARM)) assertFalse(hook.allows(kind, actor, null, cow));
+            known[0] = false;
+            assertTrue(hook.allows(Kind.BUILD, actor, stone, null), "somebody it does not know: it has nothing to say, the question by event follows");
+            com.griefdefender.api.GriefDefender.core = null;
+            assertTrue(hook.allows(Kind.BUILD, actor, stone, null), "not running");
+            assertThrows(ClassNotFoundException.class, () -> Hook.griefDefender(new ClassLoader(null) { }));
+        } finally { com.griefdefender.api.GriefDefender.core = null; }
+    }
+
     // ------------------------------------------------------------------ starting on a server
 
     public interface RegionsPlugin extends Plugin { Query createProtectionQuery(); }

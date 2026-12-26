@@ -89,6 +89,7 @@ public final class ServerWardens implements Wardens {
         var hooks = new ArrayList<Hook>();
         found(plugin, "WorldGuard", Hook::worldGuard, hooks);
         found(plugin, "GriefPrevention", Hook::griefPrevention, hooks);
+        found(plugin, "GriefDefender", Hook::griefDefender, hooks);
         manager.registerEvents(new Questions(), plugin);
         return new ServerWardens(plugin.getLogger(), manager::callEvent, hooks, useHooks, askByEvents, Bukkit::getCurrentTick,
                 actor -> DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(actor).withDirectEntity(actor).build());
