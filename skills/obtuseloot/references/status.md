@@ -19,10 +19,12 @@
   player folder is not a new player), and from the first server run of round 7's eleven new abilities.
 - **Round 7's new abilities on a server** (helper's machine, Purpur 26.2, jar of `6105053`; kit checks N7-1 to
   N7-12): 23 of 25 passed. Guide never steered a shot (a loosed shot was answered before it was in the world) and
-  strew showed nothing on grass (the game's list of dirt is short there). Both fixed in `bbd277c`; **neither has been
-  run on a server since.**
-- **Beside other plugins on a sandbox (main `320ee01`):** Vulcan's two events are listened to, **no complaint was
-  raised so none was seen taken back**; GriefDefender's hook refuses build, use and harm in another's claim and
+  strew showed nothing on grass (the game's list of dirt is short there). Both fixed in `bbd277c` and **run again on
+  the kit's own server: both pass** (the guide check's script also had to be corrected: it never turned the player).
+- **Beside Vulcan 2.9.7.26 (jar of `6105053`, a helper's test server):** complaints raised right after the vault
+  spear's throw were taken back and the player was not pulled back; the same movement without an ability, or six
+  seconds later, was complained about and pulled back. One move and one kind of movement tried, with a protocol client.
+- **Beside other plugins on a sandbox:** GriefDefender's hook refuses build, use and harm in another's claim and
   **allows tending there**; GriefDefender 3.1.10 throws in its own listeners on a 26.3 server; the seat of GSit and
   the mark of AuraSkills are undone (`docs/protection.md`).
 - **Checks:** quick tier on `bbd277c`: 1,219 tests, no failures, 5 skipped. The server kit's own runs were last made

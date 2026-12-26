@@ -839,9 +839,10 @@ async function play() {
   // A full draw east; as the arrow leaves, the holder turns to look north. Where the arrows are is read for two seconds.
   const northward = async () => {
     A.client.write('look', { yaw: -90, pitch: 2, flags: { onGround: true, hasHorizontalCollision: false } }); A.client.write('use_item', { hand: 'main_hand', sequence: ++A.sequence, rotation: { x: -90, y: 2 } }); await sleep(1100);
-    A.client.write('block_dig', { status: 5, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 }); A.client.write('look', { yaw: -170, pitch: 0, flags: { onGround: true, hasHorizontalCollision: false } });
-    let north = 9, seen = 0; for (let i = 0; i < 16; i++) { await sleep(90); const s = await request('snapshot'); seen = Math.max(seen, s.shots.length); for (const shot of s.shots) north = Math.min(north, shot.z); }
-    return { north, seen };
+    // 2026-12-26: the look packet sent here never turned the player on the server (it faced east throughout, by the probe), so the server turns them.
+    A.client.write('block_dig', { status: 5, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 }); await sleep(60); await request('goto', { player: A.name, x: .5, yaw: -170 });
+    let north = 9, seen = 0; const path = []; for (let i = 0; i < 16; i++) { await sleep(90); const s = await request('snapshot'); seen = Math.max(seen, s.shots.length); for (const shot of s.shots) north = Math.min(north, shot.z); path.push([s.tick, s.players?.[A.name]?.yaw ?? null, ...s.shots.map(shot => [shot.x, shot.z, shot.vx].map(n => typeof n === 'number' ? +n.toFixed(2) : n))]); }
+    return { north, seen, path };
   };
   await scenario('n7-guide', async () => {
     await place(.5, -3.5); await request('stock', { type: 'BOW' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(600); const plainShot = await northward();

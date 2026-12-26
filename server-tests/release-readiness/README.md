@@ -1023,5 +1023,15 @@ Both failures were faults of the plugin, not of the checks, and the expectations
   (a write that failed, or the writer at one batch for longer than five seconds, with the time), so the next one can
   be read from the log.
 
-N7-6 and N7-9 have not been run on a server since the change. Every other N7 check ran before it and is not affected
-by it, except that anything answering the loosing of a shot now does so one tick later.
+### 2026-12-26 (night): run again on the jar of `bbd277c` (Purpur 26.2, files as storage, the kit's own machine)
+
+- All N7 checks in one run: 25 of 26, restart 8 of 8. N7-9 on grass passed (12 poppies shown, all taken back, the real
+  blocks air). **N7-6 failed again, for a mistake of the script:** the ability answered and the shot was steered, but
+  toward the east, because the look packet the script sent after loosing never turned the player on the server (the
+  probe reports the player facing -90 throughout; the shot flew 69 blocks along the lane and came back).
+- **Script corrected, expectation unchanged:** after loosing, the probe turns the player to face north (`goto` with
+  `yaw`). The evidence now carries each shot's path and the player's facing. N7-6 alone, run again: passed; the plain
+  shot stays at z 0.44, the guided one reaches z -51.9.
+- Probe addition: `yaw` in a player's row of the snapshot.
+- Not run again after the script's correction: the other N7 checks (they passed in the run above and the correction
+  touches only the guide scenario's helper).

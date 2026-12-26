@@ -784,7 +784,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var world = Bukkit.getWorlds().getFirst(); var players = new LinkedHashMap<String, Object>();
         for (var player : Bukkit.getOnlinePlayers()) {
             var row = new LinkedHashMap<String, Object>(); var held = player.getInventory().getItemInMainHand(); var storage = core().getArtifactItemStorage();
-            row.put("x", player.getLocation().getX()); row.put("chunk", player.getLocation().getBlockX() >> 4); row.put("op", player.isOp());
+            row.put("x", player.getLocation().getX()); row.put("chunk", player.getLocation().getBlockX() >> 4); row.put("op", player.isOp()); row.put("yaw", player.getLocation().getYaw());
             row.put("held", held.getType().name()); row.put("key", storage.readStorageKey(held)); row.put("enchants", enchants(held));
             row.put("damage", held.getItemMeta() instanceof Damageable meta ? meta.getDamage() : 0);
             var artifact = storage.readStorageKey(held) == null ? null : core().getArtifactManager().resolveByStorageKey(storage.readStorageKey(held));
