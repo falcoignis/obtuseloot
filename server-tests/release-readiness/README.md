@@ -872,7 +872,8 @@ These are the first whole runs of the storage threads on a server, with a restar
 two open findings of round 6, passed in all three.
 
 On the jar of `1519d46` (the gate's later changes: the GriefDefender hook, questions by kind, the seat, the lure):
-beside WorldGuard 36 of 36 and 8 of 8; beside GriefPrevention 38 of 38 and 8 of 8. The only exceptions in the
+the whole play run on files 175 of 175 and 8 of 8, U1 among them; beside WorldGuard 36 of 36 and 8 of 8; beside
+GriefPrevention 38 of 38 and 8 of 8. The only exceptions in the
 server logs are the offline server failing to fetch Mojang's keys.
 
 Not covered by this kit: Vulcan, GriefDefender, GSit, AuraSkills' record of placed blocks, PvPToggle. Those were seen
