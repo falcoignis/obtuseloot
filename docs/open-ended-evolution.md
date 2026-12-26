@@ -1911,3 +1911,25 @@ than the kit's**, and the word "not behind" rests wholly on the health they spar
   players use what is evolved, is not measured anywhere.
 - The selection aids were on in what decides. Without them rows 1 to 7 pass as well and the plugin is not behind the
   kit, but that comparison decides nothing by the rule.
+
+### Is the living world's gap at finding only a matter of time? (2026-12-26, read from the registered data, no new run)
+
+No. Read by thirds, the two registered runs say:
+
+| Trips led for each player in 1,000 turns | first third | second | last |
+|---|---|---|---|
+| living world, plugin with the aids, 24,000 turns (eighth run) | 0.30 | 0.59 | 0.87 |
+| living world, kit, 24,000 turns (eighth run) | 1.01 | 1.29 | 1.48 |
+| living world, plugin with the aids, 72,000 turns (seventh run's long run, 6 seeds) | 0.63 | 0.97 | 0.99 |
+| health lost in that long run | 86.7 | 72.1 | 59.0 |
+
+In 24,000 turns finding is still rising, which could be read as "not there yet". The long run shows where it goes:
+it levels off near 1.0 from 24,000 turns on, a third below the kit, while health lost keeps falling for all 72,000
+turns. In the changing world it is the same picture (3.57, 4.42, 4.20 against the kit's 6.1); in the steady world
+finding keeps climbing (6.5, 13.2, 17.2, twice the kit's). So where what players want changes, lines settle on a mix
+of finding and sparing harm and then put what they gain into sparing harm. That is what selection by measured
+outcomes does with the worth each outcome is given, not a fault in it and not slowness.
+
+What would move it are choices of the owner's, none taken here: how many abilities an item may hold; how a find is
+weighed against harm spared (both worths are set by hand, as the ledger notes); or leaving it, since the owner's rule
+counts both.
