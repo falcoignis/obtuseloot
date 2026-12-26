@@ -26,7 +26,7 @@
   spear's throw were taken back and the player was not pulled back; the same movement without an ability, or six
   seconds later, was complained about and pulled back. One move and one kind of movement tried, with a protocol client.
 - **Beside other plugins on a sandbox:** GriefDefender's hook refuses build, use and harm in another's claim and
-  **allows tending there**; GriefDefender 3.1.10 throws in its own listeners on a 26.3 server; the seat of GSit and
+  **allows tending there, which is GriefDefender's own default** (checked without the plugin); GriefDefender 3.1.10 throws in its own listeners on a 26.3 server; the seat of GSit and
   the mark of AuraSkills are undone (`docs/protection.md`).
 - **Checks:** quick tier on `bbd277c`: 1,219 tests, no failures, 5 skipped. The server kit's own runs were last made
   on `1519d46` (175 of 175 on files; guards 36 of 36 and 38 of 38); not repeated on this state here.
