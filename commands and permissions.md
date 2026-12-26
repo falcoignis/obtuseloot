@@ -111,6 +111,7 @@ Ability ids:
 | Glide Burst | `mobility.glide_burst` | Sneak while gliding to be thrown forward. |
 | Slide | `mobility.slide` | Sneak while sprinting to slide forward. |
 | Ground Slam | `mobility.ground_slam` | Sneak while falling three blocks or more to dive: the landing spares you and tosses up what is near. |
+| Wall Kick | `mobility.wall_kick` | Sneak in the air beside a wall to kick off it, away and up. |
 | Night Eyes | `sensing.night_eyes` | Sneak in the dark to see for a while. |
 | Light Step | `survival.light_step` | You do not trample farmland. |
 | Averted Gaze | `stealth.averted_gaze` | Endermen do not mind you looking at them. |

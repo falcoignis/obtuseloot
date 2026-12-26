@@ -447,6 +447,8 @@ public class AbilityRegistry {
                         "Sneak while gliding to be thrown forward.", Moves.glideBurst(server)),
                 deed("mobility.ground_slam", "Ground Slam", travel, AbilityFamily.BRUTALITY, sneak, AbilityMechanic.MOVEMENT_ECHO, kinetic,
                         "Sneak while falling three blocks or more to dive: the landing spares you and tosses up what is near.", Moves.groundSlam(server)),
+                deed("mobility.wall_kick", "Wall Kick", travel, AbilityFamily.MOBILITY, sneak, AbilityMechanic.MOVEMENT_ECHO, kinetic,
+                        "Sneak in the air beside a wall to kick off it, away and up.", Moves.wallKick(server)),
                 deed("mobility.slide", "Slide", travel, AbilityFamily.MOBILITY, sneak, AbilityMechanic.MOVEMENT_ECHO, kinetic,
                         "Sneak while sprinting to slide forward.", Moves.slide(server)),
                 deed("sensing.night_eyes", "Night Eyes", AbilityCategory.SENSING_INFORMATION, AbilityFamily.PRECISION, sneak, AbilityMechanic.SENSE_PING, precise,

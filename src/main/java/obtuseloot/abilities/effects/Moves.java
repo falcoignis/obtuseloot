@@ -74,6 +74,49 @@ public final class Moves {
         };
     }
 
+    /** How near a wall counts as touching it: a player is 0.3 wide to each side, and need not scrape along it. */
+    private static final double TOUCH = 0.45;
+
+    /**
+     * Sneaking in the air beside a wall kicks the holder off it: away from the wall and up, by one speed set once, and
+     * the fall so far is forgotten. It moves nobody else and changes nothing in the world, so nobody is asked.
+     */
+    public static LiveAbilityEffect wallKick(DeedServer server) {
+        return new OnSneak(server, "wall-kick", 1.5, 60) {
+            @Override boolean fits(Player player) {
+                return !player.isOnGround() && !player.isGliding() && !player.isSwimming() && !player.isFlying() && !player.isInsideVehicle() && away(player) != null;
+            }
+            @Override protected Report prepare(AbilityDefinition definition, AbilityEventContext context, Player player, double output) {
+                var away = away(player);
+                if (away == null) return null;
+                var kick = away.multiply(Math.min(0.9, 0.3 * output)).setY(Math.min(0.9, 0.4 * output));
+                return did(definition, context, "you kick off the wall", () -> {
+                    if (obtuseloot.movement.Thrown.player(player, kick) == null) return;
+                    player.setFallDistance(0);
+                    server.shown(player, player.getLocation(), 0, "cloud", "burst", "block.stone.step", 1.2f);
+                });
+            }
+        };
+    }
+    /** The level way that leads off the walls the player touches, of length one; null where they touch none. */
+    static org.bukkit.util.Vector away(Player player) {
+        var at = player.getLocation();
+        var world = at.getWorld();
+        if (world == null) return null;
+        int x = at.getBlockX(), y = at.getBlockY(), z = at.getBlockZ();
+        double alongX = at.getX() - x, alongZ = at.getZ() - z;
+        var away = new org.bukkit.util.Vector();
+        if (alongX <= TOUCH && wall(world, x - 1, y, z)) away.setX(away.getX() + 1);
+        if (alongX >= 1 - TOUCH && wall(world, x + 1, y, z)) away.setX(away.getX() - 1);
+        if (alongZ <= TOUCH && wall(world, x, y, z - 1)) away.setZ(away.getZ() + 1);
+        if (alongZ >= 1 - TOUCH && wall(world, x, y, z + 1)) away.setZ(away.getZ() - 1);
+        return away.lengthSquared() < 1.0E-6 ? null : away.normalize();
+    }
+    /** Something to push off at the height of the feet or of the body. */
+    private static boolean wall(org.bukkit.World world, int x, int y, int z) {
+        return !world.getBlockAt(x, y, z).isPassable() || !world.getBlockAt(x, y + 1, z).isPassable();
+    }
+
     /** Sneaking in the dark lets the holder see for a while. */
     public static LiveAbilityEffect nightEyes(DeedServer server) {
         return new OnSneak(server, "night-eyes", 45, 200) {

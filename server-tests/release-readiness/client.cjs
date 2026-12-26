@@ -929,6 +929,24 @@ async function play() {
     await deed('combat.shield_shove', { type: 'shield', slot: 'OFF_HAND', item: 'shove' }); await sleep(900); const shoved = await blowOnShield(), s = await request('snapshot');
     expect('N7-12:shoved', plainBlow.blocking && shoved.blocking && shoved.health[1] === shoved.health[0] && shoved.to - shoved.from > plainBlow.to - plainBlow.from + 1 && rests(s, 'shove'), { plain: plainBlow, shoved, rests: rests(s, 'shove') });
   });
+  // Round 9 (2026-12-26, written before their first run): a click the game used for a trade is the game's, and Wall Kick.
+  await scenario('r9-trade-click', async () => {
+    await place(.5, 30.5); const trader = (await request('mob', { type: 'WANDERING_TRADER', name: 'trader', x: 2.5 })).notes['mob:trader'];
+    await feat('tether', 'on_entity_inspect tell target.do-tether-6-15'); await sleep(900); A.window = null; await A.touch(trader); await sleep(400);
+    let s = await request('snapshot'); const opened = A.window != null, rested = rests(s, 'tether'), x0 = s.mobs.trader.x; if (A.window) await A.close();
+    await request('goto', { player: A.name, x: 14.5 }); await sleep(2500); s = await request('snapshot');
+    expect('R9-1:a-trade-is-a-trade', opened && !rested && Math.abs(s.mobs.trader.x - x0) < .5, { opened, rested, x0, after: s.mobs.trader.x });
+  });
+  await scenario('r9-wall-kick', async () => {
+    const rise = async () => {
+      A.jumping = true; for (let i = 0; i < 6; i++) { A.y += .5; await sleep(50); } const before = A.pushes; A.thrown = null; A.client.write('player_input', { inputs: { shift: true } }); await sleep(500);
+      const got = { pushes: A.pushes - before, thrown: A.thrown }; A.client.write('player_input', { inputs: { shift: false } }); while (A.y > 64) { A.y -= .5; await sleep(50); } A.y = 64; A.jumping = false; await sleep(300); return got;
+    };
+    await place(.35, 30.5); await deed('mobility.wall_kick', { item: 'kick' }); await sleep(900); const open = await rise(); let s = await request('snapshot'); const openRests = rests(s, 'kick');
+    for (let y = 65; y <= 69; y++) await request('at', { x: -1, y, z: 0, data: 'minecraft:stone' }); await sleep(300);
+    const walled = await rise(); s = await request('snapshot'); for (let y = 65; y <= 69; y++) await request('at', { x: -1, y, z: 0, data: 'minecraft:air' });
+    expect('R9-2:kicks-off-a-wall', open.pushes === 0 && !openRests && walled.pushes >= 1 && walled.thrown && walled.thrown.x > 0 && walled.thrown.y > 0 && rests(s, 'kick'), { open, openRests, walled, rests: rests(s, 'kick'), x: me(s).x });
+  });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
     await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);

@@ -1035,3 +1035,22 @@ Both failures were faults of the plugin, not of the checks, and the expectations
 - Probe addition: `yaw` in a player's row of the snapshot.
 - Not run again after the script's correction: the other N7 checks (they passed in the run above and the correction
   touches only the guide scenario's helper).
+
+## Round 9 (R9-1 and R9-2, added 2026-12-26, before their first run)
+
+- R9-1 a trade is a trade (`on_entity_inspect tell target.do-tether-6-15` in the hand). `a-trade-is-a-trade`: the
+  holder right-clicks a wandering trader: the client is sent a window, the item does not rest, and when the holder is
+  put 14 blocks off the trader stays where it was. (N7-3 is the other half: the same click on a cow ties it.) Before
+  the change of this round the trader was expected to be tied as well; the scenario is run once on the jar from before
+  the change to see that it tells the two apart.
+- R9-2 Wall Kick (`mobility.wall_kick`). `kicks-off-a-wall`: the holder rises three blocks in the open and sneaks:
+  the client is sent no push and the item does not rest. With a wall of stone one block to the west, 0.35 of a block
+  from the holder, the same rise and sneak: the client is sent a push that goes east and up, and the item rests.
+
+### 2026-12-26: results of R9-1 and R9-2 (Purpur 26.2, files as storage)
+
+- R9-1 on the jar from before the change (`7cfa3da`), run once to see that the check tells the two apart: **failed
+  as meant**: the trade window opened, the item rested and the trader was dragged from x 2.5 to 9.4.
+- On the jar with the change: R9-1 passed (window opened, the item does not rest, the trader stays at 2.5); N7-3,
+  the same click on a cow, still ties and draws it; R9-2 passed (no push in the open; beside the wall one push of
+  0.45 east and 0.60 up, and the item rests). Restart 8 of 8.

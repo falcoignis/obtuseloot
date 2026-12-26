@@ -103,6 +103,7 @@ Genes scale both together where the last column names one. An output of 0 turns 
 | Glide Burst | `glide-burst` | unused | 1.5 | 100 | kinetic |
 | Slide | `slide` | strength of the push | 1.5 | 60 | kinetic |
 | Ground Slam | `ground-slam` | speed of the dive in blocks a tick, at most 2.5 and never above `motion.max-speed` | 1.5 | 100 | kinetic |
+| Wall Kick | `wall-kick` | strength of the kick: 0.3 of it off the wall and 0.4 of it up, each at most 0.9 blocks a tick | 1.5 | 60 | kinetic |
 | Night Eyes | `night-eyes` | seconds of night vision | 45 | 200 | precision |
 | Light Step | `light-step` | unused | 1 | 0 | none |
 | Averted Gaze | `averted-gaze` | unused | 1 | 0 | none |
@@ -197,7 +198,18 @@ the recovery is paid for. One who does not land within ten seconds, in water or 
 gliding, flying, swimming or riding. Checked by unit tests only: when the player's game reports that they stand again
 is the game's own word, and has to be seen on a server together with an anticheat.
 
-Not done on 2026-12-25: the hand-made ability Wall Kick.
+**Wall Kick** (`mobility.wall_kick`, on sneaking; added 2026-12-26). Sneaking in the air within 0.45 of a block of a
+wall, at the height of the feet or the body, kicks the holder off it: level away from the wall (from a corner, away
+from both), and up, by one speed set once through `Thrown` like every other throw, with a puff of cloud and the sound
+of a step on stone. The fall so far is forgotten, so a kick late in a long drop saves the holder from it. Nobody is
+asked: it moves only the holder and changes nothing. Not on the ground, gliding, flying, swimming or riding. Whether
+the holder is in the air is what their own game says, as for every jump. Three seconds of recovery keep it from being
+a ladder.
+
+**A click the game used is the game's** (2026-12-26). A right-click on a creature that opened a window (a trade, a
+mount's packs, a chest in a boat) or put the player on the creature's back asks nothing of the item in hand. Seen on a
+server before this: a trade with a wandering trader, made with a line in hand, opened the trade and tied the trader,
+which was then dragged after the holder. Decided by me as what a click means; the owner's to overturn.
 
 ## What was checked where
 
