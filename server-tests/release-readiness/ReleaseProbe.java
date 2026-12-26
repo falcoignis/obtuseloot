@@ -472,6 +472,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             }
             case "guards" -> notes.put("guards", guards());
             case "veto" -> { if (Boolean.parseBoolean(request.getProperty("value"))) vetoed.add(player.getName()); else vetoed.remove(player.getName()); }
+            case "trial" -> { core().getLocalEcosystem().passOneIn(Integer.parseInt(request.getProperty("one-in"))); notes.put("trial", core().getLocalEcosystem().passOneIn()); }
             case "claim" -> notes.put("claim", claim(world, request));
             case "gp" -> { // one of GriefPrevention's own settings, as its config.yml would set it
                 var gp = Bukkit.getPluginManager().getPlugin("GriefPrevention"); var field = gp.getClass().getField(request.getProperty("field")); boolean was = field.getBoolean(gp);

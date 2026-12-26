@@ -418,7 +418,7 @@ final class WriteBehind {
         if (failure == null) {
             for (Entry entry : entries) {
                 try { sink.stored(entry.write); }
-                catch (RuntimeException exception) { logger.log(Level.WARNING, "[Persistence] Could not note " + entry.write.key() + " as stored", exception); }
+                catch (RuntimeException | Error exception) { logger.log(Level.WARNING, "[Persistence] Could not note " + entry.write.key() + " as stored", exception); }
             }
         }
         RecordKey firstNew = null;
@@ -533,22 +533,35 @@ final class WriteBehind {
                 for (Write write : left) sink.stored(write);
                 synchronized (lock) { stored += left.size(); batches++; }
                 return 0;
+            } catch (Unavailable down) {
+                // Storage that does not answer will not answer for the next record either: every further try would
+                // hold the stopping server for one whole timeout, to lose the record all the same.
+                synchronized (lock) { failedAttempts += left.size(); }
+                logger.log(Level.SEVERE, "[Persistence] Storage cannot be reached while closing; " + left.size() + " record(s) are lost: " + message(down), down);
+                return left.size();
             } catch (Exception | Error together) {
                 logger.log(Level.WARNING, "[Persistence] Could not store the remaining " + left.size() + " records together; storing them one by one: " + message(together));
             }
         }
         int lost = 0;
+        Unavailable down = null;
         for (Write write : left) {
+            if (down != null) { lost++; continue; }
             try {
                 boolean written = sink.store(write);
                 sink.stored(write);
                 if (written) synchronized (lock) { stored++; batches++; }
+            } catch (Unavailable unavailable) {
+                down = unavailable;
+                lost++;
+                logger.log(Level.SEVERE, "[Persistence] Storage cannot be reached while closing; " + write.key() + " and every record after it are lost: " + message(unavailable), unavailable);
             } catch (Exception | Error failure) {
                 lost++;
                 synchronized (lock) { failedAttempts++; }
                 logger.log(Level.SEVERE, "[Persistence] " + write.key() + " could not be stored while closing and is lost: " + message(failure), failure);
             }
         }
+        if (down != null) synchronized (lock) { failedAttempts += lost; }
         return lost;
     }
 

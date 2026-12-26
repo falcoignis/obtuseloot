@@ -109,7 +109,7 @@ The plain acts of evolved abilities:
 | tether | a creature the holder met | tend for an animal, harm for anything else; none after a blow |
 | lure | each creature that is after the holder | harm, once for each, while the likeness stands |
 | recall | the holder | enter, for where they stood |
-| gather | loose items and experience | use, for the place and once for each block a thing lies in |
+| gather | loose items and experience | use for the place; build, once for each block a thing lies in (it reaches through walls, so it takes nothing from ground where the holder may not build) |
 | guide, lantern, strew | a shot of the holder's own; blocks that are shown and never set | none |
 | any act on the holder or on a shot of their own | | none |
 
@@ -143,7 +143,7 @@ In `config.yml`:
 | `protection.ask-by-events` | `true` | Ask everybody else by the event of the same thing done by hand |
 | `motion.max-speed` | `3.0` | The fastest an ability may throw a player, in blocks a tick. Anything stronger is cut down to it |
 | `anticheat.excuse-own-movement` | `true` | Take back an anticheat's complaint about a player the plugin has just moved |
-| `anticheat.flag-events` | `[me.frep.vulcan.api.event.VulcanFlagEvent]` | The events by which anticheats announce a complaint, by class name. Needs a restart |
+| `anticheat.flag-events` | Vulcan's `VulcanFlagEvent` and `VulcanSetbackEvent` | The events by which anticheats announce a complaint, by class name. Needs a restart |
 
 All but the last are read again by `/ol reload`.
 
@@ -239,10 +239,12 @@ denying `obtuseloot.verb.<name>` or `obtuseloot.ability.<id>` (see [commands and
 
 ## If you run Vulcan
 
-Nothing on this page has been run against Vulcan. No copy of it was available while this was written.
+The plugin has not been run beside Vulcan. What follows was read from a copy of Vulcan 2.9.7.26 (2026-12-26).
 
-- The class name `me.frep.vulcan.api.event.VulcanFlagEvent`, that it can be cancelled and that it has `getPlayer()` are
-  taken from descriptions of Vulcan's API, not from Vulcan itself. Start the server and read the log: it should say
+- `me.frep.vulcan.api.event.VulcanFlagEvent` exists there, can be cancelled and has `getPlayer()`. So does
+  `me.frep.vulcan.api.event.VulcanSetbackEvent`, by which Vulcan pulls a player back; both are in the list as it
+  ships. Vulcan raises these events off the server thread; the bridge reads only what is safe to read from there.
+  Start the server and read the log: it should say
   `Anticheat flag event me.frep.vulcan.api.event.VulcanFlagEvent: listening`. If it says `not installed` while Vulcan
   runs, the class has another name in your version: correct it in `anticheat.flag-events` and restart. If it says it
   does not name a player or cannot be cancelled, taking complaints back does not work with that version.

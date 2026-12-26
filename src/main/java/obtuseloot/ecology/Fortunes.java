@@ -10,10 +10,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
@@ -57,6 +59,16 @@ public final class Fortunes {
      * a world changes. With one in ten let pass this still shows a difference of a sixth of a standard deviation.
      */
     static final int REMEMBERED = 4096;
+    /**
+     * A deed of which this many occasions have been let pass is known well enough: from then on one occasion in
+     * {@link #RARER} times as many passes. A holder pays for every passed occasion with an ability that did nothing,
+     * so no more are spent than the answer needs. Sixty-four passed beside nine times as many answered show a
+     * difference of four tenths of a standard deviation; a smaller one is still found, ten times more slowly. When
+     * what is known is halved (past {@link #REMEMBERED}), a deed falls below this again and is tried at the full
+     * rate for a while, so that what is known stays fresh.
+     */
+    public static final int KNOWN = 64;
+    public static final int RARER = 10;
     /** Occasions of one holder that are watched at the same time; more than these are not watched. */
     private static final int WATCHED = 32;
 
@@ -104,7 +116,11 @@ public final class Fortunes {
 
     private static final class Open {
         final AbilityTrigger occasion; final String kind; final long tick; final Standing before;
-        final Map<String, Trial> answered = new LinkedHashMap<>(), passed = new LinkedHashMap<>();
+        /** For each deed that came up, whether chance let it pass this time; drawn once for the occasion. */
+        final Map<String, Boolean> passes = new LinkedHashMap<>();
+        /** The deeds that were in fact done, and what each ability was told. */
+        final Set<String> done = new HashSet<>();
+        final Map<String, Boolean> told = new HashMap<>();
         Open(AbilityTrigger occasion, String kind, long tick, Standing before) { this.occasion = occasion; this.kind = kind; this.tick = tick; this.before = before; }
     }
     /**
@@ -141,16 +157,22 @@ public final class Fortunes {
         }
         /**
          * What one answer is worth in this measure: how much better an answered occasion went than one let pass, beyond
-         * three times what chance alone would show between as many of each. Fewer than {@link #ENOUGH} of either show nothing.
+         * three times what chance alone would show between as many of each; below zero when it went worse by more than
+         * that. Fewer than {@link #ENOUGH} of either show nothing.
          *
          * <p>Three and not two, because every deed is tried at once and in four measures, and whichever passes makes
-         * parents of the items that do it: at two, one deed in forty passes by luck, at three about one in a thousand.
+         * parents of the items that do it: at two, one look in forty passes by luck, at three about one in a thousand.
+         * That is for one look. A deed is looked at every time it is done for as long as the server runs, so among
+         * some hundreds of deeds a few stand above the line by luck at any time; what such a one earns is only what
+         * it stands above the line by, which is little, and it falls back as more is learned.
          */
         double worth(int measure) {
             if (answered[measure] < ENOUGH || passed[measure] < ENOUGH) return 0;
-            return Math.max(0, better(measure) - 3 * Math.sqrt(1 / answered[measure] + 1 / passed[measure]));
+            double better = better(measure), chance = 3 * Math.sqrt(1 / answered[measure] + 1 / passed[measure]);
+            return better > chance ? better - chance : better < -chance ? better + chance : 0;
         }
-        double worth() { double all = 0; for (int measure = 0; measure < MEASURES; measure++) all += worth(measure); return all; }
+        /** Over the four measures, what is shown to go worse taken from what is shown to go better. */
+        double net() { double all = 0; for (int measure = 0; measure < MEASURES; measure++) all += worth(measure); return all; }
     }
 
     private final Map<UUID, Deque<Open>> open = new HashMap<>();
@@ -159,11 +181,21 @@ public final class Fortunes {
 
     /**
      * An ability is about to answer, unasked, something that has just happened to its holder. Returns true when this
-     * answer is held back for comparison: one in {@code oneIn}, by chance. Either way it is watched from here how the
-     * occasion goes for the holder, who stands as {@code now}. With {@code oneIn} below 2 nothing is tried.
+     * answer is held back for comparison. Either way it is watched from here how the occasion goes for the holder, who
+     * stands as {@code now}. With {@code oneIn} below 2 nothing is tried.
+     *
+     * <p>Chance decides once for each deed on each occasion, one in {@code oneIn}, and for everything the holder
+     * carries together: when a deed passes, no item of theirs does it this time, so that the occasion really went
+     * without it; and an occasion counts once for a deed however many items share it. An ability passes when any of
+     * its deeds does.
      */
     public boolean holdsBack(Trial trial, String kind, long tick, Standing now, int oneIn, RandomGenerator random) {
-        if (oneIn < 2 || now == null || !trial.counts() || !ActionTarget.valid(kind)) return false;
+        return held(trial, kind, tick, now, oneIn, random) == Answer.PASSED;
+    }
+    /** What an ability is told: to pass, to answer, or the same answer as before in this tick. */
+    public enum Answer { PASSED, ANSWERED, ANSWERED_BEFORE }
+    public Answer held(Trial trial, String kind, long tick, Standing now, int oneIn, RandomGenerator random) {
+        if (oneIn < 2 || now == null || !trial.counts() || !ActionTarget.valid(kind)) return Answer.ANSWERED;
         var watched = open.computeIfAbsent(trial.holder(), ignored -> new ArrayDeque<>());
         Open entry = null;
         for (var entries = watched.descendingIterator(); entries.hasNext(); ) {
@@ -172,23 +204,50 @@ public final class Fortunes {
             if (one.occasion == trial.occasion() && one.kind.equals(kind)) { entry = one; break; }
         }
         if (entry == null) {
-            if (watched.size() >= WATCHED) return false;
+            if (watched.size() >= WATCHED) return Answer.ANSWERED;
             watched.addLast(entry = new Open(trial.occasion(), kind, tick, now));
         }
         // Asked twice in one tick, it gets the answer it got.
         String key = trial.key();
-        if (entry.passed.containsKey(key)) return true;
-        if (entry.answered.containsKey(key)) return false;
-        boolean passes = random.nextInt(oneIn) == 0;
-        (passes ? entry.passed : entry.answered).put(key, trial);
-        return passes;
+        Boolean told = entry.told.get(key);
+        if (told != null) return told ? Answer.PASSED : Answer.ANSWERED_BEFORE;
+        var deeds = deeds(trial.deed());
+        boolean passes = false;
+        for (String deed : deeds) {
+            Boolean drawn = entry.passes.get(deed);
+            if (drawn == null) entry.passes.put(deed, drawn = random.nextInt(wellKnown(deed) ? (int) Math.min(Integer.MAX_VALUE, (long) oneIn * RARER) : oneIn) == 0);
+            passes |= drawn;
+        }
+        if (!passes) entry.done.addAll(deeds);
+        entry.told.put(key, passes);
+        return passes ? Answer.PASSED : Answer.ANSWERED;
     }
 
-    /** What one answer that does this is worth, over all its deeds and all four measures; 0 when none is shown to help. */
+    /**
+     * Whether enough occasions of everything this answer does have been let pass for it to be tried more rarely from
+     * here on. It goes by how often, never by how it went: stopping a trial by its result would bend the result.
+     */
+    public boolean known(String deed) {
+        var deeds = deeds(deed);
+        for (String one : deeds) if (!wellKnown(one)) return false;
+        return !deeds.isEmpty();
+    }
+    private boolean wellKnown(String one) {
+        var tally = tried.get(one);
+        double passed = 0;
+        if (tally != null) for (int measure = 0; measure < MEASURES; measure++) passed = Math.max(passed, tally.passed[measure]);
+        return passed >= KNOWN;
+    }
+
+    /**
+     * What one answer that does this is worth, over all its deeds and all four measures: what is shown to go better
+     * less what is shown to go worse, and 0 when that leaves nothing. A deed that spares health and costs as much
+     * experience is not shown to do its holder good.
+     */
     public double worth(String deed) {
         double worth = 0;
-        for (String one : deeds(deed)) { var tally = tried.get(one); if (tally != null) worth += tally.worth(); }
-        return worth;
+        for (String one : deeds(deed)) { var tally = tried.get(one); if (tally != null) worth += tally.net(); }
+        return Math.max(0, worth);
     }
 
     /**
@@ -227,8 +286,12 @@ public final class Fortunes {
             double spread = scale.spread(measure);
             if (!(spread > 0)) continue;
             double went = Math.clamp((change[measure] - scale.mean[measure]) / spread, -MOST, MOST);
-            for (var trial : entry.answered.values()) for (String deed : deeds(trial.deed())) tried.computeIfAbsent(deed, ignored -> new Tally()).add(measure, true, went);
-            for (var trial : entry.passed.values()) for (String deed : deeds(trial.deed())) tried.computeIfAbsent(deed, ignored -> new Tally()).add(measure, false, went);
+            // Once for each deed. One that chance let answer but that no ability got to do, because each ability
+            // with it passed for another of its deeds, shows nothing either way.
+            for (var drawn : entry.passes.entrySet()) {
+                if (drawn.getValue()) tried.computeIfAbsent(drawn.getKey(), ignored -> new Tally()).add(measure, false, went);
+                else if (entry.done.contains(drawn.getKey())) tried.computeIfAbsent(drawn.getKey(), ignored -> new Tally()).add(measure, true, went);
+            }
         }
         scale.add(change);
     }

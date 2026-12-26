@@ -1520,6 +1520,9 @@ something happened to a player each of the four stands higher or lower than befo
 
 - An ability that is about to do something unasked (not a click, not a jump pressed in the air; not something that
   only tells or shows) is held back one time in ten, by chance. Nothing is said and it costs the item nothing.
+  Chance decides once for each deed on each occasion and for everything the holder carries: when a deed passes, none
+  of their items does it this time, and the occasion counts once for the deed however many items share it. An ability
+  passes when any of its deeds does (changed 2026-12-26, see below).
 - Either way the holder's four counts are taken, and taken again five seconds later. The change is put on one scale
   by how occasions of that kind go for everybody (mean and spread; one occasion counts for at most two standard
   deviations either way).
@@ -1534,9 +1537,37 @@ something happened to a player each of the four stands higher or lower than befo
   is tried at once in four measures and a deed that passes makes parents: at two, one in forty passes by luck.
 - Each time an item does a deed that is shown to help, that is a **measured use** of the item for the kind of thing
   the occasion was about, worth the difference beyond chance. It competes for parenthood like any other use.
+- What is shown to go worse is taken from what is shown to go better (changed 2026-12-26): a deed that spares health
+  and is shown to cost as much experience is worth nothing.
 
-**What it costs.** Every ability that acts unasked stays silent one time in ten, the hand-made ones too: a soft
-landing fails one fall in ten. Proof is slow: with one in ten let pass, a difference of half a standard deviation
+**Known deeds are tried more rarely** (added 2026-12-26, after the server kit failed five checks of abilities that
+had been let pass once each, which is what a player would see). Once sixty-four occasions of a deed have been let
+pass on the whole server, about 640 occasions in all, one in a hundred passes and no longer one in ten. It goes by
+how often a deed was tried and never by how the trials went, because stopping a trial by its result bends the
+result. Sixty-four passed show a difference of four tenths of a standard deviation; a smaller one is still found,
+ten times more slowly. When what is known is halved, a deed is tried at the full rate again for a while.
+
+**Three corrections after a second reader went through the rule** (2026-12-26; a helper session on the owner's
+machine read `Fortunes` and reported; the changes are mine). Before any registered run:
+
+1. *An occasion was counted once for every item that shared a deed.* A holder with four items that all heal when
+   hurt gave four equal observations for one blow, and the line of three times chance, which takes observations for
+   independent, was really one and a half times for them: luck passes that about one look in fifteen, and it feeds
+   on itself, because a deed that passes makes parents and kin share deeds. And when chance let one of the four pass
+   while three answered, the blow went into the "passed" side although the deed was done. Now chance decides once
+   for a deed on an occasion for all the holder carries, and the occasion counts once.
+2. *Nothing was ever taken away.* A deed shown to raise one count and lower another earned for the gain alone. Now
+   it earns for what is left.
+3. *"One in a thousand passes by luck" is true of one look,* and a deed is looked at every time it is done. Among
+   some hundreds of deeds a few stand above the line by luck at any time. What such a one earns is only what it
+   stands above the line by, which is little, and it falls back as more is learned; the sentence is corrected, the
+   line is not moved.
+
+An ability asked twice in one tick is also counted once now.
+
+**What it costs.** Every ability that acts unasked stays silent one time in ten until what it does is known, and one
+time in a hundred after, the hand-made ones too: a soft landing fails one fall in ten at first. An ability that does
+three things passes when any of the three does, so about one time in four at first. Proof is slow: with one in ten let pass, a difference of half a standard deviation
 needs about four hundred occasions, and one of a sixth about 3,700, which is the most the memory of 4,096 can show.
 Dials and conditions inside a deed are not told apart, and things done together are not told apart while they are
 only done together. A deed that pleases players and moves none of the four counts is still not selected for.
@@ -1614,6 +1645,11 @@ of these shapes are taken up for what they find, with what they do carried along
 nothing to remedy, and it stays out.
 
 ### The seventh registered run: fixed before it starts (2026-12-26)
+
+**Seeds 901 to 912 are used up and were never read.** The run was started on them on `e6eaa3d` and stopped by me
+after twelve of its 108 pieces, without looking at a number, when the server kit showed what the trials cost players
+and the rule above about known deeds was added. A run must measure the state that is kept. Wherever this section says
+901 to 912 and 901 to 906, the run is made on **1001 to 1012** and **1001 to 1006**; nothing else in it changes.
 
 **Two runs on seeds nobody has used,** on the classes of the first commit after this round's new abilities are in,
 which the next section names. Nothing in the measures or in the criteria changes after this section is committed.

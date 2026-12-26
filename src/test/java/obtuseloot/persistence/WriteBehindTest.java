@@ -308,6 +308,23 @@ class WriteBehindTest {
         assertTrue(writer.awaitIdle(10));
     }
 
+    /** A stopping server must not wait one timeout per record for storage that does not answer. */
+    @Test void closingTriesStorageThatCannotBeReachedOnceAndNotOncePerRecord() {
+        for (boolean transactional : new boolean[] {true, false}) {
+            storage.records.clear();
+            var writer = writer(60_000);
+            storage.transactional = transactional;
+            var attempts = new AtomicInteger();
+            storage.refuses = write -> { attempts.incrementAndGet(); throw new WriteBehind.Unavailable("down", null); };
+            for (String name : List.of("a", "b", "c", "d")) writer.submit(put(name, "1"));
+            assertThrows(WriteBehind.Unavailable.class, () -> writer.drain(5_000));
+            int before = attempts.get();
+            assertFalse(writer.close(1_000), "the records are lost, and closing says so");
+            assertEquals(1, attempts.get() - before, "transactional " + transactional + ": one try while closing");
+            assertTrue(storage.records.isEmpty());
+        }
+    }
+
     @Test void closingStoresWhatFailedBeforeOnceMore() {
         var writer = writer(60_000);
         storage.refuses = write -> true;

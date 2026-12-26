@@ -40,7 +40,7 @@ generator-settings={"biome"\:"minecraft\:plains","layers"\:[{"block"\:"minecraft
 allow-flight=true
 EOF
 echo "eula=true" > "$DIR/eula.txt" # requires the owner's acceptance for this disposable server
-unzip -p "$WORK"/jars/ObtuseLoot-*.jar config.yml | sed "s/^  backend: yaml/  backend: $BACKEND/; s/^  port: 3306/  port: 33917/; s/^  host: localhost/  host: 127.0.0.1/; s/^  username: root/  username: probe/; s/^  password: change-me/  password: disposable/; s/^  autosave-interval-seconds: 300/  autosave-interval-seconds: ${AUTOSAVE:-300}/" > "$DIR/plugins/ObtuseLoot/config.yml"
+unzip -p "$WORK"/jars/ObtuseLoot-*.jar config.yml | sed "s/^  unasked-pass-one-in: 10/  unasked-pass-one-in: 0/; s/^  backend: yaml/  backend: $BACKEND/; s/^  port: 3306/  port: 33917/; s/^  host: localhost/  host: 127.0.0.1/; s/^  username: root/  username: probe/; s/^  password: change-me/  password: disposable/; s/^  autosave-interval-seconds: 300/  autosave-interval-seconds: ${AUTOSAVE:-300}/" > "$DIR/plugins/ObtuseLoot/config.yml"
 
 if [ "$BACKEND" = mysql ]; then
   DB=$DIR/mysql; mkdir -p "$DB"

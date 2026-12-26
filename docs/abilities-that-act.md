@@ -163,8 +163,9 @@ along the holder's gaze, by at most 2 to 10 degrees a tick and at the speed it h
 time is up or the shot has landed. Nobody is asked: the shot is the holder's, and what it hits is hit as by any shot.
 
 **gather** (Gravity Well, whatever shoots, where a shot lands). For 2 to 10 seconds loose items and experience orbs
-within 2 to 8 blocks drift to the place, at most 64 at a time. Asks *use* for the place before it begins and for each
-block a thing lies in before that thing is moved; what lies where the holder may not use things stays. Nothing is
+within 2 to 8 blocks drift to the place, at most 64 at a time. Asks *use* for the place before it begins and *build* for each
+block a thing lies in before that thing is moved: it reaches through walls, so what lies where the holder may not
+build stays, and a harvest or dropped belongings cannot be drawn out of somebody else's claim from its edge. Nothing is
 picked up: the holder still has to walk there, and the game's own rules for picking up apply.
 
 **lantern** (Lantern Bearer, helmets, while worn; or for 10 to 120 seconds). A block of light of level 7 to 15 is shown

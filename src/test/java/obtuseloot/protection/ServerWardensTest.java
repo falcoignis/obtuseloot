@@ -225,6 +225,11 @@ class ServerWardensTest {
         assertEquals(List.of("Broken BUILD", "Claims BUILD", "Claims BUILD", "Claims USE"), hooked);
         assertEquals(1, logged.size(), logged.toString());
         assertTrue(logged.getFirst().startsWith("WARNING Broken could not be asked"), logged.getFirst());
+        // With questions by event turned off, the ground the lost hook guarded is still asked about by events.
+        askByEvents = false;
+        others = event -> refuse(event, BlockPlaceEvent.class);
+        assertFalse(wardens().mayBuild(actor, block(7, 0)), "asked by event although that is off");
+        others = event -> { }; askByEvents = true;
         // An error of the other plugin's classes is no more reason for an ability to fail than an exception is.
         hooks.clear(); wardens = null;
         hooks.add(new Hook() {

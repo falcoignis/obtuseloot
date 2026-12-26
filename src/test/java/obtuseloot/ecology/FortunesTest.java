@@ -52,6 +52,81 @@ class FortunesTest {
         assertEquals(List.of(), Fortunes.decode(null).tried());
     }
 
+    /** A holder pays for every passed occasion, so once a deed is known it is tried ten times more rarely. */
+    @Test void aDeedLetPassOftenEnoughIsTriedTenTimesMoreRarely() {
+        var fortunes = new Fortunes();
+        var random = new Random(3);
+        var deed = trial(item(), "on_hurt: holder push up");
+        long tick = 0;
+        int passed = 0, occasions = 0;
+        for (; !fortunes.known("on_hurt: holder push up"); occasions++, tick += Fortunes.WINDOW_TICKS) {
+            assertTrue(occasions < 5_000, "never known");
+            if (fortunes.holdsBack(deed, "zombie", tick, WHOLE, 10, random)) passed++;
+            var after = new Fortunes.Standing(16 - random.nextGaussian(), 20, 0, 0);
+            fortunes.settle(tick + Fortunes.WINDOW_TICKS, holder -> after);
+        }
+        assertTrue(passed >= Fortunes.KNOWN && occasions > 300 && occasions < 1_200, passed + " passed of " + occasions);
+        int later = 0;
+        for (int occasion = 0; occasion < 2_000; occasion++, tick += Fortunes.WINDOW_TICKS) {
+            if (fortunes.holdsBack(deed, "zombie", tick, WHOLE, 10, random)) later++;
+            var after = new Fortunes.Standing(16 - random.nextGaussian(), 20, 0, 0);
+            fortunes.settle(tick + Fortunes.WINDOW_TICKS, holder -> after);
+        }
+        assertTrue(later >= 5 && later <= 45, "about one in a hundred of 2,000, and it was " + later);
+        assertFalse(fortunes.known("on_hurt: holder push up + other hold"), "an answer is known when everything it does is");
+        assertFalse(fortunes.known("never tried"));
+    }
+
+    /** Four items that share a deed are one observation of one blow, and when the deed passes none of the four does it. */
+    @Test void anOccasionCountsOnceForADeedHoweverManyItemsShareItAndTheyPassTogether() {
+        var fortunes = new Fortunes();
+        var random = new Random(5);
+        var four = List.of(trial(item(), "on_hurt: holder push up"), trial(item(), "on_hurt: holder push up"),
+                trial(item(), "on_hurt: holder push up + other hold"), trial(item(), "on_hurt: holder push up"));
+        long tick = 0;
+        int occasions = 400, mixed = 0;
+        for (int occasion = 0; occasion < occasions; occasion++, tick += Fortunes.WINDOW_TICKS) {
+            int held = 0, pushed = 0;
+            for (int i = 0; i < four.size(); i++) {
+                boolean passes = fortunes.holdsBack(four.get(i), "zombie", tick, WHOLE, 10, random);
+                if (passes) held++; else if (i != 2) pushed++;
+            }
+            // The one that also holds may pass for that deed alone; the push is done or not done by all the others.
+            if (pushed != 0 && pushed != 3) mixed++;
+            if (held == 4) assertEquals(0, pushed);
+            var after = new Fortunes.Standing(16 - random.nextGaussian(), 20, 0, 0);
+            fortunes.settle(tick + Fortunes.WINDOW_TICKS, holder -> after);
+        }
+        assertEquals(0, mixed, "the push passes for every item or for none");
+        var push = fortunes.tried().stream().filter(one -> one.deed().equals("on_hurt: holder push up") && one.measure() == Fortunes.Measure.HEALTH).findFirst().orElseThrow();
+        // The first eight occasions only set the scale.
+        assertEquals(occasions - Fortunes.ENOUGH, push.answered() + push.passed(), "one observation for each occasion, not four: " + push);
+        assertTrue(push.passed() >= 20 && push.passed() <= 70, "about one in ten: " + push);
+    }
+
+    /** What a deed is shown to cost is taken from what it is shown to spare. */
+    @Test void aDeedThatSparesHealthAndCostsAsMuchExperienceIsWorthNothing() {
+        var fortunes = new Fortunes();
+        var random = new Random(7);
+        var spares = trial(item(), "on_hurt: holder push up");
+        var trades = trial(item(), "on_hurt: holder put");
+        long tick = 0;
+        for (int occasion = 0; occasion < 1_200; occasion++, tick += Fortunes.WINDOW_TICKS) {
+            var tried = occasion % 2 == 0 ? spares : trades;
+            boolean held = fortunes.holdsBack(tried, "zombie", tick, new Fortunes.Standing(20, 20, 100, 0), 10, random);
+            double lost = held ? 4 + random.nextGaussian() : random.nextGaussian() * .2;
+            double paid = tried == trades && !held ? 4 + random.nextGaussian() : random.nextGaussian() * .2;
+            var after = new Fortunes.Standing(20 - lost, 20, 100 - paid, 0);
+            fortunes.settle(tick + Fortunes.WINDOW_TICKS, holder -> after);
+        }
+        assertTrue(fortunes.worth("on_hurt: holder push up") > 0.3, "sparing alone shows: " + fortunes.tried());
+        var cost = fortunes.tried().stream().filter(one -> one.deed().equals("on_hurt: holder put") && one.measure() == Fortunes.Measure.EXPERIENCE).findFirst().orElseThrow();
+        var gain = fortunes.tried().stream().filter(one -> one.deed().equals("on_hurt: holder put") && one.measure() == Fortunes.Measure.HEALTH).findFirst().orElseThrow();
+        assertTrue(cost.worth() < 0 && gain.worth() > 0, "shown to cost and shown to spare: " + cost + " " + gain);
+        assertTrue(fortunes.worth("on_hurt: holder put") < gain.worth(), "the cost is taken off");
+        assertEquals(Math.max(0, gain.worth() + cost.worth()), fortunes.worth("on_hurt: holder put"), 1e-9);
+    }
+
     /** With too few passed nothing shows, however large the difference looks. */
     @Test void aFewLuckyOccasionsProveNothing() {
         var fortunes = new Fortunes();

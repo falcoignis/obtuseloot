@@ -843,3 +843,12 @@ were findings about the plugin or about what it should promise, and each was dec
    answers only for what holds things; doors, gates, buttons and levers get GriefPrevention's own answer through the
    question by event. Beside GriefPrevention `G2:refused-use` and `G4:by-events-use` therefore expect the other wing
    to open; `G4:by-events-use-locked` still expects a refusal once GriefPrevention is told to lock wooden doors.
+
+## 2026-12-26 (evening): trials of what is done unasked are off in the kit, and have a check of their own (T1)
+
+The first whole run after the trials came in (files, `play-yaml`, 168 of 173) failed D4, D26, D30, F7 and F10: each
+is an ability that acts unasked, and each was let pass once, as one occasion in ten is. That is what the plugin is
+meant to do, and it is what a player will see: a reaction that now and then does nothing. The checks expect an answer
+every time, so the kit starts the server with `ecology.unasked-pass-one-in: 0` (a deliberate change, made before the
+next run). T1, new and not yet run when written, turns trials on at one in two for sixteen jumps with boots that
+push up, expects some pushed and some not with nothing said, then turns them off and expects six of six.

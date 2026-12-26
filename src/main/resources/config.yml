@@ -278,7 +278,8 @@ ecology:
   # What an item does without being asked (at a blow, a fall, a jump) is tried like a remedy: one occasion in this
   # many passes unanswered, at random, and the plugin compares how the two kinds of occasion go for the holder in
   # health, food, experience and what they pick up over the next five seconds. Items that do something shown to
-  # help are chosen as parents for it. The price is that such an ability stays silent one time in this many.
+  # help are chosen as parents for it. The price is that such an ability stays silent one time in this many, until
+  # what it does has been let pass 64 times on the whole server (about 640 occasions); from then on ten times as rarely.
   # With 0 no occasion passes, and what items do unasked is inherited without being chosen for.
   # Read when the server starts.
   unasked-pass-one-in: 10
@@ -349,9 +350,10 @@ motion:
 # An anticheat sees a player move in a way they did not cause when an ability throws, holds or carries them.
 # excuse-own-movement: take back the anticheat's complaint about a player this plugin has just moved.
 # flag-events: the events by which the anticheats on this server announce a complaint, by class name. One that is not
-#   installed is skipped. The entry for Vulcan has not been run against Vulcan itself: see docs/protection.md.
-#   Changing this list needs a restart.
+#   installed is skipped. The two entries for Vulcan were read from Vulcan 2.9.7.26; the plugin has not been run
+#   beside Vulcan yet: see docs/protection.md. Changing this list needs a restart.
 anticheat:
   excuse-own-movement: true
   flag-events:
     - me.frep.vulcan.api.event.VulcanFlagEvent
+    - me.frep.vulcan.api.event.VulcanSetbackEvent

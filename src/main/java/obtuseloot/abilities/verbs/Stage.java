@@ -520,8 +520,9 @@ public final class Stage implements Listener {
     public boolean put(Player player, Location spot) {
         var from = player.getLocation();
         if (!player.isOnline() || player.isDead()) return false;
+        Long marked = Moved.marked(player);
         Moved.mark(player, 20);
-        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return false;
+        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) { Moved.back(player, marked); return false; }
         player.setFallDistance(0);
         blink(from, player); blink(spot, player);
         return true;
@@ -531,8 +532,9 @@ public final class Stage implements Listener {
         Location mine = player.getLocation(), theirs = other.getLocation();
         var spot = standing(player, theirs.clone().setDirection(mine.getDirection()));
         if (spot == null) return;
+        Long marked = Moved.marked(player);
         Moved.mark(player, 20);
-        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) return;
+        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) { Moved.back(player, marked); return; }
         player.setFallDistance(0);
         if (other instanceof Player moved) Moved.mark(moved, 20);
         // Half a swap is not a swap: where the other may not be taken, the holder goes back to where they stood.
@@ -711,6 +713,13 @@ public final class Stage implements Listener {
         if (viewing != null && !ours) Bukkit.getScheduler().runTask(plugin, () -> end(viewing, true));
         // The new mode decides anew who may fly. Let go before it does, so that what is given back is not laid over it.
         drop(event.getPlayer());
+    }
+    /** Should a likeness die all the same (the void, a command, another plugin), it leaves nothing: what it wore was never anybody's. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onLikenessDied(org.bukkit.event.entity.EntityDeathEvent event) {
+        if (!event.getEntity().getPersistentDataContainer().has(LIKENESS, PersistentDataType.STRING)) return;
+        event.getDrops().clear();
+        event.setDroppedExp(0);
     }
     @EventHandler(priority = EventPriority.LOWEST)
     public void onLikenessHurt(EntityDamageEvent event) {

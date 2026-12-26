@@ -31,6 +31,12 @@ public final class Moved {
 
     /** This plugin moves the player for about that many ticks from now. A longer mark that is already there stays. */
     public static void mark(Player player, int ticks) { UNTIL.merge(player.getUniqueId(), NOW.get() + Math.max(0, ticks), Math::max); }
+    /** What is marked for the player now, to be given to {@link #back} when the move is then refused. */
+    public static Long marked(Player player) { return UNTIL.get(player.getUniqueId()); }
+    /** The move did not happen: the mark is what it was before, so that nothing is excused for a move nobody made. */
+    public static void back(Player player, Long before) {
+        if (before == null) UNTIL.remove(player.getUniqueId()); else UNTIL.put(player.getUniqueId(), before);
+    }
     /** Whether this plugin moved the player and the time marked for that has not passed. */
     public static boolean lately(UUID player) {
         Long until = player == null ? null : UNTIL.get(player);

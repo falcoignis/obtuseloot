@@ -120,7 +120,10 @@ public final class LocalEcosystem {
     /** {@code tick} is when in the game it happens, for a world that does several things in one step. */
     public boolean holdsBack(Fortunes.Trial trial, String kind, long tick, java.util.random.RandomGenerator random) {
         if (standings == null || !ActionTarget.valid(kind)) return false;
-        if (fortunes().holdsBack(trial, kind, tick, standings.apply(trial.holder()), passOneIn, random)) return true;
+        var told = fortunes().held(trial, kind, tick, standings.apply(trial.holder()), passOneIn, random);
+        if (told == Fortunes.Answer.PASSED) return true;
+        // Asked a second time in one tick it has its answer, and what it did is counted once.
+        if (told == Fortunes.Answer.ANSWERED_BEFORE) return false;
         double worth = fortunes().worth(trial.deed());
         if (worth > 0) pool.proved(trial, kind, worth, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
         return false;

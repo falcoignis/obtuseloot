@@ -394,7 +394,7 @@ class MoreVerbsTest {
             assertTrue(f.vector("gem.setVelocity").getX() < 0, "toward the place");
             f.sees("orb.setVelocity");
             assertEquals(0, f.count("cow."), "nothing that lives");
-            assertEquals(List.of("use", "use", "use"), f.asked, "and each thing is asked for where it lies, once");
+            assertEquals(List.of("use", "build", "build"), f.asked, "and each thing is asked for where it lies, once, as for building there");
             shown.ticks(95);
             assertEquals(0, f.count("cue GATHER_OVER"));
             shown.ticks(1);
@@ -403,13 +403,13 @@ class MoreVerbsTest {
             shown.ticks(20);
             assertEquals(drifted, f.count("gem.setVelocity"));
 
-            // What lies on ground the holder may not use stays where it is.
+            // What lies on ground the holder may not build on stays where it is.
             f.did.clear(); f.asked.clear();
             shown.bonds.gather(body.player, new Location(f.world, 2, 64, 0), 6, 100);
             f.allow = false;
             shown.ticks(8);
             assertEquals(0, f.count("gem.setVelocity"));
-            assertEquals(List.of("use", "use"), f.asked);
+            assertEquals(List.of("build", "build"), f.asked);
         }
     }
 

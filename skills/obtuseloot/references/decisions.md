@@ -460,6 +460,11 @@ choices for review, not a new owner-confirmed balance policy. Read
   In the model everybody then leads a quarter to a half less often again, the kit as well; the earlier numbers counted
   lines nobody saw. No item is put before another: the order of speaking is unchanged.
 
+- **2026-12-26, known deeds are tried more rarely (Claude's decision, the owner's to overturn).** The server kit
+  failed five checks of abilities that had each been let pass once. Once sixty-four occasions of a deed have been let
+  pass on the whole server, one in a hundred passes and no longer one in ten. It goes by counts and never by results.
+  Cost: a difference smaller than four tenths of a standard deviation is found ten times more slowly.
+
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
 - The owner approved ("yes, do all that") one pull request with the fixes from the second server run, its merge (#444, `bb39495`), and the tag `v0.10.0-beta` after a passing build of `main`. Before that tag was pushed the owner decided: "should we be calling this beta yet? I think we should call it an alpha". **`v0.10.0-beta` was never tagged;** the version is `0.10.0-alpha`.

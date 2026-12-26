@@ -723,6 +723,11 @@ async function play() {
     const firstSmall = scales.find(m => m.value < 1), toldSmall = shown.find(m => m.scale < 1);
     expect('P7:size', scales.length > 1 && shown.length > 1 && Math.abs(scales.at(-1).value - 1 / 1.8) < .001 && Math.abs(shown.at(-1).scale - 1 / 1.8) < .001 && shown.some(m => m.scale < .99 && m.scale > 1 / 1.8 + .01) && !!firstSmall && !!toldSmall && Math.abs(toldSmall.at - firstSmall.ms) < LATE, { server: scales, client: shown.map(m => ({ at: m.at, scale: m.scale, key: m.key })), last: shown.at(-1), keys: [...new Set(got.client.filter(m => m.name === 'entity_update_attributes').flatMap(m => attributesOf(m.raw).map(a => a.id)))] });
     await request('clear', { slot: 'HEAD' }); await sleep(1200); A.heardMoves = null;
+    // T1, added 2026-12-26 before its first run (README): with trials on, some of what an item does unasked is let pass, silently and at no cost; with them off again, none.
+    const hops = async n => { let thrown = 0; for (let i = 0; i < n; i++) { got = await stage('trial', boots('on_jump tell holder.do-push-up-3'), () => hop(A), 500); thrown += got.sped.length > 0 ? 1 : 0; } return thrown; };
+    try { const set = (await request('trial', { 'one-in': 2 })).notes.trial, quiet = [A.bar.length, A.chat.length], thrown = await hops(16);
+      expect('T1:some-pass', set === 2 && thrown >= 1 && thrown <= 15 && A.chat.length === quiet[1], { set, thrown, of: 16, said: A.chat.slice(quiet[1]).map(strip) }); }
+    finally { const back = (await request('trial', { 'one-in': 0 })).notes.trial; expect('T1:off-none-pass', back === 0 && await hops(6) === 6, { back }); }
     fs.writeFileSync(path.join(root, `announced-${phase}.json`), JSON.stringify(evidence, null, 1));
   });
   // Added 2026-12-24 with the closer integration, before its first run: what the three plugins are shown and asked.

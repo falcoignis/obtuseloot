@@ -204,8 +204,9 @@ public final class Bonds {
         if (riding(player) || !player.isOnline() || player.isDead() || player.isInsideVehicle() || !mount.isValid() || mount.isInsideVehicle()
                 || !mount.getPassengers().isEmpty()) return;
         // Mounting is the game's own, and so is getting off by sneaking. Marked for as long as it lasts.
+        Long marked = Moved.marked(player);
         Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 40, ticks) + 20);
-        if (!mount.addPassenger(player)) return;
+        if (!mount.addPassenger(player)) { Moved.back(player, marked); return; }
         rides.put(player.getUniqueId(), new Ride(player, mount, now + ticks));
         server.cue(player, mount.getLocation(), Cue.MOUNTED, mount.getHeight());
     }
@@ -423,12 +424,14 @@ public final class Bonds {
             int moved = 0;
             for (Entity loose : pull.at.getWorld().getNearbyEntities(pull.at, pull.wide, pull.wide, pull.wide)) {
                 // Things that lie about and belong to nobody yet. Nothing that lives, and nothing that was built.
+                // It reaches through walls, so it takes only from ground where the holder may build: not the harvest
+                // or the dropped belongings inside somebody else's claim, drawn out from its edge.
                 if (!(loose instanceof Item) && !(loose instanceof ExperienceOrb) || !loose.isValid()) continue;
                 var lies = loose.getLocation();
                 var way = pull.at.toVector().subtract(lies.toVector());
                 double apart = way.length();
                 if (apart < 0.8 || apart > pull.wide) continue;
-                if (!pull.asked.computeIfAbsent(List.of(lies.getBlockX(), lies.getBlockY(), lies.getBlockZ()), first -> Ask.use(player, lies.getBlock()))) continue;
+                if (!pull.asked.computeIfAbsent(List.of(lies.getBlockX(), lies.getBlockY(), lies.getBlockZ()), first -> Ask.build(player, lies.getBlock()))) continue;
                 var drift = way.multiply(Math.min(0.4, 0.12 + 0.04 * apart) / apart);
                 Thrown.entity(loose, drift.setY(Math.max(drift.getY(), 0.1)));
                 if (++moved >= MOVED) break;

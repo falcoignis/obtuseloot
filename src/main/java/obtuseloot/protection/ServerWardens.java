@@ -139,15 +139,20 @@ public final class ServerWardens implements Wardens {
         if (own.isCancelled()) return false;
         // Nobody can be asked directly about arriving somewhere; the teleport that follows is that question.
         if (kind != Kind.ENTER && useHooks.getAsBoolean()) for (Hook hook : hooks) if (!allows(hook, kind, actor, block, entity)) return false;
-        return !askByEvents.getAsBoolean() || byEvent(kind, actor, block, entity);
+        return !(askByEvents.getAsBoolean() || hookLost) || byEvent(kind, actor, block, entity);
     }
 
-    /** A hook that fails is no reason for an ability to fail: it is named once and not asked again. */
+    /**
+     * A hook that fails is no reason for an ability to fail: it is named once and not asked again. From then on
+     * questions are asked by events whatever the setting says, so that the ground it guarded is not left open.
+     */
+    private boolean hookLost;
     private boolean allows(Hook hook, Kind kind, Player actor, Block block, Entity entity) {
         try { return hook.allows(kind, actor, block, entity); }
         catch (Exception | LinkageError failure) {
             if (hooks.remove(hook)) logger.log(Level.WARNING, hook.plugin() + " could not be asked and is not asked directly again until the next start. "
-                    + "It is still asked by events while protection.ask-by-events is on.", failure);
+                    + "Until then it is asked by events, also where protection.ask-by-events is off.", failure);
+            hookLost = true;
             return true;
         }
     }
