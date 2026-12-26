@@ -1853,3 +1853,61 @@ world, where finding was 43 percent below the kit: if safety there is not clearl
 
     ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1101, then 1107
     ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict
+
+### The eighth registered run (2026-12-26)
+
+Made once, on the classes of `7b09b9a`, seeds 1101 to 1112, 24,000 turns, three worlds with deeds, all eight arms:
+36 jobs, every one ended cleanly, no exception in any output. Nothing was tuned and nothing repeated. A first start
+was stopped within seconds because it had been given a time limit that would have cut it off; no job had finished
+and nothing had been read. Data and the verdict as the code printed it:
+`docs/data/open-ended-evolution/registered-2026-12-26-eighth/`.
+
+**Rows 1 to 6 passed in all three worlds, with the aids and without.** Row 7 is printed from this short run and
+passed everywhere too; it is decided by the seventh run's long run, which stands.
+
+| With the aids | changing | living | steady |
+|---|---|---|---|
+| 1. Diversity lasts (abilities in 100 trips, last third) | 68.1 | 41.6 | 73.2 |
+| 2. Lineages born / lost, last third | 33.6 / 32.4 | 7.9 / 6.9 | 47.5 / 44.8 |
+| 3. Kinds of want served (random parents) | 38.0 (7.2) | 10.8 (2.0) | 40.6 (12.1) |
+| 4. Trips led (random parents) | 5.81 (0.38) | 0.87 (0.09) | 9.38 (0.53) |
+| 5. Ways of doing among 100 abilities that do | 30.4 | 24.0 | 27.1 |
+| 6. Worn items that do unasked something shown to help (random) | 20.2% (4.0%) | 30.6% (4.0%) | 21.8% (4.0%) |
+| 6. Health lost for each player in 1,000 turns (random) | 72.8 (104.5) | 73.2 (104.5) | 74.1 (103.9) |
+| 7. New working shapes per 1,000 turns, by thirds (not deciding) | 57.3, 71.9, 85.2 | 46.5, 59.7, 63.6 | 55.1, 70.5, 81.2 |
+
+**Against the hand-made kit, by the rule the owner decided (finding and safety both count), in the last third, this
+arm less the kit seed by seed:**
+
+| | Trips led | Health lost | The word |
+|---|---|---|---|
+| changing, with the aids | -0.27 ± 0.22 (-4% of 6.08) | -40.47 ± 3.89 (-36% of 113.30) | **ahead** (finding level, safety ahead) |
+| living, with the aids | -0.61 ± 0.14 (-41% of 1.48) | -39.65 ± 4.16 (-35% of 112.84) | **not behind** (finding behind, safety ahead) |
+| steady, with the aids | +1.04 ± 0.50 (+12% of 8.34) | -39.10 ± 4.63 (-35% of 113.20) | **ahead** (finding ahead, safety ahead) |
+| changing, unaided (decides nothing) | -1.07 ± 0.46 (-18%) | -28.21 ± 4.05 (-25%) | not behind (finding behind, safety ahead) |
+| living, unaided (decides nothing) | -0.84 ± 0.13 (-56%) | -43.56 ± 5.36 (-39%) | not behind (finding behind, safety ahead) |
+| steady, unaided (decides nothing) | +1.48 ± 0.48 (+18%) | -36.71 ± 2.77 (-32%) | ahead |
+
+Players of the plugin died about a third as often as the kit's (0.05 against 0.14 deaths for each player in 1,000
+turns, last third, every world).
+
+**Against what I expected.** Rows 1 to 6 as expected. Against the kit I expected "not behind" in the changing world
+and got "ahead": finding there was level with the kit on these seeds (-0.27 ± 0.22), where on the seventh run's seeds
+it was clearly behind (-1.21 ± 0.33). The code is the same, so that is what twelve other seeds do to this number, and
+the changing world should be read as "about level to somewhat behind at finding", not as settled. The living world
+came out as expected and is the weak place: there the plugin's items lead their holders to **41 percent fewer finds
+than the kit's**, and the word "not behind" rests wholly on the health they spare.
+
+**What this does and does not show.**
+
+- In the model, by the rule fixed beforehand: the owner's four requirements (rows 1 to 4), plenty of different things
+  done (5), what is done unasked selected for by something measured (6), new kinds of ability still coming after
+  72,000 turns (7, seventh run), and the plugin with its aids not behind the hand-made kit in any of the three worlds.
+- The rule does not weigh how much health makes up for how many finds. In the living world a server owner who cares
+  only about finding would call the plugin behind.
+- "Not judged: growth" (abilities getting larger, new ways of doing still arriving as fast) fails in most arms, as
+  before. The owner asked for more different abilities and not ever larger ones, so it is printed and not judged.
+- A model is not a server with players. What finding and sparing harm are worth to real players, and whether real
+  players use what is evolved, is not measured anywhere.
+- The selection aids were on in what decides. Without them rows 1 to 7 pass as well and the plugin is not behind the
+  kit, but that comparison decides nothing by the rule.
