@@ -66,7 +66,7 @@ class Player {
   async take(slot) { this.client.write('window_click', { windowId: this.window.id, stateId: this.window.stateId, slot, mouseButton: 0, mode: 1, changedSlots: [], cursorItem: undefined }); await sleep(500); }
   async hold(slotId) { this.client.write('held_item_slot', { slotId }); await sleep(400); }
   async face(yaw, pitch) { this.client.write('look', { yaw, pitch, flags: { onGround: true, hasHorizontalCollision: false } }); await sleep(150); }
-  async raise() { this.client.write('use_item', { hand: 'off_hand', sequence: ++this.sequence, rotation: { x: 0, y: 0 } }); await sleep(100); }
+  async raise(yaw = -90) { this.client.write('use_item', { hand: 'off_hand', sequence: ++this.sequence, rotation: { x: yaw, y: 0 } }); await sleep(100); }
   async lower() { this.client.write('block_dig', { status: 5, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 }); await sleep(200); }
   async sneak(on) { this.client.write('player_input', { inputs: { shift: on } }); await sleep(300); }
   // The server takes whether a player sneaks from this click as well, so a sneaking player has to say so here.
