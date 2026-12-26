@@ -206,6 +206,14 @@ asked: it moves only the holder and changes nothing. Not on the ground, gliding,
 the holder is in the air is what their own game says, as for every jump. Three seconds of recovery keep it from being
 a ladder.
 
+**A shot belongs to what loosed it** (2026-12-26). When a shot is loosed the plugin notes what its shooter had in
+each place, and the shot's highest point, its landing and its hit are answered only by an item that was there then and
+is there still. Before this a landing was answered by whatever the shooter held at that moment: seen on a server, an
+arrow from one bow, landing after its shooter had taken up another, set off the other bow's landing ability at a place
+nobody aimed it and left it recovering when its own arrow came down. A shot from before the plugin was watching (a
+restart with arrows in the air) is answered by what is held, as before. A thrown trident has left the hand when it
+lands, so its landing is answered by nothing; its throw is answered as it leaves.
+
 **A click the game used is the game's** (2026-12-26). A right-click on a creature that opened a window (a trade, a
 mount's packs, a chest in a boat) or put the player on the creature's back asks nothing of the item in hand. Seen on a
 server before this: a trade with a wandering trader, made with a line in hand, opened the trade and tied the trader,

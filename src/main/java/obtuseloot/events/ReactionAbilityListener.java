@@ -34,8 +34,24 @@ import org.bukkit.event.player.PlayerToggleSneakEvent;
  */
 public final class ReactionAbilityListener implements Listener {
     private static void react(Player player, AbilityTrigger trigger, boolean meant, double value, Event event) { react(player, trigger, meant, value, event, null); }
-    /** {@code amending}: true on the first look at an event, false on the second, null for an event that is looked at once. */
-    private static void react(Player player, AbilityTrigger trigger, boolean meant, double value, Event event, Boolean amending) {
+    private static void react(Player player, AbilityTrigger trigger, boolean meant, double value, Event event, Boolean amending) { react(player, trigger, meant, value, event, amending, null); }
+    /**
+     * What each shot in the air was loosed with. A shot belongs to the items that loosed it: seen on a server, an
+     * arrow from one bow that landed after its holder had taken up another was answered by the other, at a place its
+     * holder never aimed it, and left it recovering when its own arrow landed. Shots are forgotten with their entity.
+     */
+    private static final java.util.Map<org.bukkit.entity.Entity, obtuseloot.equipment.EquipmentAbilityService.Token> LOOSED =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** What a shot was loosed with if that is known, and otherwise what its shooter has on now, as for a shot from before the plugin was watching. */
+    static <T> T loosedWith(java.util.Map<?, T> loosed, Object shot, java.util.function.Supplier<T> now) {
+        T then = shot == null ? null : loosed.get(shot);
+        return then != null ? then : now.get();
+    }
+    /**
+     * {@code amending}: true on the first look at an event, false on the second, null for an event that is looked at once.
+     * {@code shot}: the shot the event is about, if any; it is answered by what loosed it.
+     */
+    private static void react(Player player, AbilityTrigger trigger, boolean meant, double value, Event event, Boolean amending, org.bukkit.entity.Entity shot) {
         var plugin = ObtuseLoot.get();
         // A question of ours is not something that happened to anybody.
         if (plugin == null || plugin.getEquipmentAbilities() == null || obtuseloot.protection.Questions.asked(event)) return;
@@ -46,7 +62,7 @@ public final class ReactionAbilityListener implements Listener {
             plugin.getLocalEcosystem().did(player.getUniqueId(), obtuseloot.ecology.ActionTarget.of(trigger, event));
         if (!service.listens(player, trigger)) return;
         String world = player.getWorld().getName(), kind = player.getWorld().getEnvironment().name();
-        service.dispatch(player, service.capture(player, AbilityInput.event()), trigger, value, AbilitySource.REACTION.id(),
+        service.dispatch(player, loosedWith(LOOSED, shot, () -> service.capture(player, AbilityInput.event())), trigger, value, AbilitySource.REACTION.id(),
                 meant ? AbilityRuntimeContext.intentional(AbilitySource.REACTION, world, kind) : AbilityRuntimeContext.passive(AbilitySource.REACTION, world, kind), event, amending);
     }
 
@@ -77,8 +93,9 @@ public final class ReactionAbilityListener implements Listener {
     }
     private static void shot(Player player, org.bukkit.entity.Projectile shot, Event event) {
         var plugin = ObtuseLoot.get();
+        if (plugin != null && plugin.getEquipmentAbilities() != null) LOOSED.put(shot, plugin.getEquipmentAbilities().capture(player, AbilityInput.event()));
         onceThere(shot, plugin == null ? null : act -> plugin.getServer().getScheduler().runTask(plugin, act),
-                () -> { if (player.isOnline()) react(player, AbilityTrigger.ON_SHOOT, true, 1, event); });
+                () -> { if (player.isOnline()) react(player, AbilityTrigger.ON_SHOOT, true, 1, event, null, shot); });
         var stage = obtuseloot.abilities.verbs.Stage.live();
         // Only a shot that goes up has a highest point, and only the shots of those whose items care are watched.
         if (stage != null && plugin != null && plugin.getEquipmentAbilities() != null && shot.getVelocity().getY() > 0
@@ -97,7 +114,7 @@ public final class ReactionAbilityListener implements Listener {
     public static void highest(Player player, org.bukkit.entity.Projectile shot) {
         var event = new obtuseloot.events.ShotHighestEvent(player, shot);
         org.bukkit.Bukkit.getPluginManager().callEvent(event);
-        if (!event.isCancelled()) react(player, AbilityTrigger.ON_PROJECTILE_APEX, true, 1, event);
+        if (!event.isCancelled()) react(player, AbilityTrigger.ON_PROJECTILE_APEX, true, 1, event, null, shot);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -142,7 +159,7 @@ public final class ReactionAbilityListener implements Listener {
         // A shot that struck: this is the blow as the server let it land, not the touch that a protected creature shrugs off.
         else if (event.getDamager() instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof Player shooter
                 && event.getEntity() instanceof LivingEntity struck && struck != shooter)
-            react(shooter, AbilityTrigger.ON_PROJECTILE_HIT, true, event.getFinalDamage(), event);
+            react(shooter, AbilityTrigger.ON_PROJECTILE_HIT, true, event.getFinalDamage(), event, null, shot);
     }
 
     private static final java.util.Set<org.bukkit.event.entity.EntityTargetEvent.TargetReason> FINDING = java.util.EnumSet.of(
@@ -164,7 +181,7 @@ public final class ReactionAbilityListener implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onLand(ProjectileHitEvent event) {
         if (event.getHitBlock() != null && event.getEntity() instanceof AbstractArrow arrow && arrow.getShooter() instanceof Player player)
-            react(player, AbilityTrigger.ON_PROJECTILE_LAND, true, 1, event);
+            react(player, AbilityTrigger.ON_PROJECTILE_LAND, true, 1, event, null, arrow);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

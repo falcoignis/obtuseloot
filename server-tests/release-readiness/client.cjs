@@ -856,7 +856,7 @@ async function play() {
     for (let i = 0; i < 30 && !landed; i++) { await sleep(100); const now = (await request('snapshot')).notes.landed; if (now && JSON.stringify(now) !== old) landed = now; }
     if (!landed) return expect('N7-7:drifts', false, { landed: null });
     const lay = landed.x - 3; await request('loose', { x: lay, type: 'DIAMOND' }); await sleep(2500); const s = await request('snapshot'), diamond = s.drops.filter(d => d[0] === 'DIAMOND').map(d => d[2]);
-    expect('N7-7:drifts', landed.block && diamond.length === 1 && Math.abs(diamond[0] - landed.x) < 1.3 && rests(s, 'gather'), { landed, lay, diamond, rests: rests(s, 'gather') });
+    expect('N7-7:drifts', landed.block && diamond.length === 1 && Math.abs(diamond[0] - landed.x) < 1.3 && rests(s, 'gather'), { landed, lay, diamond, rests: rests(s, 'gather'), before: JSON.parse(old), readyAt: s.items.gather.readyAt, tick: s.tick });
   });
   await scenario('n7-lantern', async () => {
     await place(.5, 3.5); let fromA = A.blocks.length; const fromB = B.blocks.length; await feat('lantern', 'on_worn tell holder.do-lantern-12-60', { slot: 'HEAD' }); await sleep(1500);
@@ -946,6 +946,16 @@ async function play() {
     for (let y = 65; y <= 69; y++) await request('at', { x: -1, y, z: 0, data: 'minecraft:stone' }); await sleep(300);
     const walled = await rise(); s = await request('snapshot'); for (let y = 65; y <= 69; y++) await request('at', { x: -1, y, z: 0, data: 'minecraft:air' });
     expect('R9-2:kicks-off-a-wall', open.pushes === 0 && !openRests && walled.pushes >= 1 && walled.thrown && walled.thrown.x > 0 && walled.thrown.y > 0 && rests(s, 'kick'), { open, openRests, walled, rests: rests(s, 'kick'), x: me(s).x });
+  });
+  // An arrow from an ordinary bow is high in the air when its shooter takes up a bow that answers landings.
+  await scenario('r9-shot-belongs-to-its-bow', async () => {
+    const lands = async old => { for (let i = 0; i < 100; i++) { await sleep(100); const now = (await request('snapshot')).notes.landed; if (now && JSON.stringify(now) !== old) return now; } return null; };
+    await place(.5, -3.5); await request('stock', { type: 'BOW' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(600);
+    let old = JSON.stringify((await request('snapshot')).notes.landed ?? null); await shoot(A, -80);
+    await feat('other', 'on_projectile_land tell target.do-gather-6-5', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' });
+    const stray = await lands(old); await sleep(200); let s = await request('snapshot'); const strayRests = rests(s, 'other'), strayReadyAt = s.items.other.readyAt, strayTick = s.tick;
+    await sleep(4000); old = JSON.stringify((await request('snapshot')).notes.landed ?? null); await shoot(A); const own = await lands(old); await sleep(200); s = await request('snapshot');
+    expect('R9-3:a-shot-belongs-to-its-bow', !!stray && stray.block && stray.listens && !strayRests && !!own && rests(s, 'other'), { stray, strayRests, strayReadyAt, strayTick, own, ownRests: rests(s, 'other') });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

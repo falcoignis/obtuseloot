@@ -1054,3 +1054,27 @@ Both failures were faults of the plugin, not of the checks, and the expectations
 - On the jar with the change: R9-1 passed (window opened, the item does not rest, the trader stays at 2.5); N7-3,
   the same click on a cow, still ties and draws it; R9-2 passed (no push in the open; beside the wall one push of
   0.45 east and 0.60 up, and the item rests). Restart 8 of 8.
+
+### 2026-12-26: N7-7 failed in two of three full runs; what it was, and R9-3 (added before its first run)
+
+The whole kit on the state `4daa68c`: play 202 of 202 on MySQL; **201 of 202 on files and on SQLite, N7-7 gather
+failing in both** (`{"lay":16.34,"diamond":[16.34],"rests":true}`: the item had been used, and the diamond never
+moved). Storage passed on all three; the guards scenarios passed beside WorldGuard (36 of 36) and GriefPrevention
+(38 of 38). The failing evidence is kept. N7-7 passed when run after N7-6 alone, so it was a matter of timing.
+
+What the evidence says: the gather pulls to one place for each holder, and the item was resting while nothing was
+pulled to where its own arrow landed. So it had answered a landing somewhere else, and the only shot in the air was
+the steered arrow of N7-6, loosed from the bow of that scenario a second or two before and flying far north since the
+script correction of the same day. The plugin answered a landing with whatever its shooter held at that moment. That
+is a fault of the plugin's, not of the script: a bow answered for an arrow it never loosed. The expectation of N7-7
+is not changed; the check now also records the landing before its own and the item's recovery, as evidence.
+
+- R9-3 `a-shot-belongs-to-its-bow`: an arrow is shot nearly straight up from an ordinary bow; while it flies the
+  shooter is given a bow with `on_projectile_land tell target.do-gather-6-5`. When the arrow lands on a block, with
+  the shooter's items listening, that bow does not rest. Four seconds later an arrow from that bow lands and the bow
+  rests.
+
+Results of R9-3 (Purpur 26.2, files): on the jar of `4daa68c`, run once: **failed as meant** (the other bow rested
+when the stray arrow landed 33 blocks off). With the fix (a shot is answered by the items that loosed it, while they
+are still where they were): R9-3 passed, and N7-6 and N7-7 passed one after the other. The whole kit is run again
+on this state; see the status entry of the day.

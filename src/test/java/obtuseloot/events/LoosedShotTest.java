@@ -32,4 +32,13 @@ class LoosedShotTest {
         assertEquals(java.util.List.of("loosed"), answered);
         assertTrue(later.isEmpty());
     }
+
+    @Test void aShotIsAnsweredByWhatLoosedItAndAnUnknownOneByWhatIsHeldNow() {
+        var loosed = new java.util.HashMap<Object, String>();
+        Object mine = new Object(), older = new Object();
+        loosed.put(mine, "the bow that loosed it");
+        assertEquals("the bow that loosed it", ReactionAbilityListener.loosedWith(loosed, mine, () -> "the bow taken up since"));
+        assertEquals("what is held now", ReactionAbilityListener.loosedWith(loosed, older, () -> "what is held now"), "a shot from before the plugin watched");
+        assertEquals("what is held now", ReactionAbilityListener.loosedWith(loosed, null, () -> "what is held now"), "an event with no shot");
+    }
 }
