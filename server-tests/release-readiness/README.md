@@ -1275,7 +1275,7 @@ with no sky as well).
 The thirteen checks of R11 are among the 223 on each. Guards: 36 of 36 beside WorldGuard and 38 of 38 beside
 GriefPrevention, restart 8 of 8 each. No run reported the server not answering.
 
-## Round 12 (R12-1 to R12-5, nine checks, added 2026-12-28, before their first run)
+## Round 12 (R12-1 to R12-5, nine checks, added 2026-12-27, before their first run)
 
 Three new plain acts: `hitch` (the holder goes along with a shot of their own), `mimic` (the holder takes after a
 creature they clicked) and `tune` (five notes of the item's own). They do not exist on the jar from before, so there is
@@ -1299,7 +1299,7 @@ no control run on it.
 - **R12-5** Another item with `on_sneak tell holder.do-tune-bell-9-0-4-4-1`: 1.68, 0.5, 0.84, 0.84, 0.56, in one sound
   that is not the harp's.
 
-### 2026-12-28: first runs of R12 (Purpur 26.2, files as storage)
+### 2026-12-27: first runs of R12 (Purpur 26.2, files as storage)
 
 **First run, 7 of 9.** R12-3, R12-4 and R12-5 passed, and so did the first check of R12-1 (33 readings on the arrow,
 130 at the highest, survival throughout, the item rests) and of R12-2 (on the arrow at y 121 after 1.2 seconds with the
@@ -1327,7 +1327,7 @@ the measure is as written above, within 4 blocks of the last sighting.
 
 **Fourth run, all R12 checks, 9 of 9**, and the restart checks 8 of 8.
 
-### A rocket ride (R12-6, two checks, added 2026-12-28, before their first run)
+### A rocket ride (R12-6, two checks, added 2026-12-27, before their first run)
 
 Found by reading the riding code again while the whole kit ran: `on_shoot` answers a crossbow as well, a crossbow may be
 charged with a rocket, and a rocket that carries a star bursts where it stops, hurting whoever is within five blocks.
@@ -1348,7 +1348,7 @@ along and 16 up; at its burst they lost 5.65 health (`ENTITY_EXPLOSION:FIREWORK_
 never hurts whoever rode it, by a hit or otherwise): both checks passed, full health at every reading, and with them
 all nine of R12-1 to R12-5 again, 11 of 11.
 
-### Arriving as by a pearl beside a guard (G8, G9, added 2026-12-28, before their first run)
+### Arriving as by a pearl beside a guard (G8, G9, added 2026-12-27, before their first run)
 
 Found by reading GriefPrevention's own code while the ride was written: when it refuses a teleport by ender pearl into
 a claim, it puts an ender pearl into the player's inventory, to give back the one thrown. `put` and `swap` arrive "as
@@ -1366,7 +1366,7 @@ G7; OLAlpha looses level along the lane from x 14.5, and the shot comes down in 
 Control: G8 beside GriefPrevention on the jar from before (`5d5155a`, where `put` is as on `main`) is expected to fail
 with one pearl in hand.
 
-### 2026-12-28: first runs of G8 and G9 (Purpur 26.2, files as storage)
+### 2026-12-27: first runs of G8 and G9 (Purpur 26.2, files as storage)
 
 **Control, jar from before, beside GriefPrevention: G8 failed as meant.** The shot landed at x 33.0, OLAlpha was still
 at x 14.5, told "You don't have OLBeta's permission to use that.", and had one ender pearl, having had none. (G9 means
@@ -1380,3 +1380,14 @@ expected in both: beside GriefPrevention back at x 14.5 on the lane with full he
 set down at x 32.2 with full health and no pearl. The script now asks for one sighting.
 
 **Second runs.** Beside GriefPrevention 6 of 6 (G1, G8, G9), beside WorldGuard 5 of 5.
+
+### 2026-12-27: the whole kit on the round 12 state (`781fb72`, Purpur 26.2)
+
+| storage | play | restart | storage run |
+|---|---|---|---|
+| files | 234 of 234 | 8 of 8 | passed |
+| SQLite | 234 of 234 | 8 of 8 | passed |
+| MySQL | 234 of 234 | 8 of 8 | passed |
+
+The eleven checks of R12 are among the 234 on each. Guards: 38 of 38 beside WorldGuard and 40 of 40 beside
+GriefPrevention, G8 and G9 among them, restart 8 of 8 each. No run reported the server not answering.

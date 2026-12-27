@@ -59,7 +59,7 @@ question claim plugins already answer for a thrown pearl. If it is refused the h
 the ability has been used.
 
 A guard that gives the pearl back when it refuses (GriefPrevention does) gives back one that was never thrown. An ender
-pearl that appears in the holder's inventory during a refused arrival is taken again (2026-12-28; before, each refused
+pearl that appears in the holder's inventory during a refused arrival is taken again (2026-12-27; before, each refused
 blink beside GriefPrevention was a free pearl).
 
 ### The questions are taken back

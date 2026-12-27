@@ -800,7 +800,7 @@ public final class Stage implements Listener {
     }
     /**
      * A shot does not strike the one who sits on it, nor the one who sat on it and got off: they are beside it when
-     * they do, and the game would have it strike them at once (seen on a server, 2026-12-28: 3 health).
+     * they do, and the game would have it strike them at once (seen on a server, 2026-12-27: 3 health).
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onStruckBySeat(org.bukkit.event.entity.ProjectileHitEvent event) {

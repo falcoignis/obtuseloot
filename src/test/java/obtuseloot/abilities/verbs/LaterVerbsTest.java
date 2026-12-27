@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** What the verbs of 2026-12-28 are made of: a tune's notes, and what a creature's kind lends. */
+/** What the verbs of 2026-12-27 are made of: a tune's notes, and what a creature's kind lends. */
 class LaterVerbsTest {
     @Test void aTuneIsFiveNotesOfAScaleTheGameCanPlayAndEachIsADialOfItsOwn() {
         var tune = new Verbs.Tune();

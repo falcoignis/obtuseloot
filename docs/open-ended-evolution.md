@@ -1934,7 +1934,7 @@ What would move it are choices of the owner's, none taken here: how many abiliti
 weighed against harm spared (both worths are set by hand, as the ledger notes); or leaving it, since the owner's rule
 counts both.
 
-### The ninth registered run: fixed before it starts (2026-12-28)
+### The ninth registered run: fixed before it starts (2026-12-27)
 
 **Why another run.** The eighth measured `7b09b9a`. Since then evolution has more to draw from: five acts (`follow`,
 `sky`, `hitch`, `mimic`, `tune`), one more thing an ability can read about its holder (how they stand), five starting

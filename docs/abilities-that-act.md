@@ -278,7 +278,7 @@ the world. What is changed is the thrown trident alone, never the item; the game
 the trident is loaded, so a stopped server leaves nothing changed. Seen on a server (R11-6): it stayed in the ground
 while its owner looked on and was in the hand again within half a second of their return.
 
-## A ride on one's own shot, a creature's nature, and a tune that runs in the family (2026-12-28)
+## A ride on one's own shot, a creature's nature, and a tune that runs in the family (2026-12-27)
 
 Three more plain acts.
 
@@ -317,7 +317,7 @@ It is the one act whose whole point is that kin can be told by ear. Seen on a se
 games were told the same five pitches in order in one voice, 800 ms from first to last, and another item played
 another tune in another voice. Not seen: how it sounds.
 
-**A refused blink hands out no pearl** (2026-12-28). `put`, `swap` and now the end of a ride arrive "as a pearl would",
+**A refused blink hands out no pearl** (2026-12-27). `put`, `swap` and now the end of a ride arrive "as a pearl would",
 so that ground closed to pearls is closed to them. GriefPrevention, when it refuses a pearl, puts one into the player's
 inventory to give back the one thrown (read in its own code, and seen: control G8 on the jar from before, one pearl in
 hand after one refused blink). None was thrown, so each refusal was a free ender pearl. Now a pearl that appears
