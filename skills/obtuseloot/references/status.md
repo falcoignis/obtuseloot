@@ -1,5 +1,33 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-27 (after round 12): the ninth registered run is made; rows 1 to 7 hold on the larger grammar; the plugin is not behind the kit
+
+No tag. Round 12 is on `main` since #457 (`2f6072d`). Nothing here was asked of the owner and nothing waits on them.
+
+- **Why:** the eighth run measured the state before rounds 9 to 12. Since then evolution has five more acts, one
+  more reading and five more starting abilities to draw from, none of which the test world gives any worth. The
+  question, fixed in writing before the run (`docs/open-ended-evolution.md`): has that thinned out what was measured?
+- **Made once, on the classes of `2f6072d`, nothing tuned, nothing repeated.** Short run: seeds 1201 to 1212, 24,000
+  turns, three worlds with deeds, all eight arms, 36 jobs. Long run: seeds 1201 to 1206, 72,000 turns, the plugin
+  and random parents, 18 jobs. Every job ended cleanly. Data and verdicts:
+  `docs/data/open-ended-evolution/registered-2026-12-27-ninth/`.
+- **Rows 1 to 6 passed in all three worlds, with the aids and without. Row 7 passed in the long run in all three**
+  (new working shapes for each 1,000 turns, by thirds: changing 71.6, 102.0, 110.2; living 59.0, 73.5, 75.6; steady
+  67.2, 97.9, 110.9).
+- **Against the kit with the aids:** changing not behind (finds -18 percent, health lost -28 percent); living not
+  behind (finds -42 percent, health lost -42 percent); steady ahead (finds +10 percent and not clearly, health lost
+  -30 percent).
+- **No cost of the new acts that the model can measure.** Set beside the seventh and eighth runs after the fact
+  (decides nothing; other seeds): finds are where they were, and the changing world's -18 percent lies between the
+  -20 and -4 of those two runs. Two cells of 54 are lower by more than twice the error (kinds of want served in the
+  changing world with the aids, -17 percent; worn items that help unasked in the steady world without the aids, 10
+  percent against 18), three are higher by as much. The changing world with the aids is the place to watch next.
+- **Not shown:** anything about what the new acts are worth to players; anything with real players. The living
+  world's gap at finding is unchanged. Selection aids remain on in what decides. "Not judged: growth" fails as
+  before.
+- **Seeds used up:** 101 to 106, 221 to 226 (development only), 301 to 306, 501 to 512, 601 to 612, 701 to 712, 801
+  to 812, 901 to 912, 1001 to 1012, 1101 to 1112, 1201 to 1212. Next free: 1301.
+
 ## 2026-12-27 (late night): round 12: a ride on one's own shot, a creature's nature, an inherited tune; three faults fixed, one of them already on `main`
 
 No tag. Round 11 is on `main` since #456 (`358ddc8`). Nothing here was asked of the owner and nothing waits on them.

@@ -2024,6 +2024,20 @@ this time level and not clearly ahead (+0.88 ± 0.47). I expected finding agains
 the eighth run: it is lower in the changing world and about where it was in the other two; the next paragraph says
 how much of that the seeds explain.
 
+**The long run:** seeds 1201 to 1206, 72,000 turns, the same three worlds, the plugin with its aids and random
+parents: 18 jobs, every one ended cleanly, no exception in any output. **Row 7 passed in all three worlds.**
+
+| New working shapes for each 1,000 turns, by thirds of 72,000 turns | changing | living | steady |
+|---|---|---|---|
+| the plugin with the aids | 71.6, 102.0, 110.2 | 59.0, 73.5, 75.6 | 67.2, 97.9, 110.9 |
+| random parents | 32.2, 29.6, 29.4 | 26.8, 22.3, 21.5 | 36.2, 35.7, 33.0 |
+| for comparison, the seventh run's long run (other seeds, the grammar before) | 71.2, 88.3, 85.7 | 51.8, 55.4, 60.9 | 76.3, 100.1, 116.7 |
+
+The row asks that the last third have no less than half as many as the middle third and beat random parents. Here
+the last third has more than the middle third in all three worlds, as I expected. In the same long run, finding in
+the living world levels off as it did before (trips led by thirds 0.50, 0.84, 0.73, health lost 80.3, 47.9, 48.7);
+in the steady world it keeps climbing (6.2, 13.4, 16.7).
+
 **Has the larger grammar thinned out what the earlier runs measured?** By the criteria fixed beforehand: no, every
 row passes and the plugin is behind the kit nowhere. Beyond the criteria, read from the registered data after the run
 (so this paragraph decides nothing): the ninth run was set beside the seventh and eighth, which measured the grammar
@@ -2047,3 +2061,18 @@ before the five acts, twelve other seeds each. Nine measures, three worlds, with
 So this run shows no cost of the five acts that the model can measure, and the changing world with the aids is the
 place to watch in the next run. This is a comparison across different seeds; only a run of both grammars on the same
 seeds could say more, and none was made.
+
+**What this does and does not show.**
+
+- In the model, by what was fixed beforehand: with five more acts, one more reading and five more starting abilities
+  to draw from, the owner's four requirements (rows 1 to 4), plenty of different things done (5), what is done
+  unasked selected for by something measured (6) and new kinds of ability still coming after 72,000 turns (7) all
+  hold, and the plugin with its aids is not behind the hand-made kit in any of the three worlds.
+- The living world is still the weak place: 42 percent fewer finds than the kit, and "not behind" rests wholly on
+  the health spared. Nothing in rounds 9 to 12 was meant to change that and nothing did.
+- It says nothing about what the five acts are worth to players. The model gives them no worth, so all it can show
+  is that adding them has not cost what it does measure.
+- "Not judged: growth" fails in every arm but two comparison arms of the steady world, as before.
+- A model is not a server with players, and the selection aids were on in what decides.
+
+Seeds 1201 to 1212 are used up.
