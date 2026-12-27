@@ -1,5 +1,32 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-27: round 9: clicks the game used, shots that belong to their bow, Wall Kick; the whole kit passes on this state
+
+The owner said on 2026-12-26: "Don't worry about alpha, just keep going" (ledger). No tag, and the alpha is not asked
+about again until the owner raises it. Work goes on from the roadmap.
+
+- **A click the game used is the game's.** A right-click on a creature that opened a window or mounted the player no
+  longer sets off what the item in hand does on a click. Seen on a server: a trade with a line in hand tied the
+  wandering trader and dragged it. Check R9-1 fails on the old jar and passes on the new. My decision about what a
+  click means; the owner's to overturn.
+- **A shot belongs to what loosed it.** The whole kit on `4daa68c` failed the gather check on files and on SQLite
+  (201 of 202) and passed on MySQL: an arrow of the check before it, still in the air, landed while the gather bow
+  was in hand and set it off far away. A plugin fault, fixed: what the shooter had on at the loosing is noted and
+  answers the shot's highest point, landing and hit. Check R9-3 fails on the old jar and passes on the new.
+- **Wall Kick** (`mobility.wall_kick`) is built: 57 working base abilities, 41 of them deeds. Check R9-2.
+- **Verified on `9f017ef`:** quick tier 1,227 tests, 0 failed, 5 skipped; slow tier 56, 0 failed, 8 skipped; the
+  pull request's build passed. Server kit on Purpur 26.2: play 203 of 203 and restart 8 of 8 on files, SQLite and
+  MySQL; storage passed on all three; guards 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention.
+- **Workflows** use action versions for the current runtime. `build.yml` ran with them. The release, nightly,
+  benchmark, world-lab and open-endedness workflows were not run; their inputs were read against the new versions.
+- **The living world's gap at finding** is not slowness: in the long run finding levels off near 1.0 trips while
+  harm spared keeps improving (`docs/open-ended-evolution.md`). Nothing was changed. What would move it is the
+  owner's: how many abilities an item may hold, or how a find is weighed against harm spared.
+- **Not verified:** Wall Kick, Ground Slam, Slide, the double jump and the push-up boots beside Vulcan (only the
+  vault spear's throw was ever seen beside it). The helper session that had Vulcan and GriefDefender reported on
+  2026-12-26 that its arrangement was ended and its test servers removed, so those checks cannot be repeated from
+  here. No graphical client, no real players. Selection aids remain on.
+
 ## 2026-12-26 (late night): the eighth registered run is made; rows 1 to 7 hold and the plugin is not behind the kit in any world, by the owner's rule
 
 - **Not released, no tag.** Round 8 is on `main` since #453 (`8b18169`, 2026-12-26). Whether this is an alpha is the

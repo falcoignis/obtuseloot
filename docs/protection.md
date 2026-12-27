@@ -263,7 +263,7 @@ Every other claim or region plugin is asked by events only. What that cannot cov
 
 An anticheat follows what the server tells a player's game. The plugin keeps to what an anticheat can follow:
 
-- **A throw** (push, toss, Slide, Ground Slam, Grapple Strike, Shield Shove, the double jump) is one speed set once, the way a blow
+- **A throw** (push, toss, Slide, Ground Slam, Wall Kick, Grapple Strike, Shield Shove, the double jump) is one speed set once, the way a blow
   knocks a player back. It is never faster than `motion.max-speed`, and the same player is not thrown again in that
   tick or the next: a second throw then simply does not happen.
 - **Being carried** (put, swap, recall, the end of a view) is a teleport.
@@ -309,8 +309,9 @@ way no player can.
 | the holder, six seconds later | 6 or 7 | none | only with Vulcan's set-backs switched on |
 
 A complaint that was taken back did not count against the player afterwards, and with the complaint taken back
-Vulcan announced no pull-back at all. Limits of what was seen: one announced move (not the boots that push up), one
-kind of impossible movement, a protocol client and not a real one. During the announced time Vulcan raised only one
+Vulcan announced no pull-back at all. Limits of what was seen: one announced move (not the boots that push up, and not
+Wall Kick, Ground Slam, Slide or the double jump, which go through the same announcement but were never run beside
+Vulcan), one kind of impossible movement, a protocol client and not a real one. During the announced time Vulcan raised only one
 of its checks where it otherwise raises several; that is taken to be Vulcan's own allowance after a push, which is a
 guess. What follows was read from a copy of Vulcan 2.9.7.26.
 

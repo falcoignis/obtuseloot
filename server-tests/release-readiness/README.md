@@ -1078,3 +1078,15 @@ Results of R9-3 (Purpur 26.2, files): on the jar of `4daa68c`, run once: **faile
 when the stray arrow landed 33 blocks off). With the fix (a shot is answered by the items that loosed it, while they
 are still where they were): R9-3 passed, and N7-6 and N7-7 passed one after the other. The whole kit is run again
 on this state; see the status entry of the day.
+
+### 2026-12-27: the whole kit on the state with the fix (`9f017ef`, Purpur 26.2)
+
+| | files | SQLite | MySQL |
+|---|---|---|---|
+| play | 203 of 203, restart 8 of 8 | 203 of 203, restart 8 of 8 | 203 of 203, restart 8 of 8 |
+| storage | passed | passed | passed |
+
+Guards scenarios: beside WorldGuard 36 of 36, beside GriefPrevention 38 of 38, restart 8 of 8 each. The first MySQL
+play run of this state was cut off at 135 checks by a restart of the machine it ran on, none failed until then, and
+it was run again whole; its evidence is kept apart. One full run on files before that was cut short by the runner's
+own time limit before it reached the N7 checks and counts for nothing.
