@@ -20,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AloftTest {
     /** A player of whom nothing is there but what {@link Aloft} asks. */
     private static final class Body {
-        boolean online = true, dead, gliding, riding, sleeping, flying, swimming, sneaking, grounded, caught;
+        boolean online = true, dead, gliding, riding, sleeping, flying, swimming, sneaking, grounded, caught, away;
+        /** How far they have fallen so far, as the game counts it. */
+        double fallen;
         GameMode mode = GameMode.SURVIVAL;
         final UUID id = UUID.randomUUID();
         final Player player = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (proxy, method, args) -> switch (method.getName()) {
@@ -58,7 +60,9 @@ class AloftTest {
         @Override public void toss(Player player, double speed, double spared) { did.add("toss " + Math.round(speed * 1000) + " spared " + Math.round(spared * 10)); }
         @Override public void spare(Player player, double fall) { did.add("spare " + Math.round(fall)); }
         @Override public void moved(Player player, int ticks) { did.add("moved " + ticks); }
-        @Override public void cushion(Player player) { did.add("cushion"); }
+        @Override public boolean away(Player player) { return bodies.get(player).away; }
+        @Override public boolean down(Player player) { var body = bodies.get(player); return body.grounded && body.fallen == 0; }
+        @Override public void owe(Player player, double fall, long ticks) { did.add("owe " + Math.round(fall) + " for " + ticks); }
     }
 
     @Test void aGlideBeginsInTheAirOrAtAJumpAndNeverFromStandingOnTheGround() {
@@ -130,7 +134,7 @@ class AloftTest {
         assertEquals(List.of(), air.done(), "nothing is marked for a glide that is over");
     }
 
-    @Test void aGlideThatReachesWaterOrALadderIsOverAndThereIsNoFallToSpare() {
+    @Test void aGlideThatReachesWaterOrALadderIsOverAndTheWayDownBeyondItIsSpared() {
         var air = new Air();
         var body = air.body();
         air.aloft.glide(body.player, 400);
@@ -140,7 +144,24 @@ class AloftTest {
         assertFalse(air.aloft.keeps(body.player), "the game may fold it at once, even before the lift-off is over");
         air.aloft.tick();
         assertFalse(air.aloft.gliding(body.player));
-        assertEquals(List.of("moved 60", "cue FOLDED"), air.done());
+        assertEquals(List.of("moved 60", "spare 512", "cue FOLDED"), air.done(), "a waterfall high up is not the ground: what lies beyond it is a fall they were let go into");
+        // The fall beyond it is the server's to spare from here on, in water or out of it: nothing of it is kept here.
+        air.ticks(5);
+        air.aloft.left(body.player, null);
+        assertEquals(List.of(), air.done());
+        air.aloft.left(body.player, new Aloft.Spared(512, 395));
+        assertEquals(List.of("owe 512 for 395"), air.done(), "what whoever calls says was spared is kept as they say it");
+
+        // On the ground under the water, or anywhere else, it is over for good.
+        var waded = air.body();
+        air.aloft.glide(waded.player, 400);
+        air.ticks(10);
+        waded.caught = true;
+        air.ticks(2);
+        waded.grounded = true;
+        air.ticks(1);
+        waded.caught = false; waded.grounded = false;
+        assertEquals(List.of("moved 60", "spread", "cue SPREAD", "moved 60", "spare 512", "cue FOLDED"), air.done(), "nothing more once they stood");
     }
 
     @Test void atAJumpTheGroundTheServerStillKnowsOfDoesNotEndTheGlideBeforeTheBodyHasLeftIt() {
@@ -212,71 +233,108 @@ class AloftTest {
         assertEquals(0, air.aloft.sprung(moved.player));
         assertFalse(air.aloft.lands(left.player, 10), "nobody who is gone is thrown");
         assertFalse(air.aloft.lands(died.player, 10));
-        air.aloft.stop();
+        air.aloft.stop(Map.of());
         assertEquals(0, air.aloft.sprung(died.player));
     }
 
-    @Test void whenThePluginStopsWhoeverIsInTheAirOnAGlidesAccountIsHandedToTheGamesOwnSlowFall() {
+    @Test void whenThePluginStopsWhatFallWasToBeSparedIsKeptWithWhoeverHasItBeforeThem() {
         var air = new Air();
         var up = air.body();
         var down = air.body();
         var left = air.body();
         var wet = air.body();
-        var falling = air.body();
         for (var body : List.of(up, down, left, wet)) air.aloft.glide(body.player, 400);
-        air.aloft.glide(falling.player, 2);
         air.ticks(3);
-        assertTrue(air.done().contains("spare 512"), "one was let go of in the air and is on the way down");
         down.grounded = true;
         left.online = false;
         wet.caught = true;
-        air.aloft.stop();
-        assertEquals(List.of("cushion", "cushion"), air.done(), "the one who glides and the one who falls from a glide, and nobody else");
-        for (var body : List.of(up, down, left, wet, falling)) assertFalse(air.aloft.keeps(body.player));
-        air.aloft.stop();
+        // Let go of by a glide a while ago, thrown by something else, the same but back on the ground, and one a spring waits for.
+        var falling = air.body();
+        var thrown = air.body();
+        var stood = air.body();
+        stood.grounded = true;
+        var coiled = air.body();
+        air.aloft.spring(coiled.player, 2);
+        air.done();
+        var spared = new java.util.LinkedHashMap<Player, Aloft.Spared>();
+        spared.put(falling.player, new Aloft.Spared(512, 120));
+        spared.put(thrown.player, new Aloft.Spared(9, 380));
+        spared.put(stood.player, new Aloft.Spared(9, 380));
+        // Whoever glides is let go of now, whatever else was spared them before.
+        spared.put(up.player, new Aloft.Spared(9, 50));
+        air.aloft.stop(spared);
+        var kept = new ArrayList<>(air.done());
+        kept.sort(null);
+        assertEquals(List.of("owe 512 for 120", "owe 512 for 400", "owe 512 for 400", "owe 512 for 400", "owe 9 for 380"), kept,
+                "any fall, for as long as one is spared from its beginning, for whoever glides, in water or not, and whoever a spring waits for; "
+                        + "what was left of theirs for one let go of earlier and one thrown; nothing for those on the ground and one gone");
+        for (var body : List.of(up, down, left, wet)) assertFalse(air.aloft.keeps(body.player));
+        assertEquals(0, air.aloft.sprung(coiled.player));
+        air.aloft.stop(Map.of());
         assertEquals(List.of(), air.done(), "and nothing is left to do it twice");
     }
 
-    @Test void whoeverLeavesTheServerInTheAirOnAGlidesAccountTakesTheSlowFallWithThem() {
+    @Test void whoeverLeavesTheServerWithASparedFallBeforeThemHasItKeptForTheirReturn() {
         var air = new Air();
         var glides = air.body();
         air.aloft.glide(glides.player, 400);
         air.ticks(10);
         air.done();
-        air.aloft.left(glides.player);
-        assertEquals(List.of("cushion"), air.done(), "they come back into the air with no glide");
+        air.aloft.left(glides.player, null);
+        assertEquals(List.of("owe 512 for 400"), air.done(), "they come back into the air with no glide, as if let go of now");
         assertFalse(air.aloft.gliding(glides.player));
 
-        // Let go of high up and still on the way down: the fall that was spared is not, once they are gone.
-        var falls = air.body();
-        air.aloft.glide(falls.player, 5);
-        air.ticks(30);
+        // Thrown up by a spring that still waits: the same as after a glide.
+        var bouncing = air.body();
+        air.aloft.spring(bouncing.player, 3);
+        assertTrue(air.aloft.lands(bouncing.player, 10));
         air.done();
-        air.aloft.left(falls.player);
-        assertEquals(List.of("cushion"), air.done());
-
-        // Down again after being let go of: nothing is owed.
-        var landed = air.body();
-        air.aloft.glide(landed.player, 5);
-        air.ticks(30);
-        landed.grounded = true;
-        air.ticks(1);
-        air.done();
-        air.aloft.left(landed.player);
+        air.aloft.left(bouncing.player, null);
+        assertEquals(List.of("owe 512 for 400"), air.done());
+        assertEquals(0, air.aloft.sprung(bouncing.player));
+        // With a fall spared by whoever calls: so many blocks for so long and no more. Nothing is measured here; a longer
+        // fall is paid when they are back as it would have been had they stayed.
+        var pushed = air.body();
+        air.aloft.left(pushed.player, new Aloft.Spared(9, 250));
+        assertEquals(List.of("owe 9 for 250"), air.done());
+        var late = air.body();
+        air.aloft.left(late.player, new Aloft.Spared(9, 0));
+        assertEquals(List.of(), air.done(), "what has run out is not kept");
+        // Never more than any fall is.
+        var far = air.body();
+        air.aloft.left(far.player, new Aloft.Spared(4000, 100));
+        assertEquals(List.of("owe 512 for 100"), air.done());
+        // Whoever flies as the game lets them has no fall before them.
+        var flier = air.body();
+        flier.flying = true;
+        air.aloft.left(flier.player, new Aloft.Spared(512, 100));
         assertEquals(List.of(), air.done());
 
-        // On the ground at the start of a glide, with no glide at all, or dead: nothing.
+        // In the last blocks of a fall the server takes them for standing, from a step it tried for them. With a fall
+        // behind them they are not down, and it is kept.
+        var nearly = air.body();
+        nearly.grounded = true;
+        nearly.fallen = 30;
+        air.aloft.left(nearly.player, new Aloft.Spared(512, 100));
+        assertEquals(List.of("owe 512 for 100"), air.done());
+
+        // On the ground with a spring, at the start of a glide, with nothing at all, or dead: nothing.
+        var coiled = air.body();
+        coiled.grounded = true;
+        air.aloft.spring(coiled.player, 3);
+        air.done();
+        air.aloft.left(coiled.player, null);
         var stands = air.body();
         stands.grounded = true;
         air.aloft.glide(stands.player, 400);
         air.done();
-        air.aloft.left(stands.player);
-        air.aloft.left(air.body().player);
+        air.aloft.left(stands.player, new Aloft.Spared(512, 100));
+        air.aloft.left(air.body().player, null);
         var died = air.body();
         air.aloft.glide(died.player, 400);
         air.done();
         died.dead = true;
-        air.aloft.left(died.player);
+        air.aloft.left(died.player, new Aloft.Spared(512, 100));
         assertEquals(List.of(), air.done());
         // A death or another world only ends it.
         var moved = air.body();
@@ -284,6 +342,27 @@ class AloftTest {
         air.done();
         air.aloft.gone(moved.player);
         assertEquals(List.of(), air.done());
+    }
+
+    @Test void aSpringsMinuteDoesNotRunWhileItsHolderLooksFromElsewhere() {
+        var air = new Air();
+        var body = air.body();
+        air.aloft.spring(body.player, 2);
+        body.away = true;
+        air.ticks(1300);
+        assertEquals(2, air.aloft.sprung(body.player), "more than a minute on, and they could land nowhere in it");
+        body.away = false;
+        air.ticks(1100);
+        assertEquals(2, air.aloft.sprung(body.player), "back in the fall they left, with what was left of the minute");
+        air.ticks(120);
+        assertEquals(0, air.aloft.sprung(body.player), "and then it runs out as any does");
+        // One that has run out is not brought back by looking away.
+        var late = air.body();
+        air.aloft.spring(late.player, 1);
+        air.ticks(1201);
+        late.away = true;
+        air.ticks(5);
+        assertEquals(0, air.aloft.sprung(late.player));
     }
 
     @Test void aSpringThrowsItsHolderBackUpByAShareOfTheFallAndTheLastThrowComesDownUnhurt() {

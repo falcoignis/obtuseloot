@@ -537,6 +537,12 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             }
             case "guards" -> notes.put("guards", guards());
             case "veto" -> { if (Boolean.parseBoolean(request.getProperty("value"))) vetoed.add(player.getName()); else vetoed.remove(player.getName()); }
+            // R13-22 (2026-12-27): falls do not hurt this player, as where a guard makes landings harmless
+            // Added 2026-12-27 for R13-33: slow falling as a potion gives it (not ambient, with its particles), for that many ticks.
+            case "slowfall" -> player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, Integer.parseInt(request.getProperty("ticks")), 0, false, true, true));
+            // Added 2026-12-27 for R13-34: as a plugin that takes the rise out of every speed this player is sent, without refusing it.
+            case "flat" -> { if (Boolean.parseBoolean(request.getProperty("value"))) flattened.add(player.getName()); else flattened.remove(player.getName()); }
+            case "nofall" -> { if (Boolean.parseBoolean(request.getProperty("value"))) unhurtByFalls.add(player.getName()); else unhurtByFalls.remove(player.getName()); }
             case "trial" -> { core().getLocalEcosystem().passOneIn(Integer.parseInt(request.getProperty("one-in"))); notes.put("trial", core().getLocalEcosystem().passOneIn()); }
             case "claim" -> notes.put("claim", claim(world, request));
             case "gp" -> { // one of GriefPrevention's own settings, as its config.yml would set it
@@ -730,6 +736,15 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         if (watching) for (var into : List.of(seen, totals)) into.computeIfAbsent(by.getName(), name -> new TreeMap<>()).merge(what, 1, Integer::sum);
     }
     /** A plugin that guards something in its own way: it answers the gate's own event with no for the players named. */
+    private final Set<String> unhurtByFalls = new HashSet<>();
+    private final Set<String> flattened = new HashSet<>();
+    @EventHandler public void flatten(org.bukkit.event.player.PlayerVelocityEvent event) {
+        if (flattened.contains(event.getPlayer().getName())) event.setVelocity(event.getVelocity().setY(0));
+    }
+    /** Another plugin that refuses a fall, late, as guards do. */
+    @EventHandler(priority = EventPriority.HIGH) public void fallRefused(org.bukkit.event.entity.EntityDamageEvent event) {
+        if (event.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.FALL && event.getEntity() instanceof Player fell && unhurtByFalls.contains(fell.getName())) event.setCancelled(true);
+    }
     private final Set<String> vetoed = new HashSet<>();
     @EventHandler public void gateVetoed(obtuseloot.protection.ArtifactActEvent event) { if (vetoed.contains(event.getActor().getName())) event.setCancelled(true); }
     /** The gate's own event: one for each question that got past the plain rules of the game, for a player without the bypass. */
@@ -861,6 +876,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("eyes", eyes == null ? null : List.of(eyes.getLocation().getX(), eyes.getLocation().getY(), eyes.getLocation().getZ()));
             row.put("sky", player.isPlayerTimeRelative() && player.getPlayerTimeOffset() == 0 ? null : Math.floorMod(player.getPlayerTime(), 24000L)); // the hour of the day: the server counts the days along
             row.put("effects", player.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
+            // Added 2026-12-27 for R13-31 and R13-33: whether the server has the player in water, and what slow fall is on them (how long, and whether made as a potion's is).
+            row.put("wet", player.isInWater());
+            var slow = player.getPotionEffect(PotionEffectType.SLOW_FALLING);
+            row.put("slow", slow == null ? null : Map.of("ticks", slow.getDuration(), "ambient", slow.isAmbient(), "particles", slow.hasParticles()));
             row.put("pearls", java.util.Arrays.stream(player.getInventory().getContents()).filter(i -> i != null && i.getType() == Material.ENDER_PEARL).mapToInt(ItemStack::getAmount).sum()); // ender pearls they carry
             var hurt = player.getLastDamageCause(); // what last hurt them, and by what kind of thing, if by a thing
             row.put("hurtBy", hurt == null ? null : hurt.getCause().name() + (hurt instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by ? ":" + by.getDamager().getType().name() : "") + ":" + hurt.getFinalDamage());

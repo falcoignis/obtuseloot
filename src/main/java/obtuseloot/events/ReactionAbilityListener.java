@@ -75,6 +75,9 @@ public final class ReactionAbilityListener implements Listener {
     public void onHurtSettled(EntityDamageEvent event) { hurt(event, false); }
     private static void hurt(EntityDamageEvent event, boolean amending) {
         if (!(event.getEntity() instanceof Player player)) return;
+        // A landing a spring waits for is not looked at before the spring has had it: no ward is spent on it.
+        var stage = obtuseloot.abilities.verbs.Stage.live();
+        if (amending && stage != null && stage.springs(event)) return;
         // A blow the shield took is no hurt: it is an occasion of its own, for the shield.
         if (blocked(event)) react(player, AbilityTrigger.ON_BLOCKED, true, event.getDamage(), event, amending);
         else react(player, AbilityTrigger.ON_HURT, false, event.getFinalDamage(), event, amending);
@@ -120,14 +123,81 @@ public final class ReactionAbilityListener implements Listener {
         if (!event.isCancelled()) react(player, AbilityTrigger.ON_PROJECTILE_APEX, true, 1, event, null, shot);
     }
 
-    /** How long after a throw of ours a "jump" is taken for the throw itself: time for the speed to reach the player's game and its answer to come back. */
-    private static final int THROWN = 8;
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onJump(com.destroystokyo.paper.event.player.PlayerJumpEvent event) {
-        // Whoever this plugin has just thrown up off the ground did not jump, though the server takes it for one. A
-        // real jump cannot follow a throw this soon: a jump alone keeps a player off the ground for longer.
-        if (obtuseloot.movement.Thrown.lately(event.getPlayer(), THROWN)) return;
-        react(event.getPlayer(), AbilityTrigger.ON_JUMP, true, 1, event);
+        Player player = event.getPlayer();
+        // Whoever has just been sent a speed upward did not jump, though the server may take it for one.
+        if (obtuseloot.movement.Thrown.lifted(player, event.getTo().getY() - event.getFrom().getY(), jumpsOf(player))) return;
+        react(player, AbilityTrigger.ON_JUMP, true, 1, event);
+    }
+    /**
+     * How far a jump of the player's own takes them up in its first tick, as the game works it out for them: by what
+     * their legs are worth, more with a jump boost, and half the legs' part off honey. Which block the game takes for
+     * the one they stand on is its own business; where honey is among what is under them, both answers are a jump's.
+     */
+    private static double[] jumpsOf(Player player) {
+        var strength = player.getAttribute(org.bukkit.attribute.Attribute.JUMP_STRENGTH);
+        var boost = player.getPotionEffect(org.bukkit.potion.PotionEffectType.JUMP_BOOST);
+        double legs = strength == null ? 0.42 : strength.getValue(), more = boost == null ? 0 : 0.1 * (boost.getAmplifier() + 1);
+        return honeyUnder(player) ? new double[]{legs + more, legs * 0.5 + more} : new double[]{legs + more};
+    }
+    /** Whether a block of honey is in or within half a block under the player's feet, anywhere their body is over. It is the only block that changes a jump. */
+    private static boolean honeyUnder(Player player) {
+        var box = player.getBoundingBox();
+        var world = player.getWorld();
+        int top = (int) Math.floor(box.getMinY()), low = (int) Math.floor(box.getMinY() - 0.500001);
+        for (int x = (int) Math.floor(box.getMinX()); x <= (int) Math.floor(box.getMaxX()); x++) {
+            for (int z = (int) Math.floor(box.getMinZ()); z <= (int) Math.floor(box.getMaxZ()); z++) {
+                if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+                for (int y = low; y <= top; y++) if (world.getBlockAt(x, y, z).getType() == Material.HONEY_BLOCK) return true;
+            }
+        }
+        return false;
+    }
+    /** What speed each player had whom another player struck in this tick: the blow's knock is asked about a moment later. */
+    private final java.util.Map<java.util.UUID, org.bukkit.util.Vector> struck = new java.util.HashMap<>();
+    private int when;
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onBlowAsked(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player victim) || !(event.getDamager() instanceof Player)) return;
+        int tick = org.bukkit.Bukkit.getCurrentTick();
+        if (tick != when) { struck.clear(); when = tick; }
+        struck.put(victim.getUniqueId(), victim.getVelocity());
+    }
+    /**
+     * A speed that is let through is sent to the player's game now. One another plugin refuses is not, and is asked
+     * about again in the next tick. Mostly what is sent is what is asked about, as whoever was asked left it. A blow
+     * dealt by a player is the exception: see {@link obtuseloot.movement.Thrown#rise}. Whether somebody changed the
+     * speed is told by what the struck player had when the blow was asked about, not by what an earlier listener to
+     * this event left of it.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onSpeedSent(org.bukkit.event.player.PlayerVelocityEvent event) {
+        Player player = event.getPlayer();
+        var had = when == org.bukkit.Bukkit.getCurrentTick() ? struck.remove(player.getUniqueId()) : null;
+        obtuseloot.movement.Thrown.sent(player, obtuseloot.movement.Thrown.rise(had, event.getVelocity(), player.getVelocity()));
+    }
+    /**
+     * Two pushes are sent to a player's game past the question about a speed: an explosion's, with the explosion, and
+     * the one a mace's smash gives whoever stands near, which the server sends by itself. Both are added to the speed
+     * the player has. Other pushes by a thing reach a player with a hurt, and are asked about then; they go nowhere
+     * up by themselves, but for a few creatures' blows, which count twice to no harm.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onBlast(io.papermc.paper.event.entity.EntityKnockbackEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        var cause = event.getCause();
+        double up = event.getKnockback().getY();
+        if (cause == io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION
+                || cause == io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.PUSH && up > 0) {
+            obtuseloot.movement.Thrown.sent(player, player.getVelocity().getY() + up);
+        }
+    }
+    /** A mace's smash also sets its wielder's own speed, a hair upward, and sends it past everybody: on the ground by then, their game leaves it by that hair. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSmash(io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent event) {
+        boolean smashes = switch (event.getResult()) { case ALLOW -> true; case DENY -> false; default -> event.getOriginalResult(); };
+        if (smashes && event.getEntity() instanceof Player player) obtuseloot.movement.Thrown.sent(player, 0.01);
     }
 
     /** Watched only. What was made is something the holder has met, so an item can come to ask for it by name. */

@@ -15,9 +15,11 @@ import java.util.UUID;
  *
  * <p>Nothing here stays behind when a server stops without warning. A glide is the game's own: the game ends it on
  * the next tick for whoever has no wings, once nobody here keeps it up. A spring is nothing but this class
- * remembering it. Whoever is in the air on a glide's account when they leave the server, or when the plugin stops,
- * would come back into a fall that nothing spares any more: they are given the game's slow fall for a minute, which
- * runs out by itself.
+ * remembering it. Whoever is in the air with a fall before them that this plugin would have spared, when they leave
+ * the server or the plugin stops, would come back into a fall that nothing spares any more. So what was to be spared
+ * is written on them, as a number of blocks and for how long, and {@link Stage} spares that fall when they are back.
+ * No effect is given and nothing about them is changed: the server keeps how far they have fallen so far, and that
+ * counts as it would have.
  *
  * <p>As with {@link Stage}, nothing here decides whether something may begin: whoever calls has asked.
  */
@@ -46,11 +48,22 @@ public final class Aloft {
         void spare(Player player, double fall);
         /** This plugin moves the player for about that many ticks from now. */
         void moved(Player player, int ticks);
+        /** Whether the player looks from elsewhere on an item's account, and so can come down nowhere meanwhile. */
+        boolean away(Player player);
+        /** A fall is spared for this many ticks from when it begins, counted while they move: see {@link #spare}. */
+        int SPARED_FOR = 400;
         /**
-         * The player comes down slowly and unhurt by something of the game's own that needs nobody to see to it: for
-         * when they are in the air on this class's account and it will not be there when they come down.
+         * Whether the player is down: standing, with no fall behind them, on something that is there. The server's
+         * own note of the ground is not enough: it also sets it from a step it tries for them each tick, so in the
+         * last blocks of a fall, or hanging a little above a ledge, it reads as standing until their game speaks again.
          */
-        void cushion(Player player);
+        boolean down(Player player);
+        /**
+         * Kept with the player for when they are here again: a fall of up to that many blocks is not to hurt them,
+         * for that many ticks more. Whatever spares a fall is forgotten when they leave or the plugin stops, and they
+         * come back into the same fall, with how far they have fallen so far as the game kept it.
+         */
+        void owe(Player player, double fall, long ticks);
     }
 
     private final Server server;
@@ -68,10 +81,6 @@ public final class Aloft {
     static final int LANDING = 60;
     private record Glide(Player player, long since, long until) { }
     private final Map<UUID, Glide> glides = new HashMap<>();
-    /** Whoever a glide let go of in the air, until they are down: the fall {@link Server#spare} makes harmless while the plugin is there. */
-    private record Fall(Player player, long until) { }
-    private final Map<UUID, Fall> falls = new HashMap<>();
-    private boolean inTheAir(Player player) { return !server.grounded(player) && !server.caught(player); }
 
     public boolean gliding(Player player) { return glides.containsKey(player.getUniqueId()); }
     /**
@@ -88,7 +97,6 @@ public final class Aloft {
     public void glide(Player player, long ticks) {
         if (gliding(player) || !player.isOnline() || player.isDead() || ticks < 1) return;
         glides.put(player.getUniqueId(), new Glide(player, now, now + ticks));
-        falls.remove(player.getUniqueId());
         // Marked a little ahead and again as it goes, so that a glide that ends early is not marked for its whole dial.
         server.moved(player, LANDING);
         server.spread(player);
@@ -108,10 +116,13 @@ public final class Aloft {
             Player player = glide.player;
             boolean gone = !player.isOnline() || player.isDead();
             boolean aloft = now - glide.since >= LIFT_OFF;
-            boolean landed = !gone && (aloft && server.grounded(player) || server.caught(player));
+            boolean landed = !gone && aloft && server.grounded(player);
+            // In water, in lava and on a ladder nobody glides. That is not the ground: whoever only passes through, as
+            // through a waterfall, is let go of in the air like anyone else.
+            boolean caught = !gone && server.caught(player);
             // Folded by something that asks nobody: another plugin, or a state the game does not glide in.
             boolean folded = aloft && !player.isGliding() || player.isFlying();
-            if (!gone && !landed && !folded && now < glide.until && !player.isInsideVehicle()) {
+            if (!gone && !landed && !caught && !folded && now < glide.until && !player.isInsideVehicle()) {
                 if (now % 2 == 0) server.spark(player, player.getLocation());
                 if ((now - glide.since) % 20 == 0) server.moved(player, LANDING);
                 continue;
@@ -119,11 +130,8 @@ public final class Aloft {
             each.remove();
             if (gone) continue;
             server.moved(player, LANDING);
-            // Whoever is still in the air was let go of; they did not jump. The way down does not hurt.
-            if (!landed && inTheAir(player)) {
-                server.spare(player, 512);
-                falls.put(player.getUniqueId(), new Fall(player, now + 400));
-            }
+            // Whoever is not on the ground was let go of; they did not jump. The way down does not hurt.
+            if (!landed && !server.grounded(player)) server.spare(player, ANY);
             server.cue(player, player.getLocation(), Cue.FOLDED, player.getHeight());
         }
     }
@@ -182,29 +190,47 @@ public final class Aloft {
     void tick() {
         now++;
         glides();
-        falls.values().removeIf(fall -> now > fall.until || !fall.player.isOnline() || fall.player.isDead() || !inTheAir(fall.player));
+        // A spring's minute does not run on one who looks from elsewhere: they can land nowhere, and are put back into the fall they left.
+        for (var spring : springs.values()) if (now <= spring.until && server.away(spring.player)) spring.until++;
         if (now % 20 == 0) springs.values().removeIf(spring -> now > spring.until || !spring.player.isOnline());
     }
-    /** Whether the player is in the air because of a glide of ours: gliding still, or let go of and not yet down. */
-    private boolean aloft(Player player) {
-        return (glides.containsKey(player.getUniqueId()) || falls.containsKey(player.getUniqueId())) && !player.isDead() && inTheAir(player);
-    }
-    /** The player died or changed worlds: nothing of theirs goes on. */
-    void gone(Player player) { glides.remove(player.getUniqueId()); falls.remove(player.getUniqueId()); springs.remove(player.getUniqueId()); }
+    /** Whether a fall of any length is spared the player by what is kept here: a glide lets them go into one, and a spring waits for the landing. */
+    private boolean owed(Player player) { return sprung(player) > 0 || glides.containsKey(player.getUniqueId()); }
+    /** A fall of any length, as far as anything here spares one. */
+    static final double ANY = 512;
     /**
-     * The player leaves the server. One who is in the air on a glide's account is back in the air when they return,
-     * with no glide and nothing to spare the fall: they take the game's own slow fall with them.
+     * Kept with the player, if they have a fall before them that was spared up to {@code spared} blocks for another
+     * {@code ticks}. Nothing is measured here: when they are back the fall is spared as it would have been, up to
+     * that length and for that time and no further, so leaving makes no fall harmless that staying would not have.
      */
-    void left(Player player) {
-        if (aloft(player)) server.cushion(player);
+    private void owe(Player player, double spared, long ticks) {
+        if (spared <= 0 || ticks <= 0 || player.isDead() || player.isFlying() || server.down(player)) return;
+        server.owe(player, Math.min(ANY, spared), ticks);
+    }
+    private void owe(Player player, Spared spared) {
+        // What is kept here spares any fall, for as long as a fall is spared from when it begins: they are let go of now.
+        if (owed(player)) owe(player, ANY, Server.SPARED_FOR);
+        else if (spared != null) owe(player, spared.fall, spared.ticks);
+    }
+    /** A fall spared a player by whoever calls: up to how many blocks, and for how many ticks more. */
+    public record Spared(double fall, long ticks) { }
+    /** The player died or changed worlds: nothing of theirs goes on. */
+    void gone(Player player) { glides.remove(player.getUniqueId()); springs.remove(player.getUniqueId()); }
+    /**
+     * The player leaves the server. One with a fall before them that was to be spared, by what is kept here or, as
+     * {@code spared} says, by whoever calls (null for nothing), is back in the air when they return: what was to be
+     * spared is kept with them until then.
+     */
+    void left(Player player, Spared spared) {
+        owe(player, spared);
         gone(player);
     }
-    /** The plugin stops. Whoever is in the air on a glide's account is handed to the game's own slow fall. */
-    void stop() {
-        var up = new java.util.LinkedHashSet<Player>();
-        for (var glide : glides.values()) up.add(glide.player);
-        for (var fall : falls.values()) up.add(fall.player);
-        for (Player player : up) if (player.isOnline() && aloft(player)) server.cushion(player);
-        glides.clear(); falls.clear(); springs.clear();
+    /** The plugin stops. Whoever has a fall before them that was to be spared, those in {@code spared} by whoever calls among them, has that kept with them for when it runs again. */
+    void stop(Map<Player, Spared> spared) {
+        var up = new java.util.LinkedHashMap<Player, Spared>(spared);
+        for (var glide : glides.values()) up.putIfAbsent(glide.player, null);
+        for (var spring : springs.values()) up.putIfAbsent(spring.player, null);
+        up.forEach((player, theirs) -> { if (player.isOnline()) owe(player, theirs); });
+        glides.clear(); springs.clear();
     }
 }

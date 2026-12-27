@@ -233,8 +233,9 @@ final class MoreVerbs {
         @Override public String noun(List<String> args) { return "Wingspan"; }
         @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
             Player player = doing.player();
-            if (stage == null || !stage.maySoar(player, doing.occasion() == obtuseloot.abilities.AbilityTrigger.ON_JUMP)) return null;
-            return doing(doing, args, () -> stage.aloft().glide(player, count("lasts", args) * 20L));
+            boolean leaving = doing.occasion() == obtuseloot.abilities.AbilityTrigger.ON_JUMP;
+            if (stage == null || !stage.maySoar(player, leaving)) return null;
+            return doing(doing, args, () -> stage.soar(player, count("lasts", args) * 20L, leaving));
         }
     }
 

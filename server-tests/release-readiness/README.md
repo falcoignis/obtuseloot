@@ -1496,6 +1496,7 @@ Added before their first run:
   still glides 850 ms later, the glide's item rests and the boots do not.
 - **R13-15** (two checks, a scenario of its own) The holder leaves the server twelve blocks up in a glide and comes
   back: they are where they were, with the game's slow fall, and the way down costs nothing.
+  (Changed with the design after the sixth review, below.)
 
 Not checked by these: a glide refused in water and on a ladder (the lane has neither); that a throw is no longer
 taken for a jump (the client has no body and makes no move the server could take for one).
@@ -1526,3 +1527,438 @@ taken for a jump (the client has no body and makes no move the server could take
   `play-yaml-r13-control-soar-before-the-fix`.
 - **The jar with the fixes** (`ONLY='r13-soar'`): 8 of 8; after the throw the fall of twelve blocks cost nothing.
   Evidence: `play-yaml-r13-fourth-run-soar`.
+
+### 2026-12-27: the whole kit on the round 13 state (`107e692`, Purpur 26.2), first time
+
+| storage | play | restart | storage run |
+|---|---|---|---|
+| files | 257 of 258 | 8 of 8 | passed |
+| SQLite | 257 of 258 | 8 of 8 | passed |
+| MySQL | 257 of 258 | 8 of 8 | passed |
+
+The one check that failed was the same on each: "R13-15: and the way down costs nothing"
+(`{"y":76,"health":20,"hurtBy":null}`). Back from leaving in a glide the player had the slow fall, as the check
+before it found, and then never came down: twelve blocks up, unhurt. The other twenty-three checks of R13 passed on
+each. Guards: 38 of 38 beside WorldGuard and 40 of 40 beside GriefPrevention, restart 8 of 8 each. No run reported
+the server not answering. Evidence: `play-yaml-r13-107e692-*`, `play-sqlite-r13-107e692-*`,
+`play-mysql-r13-107e692-*`, the three `storage-*-r13-107e692-*` and the two
+`play-yaml-companions-r13-107e692-guards-*`.
+
+### A mistake in the test client, corrected 2026-12-27: a player who came back kept the last connection's view
+
+The failure was the test client's and not the plugin's. The client says where its player is only while that player
+looks through their own eyes, and it knows that by setting the view it was last told of beside its own entity
+number. A player who comes back is given a new number. The client kept the view the last connection had ended
+with, which was the player's own by the old number, so after any view earlier in the run a player who left and came
+back said nothing more of where they were. R13-15 is the only place in the kit where the first player leaves and
+comes back. Run with the other scenarios of R13 only, as in its third run, no view had gone before it, and it
+passed.
+
+Shown both ways with `ONLY='feats-view|r13-leave'` on the same jar:
+
+- **The client as it was:** 10 of 11, with the same failure and the same numbers (`y` 76, health 20). Evidence:
+  `play-yaml-r13-leave-after-a-view-script-uncorrected`.
+- **The client corrected** (`join()` forgets the last view, with a dated comment): 11 of 11; the player came down to
+  64 unhurt. Evidence: `play-yaml-r13-leave-after-a-view-script-corrected`.
+
+No production code and no expectation changed.
+
+### 2026-12-27: the whole kit again with the client corrected (`107e692`), stopped after two storage kinds
+
+| storage | play | restart | storage run |
+|---|---|---|---|
+| files | 258 of 258 | 8 of 8 | passed |
+| SQLite | 258 of 258 | 8 of 8 | not run |
+
+"R13-15: and the way down costs nothing" passed in the whole run on both. I stopped the run there, before MySQL and
+the guards: a second review of the round had by then found faults in the plugin (below), so the code under test was
+about to change and the whole kit is run again on what came of it. Evidence: `play-yaml-r13-client-corrected-*`,
+`storage-yaml-r13-client-corrected-*`, `play-sqlite-r13-client-corrected-*`, and
+`storage-sqlite-r13-client-corrected-stopped-by-me-code-changing` (begun and stopped).
+
+### 2026-12-27: after a second review of round 13 (changes of design, and seven more checks, all before their first run)
+
+A second review, of the fixes that followed the first, found faults that were real. These are deliberate changes of
+the plugin; the checks of R13 that were there keep their expectations, and all of them still hold.
+
+- **Water high up is not the ground.** A glide that came into water, lava or onto a ladder was ended as if it had
+  landed, so whoever glided through a waterfall forty blocks up paid the whole fall beyond it. That was my own fix
+  after the first review. The glide still ends there; the fall beyond is spared like any fall a glide lets go into.
+- **The slow fall on leaving is for a fall that would hurt, and lasts as long as that fall.** It was a minute for
+  anyone who left in a glide, a block off the ground included. Now none over a drop of three blocks or less, and
+  otherwise about two ticks a block and ten seconds over, at most a minute.
+- **It is given for every fall that was to be spared**, not only a glide's: to whoever is thrown up by a spring that
+  still waits, and to whoever was thrown, ridden or let go of by anything else of the plugin's.
+- **A landing's throw is told from a jump by what follows it.** The first jump the server sees within two seconds
+  of a throw upward off the ground is the throw, once. Before, any jump within eight ticks of any throw was ignored:
+  too short for a slow connection, and a real jump right after a slide was swallowed.
+- **No view takes a glider out of the glide**, and a glide, a hover and a view are each asked again at the moment
+  they would begin. A view that begins during a spared fall puts its holder back into it spared.
+- **The spring has the last word on a landing again**, so a fall another plugin refuses spends none; a ward is not
+  looked at for a landing a spring waits for.
+- **A burst is counted against its two seconds only when somebody can be shown it**: nobody further than 64 blocks.
+- **An item's reputation reads a hurt last**, so a fall that an ability or another plugin then refuses is no brush
+  with death. This one was there before the round.
+
+The probe has one new request, `nofall`: it refuses a player's falls at a late priority, as a guard does.
+
+- **R13-17** One block of water eight blocks up, set without telling its neighbours so that it stays. A holder
+  glides twelve blocks up, comes down into the water and on through it. The glide is over in the water, and the
+  fall beyond costs nothing.
+- **R13-18** A holder who leaves two blocks up in a glide comes back with no slow fall.
+- **R13-19** A spring of three, a fall of eight blocks, and the holder gone at the top of the throw, eight blocks
+  up. Back there, they have the slow fall and come down unhurt. (Changed with the design after the sixth review, below.)
+- **R13-20** A glider with a bow whose shot shows the view from its highest point shoots straight up. They are still
+  gliding and still themselves four seconds on; the bow is not spent.
+- **R13-21** Feather Landing in the hand and a spring of one. The spring takes a fall of eight blocks and the ward
+  says nothing; afterwards a fall of 7 costs 1, as a fresh ward makes it (D1).
+- **R13-22** The probe refuses the holder's falls. A fall of eight blocks sets no speed; with the refusal off again,
+  the next fall is thrown back at full strength.
+- **R13-23** An item that shows flames at every jump, and a spring of two. The client's first move upward after
+  each landing's throw shows none, the first of them 700 ms after the throw; the jump after that shows them.
+  (Rewritten with the design after the fourth review, below.)
+
+Two of these were written with mistakes that their first run on the fixed jar found, each corrected with a dated
+comment before it was counted:
+
+- **R13-23** counted charges, and an act that costs nothing takes none; no charge was ever taken. It counts the
+  flames the player's game is shown.
+- **R13-21** began with the spring R13-13 winds and never lands on still there, so the spring it asked for was
+  refused and the fall meant for the ward was thrown back as well. That spring is spent first, by a landing crouched.
+
+### 2026-12-27: fifth run of R13 and controls for the seven new checks (Purpur 26.2, files as storage)
+
+- **The jar with the second set of fixes** (`ONLY='r13-'`): 30 of 32, the two script mistakes above. Evidence:
+  `play-yaml-r13-fifth-first-two-script-mistakes`. The bounce scenario again (`ONLY='r13-bounce'`): 10 of 11 with
+  R13-23 corrected (`play-yaml-r13-fifth-bounce-one-script-mistake`), then 11 of 11 with both
+  (`play-yaml-r13-fifth-bounce-all-pass`): flames shown 0, 12, 24, 24, 24, 36.
+- **Control on `107e692`**, the jar from before these fixes (`ONLY='r13-'`): 26 of 32, and the six that failed are
+  the six that should. R13-17: the fall beyond the water cost 3 health (`FALL:3.0`). R13-18: back with slow falling.
+  R13-19: back with none, and the fall cost 5 (`FALL:5.0`). R13-20: a spectator, the glide gone, the bow spent.
+  R13-22: the refused fall set a speed of 0.89 (the spring was spent on it). R13-23: flames at every move upward (0,
+  12, 24, 36, 48, 60). Evidence: `play-yaml-r13-control-new-checks-on-107e692`.
+- **Control on `d6141a4`**, the round's first jar, for R13-21 (`ONLY='r13-bounce'`): 9 of 11. R13-21 failed as
+  meant: the ward said "Feather Landing: softened your fall" at the landing the spring was there for. R13-23 failed
+  there too, as on `107e692`. Evidence: `play-yaml-r13-control-ward-check-on-d6141a4`.
+
+### 2026-12-27: after a third review of round 13 (changes of design, and three more checks)
+
+A third review, of the second set of fixes, confirmed five more faults, two of them in what leaving the server does.
+These are again deliberate changes of the plugin. No earlier expectation changed, and all still hold.
+
+- **Leaving makes no fall harmless that staying would not have.** The slow fall went to anyone who left with any
+  spared fall, however short, over any drop: a throw of two blocks and a disconnect took the hurt out of a fall from
+  any height. Now the whole fall, what lies behind and what lies below, is measured against what was spared.
+- **Leaving leaves no spared fall to be paid.** Within three blocks of the ground nothing was done at all, and the
+  server keeps how far a player has fallen: they came back, dropped the last blocks and paid the whole fall. What
+  they fell so far is now forgotten in every such case; the slow fall is still only for a drop that would hurt.
+- **Where a leaver is, is asked of the world.** Whether they were in water was read from what the game last noted of
+  them, which is where their eyes were for one put back from a view in that moment.
+- **A throw in the air can look like a jump too**, when the player's game touches the ground before the throw
+  reaches it. The first jump after such a throw is the throw for as long as a message takes there and back. A throw
+  another plugin refuses is followed by none.
+- **A spring's minute does not run during a view.**
+
+- **R13-24** A throw of two blocks, twenty blocks up, and the holder gone. Back there: no slow fall, and the fall
+  costs what a fall of twenty blocks costs.
+- **R13-25** A glide of two seconds lets its holder go twelve blocks up; they come down to two and a half blocks
+  above the ground and leave. Back there: no slow fall, and the landing costs nothing.
+- **R13-26** An item that shows flames at every jump, and boots that throw two blocks up at a crouch. Half a block
+  off the ground the holder crouches; two ticks later their game says it has landed and then left the ground again.
+  No flames for that; flames at the jump after.
+
+R13-26 was written with a mistake its first run found, corrected with a dated comment before it was counted: the
+landing and the leaving were written in the same instant as the crouch and so reached the server before the throw,
+which the plugin makes in the tick after the crouch. What that showed was a jump before any throw, answered as one.
+
+Runs (Purpur 26.2, files as storage):
+
+- **The jar with the third set of fixes** (`ONLY='r13-'`): 34 of 35, the script mistake above. Evidence:
+  `play-yaml-r13-sixth-first-one-script-mistake`. The bounce scenario again with it corrected: 12 of 12
+  (`play-yaml-r13-sixth-bounce-all-pass`), flames 36, 48, 48, 60.
+- **Control on the jar with the second set of fixes** (`ONLY='r13-leave|r13-bounce'`): 15 of 18, and the three
+  that failed are the three that should. R13-24: back with slow falling, and the fall cost nothing. R13-25: the
+  landing cost 9 (`FALL:9.0`). R13-26: flames for the throw (36, 48, 60, 72). Evidence:
+  `play-yaml-r13-control-three-new-checks-on-the-second-fixes`.
+
+### 2026-12-27: after a fourth review of round 13 (one change of design with its check rewritten, and two more checks)
+
+A fourth reader, of the third set of fixes, found one fault that mattered and three small ones. I had started the
+whole kit on that set meanwhile and stopped it during its first play run, since the code under test was changing
+again; what there was of it is in `play-yaml-r13-third-fixes-whole-run-stopped-by-me-code-changing`.
+
+- **A jump after a throw is a jump (design change; R13-23 rewritten before its next run).** The third set took the
+  first jump within two seconds of a throw off the ground for the throw. The reader read in the server's code that
+  it mostly sees no jump for a throw at all: it moves the player by the speed itself in the tick it sends it and has
+  them in the air from then on. The mark then waited, unused, for the jump the player made after coming down. Now a
+  speed upward is taken for a jump only for as long as a message takes there and back, counted from when it is sent
+  (so one that another plugin refuses counts for nothing), and whoever set it. R13-23 said the opposite of the new
+  rule in one of its steps (a move upward 700 ms after a throw, on a connection that answers at once, was to be no
+  jump) and is rewritten: first a game that stands still after the landing, rises by the throw, comes down and jumps
+  a second after it, which is a jump; then the throw's own leaving of the ground, seen as a jump because the game
+  said it stood just before, which is not, and the jump after it, which is.
+- **The slow fall is taken back once they are down.** It was given with ten seconds to spare and left on.
+- **The way down is measured under the whole body**, not along one line through the middle of the feet.
+
+The test client can now be `quiet`: a game whose player stands still says nothing of where it is, where this client
+says it every tick. R13-23 uses it between a landing and the throw's arrival. R13-26 waits for the speed to arrive
+before it answers it, where it waited two ticks: the same scenario, without depending on how the ticks fall.
+
+- **R13-27** After R13-15's return in a glide and the way down: half a second after they stand, the slow fall is gone.
+  (Withdrawn with the design after the sixth review, below.)
+- **R13-28** One block of the floor is taken out. The holder stands at its rim, the middle of their feet over the
+  hole, is thrown six blocks up (a fall of nine is spared) and leaves at the top. Back there: the slow fall, a
+  landing on the rim that costs nothing, and no slow fall once they stand. (Changed with the design after the sixth review, below.)
+
+Mistakes of mine in these, each found by a run and corrected with a dated comment:
+
+- **R13-23**, in its new form, took its readings across each climb, and a climb from the ground begins with a jump
+  of its own. Its first run read 0, 12, 36, 48, 60: every jump answered and neither throw. The readings are now
+  taken once each climb is under way.
+- **R13-28** was put between R13-25's last reading and its verdict, so R13-25 was judged on R13-28's reading. On
+  the fixed jar both were right and nothing showed; the control on the earlier jar showed R13-25 failing, which it
+  does not. R13-28 now follows it, and both jars were run again.
+
+Runs (Purpur 26.2, files as storage):
+
+- **The jar with the fourth set of fixes** (`ONLY='r13-'`): 36 of 37, R13-23's readings as above
+  (`play-yaml-r13-seventh-first-one-script-mistake`). The bounce scenario with that corrected: 12 of 12, flames 0,
+  12, 24, 24, 36, 48, 48, 60 (`play-yaml-r13-seventh-bounce-all-pass`). The leave scenario with R13-28 moved: 9 of 9
+  (`play-yaml-r13-seventh-leave-all-pass-script-corrected`).
+- **Control on the jar with the third set of fixes** (`ONLY='r13-leave|r13-bounce'`): R13-23 failed as meant, and it
+  is the reader's finding on a server: flames 0, 12, 24, 24, 24, 36, 36, 48, so the jump a second after the first
+  throw showed none. R13-27 failed as meant (slow falling still there after the landing). R13-28 failed as meant (no
+  slow fall, and the landing cost 3: `FALL:3.0`). Evidence:
+  `play-yaml-r13-control-fourth-review-checks-on-the-third-fixes` (with R13-25 misjudged as above) and, with the
+  script corrected, the leave scenario again: 7 of 9, the same two (`play-yaml-r13-control-leave-on-the-third-fixes-script-corrected`).
+
+### 2026-12-27: after a fifth review of round 13 (five more checks)
+
+A fifth reader, of the fourth set of fixes, confirmed five faults: two that mattered and three small ones. The whole
+kit had been started on that set and was stopped during its SQLite play run, since the code under test was changing
+again. What had finished of it passed (play on files 270 of 270 and 8 of 8 after the restart, storage on files);
+those and the part that was stopped are in `play-yaml-r13-fourth-fixes-*`, `storage-yaml-r13-fourth-fixes-*` and
+`play-sqlite-r13-fourth-fixes-stopped-by-me-code-changing`.
+
+What changed in the plugin (the design is in `docs/abilities-that-act.md`):
+
+- **The knock of a player's blow is not a jump.** For a blow dealt by a player the server asks about the speed from
+  before the blow and sends the one the blow left, so the fourth set, which went by what is asked about, marked
+  nothing. What is on the struck player when the server asks now counts as well. An explosion's push counts too.
+- **A jump of the player's own is told by its first step**, even in the short time after a speed was sent.
+- **The slow fall is not taken back in water or on a vine high up**, only where there is nothing further to fall.
+- **The way down is measured for the body they come back with**, not for one an item has made larger.
+- **The slow fall handed out is told from others by how long it has left**, and a shorter one it took the place of
+  is given back.
+
+The probe has one more request, `slowfall` (slow falling as a potion gives it, for so many ticks), and writes two
+more things of each player into a reading: `wet` (whether the server has them in water) and `slow` (what slow fall
+is on them: how long, ambient or not, with particles or not).
+
+- **R13-29** The holder stands and says nothing, as a game does whose player stands. The other player strikes them.
+  Their game rises by exactly the speed it was sent (0.36): no flames from an item that shows them at every jump.
+  The jump after it shows them.
+- **R13-30** The holder is thrown six blocks up and hurt on the way. The server sends the speed they have, still
+  upward (0.91). At once their game says it stands and then jumps (a first step of 0.42): flames. A game on a slow
+  connection could have come down by then; this client, which answers at once, stands in for one. The hurt is asked
+  for without waiting for the probe's answer, so that the jump follows the speed within the four ticks allowed.
+- **R13-31** In R13-15's flow, back twelve blocks up with the slow fall: water is put where they are. The server has
+  them in water and the slow fall is still theirs. The water is taken away again and the way down follows.
+  (Changed with the design after the sixth review, below.)
+- **R13-32** A worn item makes the holder three blocks tall and one wide (`do-size-6-5`). They glide twelve blocks
+  up at x 0.6; a block is put two below them at x 1, where only the larger body is over it. They leave and come
+  back at their own size: the slow fall, and a way down of twelve blocks that costs nothing. (Changed with the design after the sixth review, below.)
+- **R13-33** Gliding twelve blocks up, the holder is given a potion's slow fall of 150 ticks and leaves. Back: one
+  slow fall, the plugin's, longer than the potion's. After the landing: the potion's again, not ambient, with its
+  particles, with between 20 and 150 ticks left. (Changed with the design after the sixth review, below.)
+
+Runs (Purpur 26.2, files as storage). No script mistake this time: each of the five passed at its first run.
+
+- **The jar with the fifth set of fixes** (`ONLY='r13-leave|r13-bounce'`): 25 of 25
+  (`play-yaml-r13-eighth-leave-and-bounce-all-pass`). Readings of the new checks: R13-29 flames 84, 84, 96 with a
+  knock of 0.3608; R13-30 flames 96, 108 after a speed of 0.909; R13-31 in water at y 76 with slow falling;
+  R13-32 scale 1.667, back with slow falling, down with 20 health; R13-33 the potion's 149 ticks before, the
+  plugin's 196 ambient on return, the potion's 83 after the landing. Then every round 13 scenario in one run
+  (`ONLY='r13-'`): 42 of 42 (`play-yaml-r13-eighth-all-r13-pass`).
+- **Control on the jar with the fourth set of fixes**, same scenarios: 19 of 25, the five new checks failing as
+  meant and one more because of one of them (`play-yaml-r13-control-fifth-review-checks-on-the-fourth-fixes`).
+  R13-29: flames 84, 96, 108, the knock answered as a jump. R13-30: flames 108, 108, the jump not answered.
+  R13-31: in water at y 76 and no slow fall left. **R13-15's second half failed with it, and that is the reader's
+  finding on a server**: with the slow fall gone in the water, the way down cost 9 health (`FALL:9.0`). R13-32: no
+  slow fall on return, 9 health for the way down. R13-33: no slow fall after the landing.
+
+### 2026-12-27: after a sixth review of round 13 (a change of design, seven checks changed with it, four more checks)
+
+A sixth reader, of the fifth set of fixes, confirmed five faults, all small. Four of them were in the slow fall
+handed to whoever leaves in the air, and each was a way for it to go wrong beside other effects of the same kind: a
+shorter slow fall that reached the player on the way down was taken away with it at the landing; a hand-out another
+plugin refused was written down as made, and the player's own potion was then cut short; a second hand-out while the
+first was on took the first for a potion and gave it back after the landing; and a knock that another plugin had
+lowered was still counted as upward, so the jump after it went unanswered. The fifth was the remainder of an older
+one: a jump off honey has half the first step.
+
+The whole kit had been started on the fifth set and was stopped during its SQLite play run, since the code under
+test was changing again. What had finished of it passed (play on files 275 of 275 and 8 of 8 after the restart,
+storage on files); those and the part that was stopped are in `play-yaml-r13-fifth-fixes-*`,
+`storage-yaml-r13-fifth-fixes-*` and `play-sqlite-r13-fifth-fixes-stopped-by-me-code-changing`.
+
+**The change of design.** No slow fall is handed out any more. This was the fifth form of it and every review found
+new holes: the game's effect is shared with every potion, arrow and plugin that gives it, and the plugin's part of
+it cannot be told from the rest reliably. Now what fall was to be spared is written on the player as they leave (a
+number of blocks), and when they are back the plugin spares that fall itself, exactly as it does for a player who
+stays: once, up to that many blocks, until they are down, and for a minute at most. Nothing is measured and no effect
+is touched. This is a deliberate change of what is expected, made by me, so the checks that asked for the slow fall
+are changed before their next run, each with a dated note in the script:
+
+- **R13-15** now asks that the holder is back in the air with no glide and **no** effect, and, as before, that the
+  way down costs nothing.
+- **R13-31** now asks that water put where they are, twelve blocks up, ends nothing: they are in water, have no
+  effect, and the way down after it (R13-15's second half) still costs nothing.
+- **R13-27** (the slow fall is taken back once they are down) is withdrawn: there is none to take back, and R13-15
+  asks that none is on them.
+- **R13-19** now asks that one who leaves at the top of a spring's throw is back there with no effect and comes
+  down unhurt.
+- **R13-28** now asks that one who leaves above the rim has no effect on return and lands on it unhurt.
+- **R13-32** now asks that one a worn item made larger has no effect on return and comes down unhurt.
+- **R13-33** now asks that a potion's slow fall is left as it was: on return it is the potion's, not ambient, with
+  its particles, and it is the same one after the landing.
+- R13-18, R13-24 and R13-25 ask what they asked before and are unchanged.
+
+The other changes in the plugin: a speed another plugin changed counts as changed (what is sent), and one nobody
+changed counts as what is on the player; honey's half is counted into a jump's first step.
+
+The probe has one more request, `flat` (as a plugin that takes the rise out of every speed this player is sent,
+without refusing it).
+
+Four checks added before their first run:
+
+- **R13-34** With `flat` on, the other player sprints and strikes the holder. The knock the blow left on them goes
+  0.4 up, as near a jump's first step as a speed gets, but what is sent goes nowhere up. The holder's jump right
+  after it is a jump: flames.
+- **R13-35** After R13-18's return two blocks up and the landing: a second later the holder goes eight blocks up
+  and comes down, and that fall costs its 5 health. What was kept for the return was spent at the landing.
+- **R13-36** The holder leaves twelve blocks up in a glide, comes back, and does not move for 22 seconds, longer
+  than a fall is spared after a throw. The way down still costs nothing.
+- **R13-37** R13-30 again with honey for the floor under the holder: thrown, hurt on the way, and then their game
+  says it stands and jumps with a first step of 0.21. Flames.
+
+Runs (Purpur 26.2, files as storage). No script mistake this time: each new or changed check passed at its first
+run.
+
+- **The jar with the design changed** (`ONLY='r13-leave|r13-bounce'`): 27 of 27
+  (`play-yaml-r13-ninth-leave-and-bounce-all-pass`). Readings: R13-15 back at y 76, not gliding, no effects, down
+  with 20 health; R13-31 in water at y 76, no effects; R13-35 `FALL:5.0`, 15 health; R13-19 back at y 72, no
+  effects, 20 health; R13-24 the fall paid as before (`FALL:17.0`); R13-25 20 health; R13-28 20 health on the rim;
+  R13-32 20 health; R13-33 the potion's 149 ticks before, 118 on return, 84 after the landing, never ambient;
+  R13-34 a speed of 0 upward sent, flames 108 then 120; R13-36 back at y 76, 20 health after 22 seconds.
+- **Control on the jar with the fifth set of fixes**, same scenarios: 19 of 27
+  (`play-yaml-r13-control-sixth-review-checks-on-the-fifth-fixes`). The seven that ask for no effect or for the
+  potion left alone fail there because that jar hands out the slow fall, which is the old design and no fault by
+  itself. Two fail on faults: **R13-34** (flames 108, 108: the jump after the lowered knock unanswered, the
+  reader's finding on a server) and **R13-36** (the late return cost 9 health, `FALL:9.0`: the slow fall, sized for
+  the drop with ten seconds over, had run out; nobody had reported this one). R13-35 passes on both jars: it guards
+  the new design against sparing a later fall and shows no fault of the old.
+- **R13-37 with its control.** On the jar with the design changed but honey not yet counted: 15 of 16 in
+  `ONLY='r13-bounce'`, R13-37 failing as meant (flames 120, 120)
+  (`play-yaml-r13-control-honey-check-on-the-ninth-jar`). On the final jar every round 13 scenario in one run
+  (`ONLY='r13-'`): 45 of 45, R13-37 with flames 120 then 132 (`play-yaml-r13-tenth-all-r13-pass`).
+
+### 2026-12-27: after a seventh review of round 13 (the kit's time limit, and two more checks)
+
+**The whole kit, begun on the jar above, was cut off by its own time limit.** The play run on files reached 274
+checks with none failed and was stopped after 1,480 seconds, four checks before its end: the checks of round 13 had
+made a whole play run longer than the 1,500 seconds it was given. The limit for a play run is now 1,800 seconds
+(`run.sh`, with a dated note). I stopped the kit during the SQLite play run that followed. Evidence:
+`play-yaml-r13-sixth-fixes-cut-off-by-the-kits-time-limit-274-pass-none-failed`,
+`storage-yaml-r13-sixth-fixes-*` (passed) and `play-sqlite-r13-sixth-fixes-stopped-by-me-time-limit-being-raised`.
+
+A seventh reader, of the design above, confirmed six things: one that matters, four small, and a comment left over
+from the old design. What changed in the plugin (the design is in `docs/abilities-that-act.md`):
+
+- **The time a fall is spared runs only while they move.** A connection that goes silent takes about half a minute
+  to become a leave; the spared fall had run out after twenty seconds, nothing was written, and the fall was paid on
+  return. Now every tick a player is found exactly where they were puts the end off by one.
+- **What is written on a leaver includes the time left**, and no new time is given for coming back. Before, a
+  return gave a fresh minute, so leaving again and again kept a spared fall alive.
+- **Nobody is written on who is down, which is standing with no fall behind them.** Standing alone was asked
+  before, and the server also takes a player for standing in the last blocks of a fall.
+- **Whether a speed was changed after a player's blow** is told by the struck player's own speed at the blow, not by
+  what the first listener to the question saw, which depended on the order plugins are asked in.
+- **Honey:** where honey is among the blocks under a player, a first step of either kind is a jump's. Before, only
+  the block under the middle of the feet was looked at, which is not always the one the game goes by.
+
+R13-36 asks what it asked (a return that does not begin to fall for 22 seconds is still spared); its comment in the
+script is brought up to date, since the reason is now the clock that stands still and no longer a longer time.
+
+Two checks added before their first run:
+
+- **R13-38** A glide of two seconds lets its holder go twelve blocks up. They stay exactly there for 22 seconds and
+  only then leave. Back, the way down costs nothing.
+- **R13-39** Let go of twelve blocks up as before, the holder drifts sideways without falling for 14 seconds,
+  leaves, comes back and drifts for 14 more. Then they fall, and it costs 9 health: 28 seconds of moving, where a
+  fall is spared for 20, and coming back gave no new time.
+
+Runs (Purpur 26.2, files as storage). No script mistake: both passed at their first run.
+
+- **The final jar** (`ONLY='r13-leave|r13-bounce'`): 30 of 30 (`play-yaml-r13-eleventh-leave-and-bounce-all-pass`).
+  R13-38: back at y 76, down with 20 health. R13-39: 20 health after the 28 seconds, then `FALL:9.0`, 11 health.
+  R13-34 and R13-37 as before (a speed of 0 upward sent, flames 108 then 120; flames 120 then 132 off honey).
+- **Control on the jar before** (`ONLY='r13-leave'`): 13 of 15, the two new checks failing as meant
+  (`play-yaml-r13-control-seventh-review-checks-on-the-tenth-jar`). R13-38: the way down cost 9 health
+  (`FALL:9.0`), the reader's finding on a server. R13-39: 20 health after the fall, the spared fall kept alive by
+  leaving.
+
+### 2026-12-27: after an eighth review of round 13 (three more checks, and the time limit once more)
+
+**The whole kit, begun on the jar above, was stopped by me part-way,** when the eighth reader's findings came in and
+the code under test changed. What it had done: play on files 280 of 280 with restart 8 of 8, and storage on files
+passed. Evidence: `play-yaml-r13-seventh-fixes-*`, `storage-yaml-r13-seventh-fixes-*` and
+`play-sqlite-r13-seventh-fixes-stopped-by-me-code-changing`.
+
+An eighth reader found three small things; the second reader confirmed two and called one possible, and that one was
+then shown on a server (R13-40's control, below). What changed in the plugin:
+
+- **Down means standing on something.** With "no fall behind them" added after the seventh review, a player whose
+  game was silent a few blocks over a ledge still read as down after some seconds: the server tries a step for them
+  each tick with a speed of its own, which grows while their game says nothing, and takes them for standing when
+  that step reaches something. The spared fall was dropped while they hung. Now the world is asked whether anything
+  is under their feet as well.
+- **A mace's smash.** It sends two speeds that nobody is asked about: whoever stands near what it strikes is pushed
+  away and 0.7 upward, and its wielder is sent their own speed with a rise of 0.01 in it. Both now count as a speed
+  sent, when they are made, like an explosion's push.
+- **What speed a struck player had is kept for every player struck in a tick.** One blow was kept before, and a
+  plugin that strikes a second player from inside a blow replaced it. (Nothing here does that; not tried on a
+  server.)
+
+A play run's time limit is now 2,100 seconds (`run.sh`, with a dated note): the whole play run above took about
+1,600 of the 1,780 seconds its client was given, and three checks were added after it.
+
+Three checks added before their first run:
+
+- **R13-40** Let go of twelve blocks up by a glide, with a block put three blocks under their feet, the holder's
+  game says nothing for six seconds. The block is taken away, they fall the twelve blocks, and it costs nothing.
+- **R13-41** The other player falls two and a half blocks with a mace beside a cow and strikes it. The holder, two
+  blocks from the cow, is sent the push (0.62 upward); their game says it stands and then rises by that. No flames
+  from an item that shows them at every jump, and flames at the jump after.
+- **R13-42** The holder brings the mace down themselves, in boots that show flames at every jump. They are sent 0.01
+  upward; their game, down by then, leaves the ground by that hair. No flames, and flames at the jump after.
+
+One script mistake, corrected with a dated comment before any run that counts: R13-41 first sent only the rise.
+Its control on the jar before the fix passed, and so told nothing: the server moves a pushed player up by itself in
+its next tick and no longer has them standing when the rise arrives after that, and whether a tick fell between was
+chance. The holder's game now says it stands and then rises in one, as one that walks does each tick
+(`play-yaml-r13-control-mace-checks-on-the-eleventh-jar` is the run that showed the mistake: 17 of 18, R13-42
+failing as meant and R13-41 passing).
+
+Runs (Purpur 26.2, files as storage):
+
+- **Controls on the jar before** (the eleventh). `ONLY='r13-leave'`: 15 of 16, R13-40 failing as meant: the fall
+  cost 9 health (`FALL:9.0`), the reader's finding on a server
+  (`play-yaml-r13-control-eighth-review-check-on-the-eleventh-jar`). `ONLY='r13-bounce'`, with R13-41 corrected: 16
+  of 18, R13-41 and R13-42 failing as meant, flames at the push's rise (132 then 144) and at the hair's (168 then
+  180) (`play-yaml-r13-control-mace-checks-corrected-on-the-eleventh-jar`).
+- **The final jar.** `ONLY='r13-'`, before the mace checks were written: 48 of 48, R13-40 with 20 health after the
+  fall (`play-yaml-r13-twelfth-all-r13-pass`). `ONLY='r13-bounce'` with them: 18 of 18, no flames at either rise
+  (132, 132, 144 and 156, 156, 168) (`play-yaml-r13-twelfth-bounce-with-mace-checks`).
+
+The whole kit on this jar was running when this was written; its table follows below once it is done.
