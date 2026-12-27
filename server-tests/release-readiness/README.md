@@ -1090,3 +1090,103 @@ Guards scenarios: beside WorldGuard 36 of 36, beside GriefPrevention 38 of 38, r
 play run of this state was cut off at 135 checks by a restart of the machine it ran on, none failed until then, and
 it was run again whole; its evidence is kept apart. One full run on files before that was cut short by the runner's
 own time limit before it reached the N7 checks and counts for nothing.
+
+## Round 10 (R10-1, added 2026-12-27, before its first run)
+
+A thrown trident is its own shot: by the time it lands it has left the hand, so under the rule that the items a
+shooter has on answer for a shot, nothing a trident carries for its highest point, its landing or its hit could ever
+answer. A trident can be born with such an ability and its text would promise what cannot happen.
+
+- R10-1 thrown trident (`on_projectile_land tell target.do-gather-6-5` on a trident). `a-thrown-trident-answers-its-
+  landing`: the trident is thrown along the lane; when it has landed on a block the item rests, and a diamond laid 3
+  blocks short of the landing is within 1.3 blocks of it 2.5 seconds later. `kept-when-picked-up`: the thrower is put
+  half a block from the landing; 1.5 seconds later the item is with the thrower again and its recovery is the one it
+  had after the landing.
+- R10-2 (`on_projectile_apex tell target.do-hold-10` on a trident), added before its first run. `hangs-at-its-
+  highest`: thrown nearly straight up, 3.8 seconds later the trident is the one shot in the world, without gravity,
+  still, above y 70, and the item rests.
+- R10-3 (`on_projectile_hit tell target.do-toss-up-3` on a trident), added before its first run. `tosses-what-it-
+  strikes`: thrown at a cow 7 blocks off, within a second the cow is hurt and has been above y 65.5, and the item
+  rests.
+
+2026-12-27, first runs of R10-1 (Purpur 26.2, files). On the jar of `42123d8`, once: **failed as meant** (the
+landing found nothing listening; the item did not rest, the diamond stayed). With the change, `a-thrown-trident-
+answers-its-landing` passed. `kept-when-picked-up` failed on that first run for a script mistake: it looked for
+where the item is in the item's own row, which has no such field; the place is in the snapshot's list of what is
+visible. The script was corrected, the expectation not, and it then passed (the item is with the thrower, recovery
+255 before and after).
+
+First runs of R10-2 and R10-3, with the change (Purpur 26.2, files): both passed (the trident hung still at y 112
+without gravity and the item rested; the cow was hurt, rose to y 67 and the item rested). Neither was run on the jar
+from before the change; R10-1 is the control for the mechanism all three share.
+
+2026-12-27, the first whole run with R10 (files, `9bdf155`): play 206 of 207, **R10-2 failing**, restart 8 of 8.
+The evidence: three shots in the world, two of them arrows of earlier scenarios stuck in the ground at y 64, the
+third the trident at y 112, without gravity and still, and the item resting. The check as written asked that the
+trident be the only shot in the world, which holds when the scenario runs alone and not in a whole run. That was a
+mistake in how the check was written, not in what it is for: it now takes the one shot that is not stuck in the
+ground, and asks of it what it asked before. The failing evidence is kept, and the whole run on files is made again.
+
+2026-12-27, the rest of that first whole round with R10 (`9bdf155`): storage passed on files, SQLite and MySQL; the
+guards scenarios passed beside WorldGuard (36 of 36) and GriefPrevention (38 of 38). **The play runs on SQLite and
+MySQL were cut off by the kit's own time limit** before their summaries (the checks of rounds 9 and 10 made a whole
+play run longer than the 1,150 seconds it was given; the run on files ended inside it by seconds). The limit for a
+play run is now 1,500 seconds (`run.sh`), and the three play runs are made again. Two things seen in the cut-off run
+on SQLite, both kept:
+
+- **N7-4 `likeness` failed once**: half a second after the blow the likeness stood and the zombie was after the
+  holder, not the likeness. It had passed in every run before.
+- The server did not answer for 15 seconds once, four minutes in. Its thread was in the probe's own search for a test
+  item that happens to have a wanted ability (up to 1,500 new items a kind, each with its abilities chosen, in one
+  tick). That is the kit's cost, not the plugin's in play; it says that choosing a new item's abilities is not free,
+  which is measured apart (see the status entry of the day).
+
+- N7-4b `stays-drawn`, added 2026-12-27 before its first run, because of the failure above: from half a second after
+  the blow, what the zombie is after is read ten times a second for three seconds; in at least 27 of the 30 readings
+  it is the likeness.
+- N7-4c, added 2026-12-27 before its first run. Three runs of N7-4b alone, with every turn of the zombie written down,
+  saw no turn at all, and three before them saw the holder in 2 readings of 30 once: the turn back is the zombie's own
+  look for the nearest player, which the game makes at odd moments. So the probe raises that look on purpose (`finds`:
+  the event the server raises when a creature finds the nearest player, answered the way the server answers it).
+  `found-again-is-the-likeness`: while the likeness stands, a zombie that was drawn and finds the holder is after the
+  likeness when the event is settled (asked: the holder; settled: the likeness). `and-the-holder-once-it-is-gone`:
+  after the likeness is gone the same look leaves the zombie after the holder.
+
+2026-12-27, first runs of N7-4b and N7-4c (the lure scenario alone, on files):
+
+| jar | N7-4b `stays-drawn` | N7-4c `found-again-is-the-likeness` | N7-4c `and-the-holder-once-it-is-gone` |
+|---|---|---|---|
+| before the change (`9bdf155`) | pass in 7 runs of 7; in one of them the holder in 2 readings of 30 | **fail** as meant: asked the holder, settled the holder | pass |
+| with it (`08a17dc`) | pass, 30 of 30 | pass: asked the holder, settled the likeness | pass |
+
+The zombie's own look was seen too, with nothing raised by the probe: in the run with the change its turn log reads
+`CLOSEST_PLAYER>PLAYER` as asked and `CLOSEST_PLAYER>MANNEQUIN` as settled in the same tick. N7-4's expectation is
+unchanged. The failing evidence of the whole run on SQLite and of N7-4c on the old jar is kept apart from the passing
+runs.
+
+2026-12-27, the cut-off runs in numbers: the play servers on SQLite and MySQL each ran 1,149 seconds and ended with
+no restart phase (the limit was 1,150); the one on files ran 1,132 seconds.
+
+2026-12-27, the whole kit on `08a17dc` (the decoy's change, the corrected R10-2, the new limit), Purpur 26.2:
+
+| storage | play | restart | storage run |
+|---|---|---|---|
+| files | 210 of 210 | 8 of 8 | passed |
+| SQLite | 210 of 210 | 8 of 8 | passed |
+| MySQL | 210 of 210 | 8 of 8 | passed |
+
+Guards: 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention, restart 8 of 8 each. The play run on files
+had one report of the server not answering for 10 seconds, again in the probe's search for a test item; the others
+had none.
+
+2026-12-27, the whole kit on `5d5155a` (the same, with the choice of a new item's abilities made quicker; the same
+abilities are chosen), Purpur 26.2:
+
+| storage | play | restart | storage run |
+|---|---|---|---|
+| files | 210 of 210 | 8 of 8 | passed |
+| SQLite | 210 of 210 | 8 of 8 | passed |
+| MySQL | 210 of 210 | 8 of 8 | passed |
+
+Guards: 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention, restart 8 of 8 each. No run reported the
+server not answering.

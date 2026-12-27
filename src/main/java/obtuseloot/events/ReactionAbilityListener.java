@@ -60,10 +60,13 @@ public final class ReactionAbilityListener implements Listener {
         // Counted on the first look, as it always was.
         if (!Boolean.FALSE.equals(amending) && plugin.getLocalEcosystem() != null)
             plugin.getLocalEcosystem().did(player.getUniqueId(), obtuseloot.ecology.ActionTarget.of(trigger, event));
-        if (!service.listens(player, trigger)) return;
+        // A thrown trident is its own shot: it answers for its flight from wherever it is.
+        var then = shot == null ? null : LOOSED.get(shot);
+        var flown = service.flown(then, shot);
+        if (!service.listens(player, trigger) && !service.listens(flown, player.getUniqueId(), trigger)) return;
         String world = player.getWorld().getName(), kind = player.getWorld().getEnvironment().name();
         service.dispatch(player, loosedWith(LOOSED, shot, () -> service.capture(player, AbilityInput.event())), trigger, value, AbilitySource.REACTION.id(),
-                meant ? AbilityRuntimeContext.intentional(AbilitySource.REACTION, world, kind) : AbilityRuntimeContext.passive(AbilitySource.REACTION, world, kind), event, amending);
+                meant ? AbilityRuntimeContext.intentional(AbilitySource.REACTION, world, kind) : AbilityRuntimeContext.passive(AbilitySource.REACTION, world, kind), event, amending, flown);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
@@ -145,6 +148,12 @@ public final class ReactionAbilityListener implements Listener {
         if (!(event.getTarget() instanceof Player player)) return;
         // Smoke Veil lasts longer than the blow that raised it, and this is where a creature would find the player again.
         if (FINDING.contains(event.getReason()) && obtuseloot.abilities.effects.Wards.veiled(player.getUniqueId())) { event.setCancelled(true); return; }
+        // A creature drawn to the holder's likeness finds the likeness again, not the holder.
+        var bonds = obtuseloot.abilities.verbs.Bonds.live();
+        if (bonds != null && FINDING.contains(event.getReason()) && event.getEntity() instanceof org.bukkit.entity.Mob mob) {
+            var likeness = bonds.drawnTo(mob, player);
+            if (likeness != null) { event.setTarget(likeness); return; }
+        }
         react(player, AbilityTrigger.ON_NOTICED, false, 1, event, true);
     }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

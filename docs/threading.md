@@ -175,6 +175,26 @@ access, and is counted apart.
 
 No write runs on the main thread during play.
 
+### Work that is not storage: choosing a new item's abilities
+
+Which abilities a new item gets is chosen on the main thread, once when the item is first resolved and once more
+whenever its genome changes; the choice is then kept with the item. It reads the abilities of the items choosing
+before it, which change on the main thread, so it stays there. What it costs was measured on 2026-12-27, after a
+server's stall report pointed at it (the test kit's own search made thousands of items in one tick):
+
+| State | One item, mean | 95th | 99th |
+| --- | --- | --- | --- |
+| before (`9bdf155`) | 4.0 ms | 4.5 ms | 5.7 ms |
+| a template's hash is its id's | 3.7 ms | 4.1 ms | 5.3 ms |
+| a template's words are kept and compared as numbers | 1.4 ms | 1.6 ms | 1.9 ms |
+| each kind of ability in the pool is compared once | 0.9 ms | 1.2 ms | 1.4 ms |
+
+One thread of a 4-CPU machine, 2,500 items of eight kinds, with no players online; each online player adds their
+item's abilities to what is compared. The same 2,500 items are given the same abilities in all four states, and a
+whole test-world run (living, 3,000 turns, seed 221, every arm) prints the same output before and after. Measure it
+again with `java obtuseloot.abilities.AbilityChoiceCost 2500` (test classes on the class path): it prints the times
+and a digest of what was chosen. Not measured: a server with many players online.
+
 ## Reading the counters
 
 `/ol debug persistence status` prints four lines after the backend and status. The names and keys are stable so that

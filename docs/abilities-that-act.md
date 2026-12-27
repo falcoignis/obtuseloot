@@ -149,10 +149,14 @@ length. One line to a holder.
 **lure** (Shed Skin, armour and shields, when hurt with health below 8). A likeness of the holder, the one `view` leaves
 behind, stands where they stood (or at the place aimed at) for 2 to 20 seconds. Every creature within 16 blocks that is
 after the holder is set after the likeness instead, at once and again every half second; each is asked about once
-(*harm*), and one the holder may not turn stays after them. What strikes the likeness does no harm to anybody. It is put
+(*harm*), and one the holder may not turn stays after them. A creature looks for the nearest player at moments of its
+own, and one that was drawn could find the holder that way and be after them for a few ticks until the next half
+second (seen once in a whole server run, 2026-12-27); now such a finding is itself turned to the likeness for as long
+as it stands. What strikes the likeness does no harm to anybody. It is put
 only where the holder may build (*build* is asked for the place) and never on a pressure plate or a tripwire, because
-what it stands on feels it. It goes with a puff. It is not saved, so a stopped server leaves none. Not checked: how long each kind of creature stays after
-a likeness before it looks for a player again.
+what it stands on feels it. It goes with a puff. It is not saved, so a stopped server leaves none. Seen on a server (N7-4b, N7-4c): a zombie stayed after the
+likeness for the three seconds it was watched, and one made to find the holder again was after the likeness still.
+Not checked: kinds of creature other than a zombie.
 
 **recall** (Second Thoughts, boots and leggings, when hurt with health below 6). Takes the holder back to where they
 stood 3 to 15 seconds ago, by the same teleport `put` uses, with a trail between the two places. Asks *enter* for the
@@ -211,8 +215,16 @@ each place, and the shot's highest point, its landing and its hit are answered o
 is there still. Before this a landing was answered by whatever the shooter held at that moment: seen on a server, an
 arrow from one bow, landing after its shooter had taken up another, set off the other bow's landing ability at a place
 nobody aimed it and left it recovering when its own arrow came down. A shot from before the plugin was watching (a
-restart with arrows in the air) is answered by what is held, as before. A thrown trident has left the hand when it
-lands, so its landing is answered by nothing; its throw is answered as it leaves.
+restart with arrows in the air) is answered by what is held, as before.
+
+**A thrown trident is its own shot** (2026-12-27). It has left the hand by the time it reaches its highest point,
+lands or strikes, and it is still the thing that does so. So the trident itself answers for those from where it
+flies, though it is in no hand: what it does to its target is done there, what it does to its holder is done to the
+thrower, and the recovery and whatever else it remembers are on it when it is picked up again. Before this nothing a
+trident carried for its flight could ever answer, though a trident could be born with such an ability and its text
+promised it. Only the item the shot is made of answers so; an arrow is not its bow. Seen on a server (R10-1 to R10-3
+in the release-readiness kit): a trident's landing gathered what lay about, one hung at its highest point, one
+tossed up the cow it struck, and the one picked up again was the same item with the recovery it had.
 
 **A click the game used is the game's** (2026-12-26). A right-click on a creature that opened a window (a trade, a
 mount's packs, a chest in a boat) or put the player on the creature's back asks nothing of the item in hand. Seen on a

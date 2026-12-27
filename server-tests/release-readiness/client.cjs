@@ -816,8 +816,21 @@ async function play() {
     await request('hurt', { type: 'generic', amount: 1 }); const at = Date.now(); await sleep(500); s = await request('snapshot');
     const after = { target: s.mobs.zombie.target, targetType: s.mobs.zombie.targetType, likeness: s.likeness.length, health: me(s).health, rests: rests(s, 'lure') };
     expect('N7-4:likeness', before.target === 'OLAlpha' && before.likeness === 0 && after.likeness === 1 && after.targetType === 'MANNEQUIN', { before, after });
+    // Whether it stays drawn: what the zombie is after, ten times a second for three seconds.
+    const after3 = []; let turns = []; for (let i = 0; i < 30; i++) { await sleep(100); s = await request('snapshot'); after3.push(s.mobs.zombie.targetType); turns = s.turns; }
+    // Each turn of the zombie as the game asked for it and as it was settled: reason>to, with a ! where it was refused.
+    const told = turns.filter(turn => turn.mob === 'zombie').map(turn => `${turn.tick}${turn.when === 'asked' ? '?' : '='}${turn.reason}>${turn.to}${turn.cancelled ? '!' : ''}`);
+    expect('N7-4b:stays-drawn', after3.filter(type => type === 'MANNEQUIN').length >= 27, { likeness: after3.filter(type => type === 'MANNEQUIN').length, holder: after3.filter(type => type === 'PLAYER').length, none: after3.filter(type => type == null).length, seen: after3.map(type => type === 'MANNEQUIN' ? 'L' : type === 'PLAYER' ? 'P' : '-').join(''), turns: told });
+    // The zombie finds the holder again while the likeness stands: it is the likeness it is after, at once.
+    await request('finds', { mob: 'zombie' }); s = await request('snapshot');
+    const found = s.turns.filter(turn => turn.mob === 'zombie').slice(-2).map(turn => `${turn.when} ${turn.reason}>${turn.to}`);
+    expect('N7-4c:found-again-is-the-likeness', s.likeness.length === 1 && s.mobs.zombie.targetType === 'MANNEQUIN' && found.length === 2 && found[0] === 'asked CLOSEST_PLAYER>PLAYER' && found[1] === 'settled CLOSEST_PLAYER>MANNEQUIN',
+      { likeness: s.likeness.length, after: s.mobs.zombie.targetType, found, sinceBlow: Date.now() - at });
     await request('goto', { player: A.name, x: 20.5 }); await sleep(Math.max(0, 8500 - (Date.now() - at))); s = await request('snapshot');
     expect('N7-4:gone-in-time', s.likeness.length === 0, { likeness: s.likeness.length, entities: s.entities });
+    // Once the likeness is gone, a zombie that finds the holder is after the holder.
+    await request('goto', { player: A.name, x: .5 }); await sleep(200); await request('finds', { mob: 'zombie' }); s = await request('snapshot');
+    expect('N7-4c:and-the-holder-once-it-is-gone', s.mobs.zombie.targetType === 'PLAYER', { after: s.mobs.zombie.targetType, target: s.mobs.zombie.target, turns: s.turns.filter(turn => turn.mob === 'zombie').slice(-2).map(turn => `${turn.when} ${turn.reason}>${turn.to}`) });
     // Beside a plate: the holder a quarter of a block from its edge, so that only the likeness would stand on it.
     await request('case', { role: 'n7-lure' }); await place(.5, 30.5); await request('at', { x: 1, y: 64, z: 0, data: 'minecraft:stone_pressure_plate' });
     await request('goto', { player: A.name, x: .75 }); await request('state', { health: 7 }); await feat('lure-plate', 'on_hurt when holder.health below 8 tell holder.do-lure-8', { slot: 'CHEST' }); await sleep(900);
@@ -956,6 +969,29 @@ async function play() {
     const stray = await lands(old); await sleep(200); let s = await request('snapshot'); const strayRests = rests(s, 'other'), strayReadyAt = s.items.other.readyAt, strayTick = s.tick;
     await sleep(4000); old = JSON.stringify((await request('snapshot')).notes.landed ?? null); await shoot(A); const own = await lands(old); await sleep(200); s = await request('snapshot');
     expect('R9-3:a-shot-belongs-to-its-bow', !!stray && stray.block && stray.listens && !strayRests && !!own && rests(s, 'other'), { stray, strayRests, strayReadyAt, strayTick, own, ownRests: rests(s, 'other') });
+  });
+  // A thrown trident has left the hand when it lands: it is its own shot, and answers for its own flight.
+  await scenario('r10-thrown-trident', async () => {
+    const lands = async old => { for (let i = 0; i < 100; i++) { await sleep(100); const now = (await request('snapshot')).notes.landed; if (now && JSON.stringify(now) !== old) return now; } return null; };
+    await place(.5, -3.5); await feat('prong', 'on_projectile_land tell target.do-gather-6-5', { type: 'trident' }); await sleep(900);
+    const old = JSON.stringify((await request('snapshot')).notes.landed ?? null); await shoot(A); const landed = await lands(old);
+    if (!landed) return expect('R10-1:a-thrown-trident-answers-its-landing', false, { landed: null });
+    const lay = landed.x - 3; await request('loose', { x: lay, type: 'DIAMOND' }); await sleep(2500); let s = await request('snapshot');
+    const diamond = s.drops.filter(d => d[0] === 'DIAMOND').map(d => d[2]), rested = rests(s, 'prong'), readyAt = s.items.prong.readyAt;
+    expect('R10-1:a-thrown-trident-answers-its-landing', landed.block && rested && diamond.length === 1 && Math.abs(diamond[0] - landed.x) < 1.3, { landed, lay, diamond, rested, readyAt, tick: s.tick });
+    await request('goto', { player: A.name, x: landed.x - .5 }); await sleep(1500); s = await request('snapshot');
+    // 2026-12-27: where an item is, is in the snapshot's list of what is visible, not in the item's own row (script mistake of the first run).
+    const back = s.visible.find(v => v.key === s.items.prong.key);
+    expect('R10-1:kept-when-picked-up', rested && !!back && back.place === A.name && s.items.prong.readyAt === readyAt, { place: back?.place ?? null, readyAt: s.items.prong.readyAt, was: readyAt, tick: s.tick, lying: s.shots.length });
+    // Its highest point and its hit are its own as well.
+    await request('case', { role: 'r10-apex' }); await place(.5, -3.5); await feat('hang', 'on_projectile_apex tell target.do-hold-10', { type: 'trident' }); await sleep(900);
+    await shoot(A, -80); await sleep(3800); s = await request('snapshot');
+    // 2026-12-27: in a whole run the arrows of earlier scenarios are still stuck in the ground; the shot meant is the one in the air (script mistake of the first whole run).
+    const flying = s.shots.filter(shot => !shot.stuck);
+    expect('R10-2:hangs-at-its-highest', flying.length === 1 && flying[0].gravity === false && flying[0].speed < 1e-6 && flying[0].y > 70 && rests(s, 'hang'), { shots: s.shots, readyAt: s.items.hang.readyAt, tick: s.tick });
+    await sleep(11000); await request('case', { role: 'r10-hit' }); await place(.5, -3.5); const cow = await cowAt({ x: 7.5 }); await feat('lift', 'on_projectile_hit tell target.do-toss-up-3', { type: 'trident' }); await sleep(900);
+    await shoot(A); let top = 64, hurt = 100; for (let i = 0; i < 10; i++) { const mob = (await request('snapshot')).mobs.cow; top = Math.max(top, mob.y); hurt = Math.min(hurt, mob.health); await sleep(90); } s = await request('snapshot');
+    expect('R10-3:tosses-what-it-strikes', hurt < 100 && top > 65.5 && rests(s, 'lift'), { top, hurt, readyAt: s.items.lift.readyAt, tick: s.tick });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

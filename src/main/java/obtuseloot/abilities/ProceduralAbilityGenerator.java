@@ -104,6 +104,7 @@ public class ProceduralAbilityGenerator {
     private List<AbilityDiversityIndex.AbilitySignature> comparedPool;
     private MechanicNicheTag comparedNiche;
     private final Map<String, PoolSimilarity> comparedTemplates = new HashMap<>();
+    private List<AbilityDiversityIndex.AbilitySignature> comparedKinds = List.of();
 
     public ProceduralAbilityGenerator(AbilityRegistry registry) {
         this(registry, null, null, null, null, true, ScoringMode.PROJECTION_WITH_CACHE, new AbilityDiversityIndex());
@@ -1183,11 +1184,14 @@ public class ProceduralAbilityGenerator {
             comparedPool = activePool;
             comparedNiche = dominantNiche;
             comparedTemplates.clear();
+            comparedKinds = AbilityDiversityIndex.kinds(activePool);
         }
+        List<AbilityDiversityIndex.AbilitySignature> kinds = comparedKinds;
         return comparedTemplates.computeIfAbsent(candidate.sourceId(), ignored -> {
             double sameNiche = 0.0D;
             double crossNiche = 0.0D;
-            for (AbilityDiversityIndex.AbilitySignature existing : activePool) {
+            // The greatest likeness to anything in the pool is the greatest likeness to any kind of thing in it.
+            for (AbilityDiversityIndex.AbilitySignature existing : kinds) {
                 double similarity = AbilityDiversityIndex.similarity(candidate, existing);
                 if (sameNiche(candidate, existing, dominantNiche)) {
                     sameNiche = Math.max(sameNiche, similarity);
