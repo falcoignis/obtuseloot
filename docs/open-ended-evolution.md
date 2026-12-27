@@ -1977,3 +1977,103 @@ world's safety is then not clearly ahead on these seeds, it is "behind".
     ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1201, then 1207
     # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1201 to 1206
     ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
+
+### The ninth registered run (2026-12-27)
+
+Made once, on the classes of `2f6072d` (the commit that put round 12 on `main`; its tree is that of `a1821a1`, which
+the classes were compiled from). Nothing was tuned and nothing repeated. Data and the verdict as the code printed it:
+`docs/data/open-ended-evolution/registered-2026-12-27-ninth/`.
+
+**The short run:** seeds 1201 to 1212, 24,000 turns, three worlds with deeds, all eight arms: 36 jobs, every one
+ended cleanly, no exception in any output.
+
+**Rows 1 to 6 passed in all three worlds, with the aids and without.** Row 7 is printed from this short run and
+passed everywhere too; the long run decides it (below).
+
+| With the aids | changing | living | steady |
+|---|---|---|---|
+| 1. Diversity lasts (abilities in 100 trips, last third) | 61.7 | 41.9 | 70.1 |
+| 2. Lineages born / lost, last third | 25.5 / 27.0 | 6.7 / 6.7 | 49.6 / 47.9 |
+| 3. Kinds of want served (random parents) | 29.8 (7.5) | 10.3 (1.2) | 38.7 (12.3) |
+| 4. Trips led (random parents) | 4.83 (0.36) | 0.84 (0.06) | 9.50 (0.63) |
+| 5. Ways of doing among 100 abilities that do | 31.9 | 24.8 | 26.9 |
+| 6. Worn items that do unasked something shown to help (random) | 16.9% (3.4%) | 32.6% (4.0%) | 20.1% (3.5%) |
+| 6. Health lost for each player in 1,000 turns (random) | 81.8 (105.9) | 64.6 (105.5) | 79.2 (104.2) |
+| 7. New working shapes per 1,000 turns, by thirds (not deciding) | 52.5, 70.5, 82.8 | 48.9, 60.5, 67.9 | 50.8, 63.6, 76.3 |
+
+**Against the hand-made kit, by the rule the owner decided (finding and safety both count), in the last third, this
+arm less the kit seed by seed:**
+
+| | Trips led | Health lost | The word |
+|---|---|---|---|
+| changing, with the aids | -1.09 ± 0.39 (-18% of 5.91) | -31.15 ± 3.08 (-28% of 112.93) | **not behind** (finding behind, safety ahead) |
+| living, with the aids | -0.61 ± 0.13 (-42% of 1.45) | -47.30 ± 5.38 (-42% of 111.93) | **not behind** (finding behind, safety ahead) |
+| steady, with the aids | +0.88 ± 0.47 (+10% of 8.62) | -33.30 ± 4.61 (-30% of 112.51) | **ahead** (finding level, safety ahead) |
+| changing, unaided (decides nothing) | -0.66 ± 0.32 (-11%) | -35.13 ± 4.24 (-31%) | not behind (finding behind, safety ahead) |
+| living, unaided (decides nothing) | -0.64 ± 0.10 (-44%) | -47.63 ± 3.75 (-43%) | not behind (finding behind, safety ahead) |
+| steady, unaided (decides nothing) | +0.87 ± 0.55 (+10%) | -27.03 ± 3.65 (-24%) | ahead (finding level, safety ahead) |
+
+Players of the plugin died less than half as often as the kit's (0.05 to 0.06 against 0.13 to 0.14 deaths for each
+player in 1,000 turns, last third, every world).
+
+**Against what I expected.** Rows 1 to 5 as expected. Row 6 passed, and not narrowly in the living world, where I had
+put the risk: 32.6 percent against 4.0 with random parents (28.66 ± 3.41). Against the kit: the living world as
+expected. In the changing world I expected finding about level and it is clearly behind (-18 percent); the word is
+"not behind" because health lost is clearly ahead. In the steady world I expected ahead and it is, though finding is
+this time level and not clearly ahead (+0.88 ± 0.47). I expected finding against the kit to be somewhat lower than in
+the eighth run: it is lower in the changing world and about where it was in the other two; the next paragraph says
+how much of that the seeds explain.
+
+**The long run:** seeds 1201 to 1206, 72,000 turns, the same three worlds, the plugin with its aids and random
+parents: 18 jobs, every one ended cleanly, no exception in any output. **Row 7 passed in all three worlds.**
+
+| New working shapes for each 1,000 turns, by thirds of 72,000 turns | changing | living | steady |
+|---|---|---|---|
+| the plugin with the aids | 71.6, 102.0, 110.2 | 59.0, 73.5, 75.6 | 67.2, 97.9, 110.9 |
+| random parents | 32.2, 29.6, 29.4 | 26.8, 22.3, 21.5 | 36.2, 35.7, 33.0 |
+| for comparison, the seventh run's long run (other seeds, the grammar before) | 71.2, 88.3, 85.7 | 51.8, 55.4, 60.9 | 76.3, 100.1, 116.7 |
+
+The row asks that the last third have no less than half as many as the middle third and beat random parents. Here
+the last third has more than the middle third in all three worlds, as I expected. In the same long run, finding in
+the living world levels off as it did before (trips led by thirds 0.50, 0.84, 0.73, health lost 80.3, 47.9, 48.7);
+in the steady world it keeps climbing (6.2, 13.4, 16.7).
+
+**Has the larger grammar thinned out what the earlier runs measured?** By the criteria fixed beforehand: no, every
+row passes and the plugin is behind the kit nowhere. Beyond the criteria, read from the registered data after the run
+(so this paragraph decides nothing): the ninth run was set beside the seventh and eighth, which measured the grammar
+before the five acts, twelve other seeds each. Nine measures, three worlds, with the aids and without, last third
+(`compared-with-the-seventh-and-eighth.txt` beside the data):
+
+- **Finding is where it was.** Trips led with the aids: changing 4.83 (earlier 4.74 and 5.81), living 0.84 (0.84 and
+  0.87), steady 9.50 (10.04 and 9.38). The changing world's -18 percent against the kit lies between the seventh
+  run's -20 percent and the eighth's -4: that number moves this much from one set of seeds to the next, on the same
+  code.
+- **Two cells of 54 are lower by more than twice the error of the difference:** kinds of want served in the changing
+  world with the aids (29.8 against 35.9, -17 percent), and the share of worn items that help unasked in the steady
+  world without the aids (10 percent against 18). In the changing world with the aids, diversity (-10 percent) and
+  health lost (+11 percent) lean the same way without reaching that mark.
+- **Three cells are higher by as much,** all without the aids: new working shapes in the changing world (92.0
+  against 74.4 for each 1,000 turns, +24 percent, more than four times the error) and in the living world (+14
+  percent), and diversity in the changing world (+13 percent).
+- Among 54 comparisons two or three such cells are expected from seeds alone. The one thing that stands out beyond
+  that is more new shapes without the aids, which is what more acts to draw from would do.
+
+So this run shows no cost of the five acts that the model can measure, and the changing world with the aids is the
+place to watch in the next run. This is a comparison across different seeds; only a run of both grammars on the same
+seeds could say more, and none was made.
+
+**What this does and does not show.**
+
+- In the model, by what was fixed beforehand: with five more acts, one more reading and five more starting abilities
+  to draw from, the owner's four requirements (rows 1 to 4), plenty of different things done (5), what is done
+  unasked selected for by something measured (6) and new kinds of ability still coming after 72,000 turns (7) all
+  hold, and the plugin with its aids is not behind the hand-made kit in any of the three worlds.
+- The living world is still the weak place: 42 percent fewer finds than the kit, and "not behind" rests wholly on
+  the health spared. Nothing in rounds 9 to 12 was meant to change that and nothing did.
+- It says nothing about what the five acts are worth to players. The model gives them no worth, so all it can show
+  is that adding them has not cost what it does measure.
+- "Not judged: growth" fails in all three worlds, with the aids and without, as before: abilities do not keep
+  getting larger, which the owner does not ask for (variety in place of growth, 2026-12-24).
+- A model is not a server with players, and the selection aids were on in what decides.
+
+Seeds 1201 to 1212 are used up.
