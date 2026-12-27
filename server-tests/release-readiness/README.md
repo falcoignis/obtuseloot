@@ -1993,3 +1993,26 @@ and passed on the final one at its first run on each.
   rise or the hair's (`play-yaml-r13-thirteenth-bounce-all-pass`).
 
 The whole kit on the final jar is in the next entry.
+
+### 2026-12-27: the whole kit on the final jar of round 13 (`ec0091f`)
+
+Purpur 26.2, the jar built from `ec0091f`, one run of each, nothing repeated. Nothing failed.
+
+| Storage | Play | After a restart | Storage run |
+|---|---|---|---|
+| files | 284 of 284 | 8 of 8 | passed |
+| SQLite | 284 of 284 | 8 of 8 | passed |
+| MySQL | 284 of 284 | 8 of 8 | passed |
+
+| Beside a guard (files) | Play | After a restart |
+|---|---|---|
+| WorldGuard | 38 of 38 | 8 of 8 |
+| GriefPrevention | 40 of 40 | 8 of 8 |
+
+A play run took about 1,650 seconds of the 2,100 it is given. Evidence: `play-*-r13-ninth-fixes-*`,
+`storage-*-r13-ninth-fixes-*` and `play-yaml-companions-r13-ninth-fixes-guards-*`. Both test tiers on the same code:
+1,257 tests with 0 failures and 5 skipped; the slow tier 56 with 0 failures and 8 skipped.
+
+The whole kit was begun four times on this round's later jars and stopped or cut off three times, each noted above:
+cut off by its own time limit (274 passed, none failed), then stopped by me twice when a review's finding changed
+the code under test (280 passed, none failed, each time). No run of it on any of these jars had a failed check.
