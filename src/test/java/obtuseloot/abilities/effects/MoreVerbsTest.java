@@ -320,6 +320,9 @@ class MoreVerbsTest {
             assertEquals(0, f.count("cow."), "and what hunts nobody is left alone");
             assertEquals(List.of("harm", "harm"), f.asked);
             assertTrue(shown.bonds.lure(shown.likeness), "whatever strikes it strikes nothing");
+            assertSame(shown.likeness, shown.bonds.drawnTo(zombie, body.player), "one that was drawn finds the likeness again, not the holder");
+            assertNull(shown.bonds.drawnTo(kept, body.player), "not one the holder may not turn");
+            assertNull(shown.bonds.drawnTo(cow, body.player), "nor one that was never after them");
             // One that turns back to the holder is turned again, and each is asked about only once.
             hunted[0] = body.player;
             shown.ticks(10);
@@ -330,6 +333,7 @@ class MoreVerbsTest {
             shown.ticks(1);
             f.sees("cue LURE_GONE", "likeness.remove()");
             assertFalse(shown.bonds.lure(shown.likeness));
+            assertNull(shown.bonds.drawnTo(zombie, body.player), "and none once the likeness is gone");
         }
     }
 

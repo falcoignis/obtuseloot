@@ -1119,3 +1119,35 @@ visible. The script was corrected, the expectation not, and it then passed (the 
 First runs of R10-2 and R10-3, with the change (Purpur 26.2, files): both passed (the trident hung still at y 112
 without gravity and the item rested; the cow was hurt, rose to y 67 and the item rested). Neither was run on the jar
 from before the change; R10-1 is the control for the mechanism all three share.
+
+2026-12-27, the first whole run with R10 (files, `9bdf155`): play 206 of 207, **R10-2 failing**, restart 8 of 8.
+The evidence: three shots in the world, two of them arrows of earlier scenarios stuck in the ground at y 64, the
+third the trident at y 112, without gravity and still, and the item resting. The check as written asked that the
+trident be the only shot in the world, which holds when the scenario runs alone and not in a whole run. That was a
+mistake in how the check was written, not in what it is for: it now takes the one shot that is not stuck in the
+ground, and asks of it what it asked before. The failing evidence is kept, and the whole run on files is made again.
+
+2026-12-27, the rest of that first whole round with R10 (`9bdf155`): storage passed on files, SQLite and MySQL; the
+guards scenarios passed beside WorldGuard (36 of 36) and GriefPrevention (38 of 38). **The play runs on SQLite and
+MySQL were cut off by the kit's own time limit** before their summaries (the checks of rounds 9 and 10 made a whole
+play run longer than the 1,150 seconds it was given; the run on files ended inside it by seconds). The limit for a
+play run is now 1,500 seconds (`run.sh`), and the three play runs are made again. Two things seen in the cut-off run
+on SQLite, both kept:
+
+- **N7-4 `likeness` failed once**: half a second after the blow the likeness stood and the zombie was after the
+  holder, not the likeness. It had passed in every run before.
+- The server did not answer for 15 seconds once, four minutes in. Its thread was in the probe's own search for a test
+  item that happens to have a wanted ability (up to 1,500 new items a kind, each with its abilities chosen, in one
+  tick). That is the kit's cost, not the plugin's in play; it says that choosing a new item's abilities is not free,
+  which is measured apart (see the status entry of the day).
+
+- N7-4b `stays-drawn`, added 2026-12-27 before its first run, because of the failure above: from half a second after
+  the blow, what the zombie is after is read ten times a second for three seconds; in at least 27 of the 30 readings
+  it is the likeness.
+- N7-4c, added 2026-12-27 before its first run. Three runs of N7-4b alone, with every turn of the zombie written down,
+  saw no turn at all, and three before them saw the holder in 2 readings of 30 once: the turn back is the zombie's own
+  look for the nearest player, which the game makes at odd moments. So the probe raises that look on purpose (`finds`:
+  the event the server raises when a creature finds the nearest player, answered the way the server answers it).
+  `found-again-is-the-likeness`: while the likeness stands, a zombie that was drawn and finds the holder is after the
+  likeness when the event is settled (asked: the holder; settled: the likeness). `and-the-holder-once-it-is-gone`:
+  after the likeness is gone the same look leaves the zombie after the holder.

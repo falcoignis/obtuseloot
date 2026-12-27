@@ -309,6 +309,17 @@ public final class Bonds {
         server.cue(player, at, Cue.LURE, player.getHeight());
         draw(lure);
     }
+    /**
+     * The likeness a creature stays after when it would find the holder again, or null. A creature looks for the
+     * nearest player at moments of its own, and one that was drawn can find the holder by that look while the
+     * likeness stands: seen on a server, a zombie was after the holder again for a few ticks until the next look
+     * round the likeness turned it back. So the finding itself is turned, for as long as the likeness stands. Only
+     * a creature that was asked about and may be turned.
+     */
+    public LivingEntity drawnTo(Mob mob, Player from) {
+        var lure = lures.get(from.getUniqueId());
+        return lure != null && now < lure.until && lure.likeness.isValid() && Boolean.TRUE.equals(lure.asked.get(mob.getUniqueId())) ? lure.likeness : null;
+    }
     /** Whatever is after the holder is after the likeness instead, where the holder may turn it. */
     private void draw(Lure lure) {
         for (Entity near : lure.likeness.getNearbyEntities(DRAWS, DRAWS, DRAWS)) {

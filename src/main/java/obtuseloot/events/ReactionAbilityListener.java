@@ -148,6 +148,12 @@ public final class ReactionAbilityListener implements Listener {
         if (!(event.getTarget() instanceof Player player)) return;
         // Smoke Veil lasts longer than the blow that raised it, and this is where a creature would find the player again.
         if (FINDING.contains(event.getReason()) && obtuseloot.abilities.effects.Wards.veiled(player.getUniqueId())) { event.setCancelled(true); return; }
+        // A creature drawn to the holder's likeness finds the likeness again, not the holder.
+        var bonds = obtuseloot.abilities.verbs.Bonds.live();
+        if (bonds != null && FINDING.contains(event.getReason()) && event.getEntity() instanceof org.bukkit.entity.Mob mob) {
+            var likeness = bonds.drawnTo(mob, player);
+            if (likeness != null) { event.setTarget(likeness); return; }
+        }
         react(player, AbilityTrigger.ON_NOTICED, false, 1, event, true);
     }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

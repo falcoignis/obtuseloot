@@ -286,6 +286,15 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var row = new LinkedHashMap<String, Object>(); row.put("player", event.getPlayer().getName()); row.put("from", from.getX()); row.put("to", to.getX()); row.put("cancelled", event.isCancelled());
         row.put("listens", core().getEquipmentAbilities().listens(event.getPlayer(), AbilityTrigger.ON_WORLD_SCAN)); row.put("tick", Bukkit.getCurrentTick()); notes.put("crossed:" + event.getPlayer().getName(), row);
     }
+    /** What each creature the kit made turned to and why, as the game first asked and as it was settled. */
+    private final List<Map<String, Object>> turns = new ArrayList<>();
+    private void turned(org.bukkit.event.entity.EntityTargetEvent event, String when) {
+        for (var named : mobs.entrySet()) if (named.getValue().equals(event.getEntity())) { var row = new LinkedHashMap<String, Object>();
+            row.put("mob", named.getKey()); row.put("when", when); row.put("tick", Bukkit.getCurrentTick()); row.put("reason", event.getReason().name());
+            row.put("to", event.getTarget() == null ? null : event.getTarget().getType().name()); row.put("cancelled", event.isCancelled()); turns.add(row); }
+    }
+    @EventHandler(priority = EventPriority.LOWEST) public void turnAsked(org.bukkit.event.entity.EntityTargetEvent event) { turned(event, "asked"); }
+    @EventHandler(priority = EventPriority.MONITOR) public void turnSettled(org.bukkit.event.entity.EntityTargetEvent event) { turned(event, "settled"); }
     @EventHandler(priority = EventPriority.LOWEST) public void onLanded(org.bukkit.event.entity.ProjectileHitEvent event) {
         if (!(event.getEntity().getShooter() instanceof Player shooter)) return;
         var at = event.getEntity().getLocation(); var row = new LinkedHashMap<String, Object>(); row.put("block", event.getHitBlock() != null); row.put("hit", event.getHitEntity() == null ? null : event.getHitEntity().getType().name()); row.put("x", at.getX()); row.put("y", at.getY());
@@ -326,6 +335,12 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 if (request.getProperty("air") != null) player.setRemainingAir(Integer.parseInt(request.getProperty("air")));
                 if (request.getProperty("fire") != null) player.setFireTicks(Integer.parseInt(request.getProperty("fire")));
                 if (request.getProperty("rest") != null) player.setStatistic(Statistic.TIME_SINCE_REST, Integer.parseInt(request.getProperty("rest"))); // phantoms come for those who have not slept
+            }
+            case "finds" -> { // the game's own look for the nearest player, raised and answered as the server does it
+                var mob = mobs.get(request.getProperty("mob"));
+                var event = new org.bukkit.event.entity.EntityTargetLivingEntityEvent(mob, player, org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER);
+                Bukkit.getPluginManager().callEvent(event);
+                if (!event.isCancelled()) mob.setTarget((LivingEntity) event.getTarget());
             }
             case "hurt" -> { // through the server's own damage path, with the game's own kind of damage
                 var kind = (org.bukkit.damage.DamageType) org.bukkit.damage.DamageType.class.getField(request.getProperty("type").toUpperCase(Locale.ROOT)).get(null);
@@ -831,6 +846,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("shots", world.getEntitiesByClass(AbstractArrow.class).stream().map(shot -> { var row = new LinkedHashMap<String, Object>(); row.put("x", shot.getLocation().getX()); row.put("y", shot.getLocation().getY());
             row.put("gravity", shot.hasGravity()); row.put("speed", shot.getVelocity().length()); row.put("z", shot.getLocation().getZ()); row.put("vx", shot.getVelocity().getX()); row.put("stuck", shot.isInBlock()); return row; }).toList());
         result.put("likeness", world.getEntitiesByClass(Mannequin.class).stream().map(Entity::getEntityId).toList());
+        result.put("turns", turns.size() > 60 ? new ArrayList<>(turns.subList(turns.size() - 60, turns.size())) : new ArrayList<>(turns));
         result.put("entities", world.getEntities().stream().filter(e -> !(e instanceof Player)).map(e -> e.getType().name()).sorted().toList());
         synchronized (warnings) { result.put("warnings", List.copyOf(warnings)); }
         write("snapshot.json", result);
