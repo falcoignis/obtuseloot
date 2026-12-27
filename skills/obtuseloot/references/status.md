@@ -1,5 +1,50 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-27 (late night): round 12: a ride on one's own shot, a creature's nature, an inherited tune; three faults fixed, one of them already on `main`
+
+No tag. Round 11 is on `main` since #456 (`358ddc8`). Nothing here was asked of the owner and nothing waits on them.
+The owner's last word on the alpha stands ("Don't worry about alpha, just keep going", 2026-12-26).
+
+- **Why:** the owner asked for more unusual abilities (2026-12-25, `references/decisions.md`). These are the next
+  three. 24 acts and 32 starting abilities now; base abilities are unchanged at 57.
+- **hitch** (starting ability Parting Shot, on a shot loosed with less than 8 health): the holder sits on a shot of
+  their own for up to 2 to 20 seconds or until it lands and is set down where their body last fitted. The fall after
+  it never hurts, and the shot they rode never hurts them, by a hit or otherwise. A crossbow's rocket is a shot too.
+  Guards are asked as for a thrown pearl: along the way, and where the ride ends the holder arrives as by a pearl or
+  is back where they got on.
+- **mimic** (Borrowed Nature, a click at a creature): one effect that is the creature's nature, for 5 to 60 seconds,
+  by a table of kinds. Only what moves a body, lets it see or breathe, or shows it. I took haste out before the
+  merge because it also quickens the arm. Never from a player; nothing is done to the creature.
+- **tune** (Family Air, on a kill): five notes of the item's own as five dials over a scale without half steps, in
+  one of nine voices. A birth moves one note or changes the voice, so kin can be told by ear. Costs nothing.
+- **Three faults found and fixed, each with a failing run kept:**
+  1. A rider who got off in mid-air was struck at once by the arrow they rode (R12-2, 3 damage). New code, found by
+     the kit.
+  2. **Already on `main`:** a blink refused by GriefPrevention handed out an ender pearl. `put` and `swap` ask to
+     arrive as a pearl would, and GriefPrevention gives the pearl back when it refuses; none was thrown. Found by
+     reading its code, confirmed by a control on the jar from before (G8: one pearl in hand). A pearl that appears
+     during a refused arrival is now taken again.
+  3. A rocket that carries a star hurt whoever rode it (control R12-6 on `1ffec50`: 5.65 health). Parting Shot
+     answers a shot loosed with less than 8 health, so its holder could have died of their own way out. Found by
+     reading the riding code again; a whole-kit run begun on `1ffec50` was stopped after three minutes for it.
+- **The criteria of the ninth registered run are committed** (`docs/open-ended-evolution.md`), before any number
+  exists: seeds 1201 to 1212, and 1201 to 1206 for a long run that decides row 7 on this larger grammar. The run is
+  made on the merged state and recorded in its own change.
+- **Verified on `781fb72`:** quick tier 1,233 tests, 0 failed, 5 skipped; slow tier 56, 0 failed, 8 skipped. New
+  server checks on Purpur 26.2, all written down before their first runs: R12-1 to R12-6 (eleven) pass; G8 and G9
+  pass beside GriefPrevention and beside WorldGuard. Three mistakes of the test script on first runs are corrected
+  and recorded in the kit's README. Whole server kit on that state: play 234 of 234 and restart 8 of 8 on files, SQLite and MySQL; storage passed
+  on all three; guards 38 of 38 beside WorldGuard and 40 of 40 beside GriefPrevention. The commit after
+  `781fb72` changes documents and comments only: this entry, the kit's results, and the date of this round's
+  notes, which I had written a day ahead.
+- **Not verified:** how a ride, a borrowed effect or a tune look and sound in a player's own game (no graphical
+  client); whether a real client's fall after a ride is spared as the test client's reported fall was; anything
+  beside Vulcan; real players. The test world gives the three acts no worth. Selection aids remain on. No
+  registered run measures this state yet.
+- **My decisions, the owner's to overturn:** the costs of hitch (200, and 20 a second) and mimic (60, and 10 a
+  second) are set by hand; what each creature lends is a table I wrote; a ride that ends where a pearl is not let in
+  takes the holder back to where they got on; a sneak held from before the shot does not end a ride, as with a view.
+
 ## 2026-12-27 (night): round 11: eyes that go with a shot or a creature, a sky of one's own, how the holder stands; two faults of a view fixed
 
 No tag. Round 10 is on `main` since #455 (`cda647c`). Nothing here was asked of the owner and nothing waits on them.

@@ -34,7 +34,7 @@ public final class Verbs {
                 new Show(words.particles()), new Sound(words.sounds()), new Give(words.effects()),
                 new MoreVerbs.Carry(), new MoreVerbs.Ride(), new MoreVerbs.Tether(), new MoreVerbs.Lure(), new MoreVerbs.Recall(),
                 new MoreVerbs.Guide(), new MoreVerbs.Gather(), new MoreVerbs.Lantern(), new MoreVerbs.Strew(),
-                new Follow(), new MoreVerbs.Sky())) byName.put(verb.name(), verb);
+                new Follow(), new MoreVerbs.Sky(), new Hitch(), new Mimic(), new Tune())) byName.put(verb.name(), verb);
     }
     public Verb get(String name) { return byName.get(name); }
     public Collection<Verb> all() { return byName.values(); }
@@ -252,7 +252,98 @@ public final class Verbs {
         }
     }
 
+    /**
+     * The holder goes along with a shot of their own, sitting on it, and is set down where it comes to rest. A shot still
+     * at hand is climbed onto; one farther off is joined as a pearl would take them there, and whoever guards the place
+     * is asked. A hook on a line is no ride.
+     */
+    static final class Hitch extends Verb {
+        Hitch() { super(new Sense.Skill("hitch", Set.of(Reach.OWN), List.of(Dial.count("lasts", 2, 20)), false, false, false), 200, 20, "lasts"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "carries you along with it for up to " + seconds(count("lasts", args)); }
+        @Override public String noun(List<String> args) { return "Stowaway"; }
+        @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
+            Player player = doing.player();
+            if (!(doing.subject() instanceof Projectile shot) || shot instanceof org.bukkit.entity.FishHook || !stage.mayHitch(player, shot)) return null;
+            return doing(doing, args, () -> stage.hitch(player, shot, count("lasts", args) * 20L));
+        }
+    }
+
+    /**
+     * The holder takes after a creature they met: what its kind is known for is theirs for a while. Nothing is done to
+     * the creature, so nobody is asked about it. A kind that is not in {@link #LENDS} has nothing to lend, and neither
+     * has another player.
+     */
+    static final class Mimic extends Verb {
+        /** What each kind lends, both by the game's own names. Only what moves a body or lets it see or breathe: nothing that makes a blow harder or softer. */
+        static final Map<String, String> LENDS = Map.ofEntries(
+                Map.entry("dolphin", "dolphins_grace"),
+                Map.entry("cod", "water_breathing"), Map.entry("salmon", "water_breathing"), Map.entry("tropical_fish", "water_breathing"),
+                Map.entry("pufferfish", "water_breathing"), Map.entry("squid", "water_breathing"), Map.entry("turtle", "water_breathing"),
+                Map.entry("axolotl", "water_breathing"), Map.entry("guardian", "water_breathing"), Map.entry("drowned", "water_breathing"),
+                Map.entry("tadpole", "water_breathing"), Map.entry("nautilus", "water_breathing"),
+                Map.entry("glow_squid", "glowing"),
+                Map.entry("bat", "night_vision"), Map.entry("cat", "night_vision"), Map.entry("fox", "night_vision"),
+                Map.entry("spider", "night_vision"), Map.entry("cave_spider", "night_vision"),
+                Map.entry("chicken", "slow_falling"), Map.entry("parrot", "slow_falling"), Map.entry("bee", "slow_falling"),
+                Map.entry("allay", "slow_falling"), Map.entry("phantom", "slow_falling"),
+                Map.entry("rabbit", "jump_boost"), Map.entry("frog", "jump_boost"), Map.entry("goat", "jump_boost"), Map.entry("slime", "jump_boost"),
+                Map.entry("horse", "speed"), Map.entry("skeleton_horse", "speed"), Map.entry("zombie_horse", "speed"),
+                Map.entry("wolf", "speed"), Map.entry("ocelot", "speed"),
+                Map.entry("strider", "fire_resistance"), Map.entry("blaze", "fire_resistance"), Map.entry("magma_cube", "fire_resistance"),
+                Map.entry("shulker", "levitation"));
+        Mimic() { super(new Sense.Skill("mimic", Set.of(Reach.MET), List.of(Dial.count("lasts", 5, 60)), false, false, false), 60, 10, "lasts"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "lets you take after it for " + seconds(count("lasts", args)); }
+        @Override public String noun(List<String> args) { return "Mimicry"; }
+        @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
+            Player player = doing.player();
+            if (!(doing.subject() instanceof LivingEntity creature) || creature instanceof Player || !creature.isValid()) return null;
+            String lends = LENDS.get(doing.at().kind());
+            int ticks = count("lasts", args) * 20;
+            if (lends == null || !stage.canGive(player, lends, ticks)) return null;
+            return doing(doing, args, () -> stage.mimic(player, creature, lends, ticks));
+        }
+    }
+
     // ------------------------------------------------------------------ only for show
+
+    /**
+     * Five notes on one of the game's note sounds, where the holder or the thing is. It changes nothing. Each note is a
+     * dial of its own, so a line hands its tune down and a birth that turns one dial moves one note a step: kin sound
+     * alike, and the longer two lines have been apart the less they do.
+     */
+    static final class Tune extends Verb {
+        static final List<String> VOICES = List.of("harp", "bell", "chime", "flute", "pling", "xylophone", "guitar", "banjo", "bit");
+        /** Ten steps of a five-note scale, in half steps above the lowest note the game plays: any five of them sound well together. */
+        static final int[] SCALE = {0, 2, 4, 7, 9, 12, 14, 16, 19, 21};
+        private static final List<String> NOTES = List.of("first", "second", "third", "fourth", "fifth");
+        Tune() {
+            super(new Sense.Skill("tune", Set.of(Reach.HOLDER, Reach.TOWARD), dials(), false, true, false), 0, 0, null);
+        }
+        private static List<Dial> dials() {
+            var dials = new java.util.ArrayList<Dial>();
+            dials.add(Dial.of("voice", VOICES));
+            for (String note : NOTES) dials.add(Dial.count(note, 0, SCALE.length - 1));
+            return dials;
+        }
+        /** The tune as half steps above the lowest note. */
+        int[] halfSteps(List<String> args) {
+            int[] steps = new int[NOTES.size()];
+            for (int at = 0; at < steps.length; at++) steps[at] = SCALE[count(NOTES.get(at), args)];
+            return steps;
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            var notes = new StringBuilder();
+            for (String note : NOTES) notes.append(notes.isEmpty() ? "" : " ").append(count(note, args) + 1);
+            return "plays its tune on a " + words(value("voice", args)) + " (" + notes + ")";
+        }
+        @Override public String noun(List<String> args) { return title(value("voice", args)) + " Refrain"; }
+        @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
+            Player player = doing.player();
+            // A tune of the holder's own goes with them; one about a thing stays where the thing was.
+            var at = doing.self() ? null : new Location(player.getWorld(), doing.at().x(), doing.at().y(), doing.at().z());
+            return doing(doing, args, () -> stage.tune(player, at, value("voice", args), halfSteps(args)));
+        }
+    }
 
     /** Particles, in one of a few shapes, where the holder or the thing is. They change nothing. */
     static final class Show extends Verb {

@@ -210,6 +210,16 @@ class VerbsTest {
         assertEquals("While it is equipped: keeps the sky at noon for your eyes. Only if you: time night.",
                 Sense.parse("on_worn when holder.time is night tell holder.do-sky-noon-60").explain(acts));
         assertEquals("When you start to sneak: shows you the sky as at dusk for 30 s.", Sense.parse("on_sneak tell holder.do-sky-dusk-30").explain(acts));
+        // Round 12: going along with a shot, taking after a creature, and a tune of the item's own.
+        assertEquals("When you shoot or throw: your shot (carries you along with it for up to 10 s). Only if you: health below 8.",
+                Sense.parse("on_shoot when holder.health below 8 tell target.do-hitch-10").explain(acts));
+        assertEquals(200 + 20 * 10, acts.ticks(Sense.parse("on_shoot tell target.do-hitch-10").tell().getFirst()));
+        assertEquals("Hold it and right-click a creature: that creature (lets you take after it for 30 s).",
+                Sense.parse("on_entity_inspect tell target.do-mimic-30").explain(acts));
+        assertEquals(60 + 10 * 30, acts.ticks(Sense.parse("on_entity_inspect tell target.do-mimic-30").tell().getFirst()));
+        assertEquals("When you slay a creature: plays its tune on a harp (1 3 5 6 8).", Sense.parse("on_slay tell holder.do-tune-harp-0-2-4-5-7").explain(acts));
+        assertEquals(0, acts.ticks(Sense.parse("on_slay tell holder.do-tune-harp-0-2-4-5-7").tell().getFirst()), "a tune is only for show");
+        assertEquals("Slayer's Harp Refrain", Sense.parse("on_slay tell holder.do-tune-harp-0-2-4-5-7").name(acts));
         assertEquals("Striking Flame Burst and Amethyst Block Call", Sense.parse("on_strike tell target.do-show-flame-burst + target.do-sound-block.amethyst_block.chime-12").name(acts));
         assertEquals("Maker's Cat Call", Sense.parse("on_craft tell holder.do-sound-entity.cat.purr-10").name(acts));
         // A base ability's act is still called by the ability's name, and costs what the ability costs.
