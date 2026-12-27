@@ -60,7 +60,7 @@ import obtuseloot.movement.Thrown;
  * <p>Nothing here decides whether something may be done; whoever calls has asked. Everything runs on the server thread.
  *
  * <p>A player is only ever moved in ways the game itself has and an anticheat can follow: a speed set once, a teleport,
- * the ability to fly, the game's own size and effects. Each of them is {@link Moved marked}.
+ * the ability to fly, the game's own glide, size and effects. Each of them is {@link Moved marked}.
  */
 public final class Stage implements Listener {
     private static Stage live;
@@ -71,8 +71,11 @@ public final class Stage implements Listener {
     private long now;
     /** What joins two things for a while has a keeper of its own, which begins and ends with this one. */
     private final Bonds bonds;
+    /** So has what is done to a body in the air. */
+    private final Aloft aloft;
+    public Aloft aloft() { return aloft; }
 
-    private Stage(Plugin plugin) { this.plugin = plugin; this.bonds = Bonds.start(server()); }
+    private Stage(Plugin plugin) { this.plugin = plugin; this.bonds = Bonds.start(server()); this.aloft = new Aloft(inTheAir()); }
     public static Stage start(Plugin plugin) {
         if (live != null) live.stop();
         live = new Stage(plugin);
@@ -82,6 +85,7 @@ public final class Stage implements Listener {
     }
     public void stop() {
         bonds.stop();
+        aloft.stop(); flares.clear();
         for (var viewing : new ArrayList<>(views.values())) end(viewing, true);
         for (var ride : new ArrayList<>(hitched.values())) alight(ride, true);
         rode.clear(); tunes.clear();
@@ -98,8 +102,9 @@ public final class Stage implements Listener {
         now++;
         sizes(); holds(); views(); hitches(); landings(); shots(); notices(); tunes();
         bonds.tick();
+        aloft.tick();
         if (now % 10 == 0) auras();
-        if (now % 20 == 0) effects();
+        if (now % 20 == 0) { effects(); flares.values().removeIf(until -> now > until); }
     }
 
     // ------------------------------------------------------------------ who sees and hears
@@ -478,7 +483,7 @@ public final class Stage implements Listener {
         if (!event.isFlying() && hovering(event.getPlayer()) && !event.getPlayer().isOnGround()) event.setCancelled(true);
     }
     /** Another world has its own rules for who flies there. */
-    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { drop(event.getPlayer()); bonds.ended(event.getPlayer()); }
+    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { drop(event.getPlayer()); bonds.ended(event.getPlayer()); aloft.gone(event.getPlayer()); }
 
     // ------------------------------------------------------------------ being thrown
 
@@ -541,6 +546,98 @@ public final class Stage implements Listener {
         if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player player)) return;
         var landing = soft.remove(player.getUniqueId());
         if (landing != null && player.getFallDistance() <= landing.fall) event.setCancelled(true);
+    }
+
+    // ------------------------------------------------------------------ in the air
+
+    /** Whether a glide could begin: see {@link Aloft#mayGlide}. Whoever hangs, rides a shot or looks from elsewhere is not theirs to move. */
+    public boolean maySoar(Player player, boolean leaving) {
+        return !hitched(player) && !viewing(player) && !hovering(player) && aloft.mayGlide(player, leaving);
+    }
+    /**
+     * The game folds the glide of whoever has no wings, every tick, and asks first. A glide of ours is kept up for as
+     * long as {@link Aloft} has it; when it is over the game is let fold it, which it does on the next tick.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onFold(org.bukkit.event.entity.EntityToggleGlideEvent event) {
+        if (!event.isGliding() && event.getEntity() instanceof Player player && aloft.keeps(player)) event.setCancelled(true);
+    }
+    /**
+     * Last of all that may refuse a fall's hurt: a landing something else has softened, here or in another plugin, is
+     * no hard landing and spends no spring.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+    public void onSpring(EntityDamageEvent event) {
+        if (event.getCause() == EntityDamageEvent.DamageCause.FALL && event.getEntity() instanceof Player player
+                && aloft.lands(player, player.getFallDistance())) event.setCancelled(true);
+    }
+    private record AirLook(Particle particle, String shape, Sound sound, float pitch) { }
+    private static AirLook look(Aloft.Cue cue) {
+        return switch (cue) {
+            case SPREAD -> new AirLook(Particle.CLOUD, "ring", Sound.ITEM_ARMOR_EQUIP_ELYTRA, 1.2f);
+            case FOLDED -> new AirLook(Particle.POOF, "burst", Sound.ENTITY_PHANTOM_FLAP, 0.8f);
+            case COILED -> new AirLook(Particle.ITEM_SLIME, "ring", Sound.BLOCK_SLIME_BLOCK_PLACE, 1.2f);
+            case SPRUNG -> new AirLook(Particle.ITEM_SLIME, "burst", Sound.ENTITY_SLIME_JUMP, 1.0f);
+            case SETTLED -> new AirLook(Particle.POOF, "burst", Sound.BLOCK_SLIME_BLOCK_FALL, 0.8f);
+        };
+    }
+    private Aloft.Server inTheAir() {
+        return new Aloft.Server() {
+            @Override public void cue(Player source, Location at, Aloft.Cue cue, double tall) {
+                var look = look(cue);
+                var seen = audience(source, at);
+                puff(seen, at, look.particle, Motion.points(look.shape, tall, now));
+                play(seen, at, look.sound, look.pitch);
+            }
+            @Override public void spark(Player source, Location at) { puff(audience(source, at), at, Particle.CLOUD, List.of(new Vector())); }
+            @Override public boolean grounded(Player player) { return player.isOnGround(); }
+            @Override public void spread(Player player) { player.setGliding(true); }
+            @Override public void toss(Player player, double speed, double spared) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!player.isOnline() || player.isDead() || Thrown.player(player, new Vector(0, speed, 0)) == null) return;
+                    player.setFallDistance(0);
+                    if (spared > 0) soft.put(player.getUniqueId(), new Landing(now, spared));
+                    trails.put(player.getUniqueId(), now + 8);
+                });
+            }
+            @Override public void spare(Player player, double fall) { soft.put(player.getUniqueId(), new Landing(now, fall)); }
+            @Override public void moved(Player player, int ticks) { Moved.mark(player, ticks); }
+            @Override public void cushion(Player player) {
+                player.setFallDistance(0);
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 1200, 0, true, false, true));
+            }
+        };
+    }
+
+    /** The bursts of ours that are still about, and until when: what they would do to whoever stands near is refused. */
+    private final Map<UUID, Long> flares = new HashMap<>();
+    /**
+     * One of the game's own fireworks bursts there at once: it does not fly and its launch is not heard. Whoever may
+     * know the holder is there sees it, and it hurts nobody: see {@link #onHurtByFlare}. No oftener than every two
+     * seconds for one holder.
+     */
+    public void flare(Player source, Location at, org.bukkit.FireworkEffect effect) {
+        if (at.getWorld() == null || !source.isOnline() || often(source, "flare", 40)) return;
+        var seen = audience(source, at);
+        if (seen.isEmpty()) return;
+        var burst = at.getWorld().spawn(at, org.bukkit.entity.Firework.class, made -> {
+            made.setVisibleByDefault(false);
+            made.setSilent(true);
+            made.setPersistent(false);
+            var meta = made.getFireworkMeta();
+            meta.addEffect(effect);
+            made.setFireworkMeta(meta);
+            flares.put(made.getUniqueId(), now + 40);
+        });
+        // Something refused it a place in the world: then there is nothing to show.
+        if (!burst.isValid()) { flares.remove(burst.getUniqueId()); return; }
+        for (Player viewer : seen) viewer.showEntity(plugin, burst);
+        burst.detonate();
+    }
+    /** A burst of the game's hurts whoever stands near it. Ours is for show: before anybody else hears of the hurt, it is refused. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onHurtByFlare(EntityDamageByEntityEvent event) {
+        if (flares.containsKey(event.getDamager().getUniqueId())) event.setCancelled(true);
     }
 
     // ------------------------------------------------------------------ being somewhere else
@@ -954,12 +1051,14 @@ public final class Stage implements Listener {
         if (notice != null) notice.bar.removeAll();
         // Before the game saves them: a rider who leaves would take the mount along, and a carried creature would be dropped unseen.
         bonds.gone(player);
+        aloft.gone(player);
     }
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());
         if (viewing != null) end(viewing, false);
         drop(event.getEntity());
         bonds.ended(event.getEntity());
+        aloft.gone(event.getEntity());
     }
     /** Whatever really hurts a player who carries a creature has them set it down. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

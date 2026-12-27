@@ -582,7 +582,7 @@ public class AbilityRegistry {
      * looks from there, a spear that vaults over what it strikes, armor that makes its wearer one block tall, and armor
      * that makes them three. The rest are in the same spirit, and between them use every verb and every way an ability
      * can come back, so that all of it is there for lines to recombine. Those with a name of their own came with the
-     * verbs that join two things for a while (2026-12-25).
+     * verbs that join two things for a while (2026-12-25) and with every verb since.
      */
     private final List<Starter> starters = List.of(
             starter("on_projectile_apex tell target.do-hold-10 + target.do-view-10"),
@@ -617,7 +617,10 @@ public class AbilityRegistry {
             starter("Noonday Helm", "on_worn when holder.time is night tell holder.do-sky-noon-60", obtuseloot.artifacts.EquipmentRole.HELMET),
             starter("Parting Shot", "on_shoot when holder.health below 8 tell target.do-hitch-10"),
             starter("Borrowed Nature", "on_entity_inspect tell target.do-mimic-30"),
-            starter("Family Air", "on_slay tell holder.do-tune-harp-0-2-4-5-7"));
+            starter("Family Air", "on_slay tell holder.do-tune-harp-0-2-4-5-7"),
+            starter("Open Arms", "on_sneak tell holder.do-soar-10", obtuseloot.artifacts.EquipmentRole.CHESTPLATE),
+            starter("Springheel", "on_jump tell holder.do-bounce-3", obtuseloot.artifacts.EquipmentRole.BOOTS),
+            starter("Signal Arrow", "on_projectile_land tell target.do-flare-star-red-yellow-trail"));
     public List<Starter> starters() { return starters; }
 
     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */

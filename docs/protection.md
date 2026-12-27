@@ -118,6 +118,8 @@ The plain acts of evolved abilities:
 | follow, sky | the holder's eyes, which go with a shot or a creature and do nothing to it; a sky shown to the holder alone | none |
 | hitch | the holder, who goes along with a shot of their own | enter: for the shot's place when it is joined from farther than 4 blocks off, and every half second along the way; where the ride ends they arrive as by a pearl, or are back where they got on |
 | mimic, tune | the holder, who takes after a creature that is left as it was; notes anybody near hears | none |
+| soar, bounce | the holder, who glides by their own steering or is thrown back up where they landed | none: whoever guards a place stops a glider at its edge as they stop anybody walking |
+| flare | nothing: a burst that is seen and heard, whose hurt to whatever stands near is refused | none |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is

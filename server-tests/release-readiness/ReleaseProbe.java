@@ -300,6 +300,16 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var at = event.getEntity().getLocation(); var row = new LinkedHashMap<String, Object>(); row.put("block", event.getHitBlock() != null); row.put("hit", event.getHitEntity() == null ? null : event.getHitEntity().getType().name()); row.put("x", at.getX()); row.put("y", at.getY());
         row.put("listens", core().getEquipmentAbilities().listens(shooter, AbilityTrigger.ON_PROJECTILE_LAND)); row.put("fits", !shooter.collidesAt(at)); row.put("cancelled", event.isCancelled()); notes.put("landed", row);
     }
+    /** Every firework that bursts (2026-12-27): where, what stars it had by the game's names for shape and dye, and how it was made to be seen and heard. */
+    private final List<Map<String, Object>> bursts = new ArrayList<>();
+    @EventHandler(priority = EventPriority.MONITOR) public void onBurst(org.bukkit.event.entity.FireworkExplodeEvent event) {
+        var rocket = event.getEntity(); var at = rocket.getLocation(); var row = new LinkedHashMap<String, Object>(); row.put("x", at.getX()); row.put("y", at.getY()); row.put("z", at.getZ());
+        java.util.function.Function<List<org.bukkit.Color>, String> dyes = colors -> colors.stream().map(c -> { var dye = org.bukkit.DyeColor.getByFireworkColor(c); return dye == null ? String.format("%06x", c.asRGB()) : dye.name(); }).collect(java.util.stream.Collectors.joining(","));
+        row.put("stars", rocket.getFireworkMeta().getEffects().stream().map(e -> e.getType().name() + ":" + dyes.apply(e.getColors()) + ":" + dyes.apply(e.getFadeColors()) + ":"
+                + (e.hasTrail() && e.hasFlicker() ? "trail+twinkle" : e.hasTrail() ? "trail" : e.hasFlicker() ? "twinkle" : "plain")).toList());
+        row.put("cancelled", event.isCancelled()); row.put("silent", rocket.isSilent()); row.put("shownToAll", rocket.isVisibleByDefault());
+        bursts.add(row); notes.put("bursts", new ArrayList<>(bursts));
+    }
     private EquipmentSlot slot(Properties request) { return EquipmentSlot.valueOf(request.getProperty("slot", "HAND")); }
     private void put(Player player, EquipmentSlot slot, ItemStack stack) {
         player.getInventory().setItem(slot, stack); core().getEquipmentAbilities().reconcile(player);
@@ -488,6 +498,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "mode" -> player.setGameMode(GameMode.valueOf(request.getProperty("mode")));
             case "invisible" -> player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 2000, 0, false, false));
             case "hide" -> player.hidePlayer(this, Bukkit.getPlayerExact(request.getProperty("other")));
+            case "visible" -> player.removePotionEffect(PotionEffectType.INVISIBILITY); // undoes "invisible" before the two thousand ticks are over
+            case "stand" -> stands.put(request.getProperty("name", "stand"), world.spawn(new Location(world, Double.parseDouble(request.getProperty("x", "2.5")), 64, Double.parseDouble(request.getProperty("z", "0.5"))),
+                    org.bukkit.entity.ArmorStand.class)); // an armour stand on the lane: something that is not alive and that a blast of the game's breaks
             case "console" -> notes.put("console", Bukkit.dispatchCommand(Bukkit.getConsoleSender(), request.getProperty("command")));
             case "wanderer" -> { // an animal that always wants to be somewhere else, as one that has just begun to stroll does
                 var mob = mobs.get(request.getProperty("name")); var to = new Location(world, Double.parseDouble(request.getProperty("x")), 64, Double.parseDouble(request.getProperty("z", "0.5")));
@@ -589,6 +602,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         core().getArtifactManager().registerItem(item); items.put(request.getProperty("item", role), item); return item;
     }
     private final Map<String, Mob> mobs = new LinkedHashMap<>();
+    private final Map<String, org.bukkit.entity.ArmorStand> stands = new LinkedHashMap<>();
     private static final List<String> READ = List.of("step_height", "water_movement_efficiency", "block_interaction_range", "sneaking_speed", "oxygen_bonus",
             "submerged_mining_speed", "movement_efficiency");
     private Artifact sensing(Player player, String name, EquipmentSlot slot, String type, String... programs) throws Exception {
@@ -828,7 +842,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("y", player.getLocation().getY()); row.put("z", player.getLocation().getZ()); row.put("mode", player.getGameMode().name()); row.put("scale", player.getAttribute(Attribute.SCALE).getValue());
             row.put("velocity", List.of(player.getVelocity().getX(), player.getVelocity().getY(), player.getVelocity().getZ())); row.put("fall", player.getFallDistance());
             row.put("vehicle", player.getVehicle() == null ? null : player.getVehicle().getType().name()); row.put("passengers", player.getPassengers().stream().map(e -> e.getType().name()).toList());
-            row.put("sneaking", player.isSneaking()); row.put("blocking", player.isBlocking());
+            row.put("sneaking", player.isSneaking()); row.put("blocking", player.isBlocking()); row.put("gliding", player.isGliding());
             row.put("flying", player.isFlying()); row.put("allowFlight", player.getAllowFlight()); row.put("flySpeed", player.getFlySpeed());
             row.put("through", player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() != null ? player.getSpectatorTarget().getType().name() : null);
             var eyes = player.getGameMode() == GameMode.SPECTATOR ? player.getSpectatorTarget() : null; // where the player looks from, and the sky they alone are shown
@@ -845,6 +859,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var visible = new ArrayList<Map<String, Object>>(); for (var item : world.getEntitiesByClass(Item.class)) visible.add(shown("ground", item.getItemStack()));
         for (var player : Bukkit.getOnlinePlayers()) for (var item : player.getInventory().getContents()) if (item != null) visible.add(shown(player.getName(), item)); result.put("visible", visible); result.put("dispensed", dispensed);
         result.put("players", players); result.put("loot", loot); result.put("notes", notes);
+        var standing = new LinkedHashMap<String, Object>(); for (var entry : stands.entrySet()) standing.put(entry.getKey(), entry.getValue().isValid()); result.put("stands", standing);
         var seen = new LinkedHashMap<String, Object>();
         for (var entry : mobs.entrySet()) { var mob = entry.getValue(); var row = new LinkedHashMap<String, Object>(); row.put("valid", mob.isValid()); row.put("x", mob.getLocation().getX()); row.put("z", mob.getLocation().getZ());
             row.put("y", mob.getLocation().getY()); row.put("scale", mob.getAttribute(Attribute.SCALE).getValue()); row.put("ai", mob.hasAI()); row.put("health", mob.getHealth()); row.put("gravity", mob.hasGravity()); row.put("rising", mob.getVelocity().getY());

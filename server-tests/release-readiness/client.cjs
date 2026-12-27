@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, bursts: 0, kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     const c = this.client = mc.createClient({ host: '127.0.0.1', port: 25598, username: this.name, auth: 'offline', version: '26.1' });
     c.on('position', p => { this.x = p.x; this.y = p.y; this.z = p.z; c.write('teleport_confirm', { teleportId: p.teleportId }); });
@@ -42,7 +42,7 @@ class Player {
     // P1 to P7: every message about this player's own movement, as parsed and as it came (the bytes after the packet's number).
     c.on('packet', (data, meta, buffer) => { const n = meta.name; if (!this.heardMoves || !(n === 'position' || n === 'abilities' || ((n === 'entity_velocity' || n === 'entity_update_attributes' || n === 'entity_teleport' || n === 'sync_entity_position') && data.entityId === this.entityId))) return;
       this.heardMoves.push({ at: Date.now(), name: n, data: JSON.parse(JSON.stringify(data, (k, v) => typeof v === 'bigint' ? String(v) : v)), raw: buffer.toString('hex') }); });
-    c.on('entity_status', p => { if (p.entityStatus === 3) this.gone.add(p.entityId); });
+    c.on('entity_status', p => { if (p.entityStatus === 3) this.gone.add(p.entityId); if (p.entityStatus === 17) this.bursts++; }); // 17: a firework this player's game is told to burst (2026-12-27)
     c.on('entity_destroy', p => p.entityIds.forEach(id => this.gone.add(id)));
     c.on('update_health', p => { if (p.health <= 0) { this.fallen = true; this.deaths++; c.write('client_command', { actionId: 'perform_respawn' }); } });
     c.on('respawn', () => c.write('player_loaded', {}));
@@ -1122,6 +1122,76 @@ async function play() {
     from = [A.notes.length, B.notes.length]; await A.sneak(true); await sleep(1700); await A.sneak(false);
     const bell = heard(A, from[0], [1.68, .5, .84, .56]);
     expect('R12-5:another-item-another-tune-in-another-voice', JSON.stringify(bell.pitches) === JSON.stringify([1.68, .5, .84, .84, .56]) && bell.voices.length === 1 && bell.voices[0] !== mine.voices[0], { bell, harp: mine.voices });
+  });
+  // Round 13 (R13-1 to R13-10, added 2026-12-27, before their first run): a glide without wings, landings that throw back up, a burst in the item's own shape and colours.
+  await scenario('r13-soar', async () => {
+    // Whether the holder glides, ten times a second.
+    const watch = async ms => { const began = Date.now(), seen = []; while (Date.now() - began < ms) { const p = me(await request('snapshot')); seen.push({ t: Date.now() - began, gliding: p.gliding, health: p.health }); await sleep(100); } return seen; };
+    // Straight up, half a block a tick, saying it is in the air as a player's game would.
+    const climb = async blocks => { A.jumping = true; for (let i = 0; i < blocks * 2; i++) { A.y += .5; await sleep(50); } };
+    await request('case', { role: 'r13-soar' }); await place(.5, 4.5); await request('state', { health: 20 }); await feat('arms', 'on_sneak tell holder.do-soar-4'); await sleep(900);
+    await A.sneak(true); let s = await request('snapshot'); await A.sneak(false);
+    expect('R13-1:standing-on-the-ground-there-is-nothing-to-glide-from', me(s).gliding === false && !rests(s, 'arms'), { gliding: me(s).gliding, readyAt: s.items.arms.readyAt, tick: s.tick });
+    // Twelve blocks up. Without wings the game folds a glide within a tick; this one is the item's and stays.
+    await climb(12); s = await request('snapshot'); const before = me(s).gliding; A.client.write('player_input', { inputs: { shift: true } }); await sleep(150); A.client.write('player_input', { inputs: { shift: false } });
+    const flown = await watch(3200); s = await request('snapshot');
+    expect('R13-2:in-the-air-they-glide-without-wings', before === false && flown.length >= 15 && flown.every(r => r.gliding === true) && rests(s, 'arms'), { before, sightings: flown.length, gliding: flown.filter(r => r.gliding).length, readyAt: s.items.arms.readyAt, tick: s.tick });
+    // Four seconds on the dial: then it lets go of them, twelve blocks up, and that fall does not hurt.
+    const after = await watch(1800), over = after.findIndex(r => r.gliding === false); await A.fall(64); s = await request('snapshot');
+    expect('R13-2:for-the-time-on-the-dial-and-come-down-unhurt', over >= 0 && after.slice(over).every(r => r.gliding === false) && near(me(s).y, 64) && me(s).health === 20, { over: over < 0 ? null : after[over].t, y: me(s).y, health: me(s).health, hurtBy: me(s).hurtBy });
+    // A glide of twenty seconds that reaches the ground after two is over there. What a landing on wings costs is the game's own affair and is only written down.
+    await request('state', { health: 20 }); await feat('long', 'on_sneak tell holder.do-soar-20'); await sleep(900); await climb(6); A.client.write('player_input', { inputs: { shift: true } }); await sleep(150); A.client.write('player_input', { inputs: { shift: false } });
+    await sleep(500); s = await request('snapshot'); const up = me(s).gliding; await A.fall(64); s = await request('snapshot');
+    expect('R13-3:on-the-ground-the-glide-is-over', up === true && me(s).gliding === false && near(me(s).y, 64), { up, gliding: me(s).gliding, y: me(s).y, health: me(s).health, hurtBy: me(s).hurtBy });
+  });
+  await scenario('r13-bounce', async () => {
+    const climb = async blocks => { A.jumping = true; for (let i = 0; i < blocks * 2; i++) { A.y += .5; await sleep(50); } }, drop = async blocks => { await climb(blocks); await A.fall(64); await sleep(300); };
+    // A fall that is over the moment the ground is reached, with nothing after it: what the server does about the landing is read at once.
+    const land = async () => { while (A.y - .5 > 64) { A.y -= .5; await sleep(50); } A.y = 64; A.jumping = false; await sleep(150); };
+    await request('case', { role: 'r13-bounce' }); await place(.5, 4.5); await request('state', { health: 20 });
+    await drop(8); let s = await request('snapshot'); const plain = me(s).health;
+    expect('R13-4:a-fall-of-eight-blocks-hurts-whoever-has-no-spring', plain < 20, { plain, hurtBy: me(s).hurtBy });
+    // One charge that only crafting brings back: the jump that begins each climb cannot wind the spring again.
+    await request('state', { health: 20 }); await feat('heel', 'on_jump holds 1 by on_craft tell holder.do-bounce-2'); await sleep(900); await hop(A);
+    let pushes = A.pushes; A.thrown = null; await climb(8); await land(); s = await request('snapshot'); const first = { pushes: A.pushes - pushes, thrown: A.thrown, health: me(s).health, hurtBy: me(s).hurtBy };
+    // Six tenths of eight blocks is 4.8, which takes a speed of 0.89 blocks a tick straight up.
+    expect('R13-4:a-spring-throws-them-back-up-by-a-share-of-the-fall-unhurt', first.pushes === 1 && !!first.thrown && Math.abs(first.thrown.y - .8896) < .02 && Math.abs(first.thrown.x) < .01 && Math.abs(first.thrown.z) < .01 && first.health === 20, first);
+    // The client has no body: thrown 3.6 blocks up by its second landing, it goes up three and a half and comes down by itself, as a player's game would.
+    pushes = A.pushes; A.thrown = null; await climb(6); await land(); const second = { pushes: A.pushes - pushes, thrown: A.thrown }; await climb(3.5); await A.fall(64); s = await request('snapshot'); second.health = me(s).health; second.hurtBy = me(s).hurtBy;
+    expect('R13-4:the-last-throw-is-smaller-and-comes-down-unhurt-too', second.pushes === 1 && !!second.thrown && Math.abs(second.thrown.y - .7572) < .02 && second.health === 20, second);
+    // 2026-12-27, after the first run: whoever is hurt is sent their speed by the game itself, so "no speed was set" could not hold for a fall that hurts (script mistake). What is asked now: no speed upward.
+    pushes = A.pushes; A.thrown = null; await drop(8); s = await request('snapshot');
+    expect('R13-4:a-spent-spring-spares-nothing', !(A.thrown && A.thrown.y > .1) && me(s).health < 20, { pushes: A.pushes - pushes, thrown: A.thrown, health: me(s).health, hurtBy: me(s).hurtBy });
+    // Whoever crouches means to stay down, and does, unhurt; the spring of three is then spent whole.
+    await request('state', { health: 20 }); await feat('heel2', 'on_jump holds 1 by on_craft tell holder.do-bounce-3'); await sleep(900); await hop(A);
+    pushes = A.pushes; await climb(8); await A.sneak(true); await land(); s = await request('snapshot'); const stayed = { pushes: A.pushes - pushes, health: me(s).health, sneaking: me(s).sneaking }; await A.sneak(false);
+    expect('R13-5:whoever-crouches-stays-down-unhurt', stayed.pushes === 0 && stayed.health === 20 && stayed.sneaking === true, stayed);
+    pushes = A.pushes; A.thrown = null; await drop(8); s = await request('snapshot'); // 2026-12-27: as above, no speed upward
+    expect('R13-5:and-the-spring-is-spent-whole', !(A.thrown && A.thrown.y > .1) && me(s).health < 20, { pushes: A.pushes - pushes, thrown: A.thrown, health: me(s).health });
+  });
+  await scenario('r13-flare', async () => {
+    const bursts = s => s.notes.bursts ?? [], crouch = async () => { await A.sneak(true); await sleep(400); await A.sneak(false); };
+    // The other player and a cow each within the five blocks a firework of the game's hurts in; nothing stands along the lane ahead.
+    await request('case', { role: 'r13-flare' }); await place(.5, -2.5); await request('state', { health: 20 }); await cowAt({ x: -1.5 }); await request('stand', { x: .5, z: 2.5 });
+    await feat('colours', 'on_sneak tell holder.do-flare-star-red-yellow-trail'); await sleep(900);
+    let s = await request('snapshot'), from = bursts(s).length, saw = [A.bursts, B.bursts]; const whole = [me(s).health, s.players.OLBeta.health, s.mobs.cow.health];
+    await crouch(); s = await request('snapshot'); let got = bursts(s).slice(from);
+    expect('R13-6:a-burst-in-the-items-shape-and-colours-above-its-holder', got.length === 1 && got[0].stars.length === 1 && got[0].stars[0] === 'STAR:RED:YELLOW:trail' && Math.abs(got[0].x - .5) < .1 && got[0].y > 67 && got[0].y < 69 && got[0].cancelled === false, got);
+    expect('R13-6:seen-by-whoever-is-near-and-not-heard-to-launch', A.bursts === saw[0] + 1 && B.bursts === saw[1] + 1 && got.length === 1 && got[0].silent === true && got[0].shownToAll === false, { A: A.bursts - saw[0], B: B.bursts - saw[1], silent: got[0]?.silent, shownToAll: got[0]?.shownToAll });
+    expect('R13-6:it-hurts-nobody', got.length === 1 && me(s).health === whole[0] && s.players.OLBeta.health === whole[1] && s.mobs.cow.health === whole[2] && s.mobs.cow.valid, { whole, now: [me(s).health, s.players.OLBeta.health, s.mobs.cow.health], hurtBy: [me(s).hurtBy, s.players.OLBeta.hurtBy] });
+    // R13-11, added 2026-12-27 before its first run: an armour stand two blocks from the holder is not alive, and a blast of the game's breaks one.
+    expect('R13-11:and-breaks-nothing', got.length === 1 && s.stands.stand === true, { stands: s.stands });
+    await sleep(2200); s = await request('snapshot'); from = bursts(s).length; await A.sneak(true); await A.sneak(false); await A.sneak(true); await A.sneak(false); await sleep(400); s = await request('snapshot');
+    expect('R13-7:no-oftener-than-every-two-seconds', bursts(s).length - from === 1, { bursts: bursts(s).length - from });
+    await feat('other', 'on_sneak tell holder.do-flare-creeper-lime-lime-both'); await sleep(2200); s = await request('snapshot'); from = bursts(s).length; await crouch(); s = await request('snapshot'); got = bursts(s).slice(from);
+    expect('R13-8:another-item-another-burst', got.length === 1 && got[0].stars[0] === 'CREEPER:LIME:LIME:trail+twinkle', got);
+    await feat('signal', 'on_projectile_land tell target.do-flare-burst-blue-white-twinkle', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 8, slot: 'OFF_HAND' }); await sleep(2200);
+    s = await request('snapshot'); from = bursts(s).length; await shoot(A); await sleep(2500); s = await request('snapshot'); got = bursts(s).slice(from); const landed = s.notes.landed;
+    expect('R13-9:a-burst-where-the-shot-came-down', got.length === 1 && got[0].stars[0] === 'BURST:BLUE:WHITE:twinkle' && !!landed && landed.block === true && Math.abs(got[0].x - landed.x) < 1 && Math.abs(got[0].y - landed.y - 1) < 1, { got, landed });
+    // Nobody learns of a hidden holder from what their item shows: the burst is theirs alone to see.
+    await feat('unseen', 'on_sneak tell holder.do-flare-ball-white-white-plain'); await request('invisible'); await sleep(2200); s = await request('snapshot'); from = bursts(s).length; saw = [A.bursts, B.bursts];
+    await crouch(); s = await request('snapshot'); await request('visible');
+    expect('R13-10:nobody-learns-of-a-hidden-holder-from-their-burst', bursts(s).length - from === 1 && A.bursts === saw[0] + 1 && B.bursts === saw[1], { bursts: bursts(s).length - from, A: A.bursts - saw[0], B: B.bursts - saw[1] });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

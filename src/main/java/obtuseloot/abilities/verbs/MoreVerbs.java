@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The verbs that join two things for a while (2026-12-25). What they set going is kept by {@link Bonds}; like every
- * verb they know no ability and never decide when they are used.
+ * The verbs that join two things for a while (2026-12-25), whose doings are kept by {@link Bonds}, and those of the air
+ * (2026-12-27), kept by {@link Aloft}. Like every verb they know no ability and never decide when they are used.
  */
 final class MoreVerbs {
     private MoreVerbs() { }
@@ -217,6 +217,92 @@ final class MoreVerbs {
             Player player = doing.player();
             var at = place(doing);
             return doing(doing, args, () -> { var bonds = Bonds.live(); if (bonds != null) bonds.strew(player, at, value("what", args)); });
+        }
+    }
+
+    // ------------------------------------------------------------------ in the air (2026-12-27), kept by Aloft
+
+    /**
+     * The holder glides as on wings they do not have, for a while and no longer than to the ground. It begins in the
+     * air, or at a jump; on the ground there is nothing to glide from. They steer themselves, so nobody is asked: where
+     * a player may not walk they may not glide either, and whoever guards the place says so as for any step.
+     */
+    static final class Soar extends Verb {
+        Soar() { super(new Sense.Skill("soar", Set.of(Reach.HOLDER), List.of(Dial.count("lasts", 2, 20)), false, false, false), 200, 20, "lasts"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "lets you glide without wings for up to " + seconds(count("lasts", args)); }
+        @Override public String noun(List<String> args) { return "Wingspan"; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            Player player = doing.player();
+            if (stage == null || !stage.maySoar(player, doing.occasion() == obtuseloot.abilities.AbilityTrigger.ON_JUMP)) return null;
+            return doing(doing, args, () -> stage.aloft().glide(player, count("lasts", args) * 20L));
+        }
+    }
+
+    /**
+     * The holder's next landings that would hurt throw them back up instead, by a share of the fall. Nothing but the
+     * holder is touched. A spring that is there and no emptier has nothing to gain.
+     */
+    static final class Bounce extends Verb {
+        Bounce() { super(new Sense.Skill("bounce", Set.of(Reach.HOLDER), List.of(Dial.count("times", 1, 5)), false, false, false), 100, 40, "times"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            int times = count("times", args);
+            return "has your next " + (times == 1 ? "hard landing" : times + " hard landings") + " within a minute throw you back up unhurt";
+        }
+        @Override public String noun(List<String> args) { return "Rebound"; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            Player player = doing.player();
+            int times = count("times", args);
+            if (stage == null || player.isDead() || stage.aloft().sprung(player) >= times) return null;
+            return doing(doing, args, () -> stage.aloft().spring(player, times));
+        }
+    }
+
+    /**
+     * One of the game's fireworks bursts above the holder or where the thing is: its shape, its color and the color it
+     * fades to are the item's own, so kin burst alike and a new line differs by one of them. It is seen and heard and
+     * does nothing else: it hurts nobody and breaks nothing.
+     */
+    static final class Flare extends Verb {
+        static final List<String> SHAPES = List.of("ball", "large_ball", "star", "burst", "creeper");
+        /** The game's sixteen dyes, by its own names. */
+        static final List<String> COLORS = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan",
+                "purple", "blue", "brown", "green", "red", "black");
+        static final List<String> FINISHES = List.of("plain", "trail", "twinkle", "both");
+        Flare() {
+            super(new Sense.Skill("flare", Set.of(Reach.HOLDER, Reach.TOWARD),
+                    List.of(Dial.of("shape", SHAPES), Dial.of("first", COLORS), Dial.of("then", COLORS), Dial.of("finish", FINISHES)), false, true, false), 0, 0, null);
+        }
+        /** The burst as the game has it. A word that cannot be read is the first of its dial, as everywhere. */
+        static org.bukkit.FireworkEffect effect(String shape, String first, String then, String finish) {
+            var type = switch (shape) {
+                case "large_ball" -> org.bukkit.FireworkEffect.Type.BALL_LARGE;
+                case "star" -> org.bukkit.FireworkEffect.Type.STAR;
+                case "burst" -> org.bukkit.FireworkEffect.Type.BURST;
+                case "creeper" -> org.bukkit.FireworkEffect.Type.CREEPER;
+                default -> org.bukkit.FireworkEffect.Type.BALL;
+            };
+            return org.bukkit.FireworkEffect.builder().with(type).withColor(color(first)).withFade(color(then))
+                    .trail(finish.equals("trail") || finish.equals("both")).flicker(finish.equals("twinkle") || finish.equals("both")).build();
+        }
+        private static org.bukkit.Color color(String name) {
+            return COLORS.contains(name) ? org.bukkit.DyeColor.valueOf(name.toUpperCase(java.util.Locale.ROOT)).getFireworkColor() : org.bukkit.DyeColor.WHITE.getFireworkColor();
+        }
+        private static String shape(String shape) {
+            return switch (shape) { case "large_ball" -> "great burst"; case "star" -> "star"; case "burst" -> "spray"; case "creeper" -> "creeper face"; default -> "burst"; };
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            String first = value("first", args), then = value("then", args);
+            return "lights a harmless " + words(first) + " " + shape(value("shape", args)) + (first.equals(then) ? "" : " that fades to " + words(then))
+                    + (self ? " above you" : " there");
+        }
+        @Override public String noun(List<String> args) { return title(value("first", args)) + " " + title(shape(value("shape", args))); }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            Player player = doing.player();
+            var here = player.getLocation();
+            // Above the holder's head, where it does not blind them; just above a thing, where it marks it.
+            var at = doing.self() ? here.clone().add(0, player.getHeight() + 2, 0) : new Location(here.getWorld(), doing.at().x(), doing.at().y() + 1, doing.at().z());
+            var effect = effect(value("shape", args), value("first", args), value("then", args), value("finish", args));
+            return doing(doing, args, () -> { if (stage != null) stage.flare(player, at, effect); });
         }
     }
 }

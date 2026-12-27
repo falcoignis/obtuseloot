@@ -323,6 +323,54 @@ inventory to give back the one thrown (read in its own code, and seen: control G
 hand after one refused blink). None was thrown, so each refusal was a free ender pearl. Now a pearl that appears
 during a refused arrival is taken again. Seen on a server (G8): no pearl, and the holder where they stood.
 
+## A glide without wings, landings that throw back up, and a burst in the family's colours (2026-12-27)
+
+Three more plain acts. What the first two set going is kept by a class of its own (`Aloft`), which is tested without a
+server, as `Bonds` is.
+
+**soar** (Open Arms, a chestplate, on crouching). The holder glides as on wings they do not have, for 2 to 20 seconds
+and no longer than to the ground. It begins in the air, or at a jump; standing on the ground there is nothing to glide
+from, and then nothing is spent. The glide is the game's own: the server folds the glide of whoever has no wings every
+tick and asks first, and for as long as the item has it the answer is no. So whatever the game does for a player on
+wings is the game's to do here too: how they steer, what a rocket in the hand does, and what a wall at speed or a
+hard landing costs. None of that was tried. When the time is up in the air the holder is let go of, and that fall
+does not hurt.
+Whoever glides already, on wings or otherwise, rides, swims, flies, sleeps or is a spectator cannot begin one, nor can
+whoever hangs in the air, rides a shot or looks from elsewhere on an item's account. It costs 200, and 20 for each
+second. Nobody is asked: the holder moves themselves, and whoever guards a place stops a glider at its edge as they
+stop anybody walking. It is marked for an anticheat for its whole length and three seconds after. If the plugin
+stops while somebody glides in the air, they are given the game's slow fall for a minute, which runs out by itself.
+Seen on a server (R13-1 to R13-3): crouching on the ground did nothing and cost nothing; twelve blocks up, a player
+without wings was gliding at every reading for the four seconds on the dial and then no longer, and the fall of
+twelve blocks from there cost nothing; a glide that reached the ground was over there. Not seen: how it steers and
+feels in a player's own game; the test client has no body and stays where it is.
+
+**bounce** (Springheel, boots, on a jump). The holder's next 1 to 5 landings that would hurt throw them back up
+instead, by six tenths of the fall and never more than 12 blocks, within a minute; then the spring is gone. The last
+throw comes down unhurt as well, since nothing would catch that fall. Whoever crouches as they land means to stay
+down, as on a block of slime, and does, unhurt; the spring is then spent whole. A landing something else has softened,
+in this plugin or another, is no hard landing and spends nothing: the spring is asked last of all. A spring that is
+there and no emptier has nothing to gain, and then nothing is spent. It costs 100, and 40 for each landing. Nothing
+but the holder is touched, so nobody is asked. Each throw is one speed set once, as every throw here is. Seen on a
+server (R13-4, R13-5): with no item a fall of eight blocks cost 5 health; with a spring of two it cost nothing and set
+a speed of 0.89 blocks a tick straight up (what carries a body 4.8 blocks), the next fall, of six, set 0.76 (3.6
+blocks) and coming down from that cost nothing, and a third fall of eight cost 5 again; a holder who crouched was not
+thrown and not hurt, and their next fall cost 5. Not seen: whether a player's own game follows the throw as the test
+client was made to.
+
+**flare** (Signal Arrow, whatever shoots, where a shot comes down). One of the game's fireworks bursts above the
+holder or where the thing is: five shapes, sixteen colours for the burst and sixteen for what it fades to, plain,
+with a trail, twinkling or both. Shape and colours are dials, so kin burst alike and an heir differs by one of them.
+It is for show only and costs nothing. A firework of the game's hurts whatever is alive within five blocks and breaks
+an armour stand; this one is refused that hurt before anybody else hears of it. It does not fly and its launch is not
+heard. It is shown to whoever may know the holder is there, so nobody learns of a hidden player from it. No oftener
+than every two seconds for one holder. Seen on a server (R13-6 to R13-11): one star, red fading to yellow with a
+trail, over the holder; both players' games were told of it; the holder, another player three blocks off, a cow and
+an armour stand two blocks off were left as they were, and with the refusal taken out (a control jar) the same burst
+cost them 3.3, 0.9 and 2.5 health and broke the armour stand; another item burst as a lime creeper face; a bow's burst
+appeared where its arrow struck; an invisible holder's burst reached their own game only. Not seen: how it looks and
+sounds.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

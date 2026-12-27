@@ -1391,3 +1391,75 @@ set down at x 32.2 with full health and no pearl. The script now asks for one si
 
 The eleven checks of R12 are among the 234 on each. Guards: 38 of 38 beside WorldGuard and 40 of 40 beside
 GriefPrevention, G8 and G9 among them, restart 8 of 8 each. No run reported the server not answering.
+
+## Round 13 (R13-1 to R13-10, seventeen checks, added 2026-12-27, before their first run)
+
+Three new plain acts: `soar` (the holder glides without wings), `bounce` (hard landings throw the holder back up) and
+`flare` (a harmless firework burst in the item's own shape and colours). They do not exist on the jar from before, so
+there is no control run on it. The probe now says of every player whether they glide, writes down every firework
+that bursts (where, its stars by the game's names for shape and dye, whether it was made silent and shown to all),
+and can end the invisibility it gives; the client counts the bursts its game is told of.
+
+- **R13-1** An item with `on_sneak tell holder.do-soar-4`. Sneaking while standing on the lane: no glide, and the item
+  does not rest.
+- **R13-2** Twelve blocks above the lane, saying it is in the air as a player's game would, the client sneaks. Not
+  gliding before; gliding at every one of at least fifteen readings over the next 3.2 seconds, though they have no
+  wings; the item rests. Within the 1.8 seconds after that the glide is over and stays over (four seconds on the
+  dial). The client then reports the fall of twelve blocks: they stand on the lane with full health.
+- **R13-3** An item with `on_sneak tell holder.do-soar-20`, six blocks up: gliding half a second after the sneak; after
+  coming down to the lane, not gliding. What the landing cost is written down and not judged: a landing on wings is
+  the game's own affair.
+- **R13-4** With no item, a fall of eight blocks costs health (the control). Then an item with
+  `on_jump holds 1 by on_craft tell holder.do-bounce-2` and one jump. A fall of eight blocks: one speed is set on the
+  holder, straight up, 0.89 blocks a tick within 0.02 (what carries a body 4.8 blocks), and they have full health.
+  A fall of six blocks: one speed, 0.76 within 0.02 (3.6 blocks); the client then goes up three and a half blocks and
+  comes down, as a thrown player would, and still has full health. A third fall of eight blocks: no speed is set and
+  it costs health.
+- **R13-5** An item with a spring of three and one jump. A fall of eight blocks with sneak held: no speed is set, full
+  health. The next fall of eight blocks, not sneaking: no speed is set and it costs health.
+- **R13-6** The other player three blocks behind the holder and a cow two blocks behind, both within the five blocks
+  in which a firework of the game's hurts. An item with `on_sneak tell holder.do-flare-star-red-yellow-trail`. On
+  sneaking, one firework bursts: one star, shape star, red fading to yellow, with a trail, over the holder (within 0.1
+  of them along the lane, between 3 and 5 blocks above it), not refused. It was made silent and not shown to all;
+  both players' games are told of one burst. The holder, the other player and the cow have the health they had.
+- **R13-7** Sneaking twice within about a second: one burst.
+- **R13-8** Another item with `on_sneak tell holder.do-flare-creeper-lime-lime-both`: one burst, a creeper face, lime
+  to lime, trail and twinkle.
+- **R13-9** A bow with `on_projectile_land tell target.do-flare-burst-blue-white-twinkle`, loosed along the lane: one
+  burst, shape burst, blue fading to white, twinkling, within a block of where the arrow struck a block and about a
+  block above it.
+- **R13-10** The holder made invisible, an item with `on_sneak tell holder.do-flare-ball-white-white-plain`: one
+  firework bursts, the holder's game is told of it and the other player's is not.
+
+Not checked by these: how a glide feels and steers in a real game (the test client has no body and stays where it
+is); how a burst looks; whether a real player's game follows a throw as the test client is made to.
+
+### 2026-12-27: first run of R13 (Purpur 26.2, files as storage)
+
+Run with `ONLY='r13-'`: 16 of 18 (the seventeen of R13 and the kit's own). Fifteen of the seventeen passed as
+written. Evidence: `play-yaml-r13-first-run-two-script-mistakes`.
+
+- **Two script mistakes, one cause.** "R13-4: a spent spring spares nothing" and "R13-5: and the spring is spent
+  whole" each asked that a fall which costs health sets no speed on the holder. It always does: the game itself sends
+  whoever is hurt their speed. Both falls did cost health (15 of 20) and neither threw anybody. Corrected in the
+  script with a dated comment: the two checks now ask that no speed upward was set. Nothing in the plugin changed for
+  this.
+- **Written down, not judged (R13-3):** coming down six blocks while gliding cost no health.
+
+### An armour stand beside a burst (R13-11, added 2026-12-27, before its first run)
+
+A burst of the game's hurts what is alive within five blocks, and an armour stand, which is not alive, is broken by
+it. The probe can now put an armour stand on the lane and says whether it still stands.
+
+- **R13-11** In the scenario of R13-6 an armour stand two blocks from the holder: after the burst it stands.
+
+### 2026-12-27: second run of R13 and a control (Purpur 26.2, files as storage)
+
+- **Control**, on a jar built from the same code with the one line taken out that refuses a burst's hurt
+  (`ONLY='r13-flare'`): "R13-6: it hurts nobody" failed (the holder lost 3.3 health, the other player 0.9, the cow
+  2.5, each by `ENTITY_EXPLOSION` from a `FIREWORK_ROCKET`) and "R13-11: and breaks nothing" failed (the armour stand
+  was gone). The other seven passed. So both checks fail when the burst is the game's own. Evidence:
+  `play-yaml-r13-control-burst-hurts`.
+- **The real jar** (`ONLY='r13-'`): 19 of 19 (the eighteen of R13 and the kit's own), restart 8 of 8. The two
+  corrected checks: each fall cost 5 health and the speed the game sent with the hurt pointed down (-0.16), not up.
+  Evidence: `play-yaml-r13-second-run-all-pass`.
