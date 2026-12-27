@@ -104,7 +104,8 @@ public class ReputationFeedListener implements Listener {
         context.resetTransient();
     }
 
-    @EventHandler(ignoreCancelled = true)
+    /** Watched only, and so last: a hurt that an ability or another plugin then refuses was no brush with death. */
+    @EventHandler(ignoreCancelled = true, priority = org.bukkit.event.EventPriority.MONITOR)
     public void onPlayerDamaged(EntityDamageEvent event) {
         // A blow an ability only asked about was never struck.
         if (obtuseloot.protection.Questions.asked(event) || !(event.getEntity() instanceof Player player)) {

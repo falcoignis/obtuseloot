@@ -676,7 +676,8 @@ class MoreVerbsTest {
                 assertEquals(starter.name(), GuardedActsTest.evolved(f, starter.sense().encode()).name(), "as an item shows it");
             }
             assertEquals(java.util.Set.of("Shepherd's Shoulders", "Borrowed Legs", "Drover's Line", "Shed Skin", "Second Thoughts", "Falconer's Arrow", "Gravity Well",
-                    "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air"), names);
+                    "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air",
+                    "Open Arms", "Springheel", "Signal Arrow"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
         }

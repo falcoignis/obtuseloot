@@ -1,5 +1,67 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-27 (round 13): a glide without wings, landings that throw back up, a burst in family colours; ten reviews, and a leaver's fall is kept as a number, not as an effect
+
+No tag. Round 12 and the ninth run are on `main` (`c66a374`); this round is four commits over that (`ec0091f`).
+Nothing here was asked of the owner and nothing waits on them. The owner's last word on the alpha stands ("Don't
+worry about alpha, just keep going", 2026-12-26).
+
+- **Why:** the owner asked for more unusual abilities (2026-12-25, `references/decisions.md`) and liked this batch
+  when I named it. 27 acts and 35 starting abilities now; base abilities are unchanged at 57.
+- **soar** (starting ability Open Arms, a chestplate, on crouching): the holder glides as on wings they do not have
+  for 2 to 20 seconds and no longer than to the ground. Let go of in the air, they come down unhurt.
+- **bounce** (Springheel, boots, on a jump): the next 1 to 5 landings that would hurt throw the holder back up by
+  six tenths of the fall, within a minute. Crouching stays down, unhurt.
+- **flare** (Signal Arrow, where a shot comes down): one of the game's fireworks in the item's own shape and
+  colours, for show only. The server never bursts it: it is made, shown, told to burst in the players' games and
+  taken away within one tick, so it hurts nothing, wakes nobody and is heard by no sculk.
+- **Ten independent reviews: 49 findings confirmed and dealt with** (10, 10, 5, 4, 5, 5, 6, 3, 1), **and the tenth,
+  of the last narrowed rule alone, found nothing.** Each review read the fixes for the one before, and a second
+  reader checked every finding against the server's own code. The first two found what mattered most: the burst as
+  first built took place on the server; a leaver came back into a fall nothing spared; a throw was answered as a
+  jump. The later ones were mostly about two small mechanisms, each rebuilt several times:
+  1. **A speed sent to a player can look like a jump to the server.** Settled form: an upward speed sent to a player
+     (a throw of the plugin's, the knock of a blow, an explosion's push, a mace's smash) makes the first jump the
+     server sees within four ticks plus the connection's delay (two seconds at most) not a jump, unless its first
+     step is exactly a jump's and the speed was plainly another. Honey's half is a jump's step where honey is under
+     them; a knock another plugin changed counts as changed, whatever order plugins are asked in. A push that is
+     sent to nobody's own game, as a perched dragon's wing gives, does not count.
+  2. **Whoever leaves in the air with a spared fall before them.** Five forms handed out the game's slow fall, and
+     each review found new holes beside other slow-fall effects (potions cut short or replaced, effects left on or
+     taken away early). **I dropped that design after the sixth review.** Now the number of blocks that was to be
+     spared and the time it had left are written on the player as they go, and when they are back the plugin spares
+     that fall itself, as it does for anyone who stays. No effect is given or touched. The time a fall is spared
+     (twenty seconds) now runs only while the player moves, so one whose connection died, whom the server keeps
+     hanging for half a minute, and one whose game is still loading the world, lose none of it; leaving and
+     returning gains none. Nobody is taken for landed on the server's word alone: there must be no fall behind them
+     and something under their feet.
+- **Verified on the final state:** both test tiers (1,257 tests with 0 failures and 5 skipped; the slow tier 56 with
+  0 failures and 8 skipped). The whole server kit on the jar of `ec0091f`, one run of each, nothing failed: play 284
+  of 284 with 8 of 8 after a restart on files, on SQLite and on MySQL; the storage run on each; beside WorldGuard 38
+  of 38 and beside GriefPrevention 40 of 40. Round 13 has 42 numbered checks in it (R13-1 to R13-43, one withdrawn
+  with the design). Every check added after a review was first run on the build before its fix and failed there as
+  meant; one such control passed where it should have failed, which was a mistake in the script and is noted with
+  its correction. Runs, controls and corrections are in the kit's README.
+- **Not verified:** how a glide steers and feels and how a burst looks and sounds in a player's own game, and
+  whether a real client shows the burst at all (the test client has no graphics and no body: it reports the
+  positions a game would); anything beside Vulcan (no test bed); a slow connection's jump window (unit tests, and
+  the test client standing in for one); the knock of a creature's blow and the push of an explosion (the wiring for
+  the explosion is untested on a server); a real dragon (the test's own plugin gives the push its wing would); a
+  plugin that strikes a second player from inside a blow; a spring kept through a view (unit test only); a view that
+  begins during a spared fall; a glide refused in water or on a ladder at its start (unit tests only); WorldGuard's
+  own fall-damage flag; real players. Known and left: a jump made pressed against a slab or stair edge, or right
+  after a move of less than a sixteenth of a block, within that short time after a speed was sent, is taken for the
+  speed once; one who holds still off the ground (on a ladder, in a boat at rest) keeps a spared fall for as long as
+  they do not move; a mark stays on a player if the plugin is switched off while the server runs on and they join
+  meanwhile, and then comes to nothing unless they are in the air at their next join with it. The test world gives
+  the three acts no worth. Selection aids remain on. No registered run measures this state yet.
+- **My decisions, the owner's to overturn:** the costs of soar (200, and 20 a second) and bounce (100, and 40 a
+  landing) are set by hand; a spring has the last word on a landing and takes only what everybody else let through,
+  and a ward is not looked at for a landing a spring waits for; the jump rule above with its numbers; a spared
+  fall's twenty seconds run only while the player moves; a view is refused to a glider; a spring's minute pauses
+  during a view; a burst is shown to nobody further than 64 blocks; a play run of the server kit is given 2,100
+  seconds (it takes about 1,650).
+
 ## 2026-12-27 (after round 12): the ninth registered run is made; rows 1 to 7 hold on the larger grammar; the plugin is not behind the kit
 
 No tag. Round 12 is on `main` since #457 (`2f6072d`). Nothing here was asked of the owner and nothing waits on them.

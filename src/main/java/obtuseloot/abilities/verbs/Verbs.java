@@ -34,7 +34,8 @@ public final class Verbs {
                 new Show(words.particles()), new Sound(words.sounds()), new Give(words.effects()),
                 new MoreVerbs.Carry(), new MoreVerbs.Ride(), new MoreVerbs.Tether(), new MoreVerbs.Lure(), new MoreVerbs.Recall(),
                 new MoreVerbs.Guide(), new MoreVerbs.Gather(), new MoreVerbs.Lantern(), new MoreVerbs.Strew(),
-                new Follow(), new MoreVerbs.Sky(), new Hitch(), new Mimic(), new Tune())) byName.put(verb.name(), verb);
+                new Follow(), new MoreVerbs.Sky(), new Hitch(), new Mimic(), new Tune(),
+                new MoreVerbs.Soar(), new MoreVerbs.Bounce(), new MoreVerbs.Flare())) byName.put(verb.name(), verb);
     }
     public Verb get(String name) { return byName.get(name); }
     public Collection<Verb> all() { return byName.values(); }
@@ -159,6 +160,8 @@ public final class Verbs {
         @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
             // Another player is never frozen: a blow that lands is no leave to take them out of the fight.
             if (!(doing.subject() instanceof Entity held) || !held.isValid() || held.isInsideVehicle() || held instanceof Player && !doing.self() || stage.holding(held)) return null;
+            // Whoever glides by an item is not hung in the air out of the glide they have just paid for.
+            if (held instanceof Player glides && stage.aloft().gliding(glides)) return null;
             if (!(held instanceof LivingEntity) && !(held instanceof Projectile) || !may(doing, held, true)) return null;
             return doing(doing, args, () -> stage.hold(held, count("lasts", args) * 20L));
         }

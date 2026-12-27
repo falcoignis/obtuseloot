@@ -64,7 +64,10 @@ problems() { # name: unexpected ObtuseLoot log lines and exceptions; Mojang's ke
     | grep -vE "Duplicated artifact '|api\.minecraftservices\.com|com\.mojang\.authlib|(check|ecloud)\.placeholderapi\.com" | head -20 || true
 }
 [ "$MODE" != fights ] || { export FIGHTS=1; DEADLINE=${DEADLINE:-1500}; }
-[ "$MODE" != play ] || DEADLINE=${DEADLINE:-1500} # the abilities that act added about four minutes, the evolved ones that do things five more
+# The abilities that act added about four minutes, the evolved ones that do things five more. 2026-12-27: 1,800 in place of 1,500; with the checks of round 13 a whole
+# play run on files was cut off after 1,480 seconds, four checks before its end, with none failed. Later that day: 2,100; a whole play run took about 1,600 seconds
+# of the 1,780 its client was given, and three more checks were added after that.
+[ "$MODE" != play ] || DEADLINE=${DEADLINE:-2100}
 STATUS=0
 if [ "$MODE" = storage ]; then
   DEADLINE=${DEADLINE:-90}; touch "$PROBE/storage-seed"; serve first || { echo "first start exit $?"; problems first; exit 1; }; rm "$PROBE/storage-seed"; [ ! -e "$PROBE/warnings.json" ] || mv "$PROBE/warnings.json" "$PROBE/warnings-first.json"

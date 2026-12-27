@@ -323,6 +323,224 @@ inventory to give back the one thrown (read in its own code, and seen: control G
 hand after one refused blink). None was thrown, so each refusal was a free ender pearl. Now a pearl that appears
 during a refused arrival is taken again. Seen on a server (G8): no pearl, and the holder where they stood.
 
+## A glide without wings, landings that throw back up, and a burst in the family's colours (2026-12-27)
+
+Three more plain acts. What the first two set going is kept by a class of its own (`Aloft`), which is tested without a
+server, as `Bonds` is.
+
+**soar** (Open Arms, a chestplate, on crouching). The holder glides as on wings they do not have, for 2 to 20 seconds
+and no longer than to the ground. It begins in the air, or at a jump; standing on the ground there is nothing to glide
+from, and then nothing is spent. Nor does it begin in water, in lava or on a ladder, where the game glides nobody, and
+a glide that reaches one of them is over. That is not the ground: whoever only passes through, as through a waterfall
+high up, has the fall beyond it spared like any fall a glide lets go into. The glide is the game's own: the server
+folds the glide of whoever has no wings every tick and asks first, and for as long as the item has it the answer is
+no. So whatever the game does for a player on wings is the game's to do here too: how they steer, what a rocket in the
+hand does, and what a wall at speed or a hard landing costs. None of that was tried. When the time is up in the air
+the holder is let go of, and that fall does not hurt, also when something throws them a little on the way down, and
+also when they look from elsewhere on the way down: a view puts them back into the fall it took them out of, spared as
+it was. Whoever glides already, on wings or otherwise, rides, swims, flies, sleeps or is a spectator cannot begin one,
+nor can whoever hangs in the air, rides a shot or looks from elsewhere on an item's account; and whoever glides by an
+item is not hung in the air by another (`hold`) nor taken out of the glide to look from elsewhere (`view`, `follow`).
+Each of these is asked again at the moment it would begin, since an ability that does two things is weighed before
+either has begun. It costs 200, and 20 for each second. Nobody is asked: the holder moves themselves, and whoever
+guards a place stops a glider at its edge as they stop anybody walking. It is marked for an anticheat three seconds
+ahead, again every second while it lasts and once more when it ends, so a glide that ends early is not marked for its
+whole dial.
+
+Whoever leaves the server in the air with a fall before them that was to be spared would come back into a fall
+nothing spares: one who glides, one a glide let go of and who is not yet down, one thrown up by a spring that still
+waits, and one thrown, ridden or let go of by anything else of the plugin's. So what was to be spared is written on
+them as they go, as a number of blocks and how much longer, and so with whoever is up there when the plugin stops.
+When they are back, or the plugin runs again, it is read, taken off them, and the fall is spared by the plugin itself
+as it would have been: once, up to that many blocks, for the time it had left. The server keeps how far a player has fallen so far and gives it
+back to them when they return, so the whole fall is counted, what lay behind them when they left and what lies below.
+Leaving makes no fall harmless that staying would not have. A throw of two blocks spares a fall of a few; whoever is
+carried over an edge by it has a longer fall before them than was ever spared, pays it if they stay, and pays it if
+they leave. After a glide or with a spring that waits any fall is spared, and otherwise what the throw, ride or dive
+spared. Nothing is measured and nothing is given to the player: no effect is on them when they are back, and one they
+had, as of a potion, is as they left it. The spring itself is not kept; its last throw would have come down unhurt,
+and so does this.
+
+A spared fall ends at the landing, and it ends without one the first time they are seen down, standing on something
+with no fall behind them, so what was kept for the return spares no later fall. Left alone it runs out after twenty seconds, counted only
+while they move: every tick the server finds them exactly where they were, the end is put off by one. Two kinds of
+player hang in the air without moving, and both have the fall still before them. One whose connection has gone silent
+stays where the server last heard of them for about half a minute before it lets them go, and only then are they
+written on. One who is back has to be shown the world again before their game begins to fall. So no new time is
+given for coming back, and leaving and returning keeps no spared fall alive: what is written is the time that was
+left. One who glides by an item or has a spring that waits is written on as if let go of at that moment, any fall for
+twenty seconds. Nobody is written on who is down. The server's word that a player stands is not enough for that: it
+also takes them for standing from a step it tries for them each tick, with a speed of its own that grows while their
+game says nothing, so that in the last blocks of a fall, or hanging up to four blocks over a ledge, they read as
+standing. So there must be no fall behind them as well, and the world is asked whether anything is under their feet. Water high up, as a waterfall, and whatever is climbed end nothing; whoever comes out of them in
+the air has the fall still spared for the rest of its time, and whoever holds still on a ladder or sits in a boat at
+rest keeps it for as long as they do. What is written stays on a player only if the plugin is switched off while the
+server runs on and they join meanwhile; it is then read at their first join with the plugin running, and comes to
+nothing unless they are in the air at that moment.
+
+(This is the sixth way it was done. The first five handed the game's slow fall to whoever left. A first version gave
+a full minute of it to anyone who left in a glide, a block off the ground included, which a second review found. The
+second gave it to anyone with any spared fall, however short, over any drop, and left the fall so far in place for
+whoever was within three blocks of the ground, who then paid all of it on return; a third review found both. The
+third measured the way down along one line through the middle of the feet, so one who would land on a rim was
+measured down the shaft beside it, and it left the rest of the slow fall on whoever had landed; a fourth review found
+those. The fourth took the slow fall back in any water or on anything climbed, a waterfall high up included, after
+which the rest of the fall was paid; it measured with the body of the size an item had given, which they do not come
+back with; and it told its slow fall from others by how it was made, which the plugin's own kept and timed effects
+share and a potion's takes on when it is joined with it. A fifth review found those. The fifth told it by how long it
+had left and wrote down what it had replaced, and a sixth review found four more ways for that to go wrong beside
+other effects: one that arrived during the way down was taken away with it, a hand-out another plugin refused was
+written down all the same, and a second hand-out took the first for a potion. The game's effect is shared with
+everybody who gives it, and every way of telling one's own part of it from the rest had a hole. The plugin spares
+falls itself wherever a player stays; it now does the same for one who comes back, and touches no effect. As first
+built, that gave a minute to whoever came back and wrote no time down, so leaving again and again kept a spared fall
+alive; it let a spared fall run out after twenty seconds on a player whose dead connection the server had not yet
+given up on, so nothing was written; and it asked only whether they stood. A seventh review found those. With no
+fall behind them added, one whose game was silent a few blocks over a ledge still read as down after some seconds,
+and lost what was spared; an eighth review found that.)
+
+Seen on a server (R13-1 to R13-3, R13-12, R13-14 to R13-20, R13-24, R13-25, R13-28, R13-31 to R13-33, R13-35, R13-36, R13-38 to R13-40): crouching on the ground did nothing and cost nothing;
+twelve blocks up, a player without wings was gliding at every reading for the four seconds on the dial and no longer
+(over 4.1 seconds after the crouch), and the fall of twelve blocks from there cost nothing; a glide that reached the
+ground was over there; an item that glides at a jump did; boots that hang their holder in the air at the same crouch
+did not end the glide and were not spent; a glide that came down into one block of water eight blocks up was over
+there and the fall beyond cost nothing, where on the build before it cost 3 health; a bow whose shot shows the view
+from its highest point left a glider gliding and was not spent, where on the build before the glider became a
+spectator and the glide was gone; a holder who left the server twelve blocks up in a glide was back there in the
+air, not gliding and with no effect on them, and came down unhurt, where on the first build the same return cost 9
+health; water put where they were did not end that; one who left two blocks up came down unhurt as well, and a fall
+of eight blocks a second after that landing cost its 5 health, so what was kept had been spent; one who left at the
+top of a spring's throw, eight blocks up, came back and down unhurt; one thrown two blocks up from twenty blocks above
+the ground who left there paid the fall on return (17) as they would have had they stayed; one let go of by a glide
+twelve blocks up who left two and a half blocks above the ground came back and landed unhurt (R13-24, R13-25); one
+thrown six blocks up from the rim of a hole who left at the top came back and landed on the rim unhurt (R13-28); one
+made three blocks tall by a worn item who left in a glide came back and down unhurt (R13-32); one with a potion's
+slow fall of seven seconds left who left in a glide had it when they were back and after the landing, never changed
+(R13-33); and one who came back twelve blocks up and did not begin to fall for 22 seconds still came down unhurt
+(R13-36). On the build before, which handed out the slow fall, each of those returns had the effect on them, the
+potion's was replaced for the way down, and the late return cost 9 health. One let go of by a glide twelve blocks up
+who hung exactly there for 22 seconds and only then left came back and down unhurt, where on the build before that
+cost 9 health; and one who drifted sideways there for 14 seconds, left, came back and drifted for 14 more paid the
+fall (9), where on the build before it cost nothing (R13-38, R13-39). One let go of twelve blocks up whose game then
+said nothing for six seconds, with a block three blocks under their feet, came down the twelve blocks unhurt once the
+block was gone, where on the build before that cost 9 health (R13-40). Not seen: how it
+steers and feels in a player's own game (the test client has no body and stays where it is); a glide refused in water
+or on a ladder, and a view that begins during a spared fall (the first by unit tests only, the second not tested).
+
+**bounce** (Springheel, boots, on a jump). The holder's next 1 to 5 landings that would hurt throw them back up
+instead, by six tenths of the fall and never more than 12 blocks, within a minute; then the spring is gone. The last
+throw comes down unhurt as well, since nothing would catch that fall. Whoever crouches as they land means to stay
+down, as on a block of slime, and does, unhurt; the spring is then spent whole. A fall that was spared already (the
+one after a throw, a dive, a ride or a glide let go of) is no hard landing and spends nothing, and neither is a fall
+another plugin refuses, as a guard does where landings are not to hurt: the spring has the last word on a landing and
+takes only what everybody else let through. A ward is not looked at for a landing a spring waits for, so one that
+softens a fall is neither spent on it nor spoken of. The spring's minute does not run while its holder looks from
+elsewhere (`view`, `follow`): they can land nowhere meanwhile and are put back into the fall they left. (The first build let the ward answer first; the second put the
+spring ahead of everybody, which spent it where a guard would have refused the fall. A second review found that.) A
+spring that is there and no emptier has nothing to gain, and then nothing is spent. It costs 100, and 40 for each
+landing. Nothing but the holder is touched, so nobody is asked. Each throw is one speed set once, as every throw here
+is.
+
+A speed upward can look like a jump to the server. It takes for a jump whatever leaves the ground it last saw a player
+on, and a player thrown up leaves the ground. Mostly it sees none: it moves the player by the speed itself in the tick
+it sends it and has them in the air from then on. It sees one when the player's own game says it stands after that and
+before it says it rose, which it may until the speed has reached it. So the first jump the server sees after a speed
+with a way up in it was sent, for as long as a message takes there and back (four ticks and what the server has
+measured of the connection, never more than two seconds), may be that speed and no jump: once, and no ability answers
+it. A spring that winds at a jump does not wind itself again at each bounce. After that time the player is on their
+way up and has landed nowhere, so a jump seen later is one they made after coming down, however soon after the
+landing. This is counted from when a speed is sent and not from when it is set: a speed another plugin refuses is not
+sent, and is asked about again every tick until one is let through.
+
+It holds for every speed sent to a player, since all of them lift a player the same way: a throw of the plugin's, the
+knock of a blow, the push of an explosion or of a mace brought down from a fall. Three of these do not go the usual way. For a blow dealt by a player the
+server asks about the speed from before the blow and sends the one the blow left, and it keeps the struck player on
+its own ground, so that their first step up is always seen as a jump. So after such a blow, if the speed asked about
+is still the one the struck player had when the blow was asked about, what is on them counts, and if somebody changed
+it, the changed one, which is what is sent then: a knock a plugin took the rise out of lifts nobody. Whether it was
+changed is told by the player's own speed at the blow and not by what an earlier listener left of the question, so it
+does not matter in what order plugins are asked; that speed is kept for every player struck in a tick, since a plugin
+can strike others from inside a blow. An explosion's push is sent with the explosion and nobody is asked about a
+speed; it counts when the push is made. A mace's smash sends two speeds the same way: whoever stands near what it
+strikes is pushed away and upward, and its wielder is sent their own speed with a hair of a rise in it (0.01), by
+which their game leaves the ground if it has come down by then. Both count when they are made. No other push by a
+thing counts. Those that come with a hurt are asked about as a speed then; those that come with none are sent to
+nobody's own game, as when a perched dragon's wings push whoever is near in every tick and the server tells only the
+others. So a push counts only if whoever pushes brought a mace down in that same tick.
+
+Within that time a jump of the player's own is still told by its first step. A jump always takes them the same way
+up in its first tick (0.42 of a block, more with a jump boost, as the game works it out for them), and a speed takes
+them as far as it is large. So a first step of exactly a jump's, after a speed that was plainly another, is a jump
+and is answered: one who was hurt on the way up from a jump is sent what speed they had, a little of it still
+upward, while their game is in the air and leaves no ground by it; on a slow connection they are down and jump again
+within the time allowed. Honey halves a jump. Which block the game takes for the one a player stands on, where they
+stand over two, is its own business; so where honey is among what is under them, a first step of either kind is a
+jump's. Where the step tells nothing it is taken for the speed, once: after a speed as large as a jump, for a jump made pressed against the edge of a slab or a stair
+(where the game steps up in place of the jump's own rise), and for one made right after a move too small for the
+server to note (less than a sixteenth of a block). (The second build ignored any jump within eight ticks of any throw, which swallowed
+a real jump right after a slide. The third took the first jump within two seconds of a throw off the ground for the
+throw; since mostly no jump is seen for a throw, that swallowed the jump a player made after coming down, as a fourth
+review found and a server test then showed. It also knew nothing of a throw in the air or of one refused, which a
+third review found. The fourth looked only at the speed the server asks about, and so missed every blow dealt by a
+player, and it took any jump in the time allowed for the speed; a fifth review found both. The fifth then counted
+what was on the player even where another plugin had changed what is sent, and left honey out; a sixth found those.
+The sixth told a changed speed by what the first listener saw of it, which another plugin asked earlier can have
+changed already, and looked for honey only under the middle of the feet; a seventh found those. The seventh kept one
+blow in mind at a time and knew nothing of a mace's smash; an eighth found those. The mace was first met by counting
+every upward push by a thing, the dragon's among them, which no game is sent; a ninth found that.)
+
+Seen on a server (R13-4, R13-5, R13-13, R13-19, R13-21 to R13-23, R13-26, R13-29, R13-30, R13-34, R13-37, R13-41 to R13-43): with no item a fall of eight blocks cost 5 health;
+with a spring of two it cost nothing and set a speed of 0.89 blocks a tick straight up (what carries a body 4.8
+blocks), the next fall, of six, set 0.76 (3.6 blocks) and a fall of five blocks after that cost nothing, and a third
+fall of eight cost 5 again; a holder who crouched was not thrown and not hurt, and their next fall cost 5; a jump with
+the spring full took no charge; with Feather Landing in the hand the spring took a fall of eight blocks, the ward said
+nothing, and softened the next fall as fresh (7 to 1), where on the first build the ward spoke at the spring's
+landing; with the test's own plugin refusing the player's falls the landing set no speed and the spring threw at full
+strength at the next one, where on the build before it was spent on the refused fall; a holder whose game stood
+still after a landing's throw, rose by it when it arrived, came down and jumped a second after the throw showed flames
+for that jump, from an item that shows them at every jump, where on the build before that jump showed none (the
+server had seen no jump for the throw and took this one for it); a holder whose game said it stood and then that it
+rose, right after the second throw had reached it, showed none for that and did at the jump after; one thrown upward
+half a block off the ground, whose game then said it had landed and left the ground again, showed none for that and
+did at the jump after; one who stood and was struck by the other player, whose game then rose by the knock it was
+sent (0.36), showed none for that and did at the jump after, where on the build before the knock showed them; one
+thrown up and hurt on the way, whose game then said it stood and jumped at once, showed them for that jump, where on
+the build before it showed none (R13-23, R13-26, R13-29, R13-30); one struck by a sprinting player while the test's
+own plugin took the rise out of every speed sent to them was sent none upward and showed flames at the jump right
+after, where on the build before that jump showed none; and the same throw, hurt and jump as before on honey, with
+the halved first step, showed them, where on the build before it showed none (R13-34, R13-37); one who stood two
+blocks from a cow the other player brought a mace down on was sent a speed of 0.62 upward, and their game, saying it
+stood and then rose by that, showed no flames and did at the jump after; and one who brought a mace down themselves
+was sent 0.01 upward, and their game, down by then and leaving the ground by that hair, showed none and did at the
+jump after, where on the build before each of the two showed them (R13-41, R13-42); and one whom the test's own
+plugin gave the server's push by a cow, 0.2 upward for six ticks as a perched dragon's wing does, was sent no speed,
+and their jump meanwhile, with a first step of half a block, showed flames, where on the build before it showed none
+(R13-43). Not seen: a real player's game after a throw, on a
+good connection or a slow one (the test client has no body and was made to say what such a game would; how long a
+slow connection is given is in unit tests only); the knock of a creature's blow and the push of an explosion; a
+plugin that strikes a second player from inside a blow (nothing here does); a jump right after a slide, a spring kept
+through a view, and a speed another plugin refuses (unit tests only).
+
+**flare** (Signal Arrow, whatever shoots, where a shot comes down). One of the game's fireworks bursts above the
+holder or where the thing is: five shapes, sixteen colours for the burst and sixteen for what it fades to, plain,
+with a trail, twinkling or both. Shape and colours are dials, so kin burst alike and an heir differs by one of them.
+It is for show only and costs nothing. The server never bursts it. A server's burst hurts whatever is alive within
+five blocks, breaks an armour stand, wakes sleepers before anybody is asked, is heard by sculk, and a firework that
+begins inside a block strikes it as a shot does; a first version refused the hurt and still did the rest, which a
+review found. Now the firework is made, shown to whoever may know the holder is there, told to burst in their games
+and taken away, all within one tick: it does not fly, strikes nothing, makes no sound of launching, and nothing on
+the server knows there was a burst. A spot inside a block goes up to three blocks higher for room. Nobody learns of a
+hidden player from it. The game shows a firework to nobody further from it than 64 blocks, measured level, unless a
+server has set that otherwise; that goes for the holder too, so a shot that comes down further off bursts for whoever
+is near it and not for them. No oftener than every two seconds for one holder, counted only when there is somebody to
+show it to. Seen on a server (R13-6 to R13-11): one star, red fading to yellow with a trail, over the holder, there
+for no tick and never burst by the server; both players' games were told of the firework and then to burst it; the
+holder, another player three blocks off, a cow and an armour stand two blocks off were left as they were; another
+item burst as a lime creeper face; a bow's burst appeared where its arrow struck; an invisible holder's burst reached
+their own game only. Not seen: how it looks and sounds; that a player's own game shows a burst for a firework it was
+told of and told to burst in the same moment (the game's code reads as if it does; no graphical client was used);
+and the 64 blocks (read from the server's code, not tried).
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

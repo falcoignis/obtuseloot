@@ -60,7 +60,7 @@ import obtuseloot.movement.Thrown;
  * <p>Nothing here decides whether something may be done; whoever calls has asked. Everything runs on the server thread.
  *
  * <p>A player is only ever moved in ways the game itself has and an anticheat can follow: a speed set once, a teleport,
- * the ability to fly, the game's own size and effects. Each of them is {@link Moved marked}.
+ * the ability to fly, the game's own glide, size and effects. Each of them is {@link Moved marked}.
  */
 public final class Stage implements Listener {
     private static Stage live;
@@ -71,8 +71,11 @@ public final class Stage implements Listener {
     private long now;
     /** What joins two things for a while has a keeper of its own, which begins and ends with this one. */
     private final Bonds bonds;
+    /** So has what is done to a body in the air. */
+    private final Aloft aloft;
+    public Aloft aloft() { return aloft; }
 
-    private Stage(Plugin plugin) { this.plugin = plugin; this.bonds = Bonds.start(server()); }
+    private Stage(Plugin plugin) { this.plugin = plugin; this.bonds = Bonds.start(server()); this.aloft = new Aloft(inTheAir()); }
     public static Stage start(Plugin plugin) {
         if (live != null) live.stop();
         live = new Stage(plugin);
@@ -87,6 +90,10 @@ public final class Stage implements Listener {
         rode.clear(); tunes.clear();
         for (var hold : new ArrayList<>(holds.values())) release(hold);
         holds.clear();
+        // Last, when everybody is where they will be left: nothing spares a fall once this has stopped.
+        var spared = new java.util.LinkedHashMap<Player, Aloft.Spared>();
+        soft.forEach((id, landing) -> { Player player = Bukkit.getPlayer(id); if (player != null) spared.put(player, landing.left(now)); });
+        aloft.stop(spared);
         for (var body : bodies.values()) scale(body.entity, 1);
         bodies.clear(); auras.clear(); kept.clear(); soft.clear(); shots.clear(); trails.clear(); dives.clear();
         for (var notice : notices.values()) notice.bar.removeAll();
@@ -98,6 +105,7 @@ public final class Stage implements Listener {
         now++;
         sizes(); holds(); views(); hitches(); landings(); shots(); notices(); tunes();
         bonds.tick();
+        aloft.tick();
         if (now % 10 == 0) auras();
         if (now % 20 == 0) effects();
     }
@@ -378,7 +386,8 @@ public final class Stage implements Listener {
     public boolean holding(Entity entity) { return holds.containsKey(entity.getUniqueId()); }
     public void hold(Entity entity, long ticks) {
         if (!entity.isValid() || holding(entity)) return;
-        if (entity instanceof Player player) { hover(player, ticks); return; }
+        // Asked again now: an ability that both glides and holds was weighed before either began.
+        if (entity instanceof Player player) { if (!aloft.gliding(player)) hover(player, ticks); return; }
         boolean ai = entity instanceof LivingEntity living && living.hasAI();
         holds.put(entity.getUniqueId(), new Hold(entity, entity.getVelocity(), entity.hasGravity(), ai, now + ticks, null));
         // Written on the thing itself: should the server stop before it is let go, it is let go when it is next seen.
@@ -478,12 +487,37 @@ public final class Stage implements Listener {
         if (!event.isFlying() && hovering(event.getPlayer()) && !event.getPlayer().isOnGround()) event.setCancelled(true);
     }
     /** Another world has its own rules for who flies there. */
-    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { drop(event.getPlayer()); bonds.ended(event.getPlayer()); }
+    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { drop(event.getPlayer()); bonds.ended(event.getPlayer()); aloft.gone(event.getPlayer()); }
 
     // ------------------------------------------------------------------ being thrown
 
-    private record Landing(long since, double fall) { }
+    /**
+     * A fall that is not to hurt: since when, up to how many blocks, and until when at the latest. The time runs only
+     * while they move, so {@code until} is put off by every tick they are found where they were: a player whose
+     * connection has gone silent hangs where the server last heard of them for half a minute before it lets them go,
+     * and one who is back has to be shown the world again before their game begins to fall.
+     */
+    private record Landing(long since, double fall, long until, double x, double y, double z) {
+        Landing(long since, double fall, long until) { this(since, fall, until, Double.NaN, Double.NaN, Double.NaN); }
+        Landing(long since, double fall) { this(since, fall, since + Aloft.Server.SPARED_FOR); }
+        /** As found this tick at that place. */
+        Landing seen(Location at) {
+            boolean still = at.getX() == x && at.getY() == y && at.getZ() == z;
+            return new Landing(since, fall, until + (still ? 1 : 0), at.getX(), at.getY(), at.getZ());
+        }
+        Aloft.Spared left(long now) { return new Aloft.Spared(fall, until - now); }
+    }
     private final Map<UUID, Landing> soft = new HashMap<>();
+    /**
+     * The player's fall does not hurt, up to that many blocks. One that was spared more already keeps the more: whoever
+     * was let go of high up and is then thrown a little on the way down still has the whole way down before them.
+     */
+    private void spare(Player player, double fall) {
+        spare(player, fall, Aloft.Server.SPARED_FOR);
+    }
+    private void spare(Player player, double fall, long ticks) {
+        soft.merge(player.getUniqueId(), new Landing(now, fall, now + ticks), (old, fresh) -> new Landing(now, Math.max(old.fall, fresh.fall), Math.max(old.until, fresh.until)));
+    }
     private final Map<UUID, Long> trails = new HashMap<>();
     /** Next tick, once the game has finished with the blow or the jump at hand. The fall this brings about does not hurt, up to {@code fall} blocks. */
     public void push(Player player, Vector velocity, double fall) {
@@ -491,7 +525,7 @@ public final class Stage implements Listener {
             // Thrown no faster than the server allows, and not right after another throw: then this one does not happen.
             if (!player.isOnline() || player.isDead() || Thrown.player(player, velocity) == null) return;
             player.setFallDistance(0);
-            soft.put(player.getUniqueId(), new Landing(now, fall));
+            spare(player, fall);
             trails.put(player.getUniqueId(), now + 12);
             cue(player, player, Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_JUMP, 1.1f);
         });
@@ -501,7 +535,7 @@ public final class Stage implements Listener {
     /** Straight down, now. The landing does not hurt however far the fall, and {@code landed} runs once they stand again. */
     public boolean dive(Player player, Vector down, Runnable landed) {
         if (!player.isOnline() || player.isDead() || Thrown.player(player, down) == null) return false;
-        soft.put(player.getUniqueId(), new Landing(now, 512));
+        spare(player, 512);
         dives.put(player.getUniqueId(), new Dive(now, landed));
         trails.put(player.getUniqueId(), now + 12);
         cue(player, player, Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_JUMP, 0.7f);
@@ -526,8 +560,10 @@ public final class Stage implements Listener {
         }
         soft.entrySet().removeIf(entry -> {
             Player player = Bukkit.getPlayer(entry.getKey());
-            long flown = now - entry.getValue().since;
-            return player == null || flown > 400 || flown > 10 && player.isOnGround() && player.getFallDistance() == 0;
+            if (player == null) return true;
+            var landing = entry.getValue().seen(player.getLocation());
+            entry.setValue(landing);
+            return now > landing.until || now - landing.since > 10 && down(player);
         });
         trails.entrySet().removeIf(entry -> {
             Player player = Bukkit.getPlayer(entry.getKey());
@@ -536,11 +572,130 @@ public final class Stage implements Listener {
             return false;
         });
     }
+    /**
+     * Whether the player is down: standing, with no fall behind them, on something that is there. The server's note
+     * that they stand is not enough. It sets it from what their game says and also from a step it tries for them
+     * each tick with a speed of its own, which grows while their game is silent; so one who hangs up to four blocks
+     * above a ledge reads as standing after a few seconds. The world is asked what is under their feet.
+     */
+    private static boolean down(Player player) {
+        return player.isOnGround() && player.getFallDistance() == 0 && player.wouldCollideUsing(player.getBoundingBox().shift(0, -0.05, 0));
+    }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onLanding(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player player)) return;
         var landing = soft.remove(player.getUniqueId());
         if (landing != null && player.getFallDistance() <= landing.fall) event.setCancelled(true);
+    }
+
+    // ------------------------------------------------------------------ in the air
+
+    /** Whether a glide could begin: see {@link Aloft#mayGlide}. Whoever hangs, rides a shot or looks from elsewhere is not theirs to move. */
+    public boolean maySoar(Player player, boolean leaving) {
+        return !hitched(player) && !viewing(player) && !hovering(player) && aloft.mayGlide(player, leaving);
+    }
+    /** The player glides as on wings for that long, if they still may: what else the same ability does may have begun first. */
+    public void soar(Player player, long ticks, boolean leaving) {
+        if (maySoar(player, leaving)) aloft.glide(player, ticks);
+    }
+    /**
+     * The game folds the glide of whoever has no wings, every tick, and asks first. A glide of ours is kept up for as
+     * long as {@link Aloft} has it; when it is over the game is let fold it, which it does on the next tick.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onFold(org.bukkit.event.entity.EntityToggleGlideEvent event) {
+        if (!event.isGliding() && event.getEntity() instanceof Player player && aloft.keeps(player)) event.setCancelled(true);
+    }
+    /**
+     * After everybody else: a fall that was spared already ({@link #onLanding}) or that another plugin refuses, as a
+     * guard does where falls are not to hurt, is no hard landing and spends no spring.
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+    public void onSpring(EntityDamageEvent event) {
+        if (event.getCause() == EntityDamageEvent.DamageCause.FALL && event.getEntity() instanceof Player player
+                && aloft.lands(player, player.getFallDistance())) event.setCancelled(true);
+    }
+    /**
+     * Whether this hurt is a landing a spring of the player's waits for. A ward is not spent on it, nor spoken of: if
+     * nobody refuses the fall before then, the spring takes it whole.
+     */
+    public boolean springs(EntityDamageEvent event) {
+        return event.getCause() == EntityDamageEvent.DamageCause.FALL && event.getEntity() instanceof Player player && aloft.sprung(player) > 0;
+    }
+    private record AirLook(Particle particle, String shape, Sound sound, float pitch) { }
+    private static AirLook look(Aloft.Cue cue) {
+        return switch (cue) {
+            case SPREAD -> new AirLook(Particle.CLOUD, "ring", Sound.ITEM_ARMOR_EQUIP_ELYTRA, 1.2f);
+            case FOLDED -> new AirLook(Particle.POOF, "burst", Sound.ENTITY_PHANTOM_FLAP, 0.8f);
+            case COILED -> new AirLook(Particle.ITEM_SLIME, "ring", Sound.BLOCK_SLIME_BLOCK_PLACE, 1.2f);
+            case SPRUNG -> new AirLook(Particle.ITEM_SLIME, "burst", Sound.ENTITY_SLIME_JUMP, 1.0f);
+            case SETTLED -> new AirLook(Particle.POOF, "burst", Sound.BLOCK_SLIME_BLOCK_FALL, 0.8f);
+        };
+    }
+    private Aloft.Server inTheAir() {
+        return new Aloft.Server() {
+            @Override public void cue(Player source, Location at, Aloft.Cue cue, double tall) {
+                var look = look(cue);
+                var seen = audience(source, at);
+                puff(seen, at, look.particle, Motion.points(look.shape, tall, now));
+                play(seen, at, look.sound, look.pitch);
+            }
+            @Override public void spark(Player source, Location at) { puff(audience(source, at), at, Particle.CLOUD, List.of(new Vector())); }
+            @Override public boolean grounded(Player player) { return player.isOnGround(); }
+            @Override public boolean caught(Player player) { return player.isInWater() || player.isInLava() || player.isClimbing(); }
+            @Override public void spread(Player player) { player.setGliding(true); }
+            @Override public void toss(Player player, double speed, double spared) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!player.isOnline() || player.isDead() || Thrown.player(player, new Vector(0, speed, 0)) == null) return;
+                    player.setFallDistance(0);
+                    if (spared > 0) spare(player, spared);
+                    trails.put(player.getUniqueId(), now + 8);
+                });
+            }
+            @Override public void spare(Player player, double fall) { Stage.this.spare(player, fall); }
+            @Override public void moved(Player player, int ticks) { Moved.mark(player, ticks); }
+            @Override public boolean away(Player player) { return views.containsKey(player.getUniqueId()); }
+            @Override public boolean down(Player player) { return Stage.this.down(player); }
+            @Override public void owe(Player player, double fall, long ticks) { player.getPersistentDataContainer().set(SPARED, PersistentDataType.STRING, fall + ";" + ticks); }
+        };
+    }
+
+    /**
+     * One of the game's own fireworks is shown to burst there, and nothing else of it happens. The server never lets
+     * it live a tick: it is made, shown to whoever may know the holder is there, told to burst in their games and
+     * taken away again, all at once. So it does not fly, strikes no block, makes no sound of launching, and the
+     * server's own burst, which hurts whatever is alive within five blocks, wakes sleepers and is heard by sculk,
+     * never takes place. A spot inside a block goes up to three blocks higher for room. No oftener than every two
+     * seconds for one holder, counted only for a burst somebody is shown: the game shows a firework to nobody further
+     * from it than {@link #FLARE_SEEN} blocks, its holder included.
+     */
+    /** How far off, measured level, the game shows a firework to a player unless a server has set it otherwise. */
+    static final double FLARE_SEEN = 64;
+    public void flare(Player source, Location at, org.bukkit.FireworkEffect effect) {
+        var world = at.getWorld();
+        if (world == null || !source.isOnline() || !world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) return;
+        var seen = audience(source, at);
+        seen.removeIf(viewer -> {
+            var from = viewer.getLocation();
+            double x = from.getX() - at.getX(), z = from.getZ() - at.getZ();
+            return x * x + z * z > FLARE_SEEN * FLARE_SEEN;
+        });
+        if (seen.isEmpty() || often(source, "flare", 40)) return;
+        var spot = at.clone();
+        for (int up = 0; up < 3 && !spot.getBlock().isPassable(); up++) spot.add(0, 1, 0);
+        var burst = world.spawn(spot, org.bukkit.entity.Firework.class, made -> {
+            made.setVisibleByDefault(false);
+            made.setSilent(true);
+            made.setPersistent(false);
+            var meta = made.getFireworkMeta();
+            meta.addEffect(effect);
+            made.setFireworkMeta(meta);
+        });
+        // Something refused it a place in the world: then there is nothing to show.
+        if (!burst.isValid()) return;
+        for (Player viewer : seen) viewer.showEntity(plugin, burst);
+        burst.playEffect(org.bukkit.EntityEffect.FIREWORK_EXPLODE);
+        burst.remove();
     }
 
     // ------------------------------------------------------------------ being somewhere else
@@ -619,6 +774,8 @@ public final class Stage implements Listener {
      */
     static final double FARTHEST_VIEW = 96;
     private static final NamespacedKey VIEW = new NamespacedKey("obtuseloot", "view"), LIKENESS = new NamespacedKey("obtuseloot", "likeness");
+    /** On whoever left in the air, or was there when the plugin stopped, with a fall before them that was to be spared: up to how many blocks, and for how many ticks more. */
+    private static final NamespacedKey SPARED = new NamespacedKey("obtuseloot", "spared_fall");
     private static final int GLIDE = 15;
     /** How many ticks behind the thing they follow the eyes glide, and how long they stay where it came to rest. */
     private static final int CHASE = 3, LINGER = 15;
@@ -633,6 +790,8 @@ public final class Stage implements Listener {
         final Map<Trident, Integer> waits = new HashMap<>();
         /** Whether the holder was sneaking when it began and has not let go since: that sneak is not a wish to leave. */
         boolean crouched;
+        /** How long a fall they had spared when it began: they are put back into that fall, and it is spared them still. */
+        double spared;
         Viewing(Player player, GameMode mode, Location home, Location place, Entity led, Entity eyes, Entity likeness, boolean mayFly, boolean flew, long began, long until) {
             this.player = player; this.mode = mode; this.home = home; this.place = place; this.led = led; this.eyes = eyes; this.likeness = likeness;
             this.mayFly = mayFly; this.flew = flew; this.began = began; this.until = until;
@@ -644,6 +803,8 @@ public final class Stage implements Listener {
     public boolean viewing(Player player) { return views.containsKey(player.getUniqueId()); }
     public boolean mayView(Player player) {
         if (viewing(player) || player.isDead() || player.isInsideVehicle() || player.isSleeping() || player.getGameMode() == GameMode.SPECTATOR) return false;
+        // Whoever glides by an item is not taken out of the glide they have just paid for: looking from elsewhere would end it.
+        if (aloft.gliding(player)) return false;
         // A trident on its way back to the hand is let arrive first.
         for (var trident : tridents(player)) if (trident.hasNoPhysics()) return false;
         return true;
@@ -840,6 +1001,8 @@ public final class Stage implements Listener {
         Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 100, ticks) + 2 * GLIDE + 40);
         var viewing = new Viewing(player, mode, home, place, led, eyes, likeness, mayFly, flew, now, now + ticks + 2 * GLIDE);
         viewing.crouched = player.isSneaking();
+        var landing = soft.get(player.getUniqueId());
+        if (landing != null) viewing.spared = landing.fall;
         views.put(player.getUniqueId(), viewing);
         for (var trident : waiting) { viewing.waits.put(trident, trident.getLoyaltyLevel()); trident.setLoyaltyLevel(0); }
         play(audience(player, home), home, Sound.BLOCK_BEACON_ACTIVATE, 1.6f);
@@ -907,6 +1070,8 @@ public final class Stage implements Listener {
                 player.setFallDistance(0);
                 // Should something have kept them from going back, at least the way down does not hurt.
                 if (!back) soft.put(player.getUniqueId(), new Landing(now, 512));
+                // Back in the air they were in: a fall that was spared them then is spared them now, however long they looked.
+                else if (home && viewing.spared > 0) spare(player, viewing.spared);
             }
         } finally { ours = false; }
         // What is written on the player stays until they are back where they were, and is made good when they are next seen.
@@ -919,6 +1084,20 @@ public final class Stage implements Listener {
     /** After a stop nothing here saw coming: back to where they stood, as what they were. */
     private void seenAgain(Player player) {
         letGo(player);
+        // Back in the fall they left: it is spared as it was to be, once, for the time it had left. How far they fell so far the game kept.
+        var marks = player.getPersistentDataContainer();
+        String owed = marks.has(SPARED, PersistentDataType.STRING) ? marks.get(SPARED, PersistentDataType.STRING) : null;
+        marks.remove(SPARED);
+        if (owed != null && !player.isDead()) {
+            try {
+                String[] parts = owed.split(";");
+                double fall = Double.parseDouble(parts[0]);
+                long ticks = Long.parseLong(parts[1]);
+                if (fall > 0 && ticks > 0) spare(player, Math.min(Aloft.ANY, fall), Math.min(Aloft.Server.SPARED_FOR, ticks));
+            } catch (RuntimeException unreadable) {
+                // Written by nothing of ours: nothing is spared.
+            }
+        }
         var size = player.getAttribute(Attribute.SCALE);
         if (size != null && !bodies.containsKey(player.getUniqueId())) size.removeModifier(SIZE);
         String saved = player.getPersistentDataContainer().get(VIEW, PersistentDataType.STRING);
@@ -948,18 +1127,23 @@ public final class Stage implements Listener {
         if (hold != null) release(hold);
         var body = bodies.remove(player.getUniqueId());
         if (body != null) scale(player, 1);
-        auras.remove(player.getUniqueId()); kept.remove(player.getUniqueId()); soft.remove(player.getUniqueId()); trails.remove(player.getUniqueId());
+        auras.remove(player.getUniqueId()); kept.remove(player.getUniqueId()); trails.remove(player.getUniqueId());
+        // After everything above has let go of them: how long a fall of theirs was to be spared, by whatever threw, rode or let them go.
+        var landing = soft.remove(player.getUniqueId());
+        Aloft.Spared spared = landing == null ? null : landing.left(now);
         dives.remove(player.getUniqueId());
         var notice = notices.remove(player.getUniqueId());
         if (notice != null) notice.bar.removeAll();
         // Before the game saves them: a rider who leaves would take the mount along, and a carried creature would be dropped unseen.
         bonds.gone(player);
+        aloft.left(player, spared);
     }
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());
         if (viewing != null) end(viewing, false);
         drop(event.getEntity());
         bonds.ended(event.getEntity());
+        aloft.gone(event.getEntity());
     }
     /** Whatever really hurts a player who carries a creature has them set it down. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
