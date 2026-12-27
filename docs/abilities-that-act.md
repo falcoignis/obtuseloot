@@ -278,6 +278,49 @@ the world. What is changed is the thrown trident alone, never the item; the game
 the trident is loaded, so a stopped server leaves nothing changed. Seen on a server (R11-6): it stayed in the ground
 while its owner looked on and was in the hand again within half a second of their return.
 
+## A ride on one's own shot, a creature's nature, and a tune that runs in the family (2026-12-28)
+
+Three more plain acts.
+
+**hitch** (Parting Shot, whatever shoots, on a shot loosed with less than 8 health). The holder goes along with a shot
+of their own, sitting on it, for 2 to 20 seconds at most or until it lands. They are set down where their body last
+fitted, a moment before the shot struck; sneaking gets them off sooner, and whoever was crouching already when they
+loosed lets go and sneaks again to do so, as with a view. The fall that follows a ride never hurts, and the shot they
+rode never strikes them: on the first runs a rider who got off in mid-air was hit by their own arrow at once (R12-2,
+3 damage), which is how that was found. A hook on a line is no ride. It costs 200, and 20 for each second. Guards are
+asked as for a pearl: about the shot's place when it is joined from
+farther than 4 blocks off and every half second along the way, and wherever the ride ends the holder arrives there as
+by a thrown pearl; where a pearl would not have been let in they are back where they got on. Seen on a server (R12-1,
+R12-2, G9): on an arrow loosed almost straight up the holder was some 65 blocks above the lane at the highest, in
+survival throughout, and came down more than 30 blocks along with full health at every reading; getting off more than
+60 blocks up cost nothing either; a ride into another player's GriefPrevention claim ended where it began. Not seen: how a ride looks and feels
+in a player's own game, and whether that game's own fall after it is spared as the test client's reported fall was.
+
+**mimic** (Borrowed Nature, any item, on a click at a creature). The holder takes after the creature for 5 to 60
+seconds: one effect that is the creature's nature. A dolphin lends its grace; fish, squid, turtles, axolotls,
+guardians, the drowned, tadpoles and nautiluses their breath under water; a glow squid its glow; bats, cats, foxes and
+spiders their eyes in the dark; hens, parrots, bees, allays and phantoms their slow fall; rabbits, frogs, goats and
+slimes their leap; horses, wolves and ocelots their speed; striders, blazes and magma cubes their ease in fire; a
+shulker its lift. Every other creature lends nothing, and then nothing is spent. The table holds only what moves a
+body, lets it see or breathe, or shows it; nothing that makes a blow harder, softer or quicker (so no haste, which
+also quickens the arm), and never anything from a player. Nothing is done to the creature, so nobody is asked. Seen on a server (R12-3): a hen lent slow falling and was
+left with its health and no effect, the other player got nothing; a cow and the other player lent nothing and the item
+did not rest.
+
+**tune** (Family Air, any item, on a kill). Five notes of the item's own, a note every four ticks, in one of nine
+voices of the game's note block, for whoever is near and can see the holder, with a note rising where each is played.
+The five notes are five dials over a ten-note scale without half steps, so whatever a birth does to a tune it stays
+one: an heir sounds like its parent with one note moved a step or two, or in another voice. It costs nothing and does nothing else.
+It is the one act whose whole point is that kin can be told by ear. Seen on a server (R12-4, R12-5): both players'
+games were told the same five pitches in order in one voice, 800 ms from first to last, and another item played
+another tune in another voice. Not seen: how it sounds.
+
+**A refused blink hands out no pearl** (2026-12-28). `put`, `swap` and now the end of a ride arrive "as a pearl would",
+so that ground closed to pearls is closed to them. GriefPrevention, when it refuses a pearl, puts one into the player's
+inventory to give back the one thrown (read in its own code, and seen: control G8 on the jar from before, one pearl in
+hand after one refused blink). None was thrown, so each refusal was a free ender pearl. Now a pearl that appears
+during a refused arrival is taken again. Seen on a server (G8): no pearl, and the holder where they stood.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

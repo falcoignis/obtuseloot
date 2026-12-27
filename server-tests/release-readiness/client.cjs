@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, kinds: {}, tones: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     const c = this.client = mc.createClient({ host: '127.0.0.1', port: 25598, username: this.name, auth: 'offline', version: '26.1' });
     c.on('position', p => { this.x = p.x; this.y = p.y; this.z = p.z; c.write('teleport_confirm', { teleportId: p.teleportId }); });
@@ -25,7 +25,7 @@ class Player {
     c.on('action_bar', p => { this.bar.push(text(p.text)); this.barAt.push(Date.now()); keep('actionbar', styled(p.text), 80); });
     c.on('boss_bar', p => { if (p.title !== undefined && p.title !== null) { this.top.push(text(p.title)); keep('bossbar', styled(p.title), 60); } }); // a bar at the top of the screen, when it appears and when its words change
     c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1; });
-    c.on('sound_effect', p => this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]));
+    c.on('sound_effect', p => { this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]); this.notes.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100, Date.now(), JSON.stringify(p.sound ?? p.soundId ?? null)]); }); // notes: also when, and which of the game's sounds
     c.on('camera', p => { this.camera = p.cameraId; this.cameras.push(p.cameraId); });
     c.on('update_time', p => { this.clocks.push((p.clockUpdates || []).map(u => [u.id, Number(u.totalTicks), u.rate])); }); // what each of the game's clocks is said to show, every time the server says it
     c.on('game_state_change', p => { if (p.reason === 'change_game_mode' || p.reason === 3) this.modes.push(p.gameMode); });
@@ -693,6 +693,25 @@ async function play() {
     const totals = (await request('snapshot')).notes.watchTotals || {}, sum = start => Object.values(totals).reduce((n, row) => n + Object.entries(row).filter(([k]) => k.startsWith(start)).reduce((m, [, v]) => m + v, 0), 0);
     expect('G6:watchers', sum('asked:') > 0 && KINDS.every(kind => sum('asked:' + EVENT[kind]) > 0) && sum('watcher-saw-question') === 0 && sum('watcher-saw-blow-of-nothing') === 0, totals);
   });
+  // ---- arriving as by a pearl. G8 and G9, added 2026-12-28 before their first run (README). The ground from x 28 on is OLBeta's.
+  await guards('guards-arrive', async g => {
+    const gp = g.names.includes('GriefPrevention');
+    // A blink to where a shot lands, loosed from x 14.5 level along the lane: it lands some 17 blocks on, in the guarded ground.
+    await request('case', { role: 'guards-arrive' }); await request('goto', { player: B.name, x: -4.5 }); await request('goto', { player: A.name, x: 14.5 }); await request('state', { health: 20 });
+    await feat('step', 'on_projectile_land tell target.do-put-48', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    let s = await request('snapshot'); const had = me(s).pearls, chat = A.chat.length; await shoot(A); await sleep(2500); s = await request('snapshot');
+    const landed = s.notes.landed, blink = { x: me(s).x, pearls: me(s).pearls, had, landed: landed?.x ?? null, said: A.chat.slice(chat).map(strip) };
+    // GriefPrevention lets nobody arrive by pearl in a claim they have no access to, and hands the pearl back; WorldGuard's region as set up here lets pearls in.
+    if (gp) expect('G8:a-refused-blink-leaves-them-where-they-stood-and-hands-out-no-pearl', !!landed && landed.x > 28 && Math.abs(blink.x - 14.5) < .1 && had === 0 && blink.pearls === 0, blink);
+    else expect('G8:a-blink-arrives-where-pearls-are-let-in', !!landed && landed.x > 28 && Math.abs(blink.x - landed.x) < .5 && blink.pearls === 0, blink);
+    // Going along with a shot: they arrive as by a pearl where it comes down, or are back where they got on.
+    await request('goto', { player: A.name, x: 14.5 }); await sleep(700); await feat('stow', 'on_shoot tell target.do-hitch-10', { type: 'bow' }); await sleep(900);
+    A.jumping = true; await shoot(A); const seen = []; for (let i = 0; i < 30; i++) { const p = me(await request('snapshot')); seen.push([p.vehicle, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.health]); await sleep(100); } await A.fall(64); s = await request('snapshot');
+    const far = Math.max(...seen.map(r => r[1])), ride = { x: me(s).x, y: me(s).y, health: me(s).health, pearls: me(s).pearls, far, on: seen.filter(r => r[0] === 'ARROW').length, seen: seen.filter((_, i) => i % 3 === 0) };
+    // 2026-12-28: a level shot is down within a second and the helper that looses it waits that long itself, so one sighting on the arrow is all there is time for; the first run asked for two (script mistake).
+    if (gp) expect('G9:a-ride-into-a-claim-ends-where-they-got-on-with-no-pearl', ride.on >= 1 && far > 28 && Math.abs(ride.x - 14.5) < .1 && near(ride.y, 64) && ride.health === 20 && ride.pearls === 0, ride);
+    else expect('G9:a-ride-ends-where-pearls-are-let-in', ride.on >= 1 && ride.x > 28 && near(ride.y, 64) && ride.health === 20 && ride.pearls === 0, ride);
+  });
   // ---- announced: every movement an ability causes reaches the client as something the server said. P1 to P7, added 2026-12-26 before their first run (README). ----
   await scenario('announced', async () => {
     A.heardMoves = []; const evidence = {}, speed = v => Math.hypot(v.x, v.y, v.z), LATE = 1500, effective = a => { let base = a.value, more = 1; for (const m of a.modifiers || []) { const op = String(m.operation); if (op === '0' || op === 'add_value' || op === 'add') base += m.amount; }
@@ -1049,6 +1068,50 @@ async function play() {
     await request('case', { role: 'r11-trident-view' }); await place(.5, -3.5); await feat('faithful', 'on_projectile_land tell target.do-view-4', { type: 'trident' }); await request('enchant', { level: 3 }); await sleep(900);
     const waited = await thrown('faithful'), viewed = waited.seen.some(r => r.mode === 'SPECTATOR'), lay = waited.seen.some(r => r.lying > 0);
     expect('R11-6:and-waits-for-its-owners-eyes', viewed && !lay && waited.back !== null, { viewed, lay, back: waited.back, seen: waited.seen.filter((_, i) => i % 5 === 0) });
+  });
+  // Round 12 (R12-1 to R12-5, added 2026-12-28, before their first run): going along with a shot, taking after a creature, a tune.
+  await scenario('r12-hitch', async () => {
+    // Where the holder is and what they sit on, ten times a second.
+    const watch = async ms => { const began = Date.now(), seen = []; while (Date.now() - began < ms) { const p = me(await request('snapshot')); seen.push({ t: Date.now() - began, on: p.vehicle, x: p.x, y: p.y, health: p.health, mode: p.mode, hurtBy: p.hurtBy }); await sleep(100); } return seen; };
+    // From the near end of the lane: a shot loosed almost straight up comes down some thirty blocks along it.
+    await place(-5.5, 2.5); await request('state', { health: 20 }); await feat('stow', 'on_shoot tell target.do-hitch-10', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    // 2026-12-28: the test client has no body of its own: it stays where the server put it until the script moves it. The first run waited for a fall that nothing made (script mistake); now where they were set down is read first, and then the client reports the fall from there itself.
+    // 2026-12-28, third run: the last sighting on the arrow is up to 150 ms old, and an arrow coming down flies some four blocks a tick, so how high they were then says little (set down at 65.28, last seen at 69.42). How high they are set down is now held against the lane itself: on it or within one tick of flight above it.
+    A.jumping = true; await shoot(A, -80); const flown = await watch(9500); let s = await request('snapshot'); const set = { x: me(s).x, y: me(s).y, on: me(s).vehicle }; // jumping: above the lane the client says it is in the air, as a player's game would
+    const on = flown.filter(r => r.on === 'ARROW'), high = Math.max(...flown.map(r => r.y)), last = on.at(-1); await A.fall(64); s = await request('snapshot');
+    expect('R12-1:the-holder-goes-with-the-shot', on.length >= 20 && high > 94 && flown.every(r => r.mode === 'SURVIVAL') && rests(s, 'stow'), { on: on.length, high, track: flown.filter((_, i) => i % 5 === 0), readyAt: s.items.stow.readyAt, tick: s.tick });
+    expect('R12-1:and-is-set-down-unhurt-where-it-came-down', set.on === null && !!last && Math.abs(set.x - last.x) < 4 && set.y >= 64 && set.y < 68.5 && set.x > 10 && near(me(s).y, 64) && flown.every(r => r.health === 20) && me(s).health === 20, { set, last, y: me(s).y, health: me(s).health, hurtBy: me(s).hurtBy });
+    // A sneak held from before the shot is not a wish to get off; letting go and sneaking again is, and the fall from there does not hurt.
+    await request('goto', { player: A.name, x: -5.5 }); await sleep(700); await feat('off', 'on_shoot tell target.do-hitch-10', { type: 'bow' }); await sleep(900);
+    s = await request('snapshot'); const whole = [me(s).health, me(s).food, me(s).hurtBy]; A.jumping = true; await A.sneak(true); await shoot(A, -80); await sleep(1200); s = await request('snapshot'); const held = me(s).vehicle, up = me(s).y; whole.push(me(s).health, me(s).hurtBy);
+    await A.sneak(false); s = await request('snapshot'); const letGo = me(s).vehicle; await A.sneak(true); await sleep(300); s = await request('snapshot'); const again = me(s).vehicle, from = me(s).y; await A.sneak(false);
+    const hung = await watch(500); await A.fall(64); const fell = [...hung, ...await watch(1000)]; s = await request('snapshot');
+    expect('R12-2:a-sneak-held-from-before-does-not-end-the-ride', held === 'ARROW' && letGo === 'ARROW' && up > 80, { held, letGo, up });
+    expect('R12-2:sneaking-again-gets-off-and-the-fall-does-not-hurt', again === null && from > 80 && near(me(s).y, 64) && fell.every(r => r.health === 20) && me(s).health === 20, { again, from, y: me(s).y, health: me(s).health, lowest: Math.min(...fell.map(r => r.health)), whole, hurtBy: me(s).hurtBy, track: fell.filter((_, i) => i % 6 === 0) });
+  });
+  await scenario('r12-mimic', async () => {
+    await request('case', { role: 'r12-mimic' }); await place(.5, -3.5); await request('state', { health: 20 });
+    const hen = (await request('mob', { type: 'CHICKEN', name: 'hen', x: 2.5 })).notes['mob:hen'], cow = await cowAt({ x: -1.5 });
+    await feat('nature', 'on_entity_inspect tell target.do-mimic-30'); await sleep(900); let s = await request('snapshot'); const before = me(s).effects;
+    await A.touch(cow); await sleep(300); s = await request('snapshot');
+    expect('R12-3:a-cow-has-nothing-to-lend', !before.includes('slow_falling') && JSON.stringify(me(s).effects) === JSON.stringify(before) && !rests(s, 'nature'), { before, effects: me(s).effects, readyAt: s.items.nature.readyAt, tick: s.tick });
+    await A.touch(B.entityId); await sleep(300); s = await request('snapshot');
+    expect('R12-3:nor-has-another-player', JSON.stringify(me(s).effects) === JSON.stringify(before) && !rests(s, 'nature'), { effects: me(s).effects, readyAt: s.items.nature.readyAt, tick: s.tick });
+    await A.touch(hen); await sleep(300); s = await request('snapshot');
+    expect('R12-3:a-hen-lends-its-slow-fall-and-is-left-as-it-was', me(s).effects.includes('slow_falling') && rests(s, 'nature') && s.mobs.hen.valid && s.mobs.hen.health === 4 && s.mobs.hen.effects.length === 0 && s.players.OLBeta.effects.every(e => e !== 'slow_falling'),
+      { effects: me(s).effects, hen: [s.mobs.hen.valid, s.mobs.hen.health, s.mobs.hen.effects], other: s.players.OLBeta.effects, readyAt: s.items.nature.readyAt, tick: s.tick });
+  });
+  await scenario('r12-tune', async () => {
+    // The five notes a player's game is told to play, by their pitch, with how long the five took and which of the game's sounds they were.
+    const heard = (p, from, pitches) => { const got = p.notes.slice(from).filter(n => n[0] === .6 && pitches.includes(n[1])); return { pitches: got.map(n => n[1]), took: got.length ? got.at(-1)[2] - got[0][2] : null, voices: [...new Set(got.map(n => n[3]))] }; };
+    await place(.5, 4.5); await feat('air', 'on_sneak tell holder.do-tune-harp-0-2-4-5-7'); await sleep(900);
+    let from = [A.notes.length, B.notes.length]; await A.sneak(true); await sleep(1700); await A.sneak(false);
+    const harp = [.5, .63, .84, 1, 1.26], mine = heard(A, from[0], harp), theirs = heard(B, from[1], harp), fits = h => JSON.stringify(h.pitches) === JSON.stringify(harp) && h.took >= 600 && h.took <= 1100 && h.voices.length === 1;
+    expect('R12-4:five-notes-in-order-for-whoever-is-near', fits(mine) && fits(theirs), { mine, theirs });
+    await feat('other', 'on_sneak tell holder.do-tune-bell-9-0-4-4-1'); await sleep(1500);
+    from = [A.notes.length, B.notes.length]; await A.sneak(true); await sleep(1700); await A.sneak(false);
+    const bell = heard(A, from[0], [1.68, .5, .84, .56]);
+    expect('R12-5:another-item-another-tune-in-another-voice', JSON.stringify(bell.pitches) === JSON.stringify([1.68, .5, .84, .84, .56]) && bell.voices.length === 1 && bell.voices[0] !== mine.voices[0], { bell, harp: mine.voices });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

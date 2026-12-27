@@ -829,6 +829,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("eyes", eyes == null ? null : List.of(eyes.getLocation().getX(), eyes.getLocation().getY(), eyes.getLocation().getZ()));
             row.put("sky", player.isPlayerTimeRelative() && player.getPlayerTimeOffset() == 0 ? null : Math.floorMod(player.getPlayerTime(), 24000L)); // the hour of the day: the server counts the days along
             row.put("effects", player.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
+            row.put("pearls", java.util.Arrays.stream(player.getInventory().getContents()).filter(i -> i != null && i.getType() == Material.ENDER_PEARL).mapToInt(ItemStack::getAmount).sum()); // ender pearls they carry
+            var hurt = player.getLastDamageCause(); // what last hurt them, and by what kind of thing, if by a thing
+            row.put("hurtBy", hurt == null ? null : hurt.getCause().name() + (hurt instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by ? ":" + by.getDamager().getType().name() : "") + ":" + hurt.getFinalDamage());
             var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);
             players.put(player.getName(), row);
         }

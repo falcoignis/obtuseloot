@@ -58,6 +58,10 @@ Step 4 has no event for *enter*. The teleport that follows is called with the ca
 question claim plugins already answer for a thrown pearl. If it is refused the holder stays where they are, but by then
 the ability has been used.
 
+A guard that gives the pearl back when it refuses (GriefPrevention does) gives back one that was never thrown. An ender
+pearl that appears in the holder's inventory during a refused arrival is taken again (2026-12-28; before, each refused
+blink beside GriefPrevention was a free pearl).
+
 ### The questions are taken back
 
 Nothing was placed, clicked or struck when one of the events of step 4 is called. So that plugins that only watch do
@@ -112,6 +116,8 @@ The plain acts of evolved abilities:
 | gather | loose items and experience | use for the place; build, once for each block a thing lies in (it reaches through walls, so it takes nothing from ground where the holder may not build) |
 | guide, lantern, strew | a shot of the holder's own; blocks that are shown and never set | none |
 | follow, sky | the holder's eyes, which go with a shot or a creature and do nothing to it; a sky shown to the holder alone | none |
+| hitch | the holder, who goes along with a shot of their own | enter: for the shot's place when it is joined from farther than 4 blocks off, and every half second along the way; where the ride ends they arrive as by a pearl, or are back where they got on |
+| mimic, tune | the holder, who takes after a creature that is left as it was; notes anybody near hears | none |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is

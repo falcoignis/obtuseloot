@@ -83,6 +83,8 @@ public final class Stage implements Listener {
     public void stop() {
         bonds.stop();
         for (var viewing : new ArrayList<>(views.values())) end(viewing, true);
+        for (var ride : new ArrayList<>(hitched.values())) alight(ride, true);
+        rode.clear(); tunes.clear();
         for (var hold : new ArrayList<>(holds.values())) release(hold);
         holds.clear();
         for (var body : bodies.values()) scale(body.entity, 1);
@@ -94,7 +96,7 @@ public final class Stage implements Listener {
     }
     public void tick() {
         now++;
-        sizes(); holds(); views(); landings(); shots(); notices();
+        sizes(); holds(); views(); hitches(); landings(); shots(); notices(); tunes();
         bonds.tick();
         if (now % 10 == 0) auras();
         if (now % 20 == 0) effects();
@@ -179,6 +181,32 @@ public final class Stage implements Listener {
         if (type == null || often(source, "sound", 10)) return;
         play(audience(source, at), at, type, pitch);
     }
+    /** A note every this many ticks. */
+    private static final int BEAT = 4;
+    private record Tune(Player source, Location at, Sound voice, int[] notes, long began) { }
+    private final List<Tune> tunes = new ArrayList<>();
+    /** {@code notes} in half steps above the lowest note the game plays; {@code at} null for a tune that goes with its holder. */
+    public void tune(Player source, Location at, String voice, int[] notes) {
+        var type = Registry.SOUND_EVENT.get(NamespacedKey.minecraft("block.note_block." + voice));
+        if (type == null || notes.length == 0 || often(source, "tune", BEAT * notes.length + 20)) return;
+        tunes.add(new Tune(source, at, type, notes.clone(), now));
+    }
+    /** Each note is heard where the tune is, and a note of the game's own rises there in the color of its pitch. */
+    private void tunes() {
+        for (var each = tunes.iterator(); each.hasNext(); ) {
+            var tune = each.next();
+            long gone = now - tune.began - 1;
+            if (!tune.source.isOnline() || gone >= (long) BEAT * tune.notes.length) { each.remove(); continue; }
+            if (gone < 0 || gone % BEAT != 0) continue;
+            int half = Math.clamp(tune.notes[(int) (gone / BEAT)], 0, 24);
+            var at = tune.at != null ? tune.at : tune.source.getLocation();
+            var seen = audience(tune.source, at);
+            play(seen, at, tune.voice, (float) Math.pow(2, (half - 12) / 12.0));
+            var above = at.clone().add(0, (tune.at != null ? 1 : tune.source.getHeight()) + 0.4, 0);
+            // With no count the game reads the first number as the note's color.
+            for (Player viewer : seen) viewer.spawnParticle(Particle.NOTE, above, 0, half / 24.0, 0, 0, 1);
+        }
+    }
     private record Aura(String particle, String shape) { }
     private final Map<UUID, Set<Aura>> auras = new HashMap<>();
     /** At most this many shows are kept up about one player, whatever they wear. */
@@ -220,6 +248,19 @@ public final class Stage implements Listener {
     public void give(LivingEntity on, String name, int ticks) {
         var type = effect(name);
         if (type != null && on.isValid()) on.addPotionEffect(new PotionEffect(type, ticks, 0, false, true, true));
+    }
+    /** What a creature's kind is known for passes to the holder: the game's own effect, and a line of glyphs from it to them. */
+    public void mimic(Player player, LivingEntity from, String effect, int ticks) {
+        if (!player.isOnline() || player.isDead() || !from.isValid() || !from.getWorld().equals(player.getWorld())) return;
+        give(player, effect, ticks);
+        Location there = from.getLocation().add(0, from.getHeight() / 2, 0), here = player.getLocation().add(0, player.getHeight() / 2, 0);
+        var along = here.toVector().subtract(there.toVector());
+        int steps = (int) Math.clamp(Math.round(along.length() * 2), 1, LINE);
+        var points = new ArrayList<Vector>();
+        for (int step = 0; step <= steps; step++) points.add(along.clone().multiply(step / (double) steps));
+        var seen = audience(player, here);
+        puff(seen, there, Particle.ENCHANT, points);
+        play(seen, here, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1.4f);
     }
     private final Map<UUID, Set<String>> kept = new HashMap<>();
     /** A kept effect is given for a little while again and again, so that it wears off by itself whatever happens to the server. */
@@ -525,13 +566,28 @@ public final class Stage implements Listener {
         puff(seen, at, Particle.REVERSE_PORTAL, Motion.points("burst", 1.8, now));
         play(seen, at, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f);
     }
-    /** As an ender pearl would take them, so that ground closed to pearls is closed to this as well. */
+    /**
+     * As an ender pearl would take them, so that ground closed to pearls is closed to this as well. A guard that hands
+     * the pearl back when it refuses (GriefPrevention does) hands back one that was never thrown: it is taken again.
+     */
+    private static boolean asPearl(Player player, Location spot) {
+        int before = pearls(player);
+        boolean went = player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL);
+        int handed = pearls(player) - before;
+        if (!went && handed > 0) player.getInventory().removeItem(new ItemStack(org.bukkit.Material.ENDER_PEARL, handed));
+        return went;
+    }
+    private static int pearls(Player player) {
+        int count = 0;
+        for (ItemStack stack : player.getInventory().getContents()) if (stack != null && stack.getType() == org.bukkit.Material.ENDER_PEARL) count += stack.getAmount();
+        return count;
+    }
     public boolean put(Player player, Location spot) {
         var from = player.getLocation();
         if (!player.isOnline() || player.isDead()) return false;
         Long marked = Moved.marked(player);
         Moved.mark(player, 20);
-        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) { Moved.back(player, marked); return false; }
+        if (!asPearl(player, spot)) { Moved.back(player, marked); return false; }
         player.setFallDistance(0);
         blink(from, player); blink(spot, player);
         return true;
@@ -545,11 +601,11 @@ public final class Stage implements Listener {
         if (spot.getBlockY() != theirs.getBlockY() && !obtuseloot.protection.Ask.enter(player, spot)) return;
         Long marked = Moved.marked(player);
         Moved.mark(player, 20);
-        if (!player.teleport(spot, PlayerTeleportEvent.TeleportCause.ENDER_PEARL)) { Moved.back(player, marked); return; }
+        if (!asPearl(player, spot)) { Moved.back(player, marked); return; }
         player.setFallDistance(0);
         if (other instanceof Player moved) Moved.mark(moved, 20);
         // Half a swap is not a swap: where the other may not be taken, the holder goes back to where they stood.
-        if (!other.teleport(mine.clone().setDirection(theirs.getDirection()))) { player.teleport(mine, PlayerTeleportEvent.TeleportCause.ENDER_PEARL); return; }
+        if (!other.teleport(mine.clone().setDirection(theirs.getDirection()))) { asPearl(player, mine); return; }
         blink(mine, player); blink(spot, player);
     }
 
@@ -632,8 +688,124 @@ public final class Stage implements Listener {
     private static boolean rests(Viewing viewing) {
         Entity led = viewing.led;
         if (!led.isValid() || led.isDead() || !led.getWorld().equals(viewing.home.getWorld())) return true;
-        if (led instanceof org.bukkit.entity.AbstractArrow arrow && arrow.isInBlock() || led instanceof Projectile && led.isOnGround()) return true;
+        if (landed(led)) return true;
         return led.getLocation().distanceSquared(viewing.home) > FARTHEST_VIEW * FARTHEST_VIEW;
+    }
+    /** Whether a shot has come down: stuck in a block, or lying on the ground. */
+    private static boolean landed(Entity shot) {
+        return shot instanceof org.bukkit.entity.AbstractArrow arrow && arrow.isInBlock() || shot instanceof Projectile && shot.isOnGround();
+    }
+
+    // ------------------------------------------------------------------ going along with a shot
+
+    /** How far off a shot may be for its holder to join it: as far as a blink takes them. */
+    static final double FARTHEST_HITCH = 48;
+    /** Whoever guards the way is asked this often, in ticks: each asking may be an event other plugins hear. */
+    private static final int ASKED_EVERY = 10;
+    private static final class Hitched {
+        final Player player; final Projectile shot; final long began, until;
+        /** Where they got on: where they are taken back to if the ride ends where a pearl would not have been let in. */
+        Location home;
+        /** The last place along the way where the holder's body fits, and the last such place its guards were asked about and let them be. */
+        Location free, allowed;
+        /** Whether the holder was sneaking when they got on and has not let go since: that sneak is not a wish to get off. */
+        boolean crouched;
+        Hitched(Player player, Projectile shot, long began, long until) { this.player = player; this.shot = shot; this.began = began; this.until = until; }
+    }
+    private final Map<UUID, Hitched> hitched = new HashMap<>();
+    /** Each shot that carried somebody, and whom: it does not strike them for as long as it flies, on it or off it. */
+    private final Map<UUID, UUID> rode = new HashMap<>();
+    public boolean hitched(Player player) { return hitched.containsKey(player.getUniqueId()); }
+    public boolean mayHitch(Player player, Projectile shot) {
+        if (hitched(player) || viewing(player) || player.isDead() || player.isInsideVehicle() || player.isSleeping() || player.isGliding()
+                || player.getGameMode() == GameMode.SPECTATOR || !shot.isValid() || shot.isInsideVehicle() || !shot.getPassengers().isEmpty()
+                || !shot.getWorld().equals(player.getWorld()) || landed(shot)) return false;
+        double far = shot.getLocation().distanceSquared(player.getLocation());
+        return far <= 16 || far <= FARTHEST_HITCH * FARTHEST_HITCH && obtuseloot.protection.Ask.enter(player, shot.getLocation());
+    }
+    /**
+     * The holder sits on their shot and goes where it goes. They are set down when it lands, when the time is up, when
+     * whoever guards the ground ahead would not have them, or when they get off as off any mount, by sneaking; and they
+     * are set down where their body last fitted, never in the wall the shot stuck in. A shot that strikes a creature is
+     * gone, and the game puts them down there. The shot never strikes the one who sits on it.
+     */
+    public void hitch(Player player, Projectile shot, long ticks) {
+        if (!player.isOnline() || !mayHitch(player, shot)) return;
+        // Whoever hangs in the air is let down first.
+        drop(player);
+        var ride = new Hitched(player, shot, now, now + ticks);
+        ride.home = ride.free = ride.allowed = player.getLocation();
+        ride.crouched = player.isSneaking();
+        // To the game the shot is still leaving the bow while its owner is upon it, and does not strike them.
+        shot.setHasLeftShooter(false);
+        hitched.put(player.getUniqueId(), ride);
+        if (!shot.addPassenger(player)) { hitched.remove(player.getUniqueId()); return; }
+        rode.put(shot.getUniqueId(), player.getUniqueId());
+        Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 100, ticks) + 40);
+        var seen = audience(player, ride.free);
+        puff(seen, ride.free, Particle.CLOUD, Motion.points("burst", 1.0, now));
+        play(seen, ride.free, Sound.ITEM_TRIDENT_RIPTIDE_1, 1.5f);
+    }
+    private void hitches() {
+        // A shot that has come down or is gone strikes nobody any more.
+        if (!rode.isEmpty() && now % 20 == 0) rode.keySet().removeIf(id -> { var shot = Bukkit.getEntity(id); return shot == null || !shot.isValid() || landed(shot); });
+        for (var ride : new ArrayList<>(hitched.values())) {
+            Player player = ride.player;
+            if (ride.crouched && !player.isSneaking()) ride.crouched = false;
+            // Off already: they got off, died or left, or the shot struck something and is gone.
+            if (!player.isOnline() || player.isDead() || !ride.shot.isValid() || !ride.shot.equals(player.getVehicle())) { alight(ride, false); continue; }
+            var at = ride.shot.getLocation();
+            at.setYaw(player.getLocation().getYaw()); at.setPitch(player.getLocation().getPitch());
+            boolean down = landed(ride.shot);
+            if (!down && !player.collidesAt(at)) {
+                ride.free = at;
+                if ((now - ride.began) % ASKED_EVERY == 0) {
+                    if (!obtuseloot.protection.Ask.enter(player, at)) { ride.free = ride.allowed; alight(ride, true); continue; }
+                    ride.allowed = at;
+                }
+            }
+            if (down || now >= ride.until || at.getY() < at.getWorld().getMinHeight()) alight(ride, true);
+        }
+    }
+    /** The ride is over. {@code set}: they are still on the shot and are set down where their body last fitted. */
+    private void alight(Hitched ride, boolean set) {
+        Player player = ride.player;
+        if (hitched.remove(player.getUniqueId()) == null) return;
+        if (!player.isOnline()) return;
+        var spot = player.getLocation();
+        if (set && ride.shot.equals(player.getVehicle())) {
+            spot = ride.free;
+            // Ground the guards were not yet asked about is asked about now.
+            if (spot != ride.allowed && !obtuseloot.protection.Ask.enter(player, spot)) spot = ride.allowed;
+            player.leaveVehicle();
+        }
+        // A shot gets through gaps no body does, as a pearl does. So wherever the ride ended, by landing, by time or by
+        // getting off, they arrive there as by a pearl; and where a pearl would not have been let in they are taken
+        // back to where they got on.
+        if (!player.isDead() && spot.getWorld().equals(player.getWorld()) && !asPearl(player, spot) && ride.home.getWorld().equals(player.getWorld())) player.teleport(ride.home);
+        // The fall the ride brings about does not hurt, wherever it ended.
+        player.setFallDistance(0);
+        soft.put(player.getUniqueId(), new Landing(now, 512));
+        var here = player.getLocation();
+        var seen = audience(player, here);
+        puff(seen, here, Particle.CLOUD, Motion.points("burst", 1.0, now));
+        play(seen, here, Sound.ENTITY_ARROW_HIT, 1.2f);
+    }
+    /** Getting off by sneaking is the game's own. Whoever was sneaking already when they got on lets go and sneaks again to do so. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onAlight(org.bukkit.event.entity.EntityDismountEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        var ride = hitched.get(player.getUniqueId());
+        if (ride != null && event.getDismounted().equals(ride.shot) && ride.crouched && player.isSneaking() && ride.shot.isValid() && !landed(ride.shot)) event.setCancelled(true);
+    }
+    /**
+     * A shot does not strike the one who sits on it, nor the one who sat on it and got off: they are beside it when
+     * they do, and the game would have it strike them at once (seen on a server, 2026-12-28: 3 health).
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onStruckBySeat(org.bukkit.event.entity.ProjectileHitEvent event) {
+        if (!(event.getHitEntity() instanceof Player player)) return;
+        if (event.getEntity().equals(player.getVehicle()) || player.getUniqueId().equals(rode.get(event.getEntity().getUniqueId()))) event.setCancelled(true);
     }
     private void look(Player player, Location place, Entity led, long ticks) {
         if (!mayView(player) || !player.isOnline() || !place.getWorld().equals(player.getWorld())) return;
@@ -760,6 +932,9 @@ public final class Stage implements Listener {
         Player player = event.getPlayer();
         var viewing = views.get(player.getUniqueId());
         if (viewing != null) end(viewing, true);
+        // A shot is not saved with whoever sits on it: they get off before they go.
+        var ride = hitched.get(player.getUniqueId());
+        if (ride != null) alight(ride, true);
         var hold = holds.remove(player.getUniqueId());
         if (hold != null) release(hold);
         var body = bodies.remove(player.getUniqueId());
