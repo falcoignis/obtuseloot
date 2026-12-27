@@ -179,6 +179,33 @@ final class MoreVerbs {
         }
     }
 
+    /** The holder alone sees the sky as at another time of day. Shown only: the world's time is what it was. */
+    static final class Sky extends Verb {
+        static final List<String> HOURS = List.of("noon", "dusk", "midnight", "dawn");
+        Sky() {
+            super(new Sense.Skill("sky", Set.of(Reach.HOLDER), List.of(Dial.of("as", HOURS), Dial.count("lasts", 10, 120)), false, false, true), 100, 2, "lasts");
+        }
+        /** The time of day each is, as the game counts it. */
+        static long hour(String as) {
+            return switch (as) { case "dusk" -> 12_800; case "midnight" -> 18_000; case "dawn" -> 23_200; default -> 6_000; };
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            String as = value("as", args);
+            return kept ? "keeps the sky at " + as + " for your eyes" : "shows you the sky as at " + as + " for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) { return title(value("as", args)); }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || player.isDead() || bonds.skied(player)) return null;
+            return doing(doing, args, () -> bonds.sky(player, hour(value("as", args)), count("lasts", args) * 20L));
+        }
+        @Override public Sense.Kept keep(Stage stage, Player player, List<String> args) {
+            long hour = hour(value("as", args));
+            return new Sense.Kept(name(), "sky", (int) hour, () -> { var bonds = Bonds.live(); return bonds == null ? () -> { } : bonds.keepSky(player, hour); });
+        }
+    }
+
     /** Flowers on the soil about a place, for a few seconds. They are shown and change nothing. */
     static final class Strew extends Verb {
         Strew() { super(new Sense.Skill("strew", Set.of(Reach.HOLDER, Reach.TOWARD), List.of(Dial.of("what", PLANTS)), false, true, false), 0, 0, null); }

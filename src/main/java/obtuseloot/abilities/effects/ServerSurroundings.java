@@ -376,6 +376,8 @@ public final class ServerSurroundings implements Surroundings {
         state.put("light", Integer.toString(at.getBlock().getLightLevel()));
         state.put("biome", at.getBlock().getBiome().getKey().getKey());
         state.put("height", Integer.toString(at.getBlockY()));
+        // How they hold themselves, so that an ability can be one its holder asks for by it: loosed crouching, worn gliding.
+        state.put("stance", player.isGliding() ? "gliding" : player.isSwimming() ? "swimming" : player.isSneaking() ? "sneaking" : player.isSprinting() ? "sprinting" : "standing");
         return new Thing(Thing.HOLDER, Thing.HOLDER, state, at.getX(), at.getY(), at.getZ());
     }
 }

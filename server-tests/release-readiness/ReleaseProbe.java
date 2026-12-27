@@ -364,6 +364,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 furnace.getSnapshotInventory().setSmelting(new ItemStack(Material.RAW_IRON, 4)); furnace.getSnapshotInventory().setFuel(new ItemStack(Material.COAL, 4)); furnace.update(); }
             case "give" -> put(player, slot(request), stack(items.get(request.getProperty("item"))));
             case "clear" -> put(player, slot(request), null);
+            case "enchant" -> { // what an enchanting table or an anvil would put on the item in that slot
+                var held = player.getInventory().getItem(slot(request));
+                held.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.LOYALTY, Integer.parseInt(request.getProperty("level", "3")));
+                put(player, slot(request), held);
+            }
             case "chest" -> {
                 var block = world.getBlockAt(2, 64, 0); block.setType(Material.AIR); block.setType(Material.CHEST); var chest = (Chest) block.getState();
                 chest.setLootTable(LootTables.END_CITY_TREASURE.getLootTable()); chest.setSeed(Long.parseLong(request.getProperty("seed"))); chest.update(true, false);
@@ -820,6 +825,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("sneaking", player.isSneaking()); row.put("blocking", player.isBlocking());
             row.put("flying", player.isFlying()); row.put("allowFlight", player.getAllowFlight()); row.put("flySpeed", player.getFlySpeed());
             row.put("through", player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() != null ? player.getSpectatorTarget().getType().name() : null);
+            var eyes = player.getGameMode() == GameMode.SPECTATOR ? player.getSpectatorTarget() : null; // where the player looks from, and the sky they alone are shown
+            row.put("eyes", eyes == null ? null : List.of(eyes.getLocation().getX(), eyes.getLocation().getY(), eyes.getLocation().getZ()));
+            row.put("sky", player.isPlayerTimeRelative() && player.getPlayerTimeOffset() == 0 ? null : Math.floorMod(player.getPlayerTime(), 24000L)); // the hour of the day: the server counts the days along
             row.put("effects", player.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);
             players.put(player.getName(), row);
@@ -844,7 +852,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());
         result.put("drops", world.getEntitiesByClass(Item.class).stream().map(i -> List.of(i.getItemStack().getType().name(), i.getItemStack().getAmount(), i.getLocation().getX())).toList());
         result.put("shots", world.getEntitiesByClass(AbstractArrow.class).stream().map(shot -> { var row = new LinkedHashMap<String, Object>(); row.put("x", shot.getLocation().getX()); row.put("y", shot.getLocation().getY());
-            row.put("gravity", shot.hasGravity()); row.put("speed", shot.getVelocity().length()); row.put("z", shot.getLocation().getZ()); row.put("vx", shot.getVelocity().getX()); row.put("stuck", shot.isInBlock()); return row; }).toList());
+            row.put("gravity", shot.hasGravity()); row.put("speed", shot.getVelocity().length()); row.put("z", shot.getLocation().getZ()); row.put("vx", shot.getVelocity().getX()); row.put("stuck", shot.isInBlock());
+            row.put("type", shot.getType().name()); row.put("loyalty", shot instanceof Trident trident ? trident.getLoyaltyLevel() : 0); return row; }).toList());
+        result.put("worldTime", world.getTime());
         result.put("likeness", world.getEntitiesByClass(Mannequin.class).stream().map(Entity::getEntityId).toList());
         result.put("turns", turns.size() > 60 ? new ArrayList<>(turns.subList(turns.size() - 60, turns.size())) : new ArrayList<>(turns));
         result.put("entities", world.getEntities().stream().filter(e -> !(e instanceof Player)).map(e -> e.getType().name()).sorted().toList());

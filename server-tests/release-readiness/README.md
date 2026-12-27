@@ -1190,3 +1190,87 @@ abilities are chosen), Purpur 26.2:
 
 Guards: 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention, restart 8 of 8 each. No run reported the
 server not answering.
+
+## Round 11 (R11-1 to R11-6, thirteen checks, added 2026-12-27, before their first run)
+
+Two new verbs (`follow`, `sky`), a new reading of the holder (`stance`), and two things about a view that the game's
+own code showed: a sneak held from before a view began ended it at once, and a trident that comes back was dropped
+where it lay if it wanted to come back while its owner's eyes were away. The probe has a new request `enchant`
+(loyalty on what is held, as an anvil would put it there) and its snapshot says where a player's eyes are, what sky
+they alone are shown, the world's time, and each shot's kind and loyalty. The client writes down every clock the
+server tells it.
+
+- R11-1 (`on_shoot when holder.stance is sneaking tell target.do-follow-8` on a bow). `standing-it-is-not-asked-for`:
+  shot standing, the holder stays in survival and the item does not rest. `the-eyes-go-with-the-shot`: shot sneaking,
+  with the sneak held, the holder looks through an item display, a likeness stands where they stood, in at least
+  ten readings the eyes are within 8 blocks of the flying arrow nearest them (all but one of those taken), they get
+  more than 30 blocks above where the holder stands, and the item rests. `and-are-back-when-it-has-landed`: within 8
+  seconds (the view would last 9.5) the holder is in survival where they stood and no likeness is left.
+  *As first written (and first run): the shot went out at 16 degrees, at least four readings, more than 20 blocks
+  down the lane, back within 7 seconds. Changed 2026-12-27 after that run, see below.*
+- R11-2 (`on_entity_inspect tell target.do-follow-4`). `never-out-of-another-players-eyes`: clicking the other player
+  does nothing and costs nothing. `over-a-creatures-shoulder`: clicking a cow, the holder's eyes are within 2 blocks of
+  it and above its back, a likeness stands, the item rests, the cow is unhurt. `and-back`: 5.5 seconds later the holder
+  is in survival where they stood.
+- R11-3 (`on_worn when holder.time is night tell holder.do-sky-noon-60` on a helmet, the world set to midnight).
+  `the-wearer-alone-sees-noon`: the server shows the wearer hour 6000 and the other player nothing of their own; the
+  last thing the wearer's game was told of this world's clock is 6000; everything the other player's game was told
+  stays within 400 of 18000, and so does the world's time. `the-sun-slides-there`: the wearer's game was told at least
+  ten hours on the way, none more than 600 from the one before. `and-back-when-it-comes-off`: three seconds after the
+  helmet is off the wearer is shown no sky of their own, was told at least ten hours on the way back in steps of at
+  most 600, and the last is within 400 of the world's time.
+- R11-4 (`on_sneak tell holder.do-sky-dusk-10`, the world at hour 1000). `a-sky-that-runs-out`: 1.5 seconds after the
+  sneak the holder is shown hour 12800 and the item rests; 11 seconds later they are shown none, and the world's time
+  is within 400 of 1000.
+- R11-5 (`on_projectile_apex tell target.do-hold-3 + target.do-view-4` on a bow, existing verbs).
+  `a-sneak-held-from-before-does-not-end-a-view`: shot while sneaking, the holder is looking on a second into the
+  view and still is when the sneak is let go; sneaking again ends it and they are where they stood. **Expected to
+  fail on a jar from before this round** (the view ends at once).
+- R11-6 (a trident with Loyalty III). `a-trident-that-comes-back-does` (`on_projectile_land tell
+  target.do-show-flame-burst`, no view): thrown along the lane it is seen flying with loyalty 3, never lies as an
+  item, and is in the hand again within 12 seconds. This is the control for the kit itself. `and-waits-for-its-
+  owners-eyes` (`on_projectile_land tell target.do-view-4`): the holder looks on when it lands, the trident never
+  lies as an item, and it is in the hand again within 12 seconds. **Expected to fail on a jar from before this
+  round** (the trident lies where it landed).
+
+### 2026-12-27: first runs of R11 (Purpur 26.2, files as storage)
+
+On the jar from before this round (`5d5155a`), the two checks that need no new verb, once: **R11-5 failed as meant**
+(shot crouching, the holder was in survival a second into the view: `held SURVIVAL`), **R11-6 `and-waits` failed as
+meant** (the holder looked on, the trident lay as an item where it landed and was never in the hand again), and the
+control `a-trident-that-comes-back-does` passed (in the hand again at the seventh reading, under a second).
+
+On the jar with the change, first run of all thirteen (the summary's 9 of 14 counts the kit's own check of the
+server's warnings as well): 8 passed. R11-5 and both of R11-6 passed (the trident stuck in
+the ground with loyalty 0 while its owner looked on, had 3 again when they were back and was in the hand at the 43rd
+reading, three readings after its owner), R11-2 passed, and so did `standing-it-is-not-asked-for` and `and-are-back`. Five failed, **all five
+by mistakes of the script, none by the plugin**:
+
+- `R11-1:the-eyes-go-with-the-shot`: the lane is 40 blocks long and both shots went out at 16 degrees, off its end
+  into a part of the world the server was not running, where the first (standing) arrow hung in the air. The check
+  compared the eyes with the first arrow in the list, which was that one. The eyes had gone with the second: 13, 29,
+  44, 58, 71, 84 blocks down the lane, 0.3 seconds apart, to the farthest a view may be. Corrected: both shots go up
+  at 80 degrees and come down on the lane, the eyes are compared with the flying arrow nearest them, and since the
+  flight is now five seconds the numbers are at least ten readings, 30 blocks up, back within 8 seconds.
+- `R11-3` (all three): the script took the world's clock from the last thing the other player's game was told, and
+  the check of the wearer's sky compared the server's count, which carries the days along (54000 for noon on the
+  third day), with 6000. Corrected: the clock is looked for in everything told since the hour was set, and the probe
+  gives the hour of the day.
+- `R11-4`: the same count (108800 for hour 12800). Corrected with it.
+
+Run again with the corrections, R11-1 to R11-4, once: **10 of 10** (eyes within 8 blocks of the arrow in 50 readings
+of 50, highest at y 132, back after 6.5 seconds; the wearer's game told 18032, 18632, ... 5432, 6000 while the other's
+was told 18032 to 18093; back the same way when the helmet came off; a sky of ten seconds gone after it). On this
+server every game is told the clock on every tick, sky or no sky; that is the server's own doing (seen for the player
+with no sky as well).
+
+### 2026-12-27: the whole kit on the round 11 state (`4a1a733`, Purpur 26.2)
+
+| storage | play | restart | storage run |
+|---|---|---|---|
+| files | 223 of 223 | 8 of 8 | passed |
+| SQLite | 223 of 223 | 8 of 8 | passed |
+| MySQL | 223 of 223 | 8 of 8 | passed |
+
+The thirteen checks of R11 are among the 223 on each. Guards: 36 of 36 beside WorldGuard and 38 of 38 beside
+GriefPrevention, restart 8 of 8 each. No run reported the server not answering.

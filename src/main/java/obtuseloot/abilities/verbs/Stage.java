@@ -18,6 +18,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Trident;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -563,11 +564,21 @@ public final class Stage implements Listener {
     static final double FARTHEST_VIEW = 96;
     private static final NamespacedKey VIEW = new NamespacedKey("obtuseloot", "view"), LIKENESS = new NamespacedKey("obtuseloot", "likeness");
     private static final int GLIDE = 15;
+    /** How many ticks behind the thing they follow the eyes glide, and how long they stay where it came to rest. */
+    private static final int CHASE = 3, LINGER = 15;
     private static final class Viewing {
         final Player player; final GameMode mode; final Location home, place; final Entity eyes, likeness;
-        final boolean mayFly, flew; final long began, until;
-        Viewing(Player player, GameMode mode, Location home, Location place, Entity eyes, Entity likeness, boolean mayFly, boolean flew, long began, long until) {
-            this.player = player; this.mode = mode; this.home = home; this.place = place; this.eyes = eyes; this.likeness = likeness;
+        /** What the eyes go along with; null when they look from one place. */
+        final Entity led;
+        final boolean mayFly, flew; final long began;
+        /** Earlier than first meant when what the eyes follow comes to rest. */
+        long until;
+        /** The holder's tridents that wait to come back, with how strongly each is bound to them. */
+        final Map<Trident, Integer> waits = new HashMap<>();
+        /** Whether the holder was sneaking when it began and has not let go since: that sneak is not a wish to leave. */
+        boolean crouched;
+        Viewing(Player player, GameMode mode, Location home, Location place, Entity led, Entity eyes, Entity likeness, boolean mayFly, boolean flew, long began, long until) {
+            this.player = player; this.mode = mode; this.home = home; this.place = place; this.led = led; this.eyes = eyes; this.likeness = likeness;
             this.mayFly = mayFly; this.flew = flew; this.began = began; this.until = until;
         }
     }
@@ -576,9 +587,55 @@ public final class Stage implements Listener {
     private boolean ours;
     public boolean viewing(Player player) { return views.containsKey(player.getUniqueId()); }
     public boolean mayView(Player player) {
-        return !viewing(player) && !player.isDead() && !player.isInsideVehicle() && !player.isSleeping() && player.getGameMode() != GameMode.SPECTATOR;
+        if (viewing(player) || player.isDead() || player.isInsideVehicle() || player.isSleeping() || player.getGameMode() == GameMode.SPECTATOR) return false;
+        // A trident on its way back to the hand is let arrive first.
+        for (var trident : tridents(player)) if (trident.hasNoPhysics()) return false;
+        return true;
     }
-    public void view(Player player, Location place, long ticks) {
+    /**
+     * The player's thrown tridents that would come back to them, in the world they are in. The game drops such a
+     * trident where it is, as an item, the moment it wants to come back and finds its owner looking on without a body.
+     * So while its owner's eyes are away it waits: it flies, strikes and lies as a trident without the enchantment
+     * would, and comes back when they do. What is changed is the thrown trident alone, never the item, and the game
+     * reads it from the item again whenever the trident is loaded, so a stopped server leaves nothing changed.
+     */
+    private static List<Trident> tridents(Player player) {
+        var mine = new ArrayList<Trident>();
+        for (var trident : player.getWorld().getEntitiesByClass(Trident.class))
+            if (trident.isValid() && trident.getLoyaltyLevel() > 0 && player.equals(trident.getShooter())) mine.add(trident);
+        return mine;
+    }
+    public void view(Player player, Location place, long ticks) { look(player, place, null, ticks); }
+    /**
+     * The same, but the eyes go along with a thing that moves: a little behind and above a shot, looking the way it
+     * flies, or over a creature's shoulder, looking where it looks. When the shot lands, or the creature dies, leaves
+     * or is farther from the body than a view may be, the eyes stay a moment and then come back.
+     */
+    public void follow(Player player, Entity led, long ticks) {
+        if (led == null || !led.isValid() || !led.getWorld().equals(player.getWorld())) return;
+        look(player, beside(led), led, ticks);
+    }
+    /** Where the eyes are while they go along with it. */
+    private static Location beside(Entity led) {
+        if (led instanceof LivingEntity living) {
+            Location eye = living.getEyeLocation();
+            Vector facing = eye.getDirection();
+            return eye.clone().subtract(facing.multiply(0.8)).add(0, 0.35, 0);
+        }
+        Location at = led.getLocation();
+        Vector way = led.getVelocity();
+        if (way.lengthSquared() < 1e-4) way = new Vector(0, -1, 0);
+        way = way.clone().normalize();
+        return at.clone().subtract(way.clone().multiply(1.5)).add(0, 0.4, 0).setDirection(way);
+    }
+    /** Whether what the eyes follow has come to rest, is gone, or is too far from the body. */
+    private static boolean rests(Viewing viewing) {
+        Entity led = viewing.led;
+        if (!led.isValid() || led.isDead() || !led.getWorld().equals(viewing.home.getWorld())) return true;
+        if (led instanceof org.bukkit.entity.AbstractArrow arrow && arrow.isInBlock() || led instanceof Projectile && led.isOnGround()) return true;
+        return led.getLocation().distanceSquared(viewing.home) > FARTHEST_VIEW * FARTHEST_VIEW;
+    }
+    private void look(Player player, Location place, Entity led, long ticks) {
         if (!mayView(player) || !player.isOnline() || !place.getWorld().equals(player.getWorld())) return;
         // Whoever hangs in the air is let down first: what is remembered below is how they fly of themselves.
         drop(player);
@@ -586,6 +643,7 @@ public final class Stage implements Listener {
         Location home = player.getLocation(), eye = player.getEyeLocation();
         GameMode mode = player.getGameMode();
         boolean mayFly = player.getAllowFlight(), flew = player.isFlying();
+        var waiting = tridents(player);
         var eyes = world.spawn(eye, ItemDisplay.class, made -> { made.setPersistent(false); made.setTeleportDuration(GLIDE); });
         var likeness = likeness(player, home);
         player.getPersistentDataContainer().set(VIEW, PersistentDataType.STRING, String.format(Locale.ROOT, "%s;%s;%f;%f;%f;%f;%f",
@@ -599,7 +657,10 @@ public final class Stage implements Listener {
         }
         player.setSpectatorTarget(eyes);
         Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 100, ticks) + 2 * GLIDE + 40);
-        views.put(player.getUniqueId(), new Viewing(player, mode, home, place, eyes, likeness, mayFly, flew, now, now + ticks + 2 * GLIDE));
+        var viewing = new Viewing(player, mode, home, place, led, eyes, likeness, mayFly, flew, now, now + ticks + 2 * GLIDE);
+        viewing.crouched = player.isSneaking();
+        views.put(player.getUniqueId(), viewing);
+        for (var trident : waiting) { viewing.waits.put(trident, trident.getLoyaltyLevel()); trident.setLoyaltyLevel(0); }
         play(audience(player, home), home, Sound.BLOCK_BEACON_ACTIVATE, 1.6f);
     }
     /** Somebody who looks like the player and stands where they are put. Not saved: a stopped server leaves none behind. */
@@ -620,8 +681,20 @@ public final class Stage implements Listener {
         for (var viewing : new ArrayList<>(views.values())) {
             Player player = viewing.player;
             if (!player.isOnline() || !viewing.eyes.isValid() || !viewing.likeness.isValid() || player.getSpectatorTarget() != viewing.eyes) { end(viewing, true); continue; }
+            if (viewing.crouched && !player.isSneaking()) viewing.crouched = false;
             long gone = now - viewing.began, left = viewing.until - now;
-            if (left <= 0) end(viewing, true);
+            if (left <= 0 || falling(viewing)) end(viewing, true);
+            else if (viewing.led != null) {
+                // The eyes go along a few ticks behind, which is what makes their way smooth; then they glide home.
+                if (left == GLIDE) {
+                    if (viewing.eyes instanceof ItemDisplay glides) glides.setTeleportDuration(GLIDE);
+                    viewing.eyes.teleport(viewing.home.clone().add(0, player.getEyeHeight(), 0));
+                } else if (left > GLIDE && gone >= 2) {
+                    if (gone == 2 && viewing.eyes instanceof ItemDisplay glides) glides.setTeleportDuration(CHASE);
+                    if (rests(viewing)) viewing.until = Math.min(viewing.until, now + LINGER + GLIDE);
+                    else viewing.eyes.teleport(beside(viewing.led));
+                }
+            }
             // The eyes set out a moment after the holder began to look through them, and come back in time.
             else if (gone == 2) viewing.eyes.teleport(viewing.place);
             else if (left == GLIDE) viewing.eyes.teleport(viewing.home.clone().add(0, player.getEyeHeight(), 0));
@@ -631,6 +704,12 @@ public final class Stage implements Listener {
                 viewing.eyes.setRotation(viewing.place.getYaw() - 80 + (float) (160 * done), viewing.place.getPitch());
             }
         }
+    }
+    /** Whether a trident that waits is falling out of the world: then its owner is wanted back at once, as the server has it. */
+    private static boolean falling(Viewing viewing) {
+        for (var trident : viewing.waits.keySet())
+            if (trident.isValid() && trident.getLocation().getY() < trident.getWorld().getMinHeight()) return true;
+        return false;
     }
     private void end(Viewing viewing, boolean home) {
         if (views.remove(viewing.player.getUniqueId()) == null) return;
@@ -652,6 +731,8 @@ public final class Stage implements Listener {
         // What is written on the player stays until they are back where they were, and is made good when they are next seen.
         if (back || !home) player.getPersistentDataContainer().remove(VIEW);
         viewing.eyes.remove(); viewing.likeness.remove();
+        // Their tridents may come back now.
+        viewing.waits.forEach((trident, bound) -> { if (trident.isValid()) trident.setLoyaltyLevel(bound); });
         if (player.isOnline()) play(audience(player, viewing.home), viewing.home, Sound.BLOCK_BEACON_DEACTIVATE, 1.6f);
     }
     /** After a stop nothing here saw coming: back to where they stood, as what they were. */
@@ -701,12 +782,16 @@ public final class Stage implements Listener {
     public void onHurt(EntityDamageEvent event) {
         if (event.getEntity() instanceof Player player && event.getFinalDamage() > 0) bonds.hurt(player);
     }
-    /** Leaving the eyes, as a spectator can by sneaking, ends the view; it never leaves the holder free to fly about. */
+    /**
+     * Leaving the eyes, as a spectator can by sneaking, ends the view; it never leaves the holder free to fly about.
+     * Whoever was sneaking already when the view began did not ask to leave it: they let go and sneak again to do so.
+     */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onLeaveEyes(com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent event) {
         var viewing = views.get(event.getPlayer().getUniqueId());
         if (viewing == null || ours) return;
         event.setCancelled(true);
+        if (viewing.crouched && event.getPlayer().isSneaking()) return;
         Bukkit.getScheduler().runTask(plugin, () -> end(viewing, true));
     }
     @EventHandler(priority = EventPriority.LOWEST)
@@ -795,6 +880,8 @@ public final class Stage implements Listener {
             case DARK -> new Look(Particle.SMOKE, "halo", Sound.BLOCK_CANDLE_EXTINGUISH, 1.0f);
             case BLOOM -> new Look(Particle.HAPPY_VILLAGER, "ring", Sound.BLOCK_MOSS_PLACE, 1.3f);
             case WILT -> new Look(Particle.COMPOSTER, "trail", Sound.BLOCK_GRASS_BREAK, 1.3f);
+            case SKY -> new Look(Particle.END_ROD, "halo", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f);
+            case SKY_OVER -> new Look(Particle.END_ROD, "halo", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f);
         };
     }
     /** No line is drawn with more particles than this. */
@@ -850,6 +937,11 @@ public final class Stage implements Listener {
                 if (plant != null && plant.isBlock()) viewer.sendBlockChange(at, plant.createBlockData());
             }
             @Override public void real(Player viewer, Location at) { if (loaded(at)) viewer.sendBlockChange(at, at.getBlock().getBlockData()); }
+            @Override public long hour(Player player) { return player.getWorld().getTime(); }
+            @Override public void sky(Player viewer, Long hour) {
+                if (hour == null) viewer.resetPlayerTime(); else viewer.setPlayerTime(hour, false);
+            }
+            @Override public boolean skyTaken(Player player) { return !player.isPlayerTimeRelative() || player.getPlayerTimeOffset() != 0; }
         };
     }
 }

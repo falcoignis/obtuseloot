@@ -612,7 +612,9 @@ public class AbilityRegistry {
             starter("Falconer's Arrow", "on_shoot tell target.do-guide-6-3"),
             starter("Gravity Well", "on_projectile_land tell target.do-gather-6-5"),
             starter("Lantern Bearer", "on_worn tell holder.do-lantern-12-60", obtuseloot.artifacts.EquipmentRole.HELMET),
-            starter("Bloomwalk", "on_world_scan tell holder.do-strew-poppy", obtuseloot.artifacts.EquipmentRole.BOOTS));
+            starter("Bloomwalk", "on_world_scan tell holder.do-strew-poppy", obtuseloot.artifacts.EquipmentRole.BOOTS),
+            starter("Hawk's Eye", "on_shoot when holder.stance is sneaking tell target.do-follow-8"),
+            starter("Noonday Helm", "on_worn when holder.time is night tell holder.do-sky-noon-60", obtuseloot.artifacts.EquipmentRole.HELMET));
     public List<Starter> starters() { return starters; }
 
     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */

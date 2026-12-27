@@ -1,5 +1,36 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-27 (night): round 11: eyes that go with a shot or a creature, a sky of one's own, how the holder stands; two faults of a view fixed
+
+No tag. Round 10 is on `main` since #455 (`cda647c`). Nothing here was asked of the owner and nothing waits on them.
+
+- **Why:** the owner asked for more unusual abilities (2026-12-25, `references/decisions.md`). These are the next two,
+  with one new thing an ability can read about its holder.
+- **follow** (starting ability Hawk's Eye): the holder's eyes go with a shot of their own, or with a creature they
+  clicked, for up to 2 to 20 seconds and glide back. Never another player's eyes. Nothing is done to what is followed.
+- **sky** (starting ability Noonday Helm): the holder alone is shown noon, dusk, midnight or dawn, while an item is
+  worn or for 10 to 120 seconds. The sun slides there and back. The world's time does not change. A personal time
+  another plugin already shows the player is left alone.
+- **stance**: gliding, swimming, sneaking, sprinting or standing. Hawk's Eye answers only a shot loosed crouching.
+  Evolution can put a condition on it as on the holder's other readings.
+- **Two faults found on the way, both in what was already on `main`, both fixed with a control on the jar from
+  before:** a view begun while its holder was sneaking ended at once (so the owner's own example, the bow that looks
+  down from the arrow's highest point, was over at once for a crouching archer); and a trident with Loyalty was
+  dropped where it lay, instead of coming back, when one of its own abilities had its owner looking on (possible
+  since round 10 let a thrown trident answer for its landing). Now a sneak held from before is not a wish to leave,
+  and a trident waits for its owner's eyes. Both are my decisions about what the plugin should do; the owner's to
+  overturn.
+- **Verified on `4a1a733`:** quick tier 1,231 tests, 0 failed, 5 skipped; slow tier 56, 0 failed, 8 skipped. New
+  server checks R11-1 to R11-6 (thirteen) on Purpur 26.2: all pass on the new jar, five of them after mistakes of
+  the script were corrected (recorded in the kit's README); R11-5 and R11-6 fail on the jar from before, as meant.
+  Whole server kit on that state: play 223 of 223 and restart 8 of 8 on files, SQLite and MySQL; storage passed on
+  all three; guards 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention. The test world still runs with
+  the new verbs in it (one short run on a development seed, as a check that nothing breaks, not as a measurement).
+- **Not verified:** how any of this looks in a player's own game (no graphical client: the camera's flight, the
+  sliding sun and whether the game draws the sky as told are known only from what the server sends); anything beside
+  Vulcan; real players. Selection aids remain on. No registered run was made: the eighth measured the state before
+  rounds 9 to 11, and these two verbs and two starting abilities are new things evolution can draw.
+
 ## 2026-12-27 (later): round 10: a thrown trident is its own shot; a decoy keeps what it drew; choosing abilities takes a quarter of the time; the whole kit passes on this state
 
 No tag. Nothing here was asked of the owner and nothing waits on them.

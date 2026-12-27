@@ -33,7 +33,8 @@ public final class Verbs {
         for (Verb verb : List.of(new Push(), new Toss(), new Hold(), new View(), new Size(), new Put(), new Swap(),
                 new Show(words.particles()), new Sound(words.sounds()), new Give(words.effects()),
                 new MoreVerbs.Carry(), new MoreVerbs.Ride(), new MoreVerbs.Tether(), new MoreVerbs.Lure(), new MoreVerbs.Recall(),
-                new MoreVerbs.Guide(), new MoreVerbs.Gather(), new MoreVerbs.Lantern(), new MoreVerbs.Strew())) byName.put(verb.name(), verb);
+                new MoreVerbs.Guide(), new MoreVerbs.Gather(), new MoreVerbs.Lantern(), new MoreVerbs.Strew(),
+                new Follow(), new MoreVerbs.Sky())) byName.put(verb.name(), verb);
     }
     public Verb get(String name) { return byName.get(name); }
     public Collection<Verb> all() { return byName.values(); }
@@ -182,6 +183,24 @@ public final class Verbs {
             place.setPitch(doing.subject() instanceof Projectile ? 35 : 15);
             if (place.distanceSquared(player.getLocation()) > Stage.FARTHEST_VIEW * Stage.FARTHEST_VIEW) return null;
             return doing(doing, args, () -> stage.view(player, place, count("lasts", args) * 20L));
+        }
+    }
+
+    /**
+     * The holder's eyes go with something that moves, a shot of their own or a creature they met, and are back in their
+     * body afterwards. It is over early when the shot lands or the creature dies or is gone too far.
+     */
+    static final class Follow extends Verb {
+        Follow() { super(new Sense.Skill("follow", Set.of(Reach.OWN, Reach.MET), List.of(Dial.count("lasts", 2, 20)), false, false, false), 100, 20, "lasts"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "sends your eyes along with it for up to " + seconds(count("lasts", args)); }
+        @Override public String noun(List<String> args) { return "Outrider"; }
+        @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
+            Player player = doing.player();
+            if (!stage.mayView(player) || !(doing.subject() instanceof Entity led) || !led.isValid() || led.isDead() || led == player) return null;
+            // Nobody looks out of another player's eyes. Nothing is done to what is followed, so nobody is asked about it.
+            if (led instanceof Player || !(led instanceof LivingEntity) && !(led instanceof Projectile)) return null;
+            if (!led.getWorld().equals(player.getWorld()) || led.getLocation().distanceSquared(player.getLocation()) > Stage.FARTHEST_VIEW * Stage.FARTHEST_VIEW) return null;
+            return doing(doing, args, () -> stage.follow(player, led, count("lasts", args) * 20L));
         }
     }
 

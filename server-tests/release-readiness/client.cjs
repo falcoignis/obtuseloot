@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, kinds: {}, tones: [], cameras: [], modes: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, kinds: {}, tones: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     const c = this.client = mc.createClient({ host: '127.0.0.1', port: 25598, username: this.name, auth: 'offline', version: '26.1' });
     c.on('position', p => { this.x = p.x; this.y = p.y; this.z = p.z; c.write('teleport_confirm', { teleportId: p.teleportId }); });
@@ -27,6 +27,7 @@ class Player {
     c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1; });
     c.on('sound_effect', p => this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]));
     c.on('camera', p => { this.camera = p.cameraId; this.cameras.push(p.cameraId); });
+    c.on('update_time', p => { this.clocks.push((p.clockUpdates || []).map(u => [u.id, Number(u.totalTicks), u.rate])); }); // what each of the game's clocks is said to show, every time the server says it
     c.on('game_state_change', p => { if (p.reason === 'change_game_mode' || p.reason === 3) this.modes.push(p.gameMode); });
     c.on('open_window', p => { this.window = { id: p.windowId, items: [] }; });
     c.on('window_items', p => { if (this.window && p.windowId === this.window.id) Object.assign(this.window, { items: p.items.map(slotText), stateId: p.stateId }); });
@@ -992,6 +993,62 @@ async function play() {
     await sleep(11000); await request('case', { role: 'r10-hit' }); await place(.5, -3.5); const cow = await cowAt({ x: 7.5 }); await feat('lift', 'on_projectile_hit tell target.do-toss-up-3', { type: 'trident' }); await sleep(900);
     await shoot(A); let top = 64, hurt = 100; for (let i = 0; i < 10; i++) { const mob = (await request('snapshot')).mobs.cow; top = Math.max(top, mob.y); hurt = Math.min(hurt, mob.health); await sleep(90); } s = await request('snapshot');
     expect('R10-3:tosses-what-it-strikes', hurt < 100 && top > 65.5 && rests(s, 'lift'), { top, hurt, readyAt: s.items.lift.readyAt, tick: s.tick });
+  });
+  // Round 11 (added 2026-12-27, before their first run): eyes that go along, a sky of one's own, a sneak held from before, a trident that waits. README has each expectation.
+  await scenario('r11-follow', async () => {
+    const watch = async ms => { const began = Date.now(), seen = []; while (Date.now() - began < ms) { const s = await request('snapshot'), eyes = me(s).eyes, flying = s.shots.filter(shot => !shot.stuck).sort((a, b) => !eyes ? 0 : Math.hypot(a.x - eyes[0], a.y - eyes[1]) - Math.hypot(b.x - eyes[0], b.y - eyes[1]))[0]; seen.push({ t: Date.now() - began, mode: me(s).mode, through: me(s).through, eyes, likeness: s.likeness.length, shot: flying ? [flying.x, flying.y] : null }); if (seen.length > 4 && me(s).mode === 'SURVIVAL') break; await sleep(60); } return seen; };
+    await place(.5, -3.5); await request('state', { health: 20 }); await feat('hawk', 'on_shoot when holder.stance is sneaking tell target.do-follow-8', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    // 2026-12-27: the lane is 40 blocks long. The first run shot at 16 degrees, off its end into a part of the world the server was not running, and compared the eyes with the first arrow in the list, which was the standing shot hanging there (script mistakes). Now both shots go up and come down on the lane, and the eyes are compared with the flying arrow nearest them.
+    await shoot(A, -80); const stood = await watch(1200); let s = await request('snapshot');
+    expect('R11-1:standing-it-is-not-asked-for', stood.every(r => r.mode === 'SURVIVAL') && !rests(s, 'hawk'), { modes: [...new Set(stood.map(r => r.mode))], readyAt: s.items.hawk.readyAt, tick: s.tick });
+    await sleep(6000); await A.sneak(true); await shoot(A, -80); const flown = await watch(9300); s = await request('snapshot'); await A.sneak(false);
+    const along = flown.filter(r => r.mode === 'SPECTATOR' && r.eyes && r.shot), beside = along.filter(r => Math.hypot(r.eyes[0] - r.shot[0], r.eyes[1] - r.shot[1]) < 8), high = Math.max(0, ...flown.filter(r => r.eyes).map(r => r.eyes[1]));
+    expect('R11-1:the-eyes-go-with-the-shot', along.length >= 10 && beside.length >= along.length - 1 && high > 94 && flown.some(r => r.through === 'ITEM_DISPLAY' && r.likeness === 1) && rests(s, 'hawk'), { along: along.length, beside: beside.length, high, track: flown.filter((_, i) => i % 5 === 0), readyAt: s.items.hawk.readyAt, tick: s.tick });
+    expect('R11-1:and-are-back-when-it-has-landed', me(s).mode === 'SURVIVAL' && flown.at(-1).t < 8000 && Math.abs(me(s).x - .5) < .1 && near(me(s).y, 64) && s.likeness.length === 0, { took: flown.at(-1).t, mode: me(s).mode, x: me(s).x, y: me(s).y, likeness: s.likeness.length });
+    // A creature's shoulder, and never another player's eyes.
+    await request('case', { role: 'r11-creature' }); await place(.5, -1.5); const cow = await cowAt(); await feat('rider', 'on_entity_inspect tell target.do-follow-4'); await sleep(900);
+    await A.touch(B.entityId); await sleep(400); s = await request('snapshot');
+    expect('R11-2:never-out-of-another-players-eyes', me(s).mode === 'SURVIVAL' && !rests(s, 'rider'), { mode: me(s).mode, readyAt: s.items.rider.readyAt, tick: s.tick });
+    await A.touch(cow); await sleep(1200); s = await request('snapshot'); const at = s.mobs.cow, eyes = me(s).eyes;
+    expect('R11-2:over-a-creatures-shoulder', me(s).mode === 'SPECTATOR' && me(s).through === 'ITEM_DISPLAY' && !!eyes && Math.hypot(eyes[0] - at.x, eyes[2] - at.z) < 2 && eyes[1] > at.y + .8 && s.likeness.length === 1 && rests(s, 'rider') && at.health === 100, { eyes, cow: [at.x, at.y, at.z], mode: me(s).mode, likeness: s.likeness.length, health: at.health, readyAt: s.items.rider.readyAt, tick: s.tick });
+    await sleep(5500); s = await request('snapshot');
+    expect('R11-2:and-back', me(s).mode === 'SURVIVAL' && Math.abs(me(s).x - .5) < .1 && near(me(s).y, 64) && s.likeness.length === 0, { mode: me(s).mode, x: me(s).x, y: me(s).y, likeness: s.likeness.length });
+  });
+  await scenario('r11-sky', async () => {
+    // Which of the game's clocks is this world's: the one the other player is told stands at the hour the world was just set to.
+    const hour = v => ((v % 24000) + 24000) % 24000, apart = (a, b) => Math.min(hour(a - b), hour(b - a));
+    // 2026-12-27: the server tells a game its clocks only when one changes, so the last thing told is often nothing; the clock is looked for in everything told since the hour was set (script mistake of the first run).
+    const was = (await request('snapshot')).worldTime, sinceB = B.clocks.length; await place(.5, 2.5); await request('time', { at: 18000 }); await sleep(1500);
+    const clock = B.clocks.slice(sinceB).flat().find(u => apart(u[1], 18000) < 400)?.[0], told = (p, from) => p.clocks.slice(from).map(c => c.find(u => u[0] === clock)).filter(Boolean).map(u => hour(u[1]));
+    let fromA = A.clocks.length, fromB = B.clocks.length; await feat('noon', 'on_worn when holder.time is night tell holder.do-sky-noon-60', { slot: 'HEAD' }); await sleep(3000); let s = await request('snapshot');
+    const slid = told(A, fromA), others = told(B, fromB), steps = slid.slice(1).map((h, i) => apart(h, slid[i]));
+    expect('R11-3:the-wearer-alone-sees-noon', clock !== undefined && me(s).sky === 6000 && s.players.OLBeta.sky === null && slid.at(-1) === 6000 && others.every(h => apart(h, 18000) < 400) && apart(s.worldTime, 18000) < 400, { clock, sky: me(s).sky, other: s.players.OLBeta.sky, last: slid.at(-1) ?? null, others, worldTime: s.worldTime, heard: [A.clocks.length, B.clocks.length], lastHeard: [A.clocks.slice(-2), B.clocks.slice(sinceB).filter(c => c.length).slice(-2)] });
+    expect('R11-3:the-sun-slides-there', slid.length >= 10 && Math.max(0, ...steps) <= 600, { slid, steps });
+    fromA = A.clocks.length; await request('clear', { slot: 'HEAD' }); await sleep(3000); s = await request('snapshot'); const home = told(A, fromA), homeSteps = home.slice(1).map((h, i) => apart(h, home[i]));
+    expect('R11-3:and-back-when-it-comes-off', me(s).sky === null && home.length >= 10 && Math.max(0, ...homeSteps) <= 600 && apart(home.at(-1), s.worldTime) < 400, { sky: me(s).sky, home, worldTime: s.worldTime });
+    // One that runs out, asked for by sneaking.
+    await request('case', { role: 'r11-sky-timed' }); await place(.5, 2.5); await request('time', { at: 1000 }); await feat('dusk', 'on_sneak tell holder.do-sky-dusk-10'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1500); s = await request('snapshot'); const during = me(s).sky, paid = rests(s, 'dusk'); await sleep(11000); s = await request('snapshot');
+    expect('R11-4:a-sky-that-runs-out', during === 12800 && paid && me(s).sky === null && apart(s.worldTime, 1000) < 400, { during, paid, after: me(s).sky, worldTime: s.worldTime });
+    await request('time', { at: was });
+  });
+  await scenario('r11-held-sneak', async () => {
+    await place(.5, 2.5); await request('state', { health: 20 }); await feat('crouch', 'on_projectile_apex tell target.do-hold-3 + target.do-view-4', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    await A.sneak(true); await shoot(A, -80); await sleep(3300); let s = await request('snapshot'); const held = me(s).mode;
+    await A.sneak(false); s = await request('snapshot'); const letGo = me(s).mode; await A.sneak(true); await sleep(500); s = await request('snapshot'); const again = me(s).mode; await A.sneak(false);
+    expect('R11-5:a-sneak-held-from-before-does-not-end-a-view', held === 'SPECTATOR' && letGo === 'SPECTATOR' && again === 'SURVIVAL' && Math.abs(me(s).x - .5) < .1, { held, letGo, again, x: me(s).x });
+    await sleep(4000);
+  });
+  await scenario('r11-trident-waits', async () => {
+    // Thrown along the lane, a trident that comes back: where it is, and where its item is, ten times a second until it is in the hand again.
+    const thrown = async item => { await shoot(A); const seen = []; let back = null; for (let i = 0; i < 120 && back === null; i++) { await sleep(100); const s = await request('snapshot'), held = s.visible.find(v => v.key === s.items[item].key);
+      seen.push({ i, mode: me(s).mode, lying: s.drops.filter(d => d[0] === 'TRIDENT').length, flying: s.shots.filter(x => x.type === 'TRIDENT').map(x => [Math.round(x.x), x.stuck, x.loyalty]), place: held?.place ?? null }); if (me(s).mode === 'SURVIVAL' && held?.place === A.name) back = i; } return { seen, back }; };
+    await place(.5, -3.5); await request('state', { health: 20 }); await feat('plain', 'on_projectile_land tell target.do-show-flame-burst', { type: 'trident' }); await request('enchant', { level: 3 }); await sleep(900);
+    const plain = await thrown('plain');
+    expect('R11-6:a-trident-that-comes-back-does', plain.back !== null && plain.seen.some(r => r.flying.some(f => f[2] === 3)) && !plain.seen.some(r => r.lying > 0), { back: plain.back, seen: plain.seen.filter((_, i) => i % 4 === 0) });
+    await request('case', { role: 'r11-trident-view' }); await place(.5, -3.5); await feat('faithful', 'on_projectile_land tell target.do-view-4', { type: 'trident' }); await request('enchant', { level: 3 }); await sleep(900);
+    const waited = await thrown('faithful'), viewed = waited.seen.some(r => r.mode === 'SPECTATOR'), lay = waited.seen.some(r => r.lying > 0);
+    expect('R11-6:and-waits-for-its-owners-eyes', viewed && !lay && waited.back !== null, { viewed, lay, back: waited.back, seen: waited.seen.filter((_, i) => i % 5 === 0) });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

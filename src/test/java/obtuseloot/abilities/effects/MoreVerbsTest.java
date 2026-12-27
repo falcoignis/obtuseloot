@@ -63,6 +63,11 @@ class MoreVerbsTest {
         @Override public void light(Player viewer, Location at, int level) { f.did.add("light " + viewer + " " + level + " " + Fixture.show(at)); }
         @Override public void plant(Player viewer, Location at, String what) { f.did.add("plant " + viewer + " " + what + " " + Fixture.show(at)); }
         @Override public void real(Player viewer, Location at) { f.did.add("real " + viewer + " " + Fixture.show(at)); }
+        long hour = 1_000;
+        @Override public long hour(Player player) { return hour; }
+        @Override public void sky(Player viewer, Long hour) { f.did.add("sky " + viewer + " " + hour); }
+        boolean skyTaken;
+        @Override public boolean skyTaken(Player player) { return skyTaken; }
     }
 
     /** A player who can move about, sneak, carry and ride. */
@@ -466,6 +471,85 @@ class MoreVerbsTest {
         }
     }
 
+    // ------------------------------------------------------------------ sky
+
+    @Test void theSkyIsShownToItsHolderAloneSlidesThereAndBackAndTheWorldsTimeStaysWhatItWas() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            shown.hour = 1_000;
+            var act = act(f, "sky", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "noon", "10");
+            assertEquals(100 + 2 * 10, act.ticks());
+            assertEquals(List.of(), f.did);
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            assertNull(act(f, "sky", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "dusk", "10"), "a sky is over them already");
+            // The sun slides: half a day in a second, never a jump.
+            shown.ticks(9);
+            assertEquals(List.of("cue SKY", "sky Bearer 1600", "sky Bearer 2200", "sky Bearer 2800", "sky Bearer 3400", "sky Bearer 4000", "sky Bearer 4600", "sky Bearer 5200",
+                    "sky Bearer 5800", "sky Bearer 6000"), f.did);
+            f.did.clear();
+            shown.ticks(190);
+            assertEquals(List.of(), f.did, "it stays");
+            // It runs out: the sun slides back to where the world has it, and only then is the sky the world's again.
+            shown.ticks(8);
+            assertEquals(List.of("sky Bearer 5400", "sky Bearer 4800", "sky Bearer 4200", "sky Bearer 3600", "sky Bearer 3000", "sky Bearer 2400", "sky Bearer 1800",
+                    "sky Bearer 1200"), f.did);
+            assertTrue(shown.bonds.skied(body.player) == false);
+            f.did.clear();
+            shown.ticks(1);
+            assertEquals(List.of("sky Bearer null", "cue SKY_OVER"), f.did);
+            f.did.clear();
+            shown.ticks(40);
+            assertEquals(List.of(), f.did);
+            assertEquals(List.of(), f.asked, "nothing in the world changes, so nobody is asked");
+
+            // The short way round: from early morning to dawn the sun goes back, not on through the whole day.
+            var dawn = act(f, "sky", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "dawn", "10");
+            dawn.commit().run();
+            f.did.clear();
+            shown.ticks(3);
+            assertEquals(List.of("cue SKY", "sky Bearer 400", "sky Bearer 23800", "sky Bearer 23200"), f.did);
+            shown.bonds.ended(body.player);
+            assertEquals("sky Bearer null", f.did.getLast(), "another world has another sky");
+            assertFalse(shown.bonds.skied(body.player));
+
+            // Kept for as long as the item is worn; the one put on last has its way, and each takes back only its own.
+            f.did.clear();
+            var sky = f.registry.verbs().get("sky");
+            var worn = sky.keep(null, body.player, sky.skill().settled(List.of("midnight", "60")));
+            assertEquals("sky", worn.key());
+            Runnable off = worn.begin().get();
+            shown.ticks(400);
+            assertEquals("sky Bearer 18000", f.did.getLast());
+            assertEquals(0, f.count("cue SKY_OVER"), "it does not run out");
+            Runnable noon = sky.keep(null, body.player, sky.skill().settled(List.of("noon", "60"))).begin().get();
+            shown.ticks(40);
+            assertEquals("sky Bearer 6000", f.did.getLast());
+            noon.run(); noon.run();
+            shown.ticks(40);
+            assertEquals("sky Bearer 18000", f.did.getLast(), "the first is still worn");
+            off.run();
+            shown.ticks(60);
+            assertEquals(List.of("sky Bearer null", "cue SKY_OVER"), f.did.subList(f.did.size() - 2, f.did.size()));
+            // A sky some other plugin shows them is theirs to keep: nothing is asked for, and what is worn waits.
+            shown.skyTaken = true;
+            assertNull(act(f, "sky", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "dusk", "10"));
+            Runnable waits = worn.begin().get();
+            f.did.clear();
+            shown.ticks(40);
+            assertEquals(List.of(), f.did);
+            shown.skyTaken = false;
+            shown.ticks(1);
+            assertEquals(List.of("cue SKY", "sky Bearer 400"), f.did);
+            // A stop gives everybody their own sky back.
+            shown.ticks(5);
+            f.did.clear();
+            shown.bonds.stop();
+            assertEquals(List.of("sky Bearer null"), f.did);
+            waits.run();
+        }
+    }
+
     // ------------------------------------------------------------------ lantern
 
     @Test void aLightGoesWithTheHolderIsOnlyShownAndIsTakenBackBehindThem() throws Exception {
@@ -592,7 +676,7 @@ class MoreVerbsTest {
                 assertEquals(starter.name(), GuardedActsTest.evolved(f, starter.sense().encode()).name(), "as an item shows it");
             }
             assertEquals(java.util.Set.of("Shepherd's Shoulders", "Borrowed Legs", "Drover's Line", "Shed Skin", "Second Thoughts", "Falconer's Arrow", "Gravity Well",
-                    "Lantern Bearer", "Bloomwalk"), names);
+                    "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
         }

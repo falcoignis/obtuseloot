@@ -231,6 +231,53 @@ mount's packs, a chest in a boat) or put the player on the creature's back asks 
 server before this: a trade with a wandering trader, made with a line in hand, opened the trade and tied the trader,
 which was then dragged after the holder. Decided by me as what a click means; the owner's to overturn.
 
+## Eyes that go along, a sky of one's own, and how the holder stands (2026-12-27)
+
+Two more plain acts and one more thing an ability can read about its holder.
+
+**follow** (Hawk's Eye, whatever shoots, on a shot loosed while sneaking; any item, on a click at a creature). The
+holder's eyes go with a shot of their own or with a creature they met, for 2 to 20 seconds at most, and then glide back
+into their body. With a shot they fly a block and a half behind it and a little above, looking the way it flies; with
+a creature they look over its shoulder, where it looks. It is `view` with eyes that move: the holder looks on as a
+spectator through something only they see, a likeness stands where their body was, and sneaking ends it. It is over
+early, after three quarters of a second where the thing came to rest, when the shot lands or is gone, when the creature
+dies, or when either is farther from the body than a view may be (96 blocks). Never another player's eyes. Nothing is
+done to what is followed, so nobody is asked. Seen on a server (R11-1, R11-2): the eyes were within 8 blocks of the
+flying arrow in 50 readings of 50, 68 blocks up at its highest, and the holder was back where they stood about seven
+seconds after loosing; over a cow's shoulder they were at its head and the cow was unhurt; a click at the other player did
+nothing. Not seen: how any of it looks in a player's own game.
+
+**sky** (Noonday Helm, helmets, while worn at night; or for 10 to 120 seconds). The holder alone is shown the sky as at
+noon, dusk, midnight or dawn. The sun does not jump: it slides there the short way round, half a day in a second, and
+slides back to where the world has it before the sky is the world's own again. Only shown: the world's time is what it
+was, for everybody else and for everything that grows, sleeps, burns or spawns by it, so nobody is asked. Of two worn
+items that want a sky, the one put on last has its way; a sky that runs out goes before what is worn. A sky that some
+other plugin already shows the player (a personal time) is theirs to keep: nothing is asked for while it stands, and
+what an item keeps up waits. It ends in another world, on death and on leaving. Seen on a server (R11-3, R11-4): the
+wearer's game was told the clock hour by hour from midnight to noon in steps of 600 while the other player's game went
+on hearing the world's time, and back again when the helmet came off; one asked for by sneaking ran out after its ten
+seconds.
+
+**stance** (a reading of the holder, beside health, food, weather, time, light, biome and height). How they hold
+themselves: gliding, swimming, sneaking, sprinting or standing, the first that applies. With it an ability can be one
+its holder asks for by how they stand: Hawk's Eye sends the eyes along only with a shot loosed crouching. Evolution
+finds conditions on it as on the others.
+
+**A sneak held from before does not end a view** (2026-12-27). A spectator leaves what they look through by sneaking,
+and the game asks on every tick whether the key is down. So a view that began while the holder was crouching ended
+before it could be seen (control R11-5 on the jar from before: back in their body at once). Now the sneak they were
+holding is not taken for a wish to leave: letting go and sneaking again is.
+
+**A trident that comes back waits for its owner's eyes** (2026-12-27). The game drops a thrown trident where it is, as
+an item, the moment it wants to come back and finds its owner looking on as a spectator (read in the server's own
+code, and seen: control R11-6 on the jar from before, the trident lay where it landed and never came back). Since a
+thrown trident answers for its own landing, an ability could do exactly that to its own item. Now, while its owner's
+eyes are away, a trident they threw flies, strikes and lies as one without the enchantment would, and comes back when
+they do. A view does not begin while one is already flying back, and ends at once should one that waits fall out of
+the world. What is changed is the thrown trident alone, never the item; the game reads it from the item again whenever
+the trident is loaded, so a stopped server leaves nothing changed. Seen on a server (R11-6): it stayed in the ground
+while its owner looked on and was in the hand again within half a second of their return.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

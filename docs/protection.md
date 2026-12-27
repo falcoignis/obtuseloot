@@ -111,6 +111,7 @@ The plain acts of evolved abilities:
 | recall | the holder | enter, for where they stood |
 | gather | loose items and experience | use for the place; build, once for each block a thing lies in (it reaches through walls, so it takes nothing from ground where the holder may not build) |
 | guide, lantern, strew | a shot of the holder's own; blocks that are shown and never set | none |
+| follow, sky | the holder's eyes, which go with a shot or a creature and do nothing to it; a sky shown to the holder alone | none |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is
