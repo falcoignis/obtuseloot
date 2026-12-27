@@ -43,7 +43,7 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -75,6 +75,12 @@ public final class Bonds {
         void plant(Player viewer, Location at, String what);
         /** Shows the viewer what is really in that block. */
         void real(Player viewer, Location at);
+        /** The time of day in the world the player is in, 0 to 23,999. */
+        long hour(Player player);
+        /** Shows the viewer the sky as at that time of day; null gives them the world's own sky again. Nothing in the world changes. */
+        void sky(Player viewer, Long hour);
+        /** Whether something else already shows the player a sky of their own. It is theirs to keep. */
+        boolean skyTaken(Player player);
     }
 
     private static Bonds live;
@@ -93,7 +99,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -105,7 +111,8 @@ public final class Bonds {
         for (var pull : List.copyOf(pulls.values())) settle(pull);
         for (var light : lights.values()) dark(light);
         for (var patch : strewn) wilt(patch);
-        lights.clear(); strewn.clear(); guided.clear(); stood.clear();
+        for (var sky : skies.values()) if (sky.shown >= 0 && sky.player.isOnline()) server.sky(sky.player, null);
+        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear();
         if (live == this) live = null;
     }
     /** The player died or went to another world: what was going on about them is over; what their item keeps up is not. */
@@ -121,6 +128,9 @@ public final class Bonds {
         var light = lights.get(id);
         if (light != null) { dark(light); light.until = -1; light.timed = 0; if (light.keeps.isEmpty()) lights.remove(id); }
         strewn.removeIf(patch -> { if (!patch.player.equals(player)) return false; wilt(patch); return true; });
+        // Another world has another sky: the one that runs out is over, the one an item keeps comes again there.
+        var sky = skies.get(id);
+        if (sky != null) { sky.until = -1; sky.timed = -1; if (sky.shown >= 0 && player.isOnline()) server.sky(player, null); sky.shown = -1; if (sky.keeps.isEmpty()) skies.remove(id); }
     }
     /** The player left the server. */
     public void gone(Player player) {
@@ -129,6 +139,7 @@ public final class Bonds {
         if (light != null) dark(light);
         // What others showed them needs no taking back: their game is gone.
         for (var other : lights.values()) other.saw.remove(player);
+        skies.remove(player.getUniqueId());
     }
     /** Something hurt the player: nobody fights with a sheep on their shoulders. */
     public void hurt(Player player) {
@@ -498,6 +509,76 @@ public final class Bonds {
         var taken = new boolean[1];
         return () -> { var held = lights.get(id); if (held != null && !taken[0]) { taken[0] = true; held.keeps.remove(Integer.valueOf(bright)); } };
     }
+    // ------------------------------------------------------------------ a sky of one's own
+
+    private static final long DAY = 24_000;
+    /** How far the sun goes in one tick on its way to where it is wanted: half a day in a second. */
+    private static final long SLIDE = 600;
+    private static final class Sky {
+        final Player player;
+        /** What worn items want, the last to come last. */
+        final List<Long> keeps = new ArrayList<>();
+        long timed = -1, until = -1;
+        /** What the player is shown now; -1 while it is the world's own sky. */
+        long shown = -1;
+        Sky(Player player) { this.player = player; }
+        Long wanted() { return until >= 0 ? Long.valueOf(timed) : keeps.isEmpty() ? null : keeps.getLast(); }
+    }
+    private final Map<UUID, Sky> skies = new HashMap<>();
+    /** Whether a sky that runs out is over the player now, or one that is not ours. */
+    public boolean skied(Player player) {
+        var sky = skies.get(player.getUniqueId());
+        return sky != null && sky.until >= 0 || (sky == null || sky.shown < 0) && server.skyTaken(player);
+    }
+    /** The player alone sees the sky as at that time of day, for a while. What their items keep up waits meanwhile. */
+    public void sky(Player player, long hour, long ticks) {
+        if (!player.isOnline() || player.isDead()) return;
+        var sky = skies.computeIfAbsent(player.getUniqueId(), first -> new Sky(player));
+        sky.timed = Math.floorMod(hour, DAY); sky.until = now + ticks;
+    }
+    /** For as long as an item is worn. Of two that want a sky, the one put on last has its way. */
+    public Runnable keepSky(Player player, long hour) {
+        UUID id = player.getUniqueId();
+        var sky = skies.computeIfAbsent(id, first -> new Sky(player));
+        Long kept = Math.floorMod(hour, DAY);
+        sky.keeps.add(kept);
+        var taken = new boolean[1];
+        return () -> { var held = skies.get(id); if (held != null && !taken[0]) { taken[0] = true; held.keeps.remove(kept); } };
+    }
+    /**
+     * The sky is only shown: the world's time is what it was, for everybody else and for everything that grows, sleeps
+     * or burns by it. The sun does not jump. It slides to where it is wanted, the short way round, and slides back to
+     * where the world has it before the sky is the world's own again. A sky some other plugin shows the player is left
+     * as it is: what runs out is dropped, and what an item keeps waits until theirs is the world's again.
+     */
+    private void skies() {
+        for (var each = skies.values().iterator(); each.hasNext();) {
+            var sky = each.next();
+            Player player = sky.player;
+            if (sky.until >= 0 && now >= sky.until) { sky.until = -1; sky.timed = -1; }
+            if (!player.isOnline()) { each.remove(); continue; }
+            Long want = sky.wanted();
+            if (want == null && sky.shown < 0) { each.remove(); continue; }
+            if (sky.shown < 0) {
+                if (server.skyTaken(player)) { sky.until = -1; sky.timed = -1; if (sky.keeps.isEmpty()) each.remove(); continue; }
+                server.cue(player, player.getLocation(), Cue.SKY, player.getHeight());
+            }
+            long real = Math.floorMod(server.hour(player), DAY);
+            long to = want == null ? real : want, from = sky.shown < 0 ? real : sky.shown;
+            long gap = Math.floorMod(to - from, DAY);
+            if (gap > DAY / 2) gap -= DAY;
+            long next = Math.abs(gap) <= SLIDE ? to : Math.floorMod(from + Long.signum(gap) * SLIDE, DAY);
+            if (want == null && next == to) {
+                server.sky(player, null);
+                each.remove();
+                server.cue(player, player.getLocation(), Cue.SKY_OVER, player.getHeight());
+            } else if (next != sky.shown) {
+                server.sky(player, next);
+                sky.shown = next;
+            }
+        }
+    }
+
     /**
      * The light is a block of light shown where the holder's head is, to them and to whoever is near, whenever nothing
      * else is there. It is never set: the world is as dark as it was, and what was shown is taken back as they move on.

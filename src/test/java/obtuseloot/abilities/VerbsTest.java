@@ -162,7 +162,7 @@ class VerbsTest {
         }
         assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
         assertTrue(telling > 60, "and many still find and tell: " + telling);
-        assertEquals(Set.of("give", "lantern", "show", "size"), helmet, "what is worn keeps up what can be kept");
+        assertEquals(Set.of("give", "lantern", "show", "size", "sky"), helmet, "what is worn keeps up what can be kept");
     }
 
     /** A bow's commonest deed is an occasion of its own, about the creature and not about the shot. */
@@ -201,6 +201,15 @@ class VerbsTest {
                 Sense.parse("on_strike holds 2 by on_slay tell target.do-swap").explain(acts));
         assertEquals("While it is equipped: keeps night vision on you, keeps a halo of end rod about you. Only if you: time night.",
                 Sense.parse("on_worn when holder.time is night tell holder.do-give-night_vision-5 + holder.do-show-end_rod-halo").explain(acts));
+        // Round 11: eyes that go along with a shot or a creature, and a sky of one's own.
+        assertEquals("When you shoot or throw: your shot (sends your eyes along with it for up to 8 s). Only if you: stance sneaking.",
+                Sense.parse("on_shoot when holder.stance is sneaking tell target.do-follow-8").explain(acts));
+        assertEquals("Hold it and right-click a creature: that creature (sends your eyes along with it for up to 10 s).",
+                Sense.parse("on_entity_inspect tell target.do-follow-10").explain(acts));
+        assertEquals(100 + 20 * 8, acts.ticks(Sense.parse("on_shoot tell target.do-follow-8").tell().getFirst()));
+        assertEquals("While it is equipped: keeps the sky at noon for your eyes. Only if you: time night.",
+                Sense.parse("on_worn when holder.time is night tell holder.do-sky-noon-60").explain(acts));
+        assertEquals("When you start to sneak: shows you the sky as at dusk for 30 s.", Sense.parse("on_sneak tell holder.do-sky-dusk-30").explain(acts));
         assertEquals("Striking Flame Burst and Amethyst Block Call", Sense.parse("on_strike tell target.do-show-flame-burst + target.do-sound-block.amethyst_block.chime-12").name(acts));
         assertEquals("Maker's Cat Call", Sense.parse("on_craft tell holder.do-sound-entity.cat.purr-10").name(acts));
         // A base ability's act is still called by the ability's name, and costs what the ability costs.
