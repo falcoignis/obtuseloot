@@ -1151,3 +1151,15 @@ on SQLite, both kept:
   `found-again-is-the-likeness`: while the likeness stands, a zombie that was drawn and finds the holder is after the
   likeness when the event is settled (asked: the holder; settled: the likeness). `and-the-holder-once-it-is-gone`:
   after the likeness is gone the same look leaves the zombie after the holder.
+
+2026-12-27, first runs of N7-4b and N7-4c (the lure scenario alone, on files):
+
+| jar | N7-4b `stays-drawn` | N7-4c `found-again-is-the-likeness` | N7-4c `and-the-holder-once-it-is-gone` |
+|---|---|---|---|
+| before the change (`9bdf155`) | pass in 7 runs of 7; in one of them the holder in 2 readings of 30 | **fail** as meant: asked the holder, settled the holder | pass |
+| with it (`08a17dc`) | pass, 30 of 30 | pass: asked the holder, settled the likeness | pass |
+
+The zombie's own look was seen too, with nothing raised by the probe: in the run with the change its turn log reads
+`CLOSEST_PLAYER>PLAYER` as asked and `CLOSEST_PLAYER>MANNEQUIN` as settled in the same tick. N7-4's expectation is
+unchanged. The failing evidence of the whole run on SQLite and of N7-4c on the old jar is kept apart from the passing
+runs.

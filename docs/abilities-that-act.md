@@ -149,10 +149,14 @@ length. One line to a holder.
 **lure** (Shed Skin, armour and shields, when hurt with health below 8). A likeness of the holder, the one `view` leaves
 behind, stands where they stood (or at the place aimed at) for 2 to 20 seconds. Every creature within 16 blocks that is
 after the holder is set after the likeness instead, at once and again every half second; each is asked about once
-(*harm*), and one the holder may not turn stays after them. What strikes the likeness does no harm to anybody. It is put
+(*harm*), and one the holder may not turn stays after them. A creature looks for the nearest player at moments of its
+own, and one that was drawn could find the holder that way and be after them for a few ticks until the next half
+second (seen once in a whole server run, 2026-12-27); now such a finding is itself turned to the likeness for as long
+as it stands. What strikes the likeness does no harm to anybody. It is put
 only where the holder may build (*build* is asked for the place) and never on a pressure plate or a tripwire, because
-what it stands on feels it. It goes with a puff. It is not saved, so a stopped server leaves none. Not checked: how long each kind of creature stays after
-a likeness before it looks for a player again.
+what it stands on feels it. It goes with a puff. It is not saved, so a stopped server leaves none. Seen on a server (N7-4b, N7-4c): a zombie stayed after the
+likeness for the three seconds it was watched, and one made to find the holder again was after the likeness still.
+Not checked: kinds of creature other than a zombie.
 
 **recall** (Second Thoughts, boots and leggings, when hurt with health below 6). Takes the holder back to where they
 stood 3 to 15 seconds ago, by the same teleport `put` uses, with a trail between the two places. Asks *enter* for the
