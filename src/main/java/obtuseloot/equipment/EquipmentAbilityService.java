@@ -232,6 +232,24 @@ public final class EquipmentAbilityService {
             for (var definition : definitions(player.getUniqueId(), binding.artifact())) if (definition.trigger() == trigger || watches(definition, trigger)) return true;
         return false;
     }
+    /**
+     * The item a shot is made of, if its shooter had it on when it was loosed: a thrown trident. It has left the hand
+     * by the time it reaches its highest point, lands or strikes, and it is still the thing that does so, so it
+     * answers from where it flies. Null for an arrow, whose bow stays behind.
+     */
+    public EquippedArtifact flown(Token loosed, org.bukkit.entity.Entity shot) {
+        if (loosed == null || !(shot instanceof org.bukkit.entity.AbstractArrow thrown)) return null;
+        String key = keyReader.apply(thrown.getItemStack());
+        if (!ArtifactStorageKeys.isItem(key)) return null;
+        for (var binding : loosed.bindings().values()) if (key.equals(binding.key())) return binding;
+        return null;
+    }
+    /** Whether the item a shot is made of answers this input. */
+    public boolean listens(EquippedArtifact flown, UUID player, AbilityTrigger trigger) {
+        if (flown == null || !abilities.registry().hasLiveEffect(trigger)) return false;
+        for (var definition : definitions(player, flown.artifact())) if (definition.trigger() == trigger || watches(definition, trigger)) return true;
+        return false;
+    }
     /** An ability may care about an occasion it does not answer: a charge that returns when its holder slays something, for one. */
     private boolean watches(AbilityDefinition definition, AbilityTrigger trigger) {
         var registration = abilities.registry().registrationById(definition.id());
@@ -252,6 +270,11 @@ public final class EquipmentAbilityService {
      */
     public AbilityDispatchResult dispatch(Player player, Token token, AbilityTrigger trigger, double value,
                                           String source, AbilityRuntimeContext runtime, Event event, Boolean amending) {
+        return dispatch(player, token, trigger, value, source, runtime, event, amending, null);
+    }
+    /** {@code flown}: the item the event's shot is made of (see {@link #flown}); it answers though it is in no hand. */
+    public AbilityDispatchResult dispatch(Player player, Token token, AbilityTrigger trigger, double value,
+                                          String source, AbilityRuntimeContext runtime, Event event, Boolean amending, EquippedArtifact flown) {
         if (event instanceof org.bukkit.event.Cancellable cancellable && cancellable.isCancelled()) return empty();
         if (event instanceof org.bukkit.event.player.PlayerInteractEvent interaction
                 && (interaction.useInteractedBlock() == Event.Result.DENY || interaction.useItemInHand() == Event.Result.DENY)) return empty();
@@ -264,7 +287,9 @@ public final class EquipmentAbilityService {
         var claimedAbilities = new HashSet<String>();
         AbilityEventContext first = null;
         for (var slot : EquipmentBindings.SLOTS) {
-            var binding = equipped(token.player).get(slot);
+            var held = equipped(token.player).get(slot);
+            boolean away = flown != null && flown == token.bindings.get(slot) && (held == null || !held.sameIdentity(flown));
+            var binding = away ? flown : held;
             if (binding == null || !binding.sameIdentity(token.bindings.get(slot))) continue;
             var allowed = new HashSet<String>();
             for (var definition : definitions(token.player, binding.artifact())) {
@@ -301,6 +326,8 @@ public final class EquipmentAbilityService {
                 if (result.status() == AbilityExecutionStatus.SUCCESS || result.status() == AbilityExecutionStatus.NO_OP) handled.add(result.abilityId());
             }
             artifacts.markDirty(artifact);
+            // It is in no hand: what was looked up for it is let go again, as when it was put away.
+            if (away) abilities.clearSubscriptions(token.player, binding.key());
         }
         return new AbilityDispatchResult(first, List.copyOf(results));
     }

@@ -371,6 +371,42 @@ class EquipmentAbilityServiceTest {
         assertEquals(1, movementOutcomes.size());
         assertEquals(.1, movementOutcomes.getFirst().result().observedAmount(), 1e-10);
     }
+    /** A shot whose pick-up is the given stack: an arrow's is an arrow, a thrown trident's is the trident. */
+    private static org.bukkit.entity.Entity shotOf(ItemStack made) {
+        return (org.bukkit.entity.Entity) Proxy.newProxyInstance(org.bukkit.entity.Trident.class.getClassLoader(), new Class<?>[]{org.bukkit.entity.Trident.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getItemStack" -> made;
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> null;
+                });
+    }
+    @Test void aThrownItemAnswersForItsOwnFlightThoughItIsInNoHand() {
+        var thrown = equip(EquipmentSlot.HAND, "trident", inspect);
+        var loosed = service.capture(player, AbilityInput.secondary(EquipmentSlot.HAND, Action.RIGHT_CLICK_BLOCK)); // the input this fixture's ability takes
+        var stack = inventory.remove(EquipmentSlot.HAND); // it flies
+        var flown = service.flown(loosed, shotOf(stack));
+        assertNotNull(flown, "the shot is made of an item its thrower had on");
+        assertSame(thrown, flown.artifact());
+        assertTrue(service.listens(flown, player.getUniqueId(), inspect.trigger()));
+        dispatch(loosed);
+        assertTrue(executions.isEmpty(), "an item that only left the hand answers nothing");
+        service.dispatch(player, loosed, inspect.trigger(), 1, "test", AbilityRuntimeContext.intentional(AbilitySource.OTHER), null, null, flown);
+        assertEquals(1, executions.size()); assertSame(thrown, executions.getFirst().artifact());
+    }
+    @Test void anArrowIsNotTheBowAndWhatTookTheThrownItemsPlaceDoesNotAnswerForIt() {
+        var bow = equip(EquipmentSlot.HAND, "bow", inspect);
+        var loosed = service.capture(player, AbilityInput.secondary(EquipmentSlot.HAND, Action.RIGHT_CLICK_BLOCK));
+        assertNull(service.flown(loosed, shotOf(new Stack(null))), "an arrow's pick-up is an arrow");
+        assertNull(service.flown(loosed, shotOf(new Stack(ArtifactStorageKeys.create()))), "nor an item its shooter did not have on");
+        assertNull(service.flown(null, shotOf(new Stack(bow.getArtifactStorageKey()))), "nor a shot nobody saw loosed");
+        var stack = inventory.remove(EquipmentSlot.HAND);
+        var flown = service.flown(loosed, shotOf(stack));
+        var other = equip(EquipmentSlot.HAND, "trident", inspect);
+        service.dispatch(player, loosed, inspect.trigger(), 1, "test", AbilityRuntimeContext.intentional(AbilitySource.OTHER), null, null, flown);
+        assertEquals(1, executions.size(), "only the thrown one");
+        assertSame(bow, executions.getFirst().artifact()); assertNotSame(other, executions.getFirst().artifact());
+    }
     private AbilityDispatchResult dispatch(EquipmentAbilityService.Token token) {
         return service.dispatch(player, token, inspect.trigger(), 1, "test", AbilityRuntimeContext.intentional(AbilitySource.OTHER), null);
     }

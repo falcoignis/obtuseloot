@@ -60,10 +60,13 @@ public final class ReactionAbilityListener implements Listener {
         // Counted on the first look, as it always was.
         if (!Boolean.FALSE.equals(amending) && plugin.getLocalEcosystem() != null)
             plugin.getLocalEcosystem().did(player.getUniqueId(), obtuseloot.ecology.ActionTarget.of(trigger, event));
-        if (!service.listens(player, trigger)) return;
+        // A thrown trident is its own shot: it answers for its flight from wherever it is.
+        var then = shot == null ? null : LOOSED.get(shot);
+        var flown = service.flown(then, shot);
+        if (!service.listens(player, trigger) && !service.listens(flown, player.getUniqueId(), trigger)) return;
         String world = player.getWorld().getName(), kind = player.getWorld().getEnvironment().name();
         service.dispatch(player, loosedWith(LOOSED, shot, () -> service.capture(player, AbilityInput.event())), trigger, value, AbilitySource.REACTION.id(),
-                meant ? AbilityRuntimeContext.intentional(AbilitySource.REACTION, world, kind) : AbilityRuntimeContext.passive(AbilitySource.REACTION, world, kind), event, amending);
+                meant ? AbilityRuntimeContext.intentional(AbilitySource.REACTION, world, kind) : AbilityRuntimeContext.passive(AbilitySource.REACTION, world, kind), event, amending, flown);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)

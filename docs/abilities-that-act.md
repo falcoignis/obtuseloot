@@ -211,8 +211,16 @@ each place, and the shot's highest point, its landing and its hit are answered o
 is there still. Before this a landing was answered by whatever the shooter held at that moment: seen on a server, an
 arrow from one bow, landing after its shooter had taken up another, set off the other bow's landing ability at a place
 nobody aimed it and left it recovering when its own arrow came down. A shot from before the plugin was watching (a
-restart with arrows in the air) is answered by what is held, as before. A thrown trident has left the hand when it
-lands, so its landing is answered by nothing; its throw is answered as it leaves.
+restart with arrows in the air) is answered by what is held, as before.
+
+**A thrown trident is its own shot** (2026-12-27). It has left the hand by the time it reaches its highest point,
+lands or strikes, and it is still the thing that does so. So the trident itself answers for those from where it
+flies, though it is in no hand: what it does to its target is done there, what it does to its holder is done to the
+thrower, and the recovery and whatever else it remembers are on it when it is picked up again. Before this nothing a
+trident carried for its flight could ever answer, though a trident could be born with such an ability and its text
+promised it. Only the item the shot is made of answers so; an arrow is not its bow. Seen on a server (R10-1 to R10-3
+in the release-readiness kit): a trident's landing gathered what lay about, one hung at its highest point, one
+tossed up the cow it struck, and the one picked up again was the same item with the recovery it had.
 
 **A click the game used is the game's** (2026-12-26). A right-click on a creature that opened a window (a trade, a
 mount's packs, a chest in a boat) or put the player on the creature's back asks nothing of the item in hand. Seen on a

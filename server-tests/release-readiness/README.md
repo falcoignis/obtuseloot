@@ -1090,3 +1090,32 @@ Guards scenarios: beside WorldGuard 36 of 36, beside GriefPrevention 38 of 38, r
 play run of this state was cut off at 135 checks by a restart of the machine it ran on, none failed until then, and
 it was run again whole; its evidence is kept apart. One full run on files before that was cut short by the runner's
 own time limit before it reached the N7 checks and counts for nothing.
+
+## Round 10 (R10-1, added 2026-12-27, before its first run)
+
+A thrown trident is its own shot: by the time it lands it has left the hand, so under the rule that the items a
+shooter has on answer for a shot, nothing a trident carries for its highest point, its landing or its hit could ever
+answer. A trident can be born with such an ability and its text would promise what cannot happen.
+
+- R10-1 thrown trident (`on_projectile_land tell target.do-gather-6-5` on a trident). `a-thrown-trident-answers-its-
+  landing`: the trident is thrown along the lane; when it has landed on a block the item rests, and a diamond laid 3
+  blocks short of the landing is within 1.3 blocks of it 2.5 seconds later. `kept-when-picked-up`: the thrower is put
+  half a block from the landing; 1.5 seconds later the item is with the thrower again and its recovery is the one it
+  had after the landing.
+- R10-2 (`on_projectile_apex tell target.do-hold-10` on a trident), added before its first run. `hangs-at-its-
+  highest`: thrown nearly straight up, 3.8 seconds later the trident is the one shot in the world, without gravity,
+  still, above y 70, and the item rests.
+- R10-3 (`on_projectile_hit tell target.do-toss-up-3` on a trident), added before its first run. `tosses-what-it-
+  strikes`: thrown at a cow 7 blocks off, within a second the cow is hurt and has been above y 65.5, and the item
+  rests.
+
+2026-12-27, first runs of R10-1 (Purpur 26.2, files). On the jar of `42123d8`, once: **failed as meant** (the
+landing found nothing listening; the item did not rest, the diamond stayed). With the change, `a-thrown-trident-
+answers-its-landing` passed. `kept-when-picked-up` failed on that first run for a script mistake: it looked for
+where the item is in the item's own row, which has no such field; the place is in the snapshot's list of what is
+visible. The script was corrected, the expectation not, and it then passed (the item is with the thrower, recovery
+255 before and after).
+
+First runs of R10-2 and R10-3, with the change (Purpur 26.2, files): both passed (the trident hung still at y 112
+without gravity and the item rested; the cow was hurt, rose to y 67 and the item rested). Neither was run on the jar
+from before the change; R10-1 is the control for the mechanism all three share.
