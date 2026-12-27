@@ -1327,6 +1327,27 @@ the measure is as written above, within 4 blocks of the last sighting.
 
 **Fourth run, all R12 checks, 9 of 9**, and the restart checks 8 of 8.
 
+### A rocket ride (R12-6, two checks, added 2026-12-28, before their first run)
+
+Found by reading the riding code again while the whole kit ran: `on_shoot` answers a crossbow as well, a crossbow may be
+charged with a rocket, and a rocket that carries a star bursts where it stops, hurting whoever is within five blocks.
+Parting Shot answers a shot loosed with little health left, so its holder could be killed by their own way out. The
+whole-kit run begun on `1ffec50` was stopped by me after three minutes for this, with nothing of it read but the last
+lines of its output; its partial evidence is kept.
+
+- **R12-6** A crossbow with `on_shoot tell target.do-hitch-10`, charged with a rocket of the shortest flight and one
+  star, loosed a little upward along the lane. The holder sits on the rocket for at least two readings, is carried
+  more than 9 blocks along and more than 3 up, and the item rests. After the burst they sit on nothing, come down on
+  the lane, and had full health at every reading.
+
+Control: on the jar of `1ffec50` the first check is expected to pass and the second to fail, with the holder hurt by
+the rocket.
+
+**Control, jar of `1ffec50`: as expected.** The holder sat on the rocket for 14 readings and was carried 40 blocks
+along and 16 up; at its burst they lost 5.65 health (`ENTITY_EXPLOSION:FIREWORK_ROCKET`). **With the fix** (a shot
+never hurts whoever rode it, by a hit or otherwise): both checks passed, full health at every reading, and with them
+all nine of R12-1 to R12-5 again, 11 of 11.
+
 ### Arriving as by a pearl beside a guard (G8, G9, added 2026-12-28, before their first run)
 
 Found by reading GriefPrevention's own code while the ride was written: when it refuses a teleport by ender pearl into

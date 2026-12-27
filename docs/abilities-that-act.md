@@ -287,8 +287,10 @@ of their own, sitting on it, for 2 to 20 seconds at most or until it lands. They
 fitted, a moment before the shot struck; sneaking gets them off sooner, and whoever was crouching already when they
 loosed lets go and sneaks again to do so, as with a view. The fall that follows a ride never hurts, and the shot they
 rode never strikes them: on the first runs a rider who got off in mid-air was hit by their own arrow at once (R12-2,
-3 damage), which is how that was found. A hook on a line is no ride. It costs 200, and 20 for each second. Guards are
-asked as for a pearl: about the shot's place when it is joined from
+3 damage), which is how that was found. A rocket from a crossbow is a shot as well and carries its holder straight and
+fast; the burst of one that carries a star hurts everybody near it but them (R12-6; on the jar from before it cost
+the rider 5.65 health, and Parting Shot answers a shot loosed with less than 8). A hook on a line is no ride. It
+costs 200, and 20 for each second. Guards are asked as for a pearl: about the shot's place when it is joined from
 farther than 4 blocks off and every half second along the way, and wherever the ride ends the holder arrives there as
 by a thrown pearl; where a pearl would not have been let in they are back where they got on. Seen on a server (R12-1,
 R12-2, G9): on an arrow loosed almost straight up the holder was some 65 blocks above the lane at the highest, in

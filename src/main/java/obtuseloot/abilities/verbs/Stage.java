@@ -807,6 +807,15 @@ public final class Stage implements Listener {
         if (!(event.getHitEntity() instanceof Player player)) return;
         if (event.getEntity().equals(player.getVehicle()) || player.getUniqueId().equals(rode.get(event.getEntity().getUniqueId()))) event.setCancelled(true);
     }
+    /**
+     * Nor does it hurt them in any other way. A rocket from a crossbow is a shot as well, and one that carries a star
+     * bursts where it stops, with whoever rode it still upon it or just beside it.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onHurtBySeat(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (rode.isEmpty() || !(event.getEntity() instanceof Player player)) return;
+        if (player.getUniqueId().equals(rode.get(event.getDamager().getUniqueId()))) event.setCancelled(true);
+    }
     private void look(Player player, Location place, Entity led, long ticks) {
         if (!mayView(player) || !player.isOnline() || !place.getWorld().equals(player.getWorld())) return;
         // Whoever hangs in the air is let down first: what is remembered below is how they fly of themselves.

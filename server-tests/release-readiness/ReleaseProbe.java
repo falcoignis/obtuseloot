@@ -364,6 +364,12 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 furnace.getSnapshotInventory().setSmelting(new ItemStack(Material.RAW_IRON, 4)); furnace.getSnapshotInventory().setFuel(new ItemStack(Material.COAL, 4)); furnace.update(); }
             case "give" -> put(player, slot(request), stack(items.get(request.getProperty("item"))));
             case "clear" -> put(player, slot(request), null);
+            case "load" -> { // the crossbow in that slot, charged with a rocket that flies the shortest time and bursts (one star)
+                var held = player.getInventory().getItem(slot(request)); var rocket = new ItemStack(Material.FIREWORK_ROCKET);
+                var fuse = (org.bukkit.inventory.meta.FireworkMeta) rocket.getItemMeta(); fuse.setPower(1); fuse.addEffect(FireworkEffect.builder().withColor(Color.RED).build()); rocket.setItemMeta(fuse);
+                var bow = (org.bukkit.inventory.meta.CrossbowMeta) held.getItemMeta(); bow.addChargedProjectile(rocket); held.setItemMeta(bow);
+                put(player, slot(request), held);
+            }
             case "enchant" -> { // what an enchanting table or an anvil would put on the item in that slot
                 var held = player.getInventory().getItem(slot(request));
                 held.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.LOYALTY, Integer.parseInt(request.getProperty("level", "3")));

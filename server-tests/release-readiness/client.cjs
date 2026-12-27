@@ -1089,6 +1089,16 @@ async function play() {
     expect('R12-2:a-sneak-held-from-before-does-not-end-the-ride', held === 'ARROW' && letGo === 'ARROW' && up > 80, { held, letGo, up });
     expect('R12-2:sneaking-again-gets-off-and-the-fall-does-not-hurt', again === null && from > 80 && near(me(s).y, 64) && fell.every(r => r.health === 20) && me(s).health === 20, { again, from, y: me(s).y, health: me(s).health, lowest: Math.min(...fell.map(r => r.health)), whole, hurtBy: me(s).hurtBy, track: fell.filter((_, i) => i % 6 === 0) });
   });
+  // R12-6, added 2026-12-28 before its first run (README): a rocket from a crossbow is a shot too, and one with a star bursts where it stops.
+  await scenario('r12-rocket', async () => {
+    await place(-5.5, 2.5); await request('state', { health: 20 }); await feat('rocket', 'on_shoot tell target.do-hitch-10', { type: 'crossbow' }); await request('load'); await sleep(900);
+    let s = await request('snapshot'); const before = [me(s).health, me(s).hurtBy]; A.jumping = true;
+    A.client.write('look', { yaw: -90, pitch: -20, flags: { onGround: true, hasHorizontalCollision: false } }); A.client.write('use_item', { hand: 'main_hand', sequence: ++A.sequence, rotation: { x: -90, y: -20 } });
+    const seen = []; for (let i = 0; i < 40; i++) { const p = me(await request('snapshot')); seen.push([p.vehicle, Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, p.health, p.hurtBy]); await sleep(75); }
+    await A.fall(64); s = await request('snapshot'); const on = seen.filter(r => String(r[0]).includes('FIREWORK')), far = Math.max(...seen.map(r => r[1])), high = Math.max(...seen.map(r => r[2]));
+    expect('R12-6:a-rocket-carries-its-holder', on.length >= 2 && far > 4 && high > 67 && rests(s, 'rocket'), { on: on.length, far, high, seen: seen.filter((_, i) => i % 3 === 0), readyAt: s.items.rocket.readyAt, tick: s.tick });
+    expect('R12-6:and-its-burst-does-not-hurt-them', on.length >= 2 && me(s).vehicle === null && near(me(s).y, 64) && seen.every(r => r[3] === 20) && me(s).health === 20, { before, health: me(s).health, lowest: Math.min(...seen.map(r => r[3])), hurtBy: me(s).hurtBy, on: me(s).vehicle, y: me(s).y });
+  });
   await scenario('r12-mimic', async () => {
     await request('case', { role: 'r12-mimic' }); await place(.5, -3.5); await request('state', { health: 20 });
     const hen = (await request('mob', { type: 'CHICKEN', name: 'hen', x: 2.5 })).notes['mob:hen'], cow = await cowAt({ x: -1.5 });
