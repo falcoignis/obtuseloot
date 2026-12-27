@@ -463,7 +463,10 @@ does not matter in what order plugins are asked; that speed is kept for every pl
 can strike others from inside a blow. An explosion's push is sent with the explosion and nobody is asked about a
 speed; it counts when the push is made. A mace's smash sends two speeds the same way: whoever stands near what it
 strikes is pushed away and upward, and its wielder is sent their own speed with a hair of a rise in it (0.01), by
-which their game leaves the ground if it has come down by then. Both count when they are made.
+which their game leaves the ground if it has come down by then. Both count when they are made. No other push by a
+thing counts. Those that come with a hurt are asked about as a speed then; those that come with none are sent to
+nobody's own game, as when a perched dragon's wings push whoever is near in every tick and the server tells only the
+others. So a push counts only if whoever pushes brought a mace down in that same tick.
 
 Within that time a jump of the player's own is still told by its first step. A jump always takes them the same way
 up in its first tick (0.42 of a block, more with a jump boost, as the game works it out for them), and a speed takes
@@ -483,9 +486,10 @@ player, and it took any jump in the time allowed for the speed; a fifth review f
 what was on the player even where another plugin had changed what is sent, and left honey out; a sixth found those.
 The sixth told a changed speed by what the first listener saw of it, which another plugin asked earlier can have
 changed already, and looked for honey only under the middle of the feet; a seventh found those. The seventh kept one
-blow in mind at a time and knew nothing of a mace's smash; an eighth found those.)
+blow in mind at a time and knew nothing of a mace's smash; an eighth found those. The mace was first met by counting
+every upward push by a thing, the dragon's among them, which no game is sent; a ninth found that.)
 
-Seen on a server (R13-4, R13-5, R13-13, R13-19, R13-21 to R13-23, R13-26, R13-29, R13-30, R13-34, R13-37, R13-41, R13-42): with no item a fall of eight blocks cost 5 health;
+Seen on a server (R13-4, R13-5, R13-13, R13-19, R13-21 to R13-23, R13-26, R13-29, R13-30, R13-34, R13-37, R13-41 to R13-43): with no item a fall of eight blocks cost 5 health;
 with a spring of two it cost nothing and set a speed of 0.89 blocks a tick straight up (what carries a body 4.8
 blocks), the next fall, of six, set 0.76 (3.6 blocks) and a fall of five blocks after that cost nothing, and a third
 fall of eight cost 5 again; a holder who crouched was not thrown and not hurt, and their next fall cost 5; a jump with
@@ -508,7 +512,10 @@ the halved first step, showed them, where on the build before it showed none (R1
 blocks from a cow the other player brought a mace down on was sent a speed of 0.62 upward, and their game, saying it
 stood and then rose by that, showed no flames and did at the jump after; and one who brought a mace down themselves
 was sent 0.01 upward, and their game, down by then and leaving the ground by that hair, showed none and did at the
-jump after, where on the build before each of the two showed them (R13-41, R13-42). Not seen: a real player's game after a throw, on a
+jump after, where on the build before each of the two showed them (R13-41, R13-42); and one whom the test's own
+plugin gave the server's push by a cow, 0.2 upward for six ticks as a perched dragon's wing does, was sent no speed,
+and their jump meanwhile, with a first step of half a block, showed flames, where on the build before it showed none
+(R13-43). Not seen: a real player's game after a throw, on a
 good connection or a slow one (the test client has no body and was made to say what such a game would; how long a
 slow connection is given is in unit tests only); the knock of a creature's blow and the push of an explosion; a
 plugin that strikes a second player from inside a blow (nothing here does); a jump right after a slide, a spring kept

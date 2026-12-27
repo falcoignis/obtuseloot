@@ -177,27 +177,37 @@ public final class ReactionAbilityListener implements Listener {
         var had = when == org.bukkit.Bukkit.getCurrentTick() ? struck.remove(player.getUniqueId()) : null;
         obtuseloot.movement.Thrown.sent(player, obtuseloot.movement.Thrown.rise(had, event.getVelocity(), player.getVelocity()));
     }
+    /** Who brought a mace down in this tick. What a smash pushes, it pushes in the same breath. */
+    private final java.util.Set<java.util.UUID> smashers = new java.util.HashSet<>();
+    private int smashed;
     /**
      * Two pushes are sent to a player's game past the question about a speed: an explosion's, with the explosion, and
      * the one a mace's smash gives whoever stands near, which the server sends by itself. Both are added to the speed
-     * the player has. Other pushes by a thing reach a player with a hurt, and are asked about then; they go nowhere
-     * up by themselves, but for a few creatures' blows, which count twice to no harm.
+     * the player has. No other push by a thing counts here. Those that come with a hurt are asked about as a speed
+     * then, and those that come with none are sent to nobody's own game: a perched dragon's wings push whoever is
+     * near in every tick, and the server tells only the others.
      */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onBlast(io.papermc.paper.event.entity.EntityKnockbackEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
-        var cause = event.getCause();
         double up = event.getKnockback().getY();
-        if (cause == io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION
-                || cause == io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.PUSH && up > 0) {
-            obtuseloot.movement.Thrown.sent(player, player.getVelocity().getY() + up);
-        }
+        boolean sent = switch (event.getCause()) {
+            case EXPLOSION -> true;
+            case PUSH -> up > 0 && smashed == org.bukkit.Bukkit.getCurrentTick()
+                    && event instanceof io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent push && smashers.contains(push.getPushedBy().getUniqueId());
+            default -> false;
+        };
+        if (sent) obtuseloot.movement.Thrown.sent(player, player.getVelocity().getY() + up);
     }
     /** A mace's smash also sets its wielder's own speed, a hair upward, and sends it past everybody: on the ground by then, their game leaves it by that hair. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onSmash(io.papermc.paper.event.entity.EntityAttemptSmashAttackEvent event) {
         boolean smashes = switch (event.getResult()) { case ALLOW -> true; case DENY -> false; default -> event.getOriginalResult(); };
-        if (smashes && event.getEntity() instanceof Player player) obtuseloot.movement.Thrown.sent(player, 0.01);
+        if (!smashes) return;
+        int tick = org.bukkit.Bukkit.getCurrentTick();
+        if (tick != smashed) { smashers.clear(); smashed = tick; }
+        smashers.add(event.getEntity().getUniqueId());
+        if (event.getEntity() instanceof Player player) obtuseloot.movement.Thrown.sent(player, 0.01);
     }
 
     /** Watched only. What was made is something the holder has met, so an item can come to ask for it by name. */

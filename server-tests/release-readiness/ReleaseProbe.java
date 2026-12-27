@@ -542,6 +542,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "slowfall" -> player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, Integer.parseInt(request.getProperty("ticks")), 0, false, true, true));
             // Added 2026-12-27 for R13-34: as a plugin that takes the rise out of every speed this player is sent, without refusing it.
             case "flat" -> { if (Boolean.parseBoolean(request.getProperty("value"))) flattened.add(player.getName()); else flattened.remove(player.getName()); }
+            // Added 2026-12-27 for R13-43: the server's own push by another thing, 0.2 upward, once a tick for some ticks, as a perched dragon's wing gives whoever is near. Nobody tells the pushed player's game.
+            case "wing" -> wing(player, mobs.get(request.getProperty("by")), Integer.parseInt(request.getProperty("ticks", "6")));
             case "nofall" -> { if (Boolean.parseBoolean(request.getProperty("value"))) unhurtByFalls.add(player.getName()); else unhurtByFalls.remove(player.getName()); }
             case "trial" -> { core().getLocalEcosystem().passOneIn(Integer.parseInt(request.getProperty("one-in"))); notes.put("trial", core().getLocalEcosystem().passOneIn()); }
             case "claim" -> notes.put("claim", claim(world, request));
@@ -822,6 +824,17 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var gp = manager.getPlugin("GriefPrevention");
         if (gp != null && gp.isEnabled()) for (String field : List.of("config_claims_lockWoodenDoors", "config_claims_preventTheft", "config_claims_protectCreatures")) row.put(field, gp.getClass().getField(field).getBoolean(gp));
         return row;
+    }
+    /** The server's push of one thing by another is no part of the API, so by reflection. What speed the server then has for the player is written down. */
+    private void wing(Player player, Entity by, int ticks) throws Exception {
+        Object pushed = player.getClass().getMethod("getHandle").invoke(player), pusher = by.getClass().getMethod("getHandle").invoke(by);
+        Class<?> entity = Class.forName("net.minecraft.world.entity.Entity");
+        var push = entity.getMethod("push", double.class, double.class, double.class, entity);
+        push.invoke(pushed, 0.0, 0.2, 0.0, pusher); notes.put("wing", player.getVelocity().getY());
+        int[] left = {ticks - 1}; var task = new org.bukkit.scheduler.BukkitTask[1];
+        task[0] = getServer().getScheduler().runTaskTimer(this, () -> {
+            try { if (left[0]-- <= 0 || !player.isOnline()) task[0].cancel(); else push.invoke(pushed, 0.0, 0.2, 0.0, pusher); } catch (Exception failure) { task[0].cancel(); fail(failure); }
+        }, 1, 1);
     }
     /** A claim of that player's over the given ground, made by GriefPrevention's own code. The probe is built without GriefPrevention, so by reflection. */
     private Map<String, Object> claim(World world, Properties request) throws Exception {

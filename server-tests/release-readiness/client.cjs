@@ -1311,6 +1311,14 @@ async function play() {
     A.quiet = true; at(64, true); at(64.01, false); A.y = 64.01; A.jumping = true; A.quiet = false; own42.push(await counted());
     await A.fall(64); await sleep(300); await hop(A); own42.push(await counted()); await request('clear');
     expect('R13-42:the-hair-of-a-rise-a-smash-sends-its-wielder-is-no-jump-and-the-next-jump-is-one', hair && sent42 !== null && Math.abs(sent42 - .01) < .005 && own42[1] === own42[0] && own42[2] > own42[1], { own42, sent42, hair });
+    // R13-43, added 2026-12-27 before its first run (a ninth review): not every push by another thing is sent to the pushed player's game. A perched dragon's wing pushes whoever is near 0.2 upward in every tick, and
+    // the server tells only the others. The probe gives the holder that push in the cow's name for six ticks, by the server's own code. No speed reaches their game, and a jump of theirs meanwhile is a jump: flames,
+    // though its first step is no jump's (half a block, as against the edge of a slab), which right after a speed that was sent would be taken for the speed.
+    await request('clear'); await request('state', { health: 20 }); await feat('count9', 'on_jump tell holder.do-show-flame-burst'); await sleep(900);
+    A.quiet = true; at(64, true); const wing = [await counted()]; unthrown = A.pushes;
+    const winged = (await request('wing', { by: 'calf' })).notes.wing, told43 = A.pushes - unthrown;
+    at(64, true); at(64.5, false); A.y = 64.5; A.jumping = true; A.quiet = false; wing.push(await counted()); await A.fall(64);
+    expect('R13-43:a-push-nobody-sends-to-the-pushed-players-game-leaves-their-jump-a-jump', winged > .1 && told43 === 0 && wing[1] > wing[0], { wing, winged, told43 });
   });
   await scenario('r13-flare', async () => {
     const bursts = s => s.notes.bursts ?? [], crouch = async () => { await A.sneak(true); await sleep(400); await A.sneak(false); };

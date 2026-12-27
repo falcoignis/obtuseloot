@@ -1961,4 +1961,35 @@ Runs (Purpur 26.2, files as storage):
   fall (`play-yaml-r13-twelfth-all-r13-pass`). `ONLY='r13-bounce'` with them: 18 of 18, no flames at either rise
   (132, 132, 144 and 156, 156, 168) (`play-yaml-r13-twelfth-bounce-with-mace-checks`).
 
-The whole kit on this jar was running when this was written; its table follows below once it is done.
+The whole kit on this jar was stopped by me during its first play run, which had passed 280 checks with none failed:
+a ninth reader's finding came in and the code under test changed
+(`play-yaml-r13-eighth-fixes-stopped-by-me-code-changing`).
+
+### 2026-12-27: after a ninth review of round 13 (the mace fix narrowed, and one more check)
+
+A ninth reader, of the three fixes above, found one small thing in the first of them, and the second reader
+confirmed it: counting every upward push by a thing was too wide. A perched ender dragon's wings push whoever is near
+0.2 upward in every tick with no hurt, and the server tells that speed only to the other players, never to the
+pushed player's own game. The plugin marked them all the same, so a jump of theirs within the short time after it
+could go unanswered. Now a push counts only if whoever pushes brought a mace down in that same tick. Nothing was
+found in the other two fixes. A tenth reader, of the narrowed rule alone, found nothing.
+
+For this the probe has one more request, `wing`: the server's own push of a player by a creature, 0.2 upward, once
+a tick for six ticks, by the server's own code (reached by reflection, since it is no part of the API).
+
+One check added before its first run:
+
+- **R13-43** The holder is given that push in the cow's name. No speed reaches their game. Their jump meanwhile,
+  with a first step of half a block (no jump's height, as against a slab's edge), shows flames from an item that
+  shows them at every jump.
+
+Runs (Purpur 26.2, files as storage, `ONLY='r13-bounce'`). No script mistake: the check failed on the jar before
+and passed on the final one at its first run on each.
+
+- **Control on the jar before** (the twelfth): 18 of 19, R13-43 failing as meant: no flames (168, 168), with the
+  server's own speed for the player at 0.12 upward and no speed sent
+  (`play-yaml-r13-control-ninth-review-check-on-the-twelfth-jar`).
+- **The final jar:** 19 of 19, flames at that jump (168, 180); R13-41 and R13-42 as before, no flames at the push's
+  rise or the hair's (`play-yaml-r13-thirteenth-bounce-all-pass`).
+
+The whole kit on the final jar is in the next entry.
