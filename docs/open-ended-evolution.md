@@ -1933,3 +1933,47 @@ outcomes does with the worth each outcome is given, not a fault in it and not sl
 What would move it are choices of the owner's, none taken here: how many abilities an item may hold; how a find is
 weighed against harm spared (both worths are set by hand, as the ledger notes); or leaving it, since the owner's rule
 counts both.
+
+### The ninth registered run: fixed before it starts (2026-12-28)
+
+**Why another run.** The eighth measured `7b09b9a`. Since then evolution has more to draw from: five acts (`follow`,
+`sky`, `hitch`, `mimic`, `tune`), one more thing an ability can read about its holder (how they stand), five starting
+abilities (27 then, 32 now) and one hand-made ability (Wall Kick). **The test world gives none of the five acts any
+worth and has no reading of how a holder stands**: there they are places on an item that do nothing it counts, and a
+condition on standing is never met. So this run asks one thing: whether a larger grammar, whose additions the model
+cannot reward, has thinned out what the earlier runs measured. Nothing in the measures, the rows or the rule against
+the kit has changed since the eighth run, and nothing changes after this section is committed.
+
+**Two runs on seeds nobody has used,** on the classes of the commit that puts round 12 on `main`, which the next
+section names. Each seed once, nothing repeated, nothing tuned.
+
+1. **The run as before:** 24,000 turns, seeds 1201 to 1212, `changing-doing`, `living-doing` and `steady-doing`, all
+   eight arms.
+2. **The long run, for row 7:** 72,000 turns, seeds 1201 to 1206, the same three worlds, the plugin and random
+   parents only. The seventh run's long run measured a grammar without these five acts, so it no longer speaks for
+   what ships; this one decides row 7 for this state. The same row in the short run is printed and decides nothing.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh and eighth
+runs, word for word and by the same code. Without the aids everything is reported and the comparison with the kit
+decides nothing, as before.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the eighth run showed in a model still holds with
+the larger grammar. A failed row or a "behind" is reported as it is. It would mean that acts the model cannot reward
+cost evolution something the model can measure. It would not by itself say those acts are bad for players, because
+the model was never able to say they are good: that limit is the model's and is fixed here, before any number is
+seen, so that it cannot be reached for afterwards as an excuse. What to do about a failure (give the acts a worth in
+the model where they have a physical one, change how a new ability is drawn, or leave it) would be put to the owner
+with the numbers.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes; it is the row most at risk,
+in the living world, because every act that does nothing in the model is one more way for a birth to turn an ability
+that helps unasked into one that does not. Row 7 passes in the long run in all three worlds: more to draw from should
+not make new shapes rarer. Against the kit with the aids, as in the eighth run: finding behind and safety ahead in
+the living world ("not behind"), about level at finding in the changing world, ahead in the steady world. I expect
+finding to be somewhat lower against the kit than in the eighth run, for the same reason as row 6; if the living
+world's safety is then not clearly ahead on these seeds, it is "behind".
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1201, then 1207
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1201 to 1206
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
