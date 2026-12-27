@@ -2072,7 +2072,8 @@ seeds could say more, and none was made.
   the health spared. Nothing in rounds 9 to 12 was meant to change that and nothing did.
 - It says nothing about what the five acts are worth to players. The model gives them no worth, so all it can show
   is that adding them has not cost what it does measure.
-- "Not judged: growth" fails in every arm but two comparison arms of the steady world, as before.
+- "Not judged: growth" fails in all three worlds, with the aids and without, as before: abilities do not keep
+  getting larger, which the owner does not ask for (variety in place of growth, 2026-12-24).
 - A model is not a server with players, and the selection aids were on in what decides.
 
 Seeds 1201 to 1212 are used up.
