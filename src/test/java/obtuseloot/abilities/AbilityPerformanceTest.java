@@ -66,6 +66,7 @@ class AbilityPerformanceTest {
         inherited.put("mobility.glide_burst", GenomeTrait.KINETIC_BIAS);
         inherited.put("mobility.slide", GenomeTrait.KINETIC_BIAS);
         inherited.put("mobility.ground_slam", GenomeTrait.KINETIC_BIAS);
+        inherited.put("mobility.wall_kick", GenomeTrait.KINETIC_BIAS);
         inherited.put("sensing.night_eyes", GenomeTrait.PRECISION_AFFINITY);
         inherited.put("support.companions_pace", GenomeTrait.RESONANCE);
         for (var entry : catalog.registrations()) {

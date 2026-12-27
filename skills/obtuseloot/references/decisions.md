@@ -464,6 +464,11 @@ choices for review, not a new owner-confirmed balance policy. Read
   failed five checks of abilities that had each been let pass once. Once sixty-four occasions of a deed have been let
   pass on the whole server, one in a hundred passes and no longer one in ten. It goes by counts and never by results.
   Cost: a difference smaller than four tenths of a standard deviation is found ten times more slowly.
+- **2026-12-26, from the owner, after the eighth registered run: "Don't worry about alpha, just keep going".** Asked
+  whether the state after the eighth run (rows 1 to 7 hold, not behind the kit by the rule below, the limits named)
+  should be called an alpha and tagged, the owner answered with those words. So: no tag, the question of an alpha is
+  not to be raised again until the owner does, and work goes on from the roadmap. My reading, the owner's to correct:
+  it is neither a yes nor a no to the alpha.
 - **2026-12-26, decided by the owner: against the kit, finding and safety both count.** The seventh registered run:
   all seven rows pass in all three worlds, and by trips led the plugin with its aids is behind the hand-made kit in
   the changing and the living world, while its players lose a third less health than the kit's. The cause is this

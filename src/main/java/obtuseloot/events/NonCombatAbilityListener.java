@@ -201,11 +201,25 @@ public class NonCombatAbilityListener implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (event.isCancelled() || !player.isOnline()) return;
             var runtime = AbilityRuntimeContext.intentional(AbilitySource.ENTITY_INSPECT, player.getWorld().getName(), player.getWorld().getEnvironment().name());
-            var click = List.of(service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event));
-            if (!service.explainRefusal(player, click)) service.explainRecovery(player, click);
+            if (!taken(player, event.getRightClicked())) {
+                var click = List.of(service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event));
+                if (!service.explainRefusal(player, click)) service.explainRecovery(player, click);
+            }
             if (!(event.getRightClicked() instanceof Player))
                 service.dispatch(player, token, AbilityTrigger.ON_WITNESS_EVENT, 1, AbilitySource.WITNESS_EVENT.id(), runtime, event);
         });
+    }
+
+    /**
+     * Whether the game itself took the click on a creature: it opened a window (a trade, a mount's packs, a chest in a
+     * boat) or put the player on the creature's back. Such a click was meant for that and asks nothing of the item in
+     * hand: without this, a trade with a villager also tied the villager to a holder of a line, or lifted it.
+     * Looked at a tick after the click, when the game has done what it does.
+     */
+    static boolean taken(Player player, Entity clicked) {
+        if (clicked.equals(player.getVehicle())) return true;
+        // With no window open, what a player has "open" is their own pockets, and those are theirs.
+        return !player.equals(player.getOpenInventory().getTopInventory().getHolder(false));
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

@@ -26,8 +26,8 @@ jobs:
         world: [changing, living, steady]
         offset: [0, 4, 8, 12, 16]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
@@ -39,7 +39,7 @@ jobs:
           OFFSET: ${{ matrix.offset }}
           WORLD: ${{ matrix.world }}
         run: SEEDS=4 FIRST_SEED=$((FIRST + OFFSET)) ./scripts/run-open-endedness-test.sh "$WORLD"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: rows-${{ matrix.world }}-${{ matrix.offset }}
           path: target/open-ended-evolution/*.csv
@@ -49,13 +49,13 @@ jobs:
     needs: run
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: rows
           pattern: rows-*
@@ -66,7 +66,7 @@ jobs:
           mkdir result
           cp target/open-ended-evolution/verdict.md result/
           find rows -name '*.csv' -exec cp {} result/ \;
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: open-endedness-results
           path: result/

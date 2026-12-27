@@ -207,17 +207,19 @@ from `320ee01`, with a claim made by a second player and an actor with no trust 
 | harm (cow, villager, the owner) | allowed | refused | allowed (cow) |
 | tend (villager, cow) | allowed | **allowed** | |
 
-**Tending is not refused there:** `canInteractWithEntity` with the trust for containers answered yes for a stranger.
-Whether that is GriefDefender's own default for these creatures or the wrong question to ask it is not known. An
-ability that tends (feeds, calms, calls, carries, leads) therefore works on another's animals in a GriefDefender
-claim unless the question by event stops it. Nothing was sent to the actor on any refusal. Still not confirmed: which
+**Tending is not refused there, and that is GriefDefender's own default:** `canInteractWithEntity` with the trust
+for containers answered yes for a stranger. Checked without this plugin on a 26.2 server, GriefDefender 3.1.10 as it
+configures itself: in another player's claim a stranger could open a villager's trades, feed a cow and leash it, and
+could not hit the cow. So an ability that tends (feeds, calms, calls, carries, leads) works on another's animals in a
+GriefDefender claim exactly where a player's own hand would. A server that has set GriefDefender's flags to forbid
+that was not tried. Nothing was sent to the actor on any refusal. Still not confirmed: which
 of the two switches of `canUseBlock` means a right click (taken to be the second).
 
 **GriefDefender 3.1.10 on a 26.3 server throws in its own listeners** (`NoSuchMethodError` in its
 `NMSUtil.getActiveItem`), on a player joining as on any event, whether or not the player holds anything. A listener
 that throws leaves its event as it was, so there a question by event is answered "allowed" by default: where the
-answer rests on the event alone, a claim plugin that fails in its listener protects nothing. For tending in a claim
-that run cannot tell whether GriefDefender's direct answer allowed it or only the failed event did. So beside that pair every
+answer rests on the event alone, a claim plugin that fails in its listener protects nothing. On a 26.2 server its listeners
+do not throw; the error belongs to that 26.3 build. So beside that pair every
 question by event prints a stack trace of GriefDefender's to the console, and its listener decides nothing; only the
 direct hook above gets an answer from it. That is between GriefDefender and the server version. To keep the console
 quiet there, set `protection.ask-by-events: false` and rely on the hook, at the cost that other plugins are no longer
@@ -261,7 +263,7 @@ Every other claim or region plugin is asked by events only. What that cannot cov
 
 An anticheat follows what the server tells a player's game. The plugin keeps to what an anticheat can follow:
 
-- **A throw** (push, toss, Slide, Ground Slam, Grapple Strike, Shield Shove, the double jump) is one speed set once, the way a blow
+- **A throw** (push, toss, Slide, Ground Slam, Wall Kick, Grapple Strike, Shield Shove, the double jump) is one speed set once, the way a blow
   knocks a player back. It is never faster than `motion.max-speed`, and the same player is not thrown again in that
   tick or the next: a second throw then simply does not happen.
 - **Being carried** (put, swap, recall, the end of a view) is a teleport.
@@ -307,8 +309,9 @@ way no player can.
 | the holder, six seconds later | 6 or 7 | none | only with Vulcan's set-backs switched on |
 
 A complaint that was taken back did not count against the player afterwards, and with the complaint taken back
-Vulcan announced no pull-back at all. Limits of what was seen: one announced move (not the boots that push up), one
-kind of impossible movement, a protocol client and not a real one. During the announced time Vulcan raised only one
+Vulcan announced no pull-back at all. Limits of what was seen: one announced move (not the boots that push up, and not
+Wall Kick, Ground Slam, Slide or the double jump, which go through the same announcement but were never run beside
+Vulcan), one kind of impossible movement, a protocol client and not a real one. During the announced time Vulcan raised only one
 of its checks where it otherwise raises several; that is taken to be Vulcan's own allowance after a push, which is a
 guess. What follows was read from a copy of Vulcan 2.9.7.26.
 

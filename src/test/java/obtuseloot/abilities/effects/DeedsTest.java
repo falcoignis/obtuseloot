@@ -173,6 +173,13 @@ class DeedsTest {
                     assertEquals(List.of("harm", "harm"), f.asked);
                     f.sees("shown dust_plume ring item.mace.smash_ground");
                 }),
+                use("mobility.wall_kick", f -> { f.airborne = true; f.fall = 6; f.standsOn = Material.STONE; return f.sneak(true); }, f -> {
+                    var kick = f.vector("Holder.setVelocity");
+                    assertTrue(kick.getX() > 0 && kick.getZ() > 0 && kick.getY() > .4, "off the walls to the west and north, and up: " + kick);
+                    assertTrue(kick.length() < 1.3, "no harder than a strong jump: " + kick);
+                    f.sees("Holder.setFallDistance(0");
+                    assertEquals(List.of(), f.asked, "it moves only the holder");
+                }),
                 use("mobility.slide", f -> { f.sprinting = true; f.velocity = new Vector(0, -.08, .2); return f.sneak(true); }, f -> {
                     var slide = f.vector("Holder.setVelocity");
                     assertTrue(slide.getZ() > .2 && slide.getX() == 0 && slide.getY() <= 0, "forward along the ground: " + slide);
@@ -328,6 +335,10 @@ class DeedsTest {
                 idle("mobility.ground_slam", "a short drop", f -> { f.fall = 2; return f.sneak(true); }),
                 idle("mobility.ground_slam", "gliding", f -> { f.fall = 5; f.gliding = true; return f.sneak(true); }),
                 idle("mobility.ground_slam", "getting up again", f -> { f.fall = 5; return f.sneak(false); }),
+                idle("mobility.wall_kick", "standing on the ground", f -> { f.standsOn = Material.STONE; return f.sneak(true); }),
+                idle("mobility.wall_kick", "no wall near", f -> { f.airborne = true; return f.sneak(true); }),
+                idle("mobility.wall_kick", "gliding", f -> { f.airborne = f.gliding = true; f.standsOn = Material.STONE; return f.sneak(true); }),
+                idle("mobility.wall_kick", "getting up again", f -> { f.airborne = true; f.standsOn = Material.STONE; return f.sneak(false); }),
                 idle("mobility.slide", "not sprinting", f -> f.sneak(true)),
                 idle("mobility.slide", "gliding", f -> { f.sprinting = f.gliding = true; return f.sneak(true); }),
                 idle("mobility.slide", "looking straight down", f -> { f.sprinting = true; f.pitch = 90; return f.sneak(true); }),
@@ -380,7 +391,7 @@ class DeedsTest {
         var catalog = new AbilityRegistry();
         var deeds = catalog.registrations().stream().filter(entry -> entry.liveEffect() instanceof Deed).toList();
         var worn = catalog.registrations().stream().filter(entry -> entry.passiveEffect() instanceof AttributeBonus).toList();
-        assertEquals(40, deeds.size());
+        assertEquals(41, deeds.size());
         assertEquals(7, worn.size());
         Stream.concat(deeds.stream(), worn.stream()).forEach(entry -> assertFalse(entry.playerHint() == null || entry.playerHint().isBlank(), entry.template().id()));
         var ids = deeds.stream().map(entry -> entry.template().id()).collect(Collectors.toCollection(TreeSet::new));
@@ -884,7 +895,7 @@ class DeedsTest {
          * guards alone when a test wants them to differ from the rest.
          */
         java.util.function.BiPredicate<String, Object> guards = (kind, about) -> this.allow;
-        boolean allow = true, granted = true, artifact, hold, online = true, sneaking, gliding, sprinting, blocking, arrowThere = true, lit, otherOpen;
+        boolean allow = true, granted = true, artifact, hold, online = true, sneaking, gliding, sprinting, blocking, arrowThere = true, lit, otherOpen, airborne;
         double health = 20;
         float pitch, fall;
         int food = 20, light, cropAge, creatures;
@@ -932,7 +943,7 @@ class DeedsTest {
             });
             world = fake("world", World.class, "getUID", WORLD, "getPlayers", players, "getEnvironment", World.Environment.NORMAL,
                     "isChunkLoaded", true, "getMaxHeight", 320, "getHighestBlockYAt", 319,
-                    "getBlockAt", fake("the air at eye height", Block.class, "getLightLevel", now(() -> light), "getType", now(() -> standsOn)), "getNearbyEntities", lying,
+                    "getBlockAt", fake("the air at eye height", Block.class, "getLightLevel", now(() -> light), "getType", now(() -> standsOn), "isPassable", now(() -> standsOn == org.bukkit.Material.AIR)), "getNearbyEntities", lying,
                     "dropItem", when(args -> {
                         note("world.dropItem", args[1], args[0]);
                         var drop = fake("drop", Item.class);
@@ -942,7 +953,7 @@ class DeedsTest {
                     }));
             holder = creature("Holder", Player.class, EntityType.PLAYER, 0, 0, "getUniqueId", HOLDER, "hasPermission", true, "isOp", false,
                     "getLocation", now(() -> new Location(world, 0, 64, 0, 0, pitch)), "getEyeLocation", now(() -> new Location(world, 0, 65.6, 0, 0, pitch)),
-                    "isOnline", now(() -> online), "getFallDistance", now(() -> fall), "isSneaking", now(() -> sneaking), "isGliding", now(() -> gliding), "isSprinting", now(() -> sprinting),
+                    "isOnline", now(() -> online), "isOnGround", now(() -> !airborne), "getFallDistance", now(() -> fall), "isSneaking", now(() -> sneaking), "isGliding", now(() -> gliding), "isSprinting", now(() -> sprinting),
                     "isSwimming", false, "isFlying", false, "isInsideVehicle", false, "canSee", true, "isBlocking", now(() -> blocking), "getHealth", now(() -> health),
                     "getFoodLevel", now(() -> food), "getGameMode", now(() -> mode), "getVelocity", now(() -> velocity.clone()), "getMaximumAir", 300,
                     "getStatistic", 1000, "collidesAt", false, "getNearbyEntities", near, "getInventory", fake("pockets", PlayerInventory.class, "getItemInMainHand", new Stack(Material.DIAMOND_AXE, 1),

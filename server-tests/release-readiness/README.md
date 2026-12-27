@@ -1035,3 +1035,58 @@ Both failures were faults of the plugin, not of the checks, and the expectations
 - Probe addition: `yaw` in a player's row of the snapshot.
 - Not run again after the script's correction: the other N7 checks (they passed in the run above and the correction
   touches only the guide scenario's helper).
+
+## Round 9 (R9-1 and R9-2, added 2026-12-26, before their first run)
+
+- R9-1 a trade is a trade (`on_entity_inspect tell target.do-tether-6-15` in the hand). `a-trade-is-a-trade`: the
+  holder right-clicks a wandering trader: the client is sent a window, the item does not rest, and when the holder is
+  put 14 blocks off the trader stays where it was. (N7-3 is the other half: the same click on a cow ties it.) Before
+  the change of this round the trader was expected to be tied as well; the scenario is run once on the jar from before
+  the change to see that it tells the two apart.
+- R9-2 Wall Kick (`mobility.wall_kick`). `kicks-off-a-wall`: the holder rises three blocks in the open and sneaks:
+  the client is sent no push and the item does not rest. With a wall of stone one block to the west, 0.35 of a block
+  from the holder, the same rise and sneak: the client is sent a push that goes east and up, and the item rests.
+
+### 2026-12-26: results of R9-1 and R9-2 (Purpur 26.2, files as storage)
+
+- R9-1 on the jar from before the change (`7cfa3da`), run once to see that the check tells the two apart: **failed
+  as meant**: the trade window opened, the item rested and the trader was dragged from x 2.5 to 9.4.
+- On the jar with the change: R9-1 passed (window opened, the item does not rest, the trader stays at 2.5); N7-3,
+  the same click on a cow, still ties and draws it; R9-2 passed (no push in the open; beside the wall one push of
+  0.45 east and 0.60 up, and the item rests). Restart 8 of 8.
+
+### 2026-12-26: N7-7 failed in two of three full runs; what it was, and R9-3 (added before its first run)
+
+The whole kit on the state `4daa68c`: play 202 of 202 on MySQL; **201 of 202 on files and on SQLite, N7-7 gather
+failing in both** (`{"lay":16.34,"diamond":[16.34],"rests":true}`: the item had been used, and the diamond never
+moved). Storage passed on all three; the guards scenarios passed beside WorldGuard (36 of 36) and GriefPrevention
+(38 of 38). The failing evidence is kept. N7-7 passed when run after N7-6 alone, so it was a matter of timing.
+
+What the evidence says: the gather pulls to one place for each holder, and the item was resting while nothing was
+pulled to where its own arrow landed. So it had answered a landing somewhere else, and the only shot in the air was
+the steered arrow of N7-6, loosed from the bow of that scenario a second or two before and flying far north since the
+script correction of the same day. The plugin answered a landing with whatever its shooter held at that moment. That
+is a fault of the plugin's, not of the script: a bow answered for an arrow it never loosed. The expectation of N7-7
+is not changed; the check now also records the landing before its own and the item's recovery, as evidence.
+
+- R9-3 `a-shot-belongs-to-its-bow`: an arrow is shot nearly straight up from an ordinary bow; while it flies the
+  shooter is given a bow with `on_projectile_land tell target.do-gather-6-5`. When the arrow lands on a block, with
+  the shooter's items listening, that bow does not rest. Four seconds later an arrow from that bow lands and the bow
+  rests.
+
+Results of R9-3 (Purpur 26.2, files): on the jar of `4daa68c`, run once: **failed as meant** (the other bow rested
+when the stray arrow landed 33 blocks off). With the fix (a shot is answered by the items that loosed it, while they
+are still where they were): R9-3 passed, and N7-6 and N7-7 passed one after the other. The whole kit is run again
+on this state; see the status entry of the day.
+
+### 2026-12-27: the whole kit on the state with the fix (`9f017ef`, Purpur 26.2)
+
+| | files | SQLite | MySQL |
+|---|---|---|---|
+| play | 203 of 203, restart 8 of 8 | 203 of 203, restart 8 of 8 | 203 of 203, restart 8 of 8 |
+| storage | passed | passed | passed |
+
+Guards scenarios: beside WorldGuard 36 of 36, beside GriefPrevention 38 of 38, restart 8 of 8 each. The first MySQL
+play run of this state was cut off at 135 checks by a restart of the machine it ran on, none failed until then, and
+it was run again whole; its evidence is kept apart. One full run on files before that was cut short by the runner's
+own time limit before it reached the N7 checks and counts for nothing.

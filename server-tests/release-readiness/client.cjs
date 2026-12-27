@@ -856,7 +856,7 @@ async function play() {
     for (let i = 0; i < 30 && !landed; i++) { await sleep(100); const now = (await request('snapshot')).notes.landed; if (now && JSON.stringify(now) !== old) landed = now; }
     if (!landed) return expect('N7-7:drifts', false, { landed: null });
     const lay = landed.x - 3; await request('loose', { x: lay, type: 'DIAMOND' }); await sleep(2500); const s = await request('snapshot'), diamond = s.drops.filter(d => d[0] === 'DIAMOND').map(d => d[2]);
-    expect('N7-7:drifts', landed.block && diamond.length === 1 && Math.abs(diamond[0] - landed.x) < 1.3 && rests(s, 'gather'), { landed, lay, diamond, rests: rests(s, 'gather') });
+    expect('N7-7:drifts', landed.block && diamond.length === 1 && Math.abs(diamond[0] - landed.x) < 1.3 && rests(s, 'gather'), { landed, lay, diamond, rests: rests(s, 'gather'), before: JSON.parse(old), readyAt: s.items.gather.readyAt, tick: s.tick });
   });
   await scenario('n7-lantern', async () => {
     await place(.5, 3.5); let fromA = A.blocks.length; const fromB = B.blocks.length; await feat('lantern', 'on_worn tell holder.do-lantern-12-60', { slot: 'HEAD' }); await sleep(1500);
@@ -928,6 +928,34 @@ async function play() {
     await request('case', { role: 'n7-shield-shove' }); await place(.5, -3.5); await request('time', { at: 18000 }); await request('state', { health: 20 });
     await deed('combat.shield_shove', { type: 'shield', slot: 'OFF_HAND', item: 'shove' }); await sleep(900); const shoved = await blowOnShield(), s = await request('snapshot');
     expect('N7-12:shoved', plainBlow.blocking && shoved.blocking && shoved.health[1] === shoved.health[0] && shoved.to - shoved.from > plainBlow.to - plainBlow.from + 1 && rests(s, 'shove'), { plain: plainBlow, shoved, rests: rests(s, 'shove') });
+  });
+  // Round 9 (2026-12-26, written before their first run): a click the game used for a trade is the game's, and Wall Kick.
+  await scenario('r9-trade-click', async () => {
+    await place(.5, 30.5); const trader = (await request('mob', { type: 'WANDERING_TRADER', name: 'trader', x: 2.5 })).notes['mob:trader'];
+    await feat('tether', 'on_entity_inspect tell target.do-tether-6-15'); await sleep(900); A.window = null; await A.touch(trader); await sleep(400);
+    let s = await request('snapshot'); const opened = A.window != null, rested = rests(s, 'tether'), x0 = s.mobs.trader.x; if (A.window) await A.close();
+    await request('goto', { player: A.name, x: 14.5 }); await sleep(2500); s = await request('snapshot');
+    expect('R9-1:a-trade-is-a-trade', opened && !rested && Math.abs(s.mobs.trader.x - x0) < .5, { opened, rested, x0, after: s.mobs.trader.x });
+  });
+  await scenario('r9-wall-kick', async () => {
+    const rise = async () => {
+      A.jumping = true; for (let i = 0; i < 6; i++) { A.y += .5; await sleep(50); } const before = A.pushes; A.thrown = null; A.client.write('player_input', { inputs: { shift: true } }); await sleep(500);
+      const got = { pushes: A.pushes - before, thrown: A.thrown }; A.client.write('player_input', { inputs: { shift: false } }); while (A.y > 64) { A.y -= .5; await sleep(50); } A.y = 64; A.jumping = false; await sleep(300); return got;
+    };
+    await place(.35, 30.5); await deed('mobility.wall_kick', { item: 'kick' }); await sleep(900); const open = await rise(); let s = await request('snapshot'); const openRests = rests(s, 'kick');
+    for (let y = 65; y <= 69; y++) await request('at', { x: -1, y, z: 0, data: 'minecraft:stone' }); await sleep(300);
+    const walled = await rise(); s = await request('snapshot'); for (let y = 65; y <= 69; y++) await request('at', { x: -1, y, z: 0, data: 'minecraft:air' });
+    expect('R9-2:kicks-off-a-wall', open.pushes === 0 && !openRests && walled.pushes >= 1 && walled.thrown && walled.thrown.x > 0 && walled.thrown.y > 0 && rests(s, 'kick'), { open, openRests, walled, rests: rests(s, 'kick'), x: me(s).x });
+  });
+  // An arrow from an ordinary bow is high in the air when its shooter takes up a bow that answers landings.
+  await scenario('r9-shot-belongs-to-its-bow', async () => {
+    const lands = async old => { for (let i = 0; i < 100; i++) { await sleep(100); const now = (await request('snapshot')).notes.landed; if (now && JSON.stringify(now) !== old) return now; } return null; };
+    await place(.5, -3.5); await request('stock', { type: 'BOW' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(600);
+    let old = JSON.stringify((await request('snapshot')).notes.landed ?? null); await shoot(A, -80);
+    await feat('other', 'on_projectile_land tell target.do-gather-6-5', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' });
+    const stray = await lands(old); await sleep(200); let s = await request('snapshot'); const strayRests = rests(s, 'other'), strayReadyAt = s.items.other.readyAt, strayTick = s.tick;
+    await sleep(4000); old = JSON.stringify((await request('snapshot')).notes.landed ?? null); await shoot(A); const own = await lands(old); await sleep(200); s = await request('snapshot');
+    expect('R9-3:a-shot-belongs-to-its-bow', !!stray && stray.block && stray.listens && !strayRests && !!own && rests(s, 'other'), { stray, strayRests, strayReadyAt, strayTick, own, ownRests: rests(s, 'other') });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
