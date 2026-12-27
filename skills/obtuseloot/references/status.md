@@ -1,5 +1,36 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-27 (later): round 10: a thrown trident is its own shot; a decoy keeps what it drew; choosing abilities takes a quarter of the time; the whole kit passes on this state
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **A thrown trident is its own shot.** It has left the hand by the time it reaches its highest point, lands or
+  strikes, so nothing a trident carried for its flight could ever answer, though its text promised it. Now the
+  trident itself answers from where it flies; what it does to its holder is done to the thrower, and its recovery is
+  on it when it is picked up. Checks R10-1 to R10-3; R10-1 fails on the jar from before and passes after.
+- **A decoy keeps what it drew.** The first whole kit run with those checks failed N7-4 once on SQLite: half a second
+  after the blow the zombie was after the holder, not the likeness. Cause: a creature looks for the nearest player at
+  moments of its own, and one that was drawn could find the holder that way until the next half second turned it
+  back. A plugin fault, fixed: such a finding is itself turned to the likeness while it stands. New checks N7-4b
+  (what the zombie is after, thirty readings) and N7-4c (the look raised on purpose); N7-4c fails on the jar from
+  before and passes after. Seen with a zombie only.
+- **Choosing a new item's abilities takes 0.9 ms instead of 4.0 ms** on the server's main thread (one item, one
+  thread, no players online). A server stall report in the kit pointed at it. The same 2,500 items are given the
+  same abilities before and after, and a whole test-world run (living, 3,000 turns, seed 221) prints the same
+  output; `AbilityChoiceCost` in the test sources measures both again. `docs/threading.md` now names this as work
+  that stays on the main thread. Not measured with many players online.
+- **The kit itself.** Two play runs were cut off by the kit's own time limit before their summaries (1,149 seconds
+  of 1,150); a play run now has 1,500. R10-2 counted old arrows stuck in the ground as shots in the air (script
+  mistake, corrected with a dated note). The probe writes down every change of a creature's target with its reason.
+- **Verified on `5d5155a`:** quick tier 1,230 tests, 0 failed, 5 skipped; slow tier 56, 0 failed, 8 skipped. Server
+  kit on Purpur 26.2: play 210 of 210 and restart 8 of 8 on files, SQLite and MySQL; storage passed on all three;
+  guards 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention. The same passed on `08a17dc` before the
+  speedup.
+- **Not verified:** anything beside Vulcan (no test bed); the decoy with creatures other than a zombie; a graphical
+  client; real players. Selection aids remain on. The eighth registered run measured the state before rounds 9 and
+  10: round 9 added one base ability (Wall Kick) to what items can be given; round 10 changes nothing that breeds
+  or varies (the same items are given the same abilities as before it).
+
 ## 2026-12-27: round 9: clicks the game used, shots that belong to their bow, Wall Kick; the whole kit passes on this state
 
 The owner said on 2026-12-26: "Don't worry about alpha, just keep going" (ledger). No tag, and the alpha is not asked

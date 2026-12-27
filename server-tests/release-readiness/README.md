@@ -1178,3 +1178,15 @@ no restart phase (the limit was 1,150); the one on files ran 1,132 seconds.
 Guards: 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention, restart 8 of 8 each. The play run on files
 had one report of the server not answering for 10 seconds, again in the probe's search for a test item; the others
 had none.
+
+2026-12-27, the whole kit on `5d5155a` (the same, with the choice of a new item's abilities made quicker; the same
+abilities are chosen), Purpur 26.2:
+
+| storage | play | restart | storage run |
+|---|---|---|---|
+| files | 210 of 210 | 8 of 8 | passed |
+| SQLite | 210 of 210 | 8 of 8 | passed |
+| MySQL | 210 of 210 | 8 of 8 | passed |
+
+Guards: 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention, restart 8 of 8 each. No run reported the
+server not answering.
