@@ -1163,3 +1163,18 @@ The zombie's own look was seen too, with nothing raised by the probe: in the run
 `CLOSEST_PLAYER>PLAYER` as asked and `CLOSEST_PLAYER>MANNEQUIN` as settled in the same tick. N7-4's expectation is
 unchanged. The failing evidence of the whole run on SQLite and of N7-4c on the old jar is kept apart from the passing
 runs.
+
+2026-12-27, the cut-off runs in numbers: the play servers on SQLite and MySQL each ran 1,149 seconds and ended with
+no restart phase (the limit was 1,150); the one on files ran 1,132 seconds.
+
+2026-12-27, the whole kit on `08a17dc` (the decoy's change, the corrected R10-2, the new limit), Purpur 26.2:
+
+| storage | play | restart | storage run |
+|---|---|---|---|
+| files | 210 of 210 | 8 of 8 | passed |
+| SQLite | 210 of 210 | 8 of 8 | passed |
+| MySQL | 210 of 210 | 8 of 8 | passed |
+
+Guards: 36 of 36 beside WorldGuard and 38 of 38 beside GriefPrevention, restart 8 of 8 each. The play run on files
+had one report of the server not answering for 10 seconds, again in the probe's search for a test item; the others
+had none.
