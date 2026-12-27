@@ -36,6 +36,14 @@ public final class Thrown {
         return now == 0 || last == null || now - last > 1;
     }
     static void forget() { LAST.clear(); }
+    /**
+     * Whether this plugin threw the player within that many ticks. A player thrown upward off the ground looks to the
+     * server like one who jumped, a moment later, when their own game first says it has left the ground.
+     */
+    public static boolean lately(Player player, int ticks) {
+        Long last = LAST.get(player.getUniqueId());
+        return last != null && Moved.now() - last <= ticks;
+    }
 
     /** Throws the player. Returns the speed that was set, or null when nothing was: see {@link #ready}. */
     public static Vector player(Player player, Vector velocity) {

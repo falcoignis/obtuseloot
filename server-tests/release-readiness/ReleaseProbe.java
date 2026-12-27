@@ -300,15 +300,27 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var at = event.getEntity().getLocation(); var row = new LinkedHashMap<String, Object>(); row.put("block", event.getHitBlock() != null); row.put("hit", event.getHitEntity() == null ? null : event.getHitEntity().getType().name()); row.put("x", at.getX()); row.put("y", at.getY());
         row.put("listens", core().getEquipmentAbilities().listens(shooter, AbilityTrigger.ON_PROJECTILE_LAND)); row.put("fits", !shooter.collidesAt(at)); row.put("cancelled", event.isCancelled()); notes.put("landed", row);
     }
-    /** Every firework that bursts (2026-12-27): where, what stars it had by the game's names for shape and dye, and how it was made to be seen and heard. */
+    /**
+     * Every firework that comes into the world (2026-12-27, changed the same day before the third run of R13, when the
+     * plugin's burst stopped taking place on the server): where, what stars it has by the game's names for shape and
+     * dye, how it was made to be seen and heard, for how many ticks it was there, and whether the server burst it.
+     */
     private final List<Map<String, Object>> bursts = new ArrayList<>();
-    @EventHandler(priority = EventPriority.MONITOR) public void onBurst(org.bukkit.event.entity.FireworkExplodeEvent event) {
-        var rocket = event.getEntity(); var at = rocket.getLocation(); var row = new LinkedHashMap<String, Object>(); row.put("x", at.getX()); row.put("y", at.getY()); row.put("z", at.getZ());
+    private final Map<java.util.UUID, Map<String, Object>> rockets = new HashMap<>();
+    @EventHandler(priority = EventPriority.MONITOR) public void onRocket(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent event) {
+        if (!(event.getEntity() instanceof org.bukkit.entity.Firework rocket)) return;
+        var at = rocket.getLocation(); var row = new LinkedHashMap<String, Object>(); row.put("x", at.getX()); row.put("y", at.getY()); row.put("z", at.getZ());
         java.util.function.Function<List<org.bukkit.Color>, String> dyes = colors -> colors.stream().map(c -> { var dye = org.bukkit.DyeColor.getByFireworkColor(c); return dye == null ? String.format("%06x", c.asRGB()) : dye.name(); }).collect(java.util.stream.Collectors.joining(","));
         row.put("stars", rocket.getFireworkMeta().getEffects().stream().map(e -> e.getType().name() + ":" + dyes.apply(e.getColors()) + ":" + dyes.apply(e.getFadeColors()) + ":"
                 + (e.hasTrail() && e.hasFlicker() ? "trail+twinkle" : e.hasTrail() ? "trail" : e.hasFlicker() ? "twinkle" : "plain")).toList());
-        row.put("cancelled", event.isCancelled()); row.put("silent", rocket.isSilent()); row.put("shownToAll", rocket.isVisibleByDefault());
-        bursts.add(row); notes.put("bursts", new ArrayList<>(bursts));
+        row.put("silent", rocket.isSilent()); row.put("shownToAll", rocket.isVisibleByDefault()); row.put("born", Bukkit.getCurrentTick()); row.put("lived", null); row.put("exploded", false);
+        rockets.put(rocket.getUniqueId(), row); bursts.add(row); notes.put("bursts", new ArrayList<>(bursts));
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void onRocketGone(com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent event) {
+        var row = rockets.remove(event.getEntity().getUniqueId()); if (row != null) row.put("lived", Bukkit.getCurrentTick() - (Integer) row.get("born"));
+    }
+    @EventHandler(priority = EventPriority.MONITOR) public void onBurst(org.bukkit.event.entity.FireworkExplodeEvent event) {
+        var row = rockets.get(event.getEntity().getUniqueId()); if (row != null) row.put("exploded", true);
     }
     private EquipmentSlot slot(Properties request) { return EquipmentSlot.valueOf(request.getProperty("slot", "HAND")); }
     private void put(Player player, EquipmentSlot slot, ItemStack stack) {

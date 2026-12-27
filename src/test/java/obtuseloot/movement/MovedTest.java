@@ -156,6 +156,19 @@ class MovedTest {
         assertNull(Thrown.player(thrown, new Vector(1, 0, 0)), "and the rule starts over with every throw");
     }
 
+    @Test void aThrowIsKnownOfForAFewTicksSoThatItIsNotTakenForAJump() {
+        var thrown = player(UUID.randomUUID()); var other = player(UUID.randomUUID());
+        ticks(3);
+        assertFalse(Thrown.lately(thrown, 8), "never thrown");
+        assertNotNull(Thrown.player(thrown, new Vector(0, 1, 0)));
+        assertTrue(Thrown.lately(thrown, 8), "in the tick of the throw");
+        assertFalse(Thrown.lately(other, 8));
+        ticks(8);
+        assertTrue(Thrown.lately(thrown, 8), "eight ticks on");
+        ticks(1);
+        assertFalse(Thrown.lately(thrown, 8), "after that a jump is a jump");
+    }
+
     @Test void whatIsNoPlayerIsThrownAsAsked() {
         var velocities = new ArrayList<Vector>();
         var cow = (Cow) Proxy.newProxyInstance(Cow.class.getClassLoader(), new Class<?>[]{Cow.class}, (self, method, args) -> {

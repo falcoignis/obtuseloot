@@ -330,46 +330,61 @@ server, as `Bonds` is.
 
 **soar** (Open Arms, a chestplate, on crouching). The holder glides as on wings they do not have, for 2 to 20 seconds
 and no longer than to the ground. It begins in the air, or at a jump; standing on the ground there is nothing to glide
-from, and then nothing is spent. The glide is the game's own: the server folds the glide of whoever has no wings every
-tick and asks first, and for as long as the item has it the answer is no. So whatever the game does for a player on
-wings is the game's to do here too: how they steer, what a rocket in the hand does, and what a wall at speed or a
-hard landing costs. None of that was tried. When the time is up in the air the holder is let go of, and that fall
-does not hurt.
-Whoever glides already, on wings or otherwise, rides, swims, flies, sleeps or is a spectator cannot begin one, nor can
-whoever hangs in the air, rides a shot or looks from elsewhere on an item's account. It costs 200, and 20 for each
-second. Nobody is asked: the holder moves themselves, and whoever guards a place stops a glider at its edge as they
-stop anybody walking. It is marked for an anticheat for its whole length and three seconds after. If the plugin
-stops while somebody glides in the air, they are given the game's slow fall for a minute, which runs out by itself.
-Seen on a server (R13-1 to R13-3): crouching on the ground did nothing and cost nothing; twelve blocks up, a player
-without wings was gliding at every reading for the four seconds on the dial and then no longer, and the fall of
-twelve blocks from there cost nothing; a glide that reached the ground was over there. Not seen: how it steers and
-feels in a player's own game; the test client has no body and stays where it is.
+from, and then nothing is spent. Nor does it begin in water, in lava or on a ladder, where the game glides nobody, and
+a glide that reaches one of them is over. The glide is the game's own: the server folds the glide of whoever has no
+wings every tick and asks first, and for as long as the item has it the answer is no. So whatever the game does for a
+player on wings is the game's to do here too: how they steer, what a rocket in the hand does, and what a wall at speed
+or a hard landing costs. None of that was tried. When the time is up in the air the holder is let go of, and that fall
+does not hurt, also when something throws them a little on the way down. Whoever glides already, on wings or
+otherwise, rides, swims, flies, sleeps or is a spectator cannot begin one, nor can whoever hangs in the air, rides a
+shot or looks from elsewhere on an item's account; and whoever glides by an item is not hung in the air by another
+(`hold`) at the same crouch. It costs 200, and 20 for each second. Nobody is asked: the holder moves themselves, and
+whoever guards a place stops a glider at its edge as they stop anybody walking. It is marked for an anticheat three
+seconds ahead, again every second while it lasts and once more when it ends, so a glide that ends early is not marked
+for its whole dial. Whoever leaves the server in the air on a glide's account, gliding or let go of and not yet down,
+would come back into a fall nothing spares: they take the game's slow fall with them for a minute, which runs out by
+itself, and so does whoever is up there when the plugin stops. Seen on a server (R13-1 to R13-3, R13-12, R13-14,
+R13-15): crouching on the ground did nothing and cost nothing; twelve blocks up, a player without wings was gliding at
+every reading for the four seconds on the dial and no longer (over 4.1 seconds after the crouch), and the fall of
+twelve blocks from there cost nothing; a glide that reached the ground was over there; an item that glides at a jump
+did; boots that hang their holder in the air at the same crouch did not end the glide and were not spent; a holder who
+left the server twelve blocks up in a glide was back there with slow falling and came down unhurt, where on the jar
+from before the same return cost 9 health. Not seen: how it steers and feels in a player's own game (the test client
+has no body and stays where it is), and a glide refused in water or on a ladder (unit tests only).
 
 **bounce** (Springheel, boots, on a jump). The holder's next 1 to 5 landings that would hurt throw them back up
 instead, by six tenths of the fall and never more than 12 blocks, within a minute; then the spring is gone. The last
 throw comes down unhurt as well, since nothing would catch that fall. Whoever crouches as they land means to stay
-down, as on a block of slime, and does, unhurt; the spring is then spent whole. A landing something else has softened,
-in this plugin or another, is no hard landing and spends nothing: the spring is asked last of all. A spring that is
-there and no emptier has nothing to gain, and then nothing is spent. It costs 100, and 40 for each landing. Nothing
-but the holder is touched, so nobody is asked. Each throw is one speed set once, as every throw here is. Seen on a
-server (R13-4, R13-5): with no item a fall of eight blocks cost 5 health; with a spring of two it cost nothing and set
-a speed of 0.89 blocks a tick straight up (what carries a body 4.8 blocks), the next fall, of six, set 0.76 (3.6
-blocks) and coming down from that cost nothing, and a third fall of eight cost 5 again; a holder who crouched was not
-thrown and not hurt, and their next fall cost 5. Not seen: whether a player's own game follows the throw as the test
-client was made to.
+down, as on a block of slime, and does, unhurt; the spring is then spent whole. A fall that was spared already (the
+one after a throw, a dive, a ride or a glide let go of) is no hard landing and spends nothing. The spring answers
+before any ward does, so a ward that only lessens a fall is not spent on a landing the spring takes whole. A spring
+that is there and no emptier has nothing to gain, and then nothing is spent. It costs 100, and 40 for each landing.
+Nothing but the holder is touched, so nobody is asked. Each throw is one speed set once, as every throw here is.
+A throw off the ground looks like a jump to the server a moment later; no ability answers that as a jump any more,
+for this throw or any other of the plugin's (within eight ticks of the throw), so a spring that winds at a jump does
+not wind itself again at each bounce. Seen on a server (R13-4, R13-5, R13-13): with no item a fall of eight blocks
+cost 5 health; with a spring of two it cost nothing and set a speed of 0.89 blocks a tick straight up (what carries a
+body 4.8 blocks), the next fall, of six, set 0.76 (3.6 blocks) and a fall of five blocks after that cost nothing, and
+a third fall of eight cost 5 again; a holder who crouched was not thrown and not hurt, and their next fall cost 5; a
+jump with the spring full took no charge. Not seen: whether a player's own game follows the throw as the test client
+was made to, and that a bounce is not taken for a jump (the test client makes no move the server could take for one).
 
 **flare** (Signal Arrow, whatever shoots, where a shot comes down). One of the game's fireworks bursts above the
 holder or where the thing is: five shapes, sixteen colours for the burst and sixteen for what it fades to, plain,
 with a trail, twinkling or both. Shape and colours are dials, so kin burst alike and an heir differs by one of them.
-It is for show only and costs nothing. A firework of the game's hurts whatever is alive within five blocks and breaks
-an armour stand; this one is refused that hurt before anybody else hears of it. It does not fly and its launch is not
-heard. It is shown to whoever may know the holder is there, so nobody learns of a hidden player from it. No oftener
-than every two seconds for one holder. Seen on a server (R13-6 to R13-11): one star, red fading to yellow with a
-trail, over the holder; both players' games were told of it; the holder, another player three blocks off, a cow and
-an armour stand two blocks off were left as they were, and with the refusal taken out (a control jar) the same burst
-cost them 3.3, 0.9 and 2.5 health and broke the armour stand; another item burst as a lime creeper face; a bow's burst
+It is for show only and costs nothing. The server never bursts it. A server's burst hurts whatever is alive within
+five blocks, breaks an armour stand, wakes sleepers before anybody is asked, is heard by sculk, and a firework that
+begins inside a block strikes it as a shot does; a first version refused the hurt and still did the rest, which a
+review found. Now the firework is made, shown to whoever may know the holder is there, told to burst in their games
+and taken away, all within one tick: it does not fly, strikes nothing, makes no sound of launching, and nothing on
+the server knows there was a burst. A spot inside a block goes up to three blocks higher for room. Nobody learns of a
+hidden player from it. No oftener than every two seconds for one holder. Seen on a server (R13-6 to R13-11): one
+star, red fading to yellow with a trail, over the holder, there for no tick and never burst by the server; both
+players' games were told of the firework and then to burst it; the holder, another player three blocks off, a cow and
+an armour stand two blocks off were left as they were; another item burst as a lime creeper face; a bow's burst
 appeared where its arrow struck; an invisible holder's burst reached their own game only. Not seen: how it looks and
-sounds.
+sounds, and that a player's own game shows a burst for a firework it was told of and told to burst in the same
+moment (the game's code reads as if it does; no graphical client was used).
 
 ## What was checked where
 

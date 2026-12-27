@@ -160,6 +160,8 @@ public final class Verbs {
         @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
             // Another player is never frozen: a blow that lands is no leave to take them out of the fight.
             if (!(doing.subject() instanceof Entity held) || !held.isValid() || held.isInsideVehicle() || held instanceof Player && !doing.self() || stage.holding(held)) return null;
+            // Whoever glides by an item is not hung in the air out of the glide they have just paid for.
+            if (held instanceof Player glides && stage.aloft().gliding(glides)) return null;
             if (!(held instanceof LivingEntity) && !(held instanceof Projectile) || !may(doing, held, true)) return null;
             return doing(doing, args, () -> stage.hold(held, count("lasts", args) * 20L));
         }

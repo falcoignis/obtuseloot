@@ -1463,3 +1463,66 @@ it. The probe can now put an armour stand on the lane and says whether it still 
 - **The real jar** (`ONLY='r13-'`): 19 of 19 (the eighteen of R13 and the kit's own), restart 8 of 8. The two
   corrected checks: each fall cost 5 health and the speed the game sent with the hurt pointed down (-0.16), not up.
   Evidence: `play-yaml-r13-second-run-all-pass`.
+
+### 2026-12-27: after a review of round 13 (corrections, a change of design, and four more checks, all before the third run)
+
+Three reviewers read the round's code against the server's own, and a second reader checked each finding. What that
+changed in the plugin is in `docs/abilities-that-act.md`. What it changed here:
+
+- **A change of design (R13-6 to R13-11).** The burst was one of the game's fireworks that the server burst, with the
+  hurt it does refused. A server's burst does more than hurt: it wakes sleepers before anybody is asked, is heard by
+  sculk, and a firework that begins inside a block strikes that block as a shot does (a decorated pot breaks). Now the
+  firework is made, shown, told to burst in the players' games and taken away within one tick, and the server never
+  bursts it. The probe therefore writes a firework down when it comes into the world instead of when the server
+  bursts it, with how many ticks it was there and whether the server burst it, and "R13-6: a burst in the item's
+  shape and colours" asks `exploded === false` and `lived === 0` where it asked that the server's burst was not
+  cancelled. The test client now counts a burst only for a thing its game was told of before and has not been told
+  is gone, and "R13-6: seen by whoever is near" asks that there was no burst for anything else. The control run above
+  (a jar with the hurt let through) belongs to the earlier design and stays as history.
+- **Script weakness, R13-2.** "For the time on the dial" passed if the glide was over at any time in a watch that ran
+  until some 5.3 seconds after the crouch, so five seconds would have passed for four. It now asks that the glide is
+  over no later than 4.6 seconds after the crouch (the watch before it has it gliding up to 3.3).
+- **Script mistake, R13-4.** After the last throw the client went up three and a half blocks, a fall that costs nobody
+  anything, so "comes down unhurt too" could not fail. It now goes up five: more than the three a body falls unhurt,
+  less than the 6.6 the throw spares.
+
+Added before their first run:
+
+- **R13-12** An item that glides at a jump: the climb's jump begins the glide, though the server still has the holder
+  on the ground at that moment, and the item rests.
+- **R13-13** A spring of two on an item with two charges that only crafting brings back: the first jump takes a
+  charge, the second none, because the spring is there and no emptier.
+- **R13-14** A glide in the hand and boots that would hang their holder in the air, both at a crouch: the holder
+  still glides 850 ms later, the glide's item rests and the boots do not.
+- **R13-15** (two checks, a scenario of its own) The holder leaves the server twelve blocks up in a glide and comes
+  back: they are where they were, with the game's slow fall, and the way down costs nothing.
+
+Not checked by these: a glide refused in water and on a ladder (the lane has neither); that a throw is no longer
+taken for a jump (the client has no body and makes no move the server could take for one).
+
+### 2026-12-27: third run of R13 and a control for R13-15 (Purpur 26.2, files as storage)
+
+- **Control**, on the jar of the second run, from before the fixes (`ONLY='r13-leave'`): both checks of R13-15
+  failed. The holder was back twelve blocks up with no glide and no effect, and the way down cost 9 health
+  (`FALL:9.0`). Evidence: `play-yaml-r13-control-leave-before-the-fix`.
+- **The jar with the fixes** (`ONLY='r13-'`): 24 of 24 (the twenty-three of R13 and the kit's own), restart 8 of 8.
+  The glide was over 4.1 seconds after the crouch. After the last throw a fall of five blocks cost nothing. The
+  firework was there for no tick, the server did not burst it, both games were told of it and then to burst it, and
+  neither was told to burst anything else. Back from leaving in a glide: slow falling, and the way down cost nothing.
+  Evidence: `play-yaml-r13-third-run-all-pass`.
+
+### A throw on the way down from a glide (R13-16, added 2026-12-27, before its first run)
+
+- **R13-16** A glide of two seconds twelve blocks up, and boots that throw their holder up a little at the same
+  crouch. The first crouch spends only the glide (the boots are refused to whoever glides). Let go of, the holder
+  crouches again and is thrown; the fall of twelve blocks from there costs nothing. Before the fix the throw's own
+  allowance of a few blocks replaced the whole way down that the glide had spared.
+
+### 2026-12-27: fourth run of R13 (the glide's scenario) and a control for R13-14 and R13-16
+
+- **Control**, on the jar of the second run, from before the fixes (`ONLY='r13-soar'`): 6 of 8. "R13-14: a hover does
+  not end the glide the same crouch began" failed (not gliding 850 ms on, and the boots were spent), and "R13-16: a
+  throw on the way down does not take the spared fall away" failed (the fall cost 9 health, `FALL:9.0`). Evidence:
+  `play-yaml-r13-control-soar-before-the-fix`.
+- **The jar with the fixes** (`ONLY='r13-soar'`): 8 of 8; after the throw the fall of twelve blocks cost nothing.
+  Evidence: `play-yaml-r13-fourth-run-soar`.

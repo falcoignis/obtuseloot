@@ -15,8 +15,9 @@ import java.util.UUID;
  *
  * <p>Nothing here stays behind when a server stops without warning. A glide is the game's own: the game ends it on
  * the next tick for whoever has no wings, once nobody here keeps it up. A spring is nothing but this class
- * remembering it. When the plugin itself stops, whoever glides in the air is given the game's slow fall for a minute,
- * which runs out by itself.
+ * remembering it. Whoever is in the air on a glide's account when they leave the server, or when the plugin stops,
+ * would come back into a fall that nothing spares any more: they are given the game's slow fall for a minute, which
+ * runs out by itself.
  *
  * <p>As with {@link Stage}, nothing here decides whether something may begin: whoever calls has asked.
  */
@@ -32,6 +33,8 @@ public final class Aloft {
         void spark(Player source, Location at);
         /** Whether the player stands on something, as far as the server knows. */
         boolean grounded(Player player);
+        /** Whether the player is in water or lava or on something they climb: where the game itself glides nobody, and no fall hurts. */
+        boolean caught(Player player);
         /** Has the player glide as on wings. */
         void spread(Player player);
         /**
@@ -45,7 +48,7 @@ public final class Aloft {
         void moved(Player player, int ticks);
         /**
          * The player comes down slowly and unhurt by something of the game's own that needs nobody to see to it: for
-         * when this class is about to be gone and they are in the air on its account.
+         * when they are in the air on this class's account and it will not be there when they come down.
          */
         void cushion(Player player);
     }
@@ -61,35 +64,43 @@ public final class Aloft {
      * ground is what the player last told it, and at a jump that is still the ground they are leaving.
      */
     static final int LIFT_OFF = 5;
-    /** A glide is marked for this long after it ends: the way down. */
-    private static final int LANDING = 60;
+    /** A glide is marked this far ahead, again every second while it lasts and once more when it ends: the way down. */
+    static final int LANDING = 60;
     private record Glide(Player player, long since, long until) { }
     private final Map<UUID, Glide> glides = new HashMap<>();
+    /** Whoever a glide let go of in the air, until they are down: the fall {@link Server#spare} makes harmless while the plugin is there. */
+    private record Fall(Player player, long until) { }
+    private final Map<UUID, Fall> falls = new HashMap<>();
+    private boolean inTheAir(Player player) { return !server.grounded(player) && !server.caught(player); }
 
     public boolean gliding(Player player) { return glides.containsKey(player.getUniqueId()); }
     /**
      * Whether a glide could begin: in the air, or {@code leaving} the ground this moment, and in no state that has its
-     * own way of moving. Whoever glides already, on wings or by us, has nothing to gain.
+     * own way of moving. Whoever glides already, on wings or by us, has nothing to gain. In water, in lava and on a
+     * ladder the game glides nobody, and a player's own game would not follow.
      */
     public boolean mayGlide(Player player, boolean leaving) {
         return !gliding(player) && player.isOnline() && !player.isDead() && !player.isGliding() && !player.isInsideVehicle() && !player.isSleeping()
-                && !player.isFlying() && !player.isSwimming() && player.getGameMode() != GameMode.SPECTATOR && (leaving || !server.grounded(player));
+                && !player.isFlying() && !player.isSwimming() && player.getGameMode() != GameMode.SPECTATOR && !server.caught(player)
+                && (leaving || !server.grounded(player));
     }
     /** The player glides as on wings for up to that long, and no longer than to the ground. */
     public void glide(Player player, long ticks) {
         if (gliding(player) || !player.isOnline() || player.isDead() || ticks < 1) return;
         glides.put(player.getUniqueId(), new Glide(player, now, now + ticks));
-        server.moved(player, (int) Math.min(Integer.MAX_VALUE - LANDING, ticks) + LANDING);
+        falls.remove(player.getUniqueId());
+        // Marked a little ahead and again as it goes, so that a glide that ends early is not marked for its whole dial.
+        server.moved(player, LANDING);
         server.spread(player);
         server.cue(player, player.getLocation(), Cue.SPREAD, player.getHeight());
     }
     /**
      * Whether the game may not fold the player's glide now. It folds the glide of whoever has no wings every tick; a
-     * glide of ours stays while they are in the air. On the ground it is over, and the game is let end it.
+     * glide of ours stays while they are in the air. On the ground or in water it is over, and the game is let end it.
      */
     public boolean keeps(Player player) {
         var glide = glides.get(player.getUniqueId());
-        return glide != null && now < glide.until && (now - glide.since < LIFT_OFF || !server.grounded(player));
+        return glide != null && now < glide.until && !server.caught(player) && (now - glide.since < LIFT_OFF || !server.grounded(player));
     }
     private void glides() {
         for (var each = glides.values().iterator(); each.hasNext();) {
@@ -97,17 +108,22 @@ public final class Aloft {
             Player player = glide.player;
             boolean gone = !player.isOnline() || player.isDead();
             boolean aloft = now - glide.since >= LIFT_OFF;
-            boolean landed = aloft && server.grounded(player);
+            boolean landed = !gone && (aloft && server.grounded(player) || server.caught(player));
             // Folded by something that asks nobody: another plugin, or a state the game does not glide in.
             boolean folded = aloft && !player.isGliding() || player.isFlying();
             if (!gone && !landed && !folded && now < glide.until && !player.isInsideVehicle()) {
                 if (now % 2 == 0) server.spark(player, player.getLocation());
+                if ((now - glide.since) % 20 == 0) server.moved(player, LANDING);
                 continue;
             }
             each.remove();
             if (gone) continue;
+            server.moved(player, LANDING);
             // Whoever is still in the air was let go of; they did not jump. The way down does not hurt.
-            if (!landed && !server.grounded(player)) server.spare(player, 512);
+            if (!landed && inTheAir(player)) {
+                server.spare(player, 512);
+                falls.put(player.getUniqueId(), new Fall(player, now + 400));
+            }
             server.cue(player, player.getLocation(), Cue.FOLDED, player.getHeight());
         }
     }
@@ -166,17 +182,29 @@ public final class Aloft {
     void tick() {
         now++;
         glides();
+        falls.values().removeIf(fall -> now > fall.until || !fall.player.isOnline() || fall.player.isDead() || !inTheAir(fall.player));
         if (now % 20 == 0) springs.values().removeIf(spring -> now > spring.until || !spring.player.isOnline());
     }
-    /** The player left, died or changed worlds: nothing of theirs goes on. */
-    void gone(Player player) { glides.remove(player.getUniqueId()); springs.remove(player.getUniqueId()); }
+    /** Whether the player is in the air because of a glide of ours: gliding still, or let go of and not yet down. */
+    private boolean aloft(Player player) {
+        return (glides.containsKey(player.getUniqueId()) || falls.containsKey(player.getUniqueId())) && !player.isDead() && inTheAir(player);
+    }
+    /** The player died or changed worlds: nothing of theirs goes on. */
+    void gone(Player player) { glides.remove(player.getUniqueId()); falls.remove(player.getUniqueId()); springs.remove(player.getUniqueId()); }
     /**
-     * The plugin stops. Whoever glides on its account and is in the air would fall from there with nothing left to
-     * spare them: they are handed to the game's own slow fall.
+     * The player leaves the server. One who is in the air on a glide's account is back in the air when they return,
+     * with no glide and nothing to spare the fall: they take the game's own slow fall with them.
      */
+    void left(Player player) {
+        if (aloft(player)) server.cushion(player);
+        gone(player);
+    }
+    /** The plugin stops. Whoever is in the air on a glide's account is handed to the game's own slow fall. */
     void stop() {
-        for (var glide : glides.values())
-            if (glide.player.isOnline() && !glide.player.isDead() && !server.grounded(glide.player)) server.cushion(glide.player);
-        glides.clear(); springs.clear();
+        var up = new java.util.LinkedHashSet<Player>();
+        for (var glide : glides.values()) up.add(glide.player);
+        for (var fall : falls.values()) up.add(fall.player);
+        for (Player player : up) if (player.isOnline() && aloft(player)) server.cushion(player);
+        glides.clear(); falls.clear(); springs.clear();
     }
 }

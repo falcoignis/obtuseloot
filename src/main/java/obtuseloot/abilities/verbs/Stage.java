@@ -85,7 +85,7 @@ public final class Stage implements Listener {
     }
     public void stop() {
         bonds.stop();
-        aloft.stop(); flares.clear();
+        aloft.stop();
         for (var viewing : new ArrayList<>(views.values())) end(viewing, true);
         for (var ride : new ArrayList<>(hitched.values())) alight(ride, true);
         rode.clear(); tunes.clear();
@@ -104,7 +104,7 @@ public final class Stage implements Listener {
         bonds.tick();
         aloft.tick();
         if (now % 10 == 0) auras();
-        if (now % 20 == 0) { effects(); flares.values().removeIf(until -> now > until); }
+        if (now % 20 == 0) effects();
     }
 
     // ------------------------------------------------------------------ who sees and hears
@@ -489,6 +489,13 @@ public final class Stage implements Listener {
 
     private record Landing(long since, double fall) { }
     private final Map<UUID, Landing> soft = new HashMap<>();
+    /**
+     * The player's fall does not hurt, up to that many blocks. One that was spared more already keeps the more: whoever
+     * was let go of high up and is then thrown a little on the way down still has the whole way down before them.
+     */
+    private void spare(Player player, double fall) {
+        soft.merge(player.getUniqueId(), new Landing(now, fall), (old, fresh) -> new Landing(now, Math.max(old.fall, fresh.fall)));
+    }
     private final Map<UUID, Long> trails = new HashMap<>();
     /** Next tick, once the game has finished with the blow or the jump at hand. The fall this brings about does not hurt, up to {@code fall} blocks. */
     public void push(Player player, Vector velocity, double fall) {
@@ -496,7 +503,7 @@ public final class Stage implements Listener {
             // Thrown no faster than the server allows, and not right after another throw: then this one does not happen.
             if (!player.isOnline() || player.isDead() || Thrown.player(player, velocity) == null) return;
             player.setFallDistance(0);
-            soft.put(player.getUniqueId(), new Landing(now, fall));
+            spare(player, fall);
             trails.put(player.getUniqueId(), now + 12);
             cue(player, player, Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_JUMP, 1.1f);
         });
@@ -506,7 +513,7 @@ public final class Stage implements Listener {
     /** Straight down, now. The landing does not hurt however far the fall, and {@code landed} runs once they stand again. */
     public boolean dive(Player player, Vector down, Runnable landed) {
         if (!player.isOnline() || player.isDead() || Thrown.player(player, down) == null) return false;
-        soft.put(player.getUniqueId(), new Landing(now, 512));
+        spare(player, 512);
         dives.put(player.getUniqueId(), new Dive(now, landed));
         trails.put(player.getUniqueId(), now + 12);
         cue(player, player, Particle.CLOUD, "ring", Sound.ENTITY_BREEZE_JUMP, 0.7f);
@@ -563,10 +570,11 @@ public final class Stage implements Listener {
         if (!event.isGliding() && event.getEntity() instanceof Player player && aloft.keeps(player)) event.setCancelled(true);
     }
     /**
-     * Last of all that may refuse a fall's hurt: a landing something else has softened, here or in another plugin, is
-     * no hard landing and spends no spring.
+     * After the falls that were spared already ({@link #onLanding}, and whatever another plugin refuses early): those
+     * are no hard landings and spend no spring. Before any ward: one that only lessens a fall is not spent, nor
+     * spoken of, for a landing the spring then takes whole.
      */
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.NORMAL)
     public void onSpring(EntityDamageEvent event) {
         if (event.getCause() == EntityDamageEvent.DamageCause.FALL && event.getEntity() instanceof Player player
                 && aloft.lands(player, player.getFallDistance())) event.setCancelled(true);
@@ -591,16 +599,17 @@ public final class Stage implements Listener {
             }
             @Override public void spark(Player source, Location at) { puff(audience(source, at), at, Particle.CLOUD, List.of(new Vector())); }
             @Override public boolean grounded(Player player) { return player.isOnGround(); }
+            @Override public boolean caught(Player player) { return player.isInWater() || player.isInLava() || player.isClimbing(); }
             @Override public void spread(Player player) { player.setGliding(true); }
             @Override public void toss(Player player, double speed, double spared) {
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!player.isOnline() || player.isDead() || Thrown.player(player, new Vector(0, speed, 0)) == null) return;
                     player.setFallDistance(0);
-                    if (spared > 0) soft.put(player.getUniqueId(), new Landing(now, spared));
+                    if (spared > 0) spare(player, spared);
                     trails.put(player.getUniqueId(), now + 8);
                 });
             }
-            @Override public void spare(Player player, double fall) { soft.put(player.getUniqueId(), new Landing(now, fall)); }
+            @Override public void spare(Player player, double fall) { Stage.this.spare(player, fall); }
             @Override public void moved(Player player, int ticks) { Moved.mark(player, ticks); }
             @Override public void cushion(Player player) {
                 player.setFallDistance(0);
@@ -609,35 +618,34 @@ public final class Stage implements Listener {
         };
     }
 
-    /** The bursts of ours that are still about, and until when: what they would do to whoever stands near is refused. */
-    private final Map<UUID, Long> flares = new HashMap<>();
     /**
-     * One of the game's own fireworks bursts there at once: it does not fly and its launch is not heard. Whoever may
-     * know the holder is there sees it, and it hurts nobody: see {@link #onHurtByFlare}. No oftener than every two
+     * One of the game's own fireworks is shown to burst there, and nothing else of it happens. The server never lets
+     * it live a tick: it is made, shown to whoever may know the holder is there, told to burst in their games and
+     * taken away again, all at once. So it does not fly, strikes no block, makes no sound of launching, and the
+     * server's own burst, which hurts whatever is alive within five blocks, wakes sleepers and is heard by sculk,
+     * never takes place. A spot inside a block goes up to three blocks higher for room. No oftener than every two
      * seconds for one holder.
      */
     public void flare(Player source, Location at, org.bukkit.FireworkEffect effect) {
-        if (at.getWorld() == null || !source.isOnline() || often(source, "flare", 40)) return;
+        var world = at.getWorld();
+        if (world == null || !source.isOnline() || !world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4) || often(source, "flare", 40)) return;
         var seen = audience(source, at);
         if (seen.isEmpty()) return;
-        var burst = at.getWorld().spawn(at, org.bukkit.entity.Firework.class, made -> {
+        var spot = at.clone();
+        for (int up = 0; up < 3 && !spot.getBlock().isPassable(); up++) spot.add(0, 1, 0);
+        var burst = world.spawn(spot, org.bukkit.entity.Firework.class, made -> {
             made.setVisibleByDefault(false);
             made.setSilent(true);
             made.setPersistent(false);
             var meta = made.getFireworkMeta();
             meta.addEffect(effect);
             made.setFireworkMeta(meta);
-            flares.put(made.getUniqueId(), now + 40);
         });
         // Something refused it a place in the world: then there is nothing to show.
-        if (!burst.isValid()) { flares.remove(burst.getUniqueId()); return; }
+        if (!burst.isValid()) return;
         for (Player viewer : seen) viewer.showEntity(plugin, burst);
-        burst.detonate();
-    }
-    /** A burst of the game's hurts whoever stands near it. Ours is for show: before anybody else hears of the hurt, it is refused. */
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onHurtByFlare(EntityDamageByEntityEvent event) {
-        if (flares.containsKey(event.getDamager().getUniqueId())) event.setCancelled(true);
+        burst.playEffect(org.bukkit.EntityEffect.FIREWORK_EXPLODE);
+        burst.remove();
     }
 
     // ------------------------------------------------------------------ being somewhere else
@@ -1051,7 +1059,7 @@ public final class Stage implements Listener {
         if (notice != null) notice.bar.removeAll();
         // Before the game saves them: a rider who leaves would take the mount along, and a carried creature would be dropped unseen.
         bonds.gone(player);
-        aloft.gone(player);
+        aloft.left(player);
     }
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());

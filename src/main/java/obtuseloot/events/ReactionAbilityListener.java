@@ -120,8 +120,15 @@ public final class ReactionAbilityListener implements Listener {
         if (!event.isCancelled()) react(player, AbilityTrigger.ON_PROJECTILE_APEX, true, 1, event, null, shot);
     }
 
+    /** How long after a throw of ours a "jump" is taken for the throw itself: time for the speed to reach the player's game and its answer to come back. */
+    private static final int THROWN = 8;
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onJump(com.destroystokyo.paper.event.player.PlayerJumpEvent event) { react(event.getPlayer(), AbilityTrigger.ON_JUMP, true, 1, event); }
+    public void onJump(com.destroystokyo.paper.event.player.PlayerJumpEvent event) {
+        // Whoever this plugin has just thrown up off the ground did not jump, though the server takes it for one. A
+        // real jump cannot follow a throw this soon: a jump alone keeps a player off the ground for longer.
+        if (obtuseloot.movement.Thrown.lately(event.getPlayer(), THROWN)) return;
+        react(event.getPlayer(), AbilityTrigger.ON_JUMP, true, 1, event);
+    }
 
     /** Watched only. What was made is something the holder has met, so an item can come to ask for it by name. */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

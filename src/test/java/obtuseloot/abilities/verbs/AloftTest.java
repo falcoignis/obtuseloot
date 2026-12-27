@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AloftTest {
     /** A player of whom nothing is there but what {@link Aloft} asks. */
     private static final class Body {
-        boolean online = true, dead, gliding, riding, sleeping, flying, swimming, sneaking, grounded;
+        boolean online = true, dead, gliding, riding, sleeping, flying, swimming, sneaking, grounded, caught;
         GameMode mode = GameMode.SURVIVAL;
         final UUID id = UUID.randomUUID();
         final Player player = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (proxy, method, args) -> switch (method.getName()) {
@@ -53,6 +53,7 @@ class AloftTest {
         @Override public void cue(Player source, Location at, Aloft.Cue cue, double tall) { did.add("cue " + cue); }
         @Override public void spark(Player source, Location at) { sparks++; }
         @Override public boolean grounded(Player player) { return bodies.get(player).grounded; }
+        @Override public boolean caught(Player player) { return bodies.get(player).caught; }
         @Override public void spread(Player player) { bodies.get(player).gliding = true; did.add("spread"); }
         @Override public void toss(Player player, double speed, double spared) { did.add("toss " + Math.round(speed * 1000) + " spared " + Math.round(spared * 10)); }
         @Override public void spare(Player player, double fall) { did.add("spare " + Math.round(fall)); }
@@ -76,6 +77,8 @@ class AloftTest {
         body.sleeping = true; assertFalse(air.aloft.mayGlide(body.player, false)); body.sleeping = false;
         body.mode = GameMode.SPECTATOR; assertFalse(air.aloft.mayGlide(body.player, false)); body.mode = GameMode.SURVIVAL;
         body.dead = true; assertFalse(air.aloft.mayGlide(body.player, false)); body.dead = false;
+        // In water, in lava, on a ladder: the game glides nobody there, whatever they stand on or leave.
+        body.caught = true; assertFalse(air.aloft.mayGlide(body.player, false)); assertFalse(air.aloft.mayGlide(body.player, true), "nor at a jump"); body.caught = false;
         air.aloft.glide(body.player, 100);
         assertFalse(air.aloft.mayGlide(body.player, false), "one glide at a time");
     }
@@ -84,18 +87,18 @@ class AloftTest {
         var air = new Air();
         var body = air.body();
         air.aloft.glide(body.player, 40);
-        assertEquals(List.of("moved 100", "spread", "cue SPREAD"), air.done(), "marked for the glide and the way down, begun, shown");
+        assertEquals(List.of("moved 60", "spread", "cue SPREAD"), air.done(), "marked a little ahead, begun, shown");
         assertTrue(body.gliding);
         for (int tick = 0; tick < 39; tick++) {
             air.aloft.tick();
             assertTrue(air.aloft.keeps(body.player), "the game may not fold it at tick " + tick);
         }
-        assertEquals(List.of(), air.done());
+        assertEquals(List.of("moved 60"), air.done(), "marked again after a second");
         assertTrue(air.sparks >= 15, "a trail while it lasts");
         air.aloft.tick();
         assertFalse(air.aloft.keeps(body.player), "its time is up: the game is let fold it");
         assertFalse(air.aloft.gliding(body.player));
-        assertEquals(List.of("spare 512", "cue FOLDED"), air.done(), "let go of in the air: the way down does not hurt");
+        assertEquals(List.of("moved 60", "spare 512", "cue FOLDED"), air.done(), "let go of in the air: the way down is marked and does not hurt");
         // The glide itself is the game's to end, which it does for whoever has no wings.
         assertTrue(body.gliding);
     }
@@ -110,7 +113,34 @@ class AloftTest {
         assertFalse(air.aloft.keeps(body.player), "on the ground the game may fold it at once");
         air.aloft.tick();
         assertFalse(air.aloft.gliding(body.player));
-        assertEquals(List.of("cue FOLDED"), air.done());
+        assertEquals(List.of("moved 60", "cue FOLDED"), air.done());
+    }
+
+    @Test void aGlideIsMarkedAsItGoesAndNotForItsWholeDialAtOnce() {
+        var air = new Air();
+        var body = air.body();
+        air.aloft.glide(body.player, 400);
+        air.ticks(100);
+        assertEquals(6, air.done().stream().filter("moved 60"::equals).count(), "at the start and once a second");
+        // It ends early: one more mark for the way down, and then none.
+        body.grounded = true;
+        air.ticks(1);
+        assertEquals(List.of("moved 60", "cue FOLDED"), air.done());
+        air.ticks(200);
+        assertEquals(List.of(), air.done(), "nothing is marked for a glide that is over");
+    }
+
+    @Test void aGlideThatReachesWaterOrALadderIsOverAndThereIsNoFallToSpare() {
+        var air = new Air();
+        var body = air.body();
+        air.aloft.glide(body.player, 400);
+        air.ticks(2);
+        air.done();
+        body.caught = true;
+        assertFalse(air.aloft.keeps(body.player), "the game may fold it at once, even before the lift-off is over");
+        air.aloft.tick();
+        assertFalse(air.aloft.gliding(body.player));
+        assertEquals(List.of("moved 60", "cue FOLDED"), air.done());
     }
 
     @Test void atAJumpTheGroundTheServerStillKnowsOfDoesNotEndTheGlideBeforeTheBodyHasLeftIt() {
@@ -144,7 +174,7 @@ class AloftTest {
         folded.gliding = false;
         air.aloft.tick();
         assertFalse(air.aloft.gliding(folded.player));
-        assertEquals(List.of("spare 512", "cue FOLDED"), air.done());
+        assertEquals(List.of("moved 60", "spare 512", "cue FOLDED"), air.done());
 
         var mounted = air.body();
         air.aloft.glide(mounted.player, 400);
@@ -186,19 +216,74 @@ class AloftTest {
         assertEquals(0, air.aloft.sprung(died.player));
     }
 
-    @Test void whenThePluginStopsWhoeverGlidesInTheAirIsHandedToTheGamesOwnSlowFall() {
+    @Test void whenThePluginStopsWhoeverIsInTheAirOnAGlidesAccountIsHandedToTheGamesOwnSlowFall() {
         var air = new Air();
         var up = air.body();
         var down = air.body();
         var left = air.body();
-        for (var body : List.of(up, down, left)) air.aloft.glide(body.player, 400);
+        var wet = air.body();
+        var falling = air.body();
+        for (var body : List.of(up, down, left, wet)) air.aloft.glide(body.player, 400);
+        air.aloft.glide(falling.player, 2);
         air.ticks(3);
-        air.done();
+        assertTrue(air.done().contains("spare 512"), "one was let go of in the air and is on the way down");
         down.grounded = true;
         left.online = false;
+        wet.caught = true;
         air.aloft.stop();
-        assertEquals(List.of("cushion"), air.done(), "the one in the air, and nobody else");
-        for (var body : List.of(up, down, left)) assertFalse(air.aloft.keeps(body.player));
+        assertEquals(List.of("cushion", "cushion"), air.done(), "the one who glides and the one who falls from a glide, and nobody else");
+        for (var body : List.of(up, down, left, wet, falling)) assertFalse(air.aloft.keeps(body.player));
+        air.aloft.stop();
+        assertEquals(List.of(), air.done(), "and nothing is left to do it twice");
+    }
+
+    @Test void whoeverLeavesTheServerInTheAirOnAGlidesAccountTakesTheSlowFallWithThem() {
+        var air = new Air();
+        var glides = air.body();
+        air.aloft.glide(glides.player, 400);
+        air.ticks(10);
+        air.done();
+        air.aloft.left(glides.player);
+        assertEquals(List.of("cushion"), air.done(), "they come back into the air with no glide");
+        assertFalse(air.aloft.gliding(glides.player));
+
+        // Let go of high up and still on the way down: the fall that was spared is not, once they are gone.
+        var falls = air.body();
+        air.aloft.glide(falls.player, 5);
+        air.ticks(30);
+        air.done();
+        air.aloft.left(falls.player);
+        assertEquals(List.of("cushion"), air.done());
+
+        // Down again after being let go of: nothing is owed.
+        var landed = air.body();
+        air.aloft.glide(landed.player, 5);
+        air.ticks(30);
+        landed.grounded = true;
+        air.ticks(1);
+        air.done();
+        air.aloft.left(landed.player);
+        assertEquals(List.of(), air.done());
+
+        // On the ground at the start of a glide, with no glide at all, or dead: nothing.
+        var stands = air.body();
+        stands.grounded = true;
+        air.aloft.glide(stands.player, 400);
+        air.done();
+        air.aloft.left(stands.player);
+        air.aloft.left(air.body().player);
+        var died = air.body();
+        air.aloft.glide(died.player, 400);
+        air.done();
+        died.dead = true;
+        air.aloft.left(died.player);
+        assertEquals(List.of(), air.done());
+        // A death or another world only ends it.
+        var moved = air.body();
+        air.aloft.glide(moved.player, 400);
+        air.done();
+        air.aloft.gone(moved.player);
+        assertEquals(List.of(), air.done());
     }
 
     @Test void aSpringThrowsItsHolderBackUpByAShareOfTheFallAndTheLastThrowComesDownUnhurt() {
