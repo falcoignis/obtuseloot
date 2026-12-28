@@ -2550,3 +2550,7 @@ hurt. The four warden checks (R17-47 to R17-50) asked that the sound be offered 
 made in (`at 10,66,0`), and that once the warden had taken a step first (`at 9,66,0`). Where it stands is not what
 those checks ask. They now accept the block beside. The plugin is unchanged; on every other run so far the warden
 had not moved.
+
+**The whole kit on the final build of round 17** (after the fourth review's fixes, with the warden checks as
+corrected above): play 384 of 384 and 8 of 8 after a restart on files, on SQLite and on MySQL; storage passed on
+all three; beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44, each with 8 of 8 after a restart.
