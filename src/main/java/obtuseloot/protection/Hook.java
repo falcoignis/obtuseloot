@@ -28,6 +28,12 @@ interface Hook {
     boolean allows(ArtifactActEvent.Kind kind, Player actor, Block block, Entity entity) throws Exception;
 
     /**
+     * The same for a block that is taken away as a hand breaks it and not replaced. A plugin that tells breaking from
+     * placing is asked about breaking; one that does not is asked as for any change of a block.
+     */
+    default boolean allowsBreaking(Player actor, Block block) throws Exception { return allows(ArtifactActEvent.Kind.BUILD, actor, block, null); }
+
+    /**
      * WorldGuard's own way to ask whether a player may do something, without doing it and without a message to the
      * player. {@code plugin} is its plugin instance. There is no such question for arriving somewhere.
      */
@@ -35,6 +41,7 @@ interface Hook {
         Object query = plugin.getClass().getMethod("createProtectionQuery").invoke(plugin);
         Class<?> type = query.getClass();
         Method place = type.getMethod("testBlockPlace", Object.class, Location.class, Material.class);
+        Method broken = type.getMethod("testBlockBreak", Object.class, Block.class);
         Method interact = type.getMethod("testBlockInteract", Object.class, Block.class);
         Method tend = type.getMethod("testEntityInteract", Object.class, Entity.class);
         Method harm = type.getMethod("testEntityDamage", Object.class, Entity.class);
@@ -48,6 +55,10 @@ interface Hook {
                     case HARM -> entity == null || (boolean) harm.invoke(query, actor, entity);
                     case ENTER -> true;
                 };
+            }
+            // Asked as a placement, a fire would be a fire lit: WorldGuard answers that by its lighter flag.
+            @Override public boolean allowsBreaking(Player actor, Block block) throws Exception {
+                return block == null || (boolean) broken.invoke(query, actor, block);
             }
         };
     }
@@ -75,9 +86,21 @@ interface Hook {
         if (checked == null) throw new NoSuchMethodException("Claim.checkPermission(Player, ClaimPermission, Event)");
         Method check = checked;
         Object build = trust(check, "Build"), inventory = trust(check, "Inventory"), access = trust(check, "Access");
+        // Its own two questions about a block a player would break or place: the reason for a refusal, or nothing.
+        // They say nothing to the player. Asked this way it also answers for ground nobody claimed in a world where
+        // it lets nobody build outside a claim; asked by event it would write that to the player in chat, once for
+        // every block and again at every try. A version without them is asked for the trust to build.
+        Method allowBreak = own(plugin, "allowBreak", Player.class, Block.class, Location.class);
+        Method allowBuild = own(plugin, "allowBuild", Player.class, Location.class, Material.class);
         return new Hook() {
             @Override public String plugin() { return "GriefPrevention"; }
+            @Override public boolean allowsBreaking(Player actor, Block block) throws Exception {
+                if (block == null) return true;
+                return allowBreak == null ? allows(ArtifactActEvent.Kind.BUILD, actor, block, null) : allowBreak.invoke(plugin, actor, block, block.getLocation()) == null;
+            }
             @Override public boolean allows(ArtifactActEvent.Kind kind, Player actor, Block block, Entity entity) throws Exception {
+                if (kind == ArtifactActEvent.Kind.BUILD && allowBuild != null && block != null)
+                    return allowBuild.invoke(plugin, actor, block.getLocation(), block.getType()) == null;
                 Object needed = switch (kind) {
                     case BUILD -> build;
                     // What holds things is opened with the trust for chests. Doors, gates, buttons and levers each follow a
@@ -97,6 +120,14 @@ interface Hook {
                 return claim == null || check.invoke(claim, actor, needed, null) == null;
             }
         };
+    }
+
+    /** A public question of the plugin's own that answers with the reason for a refusal; null when this version has none such. */
+    private static Method own(Object plugin, String name, Class<?>... asked) {
+        try {
+            Method method = plugin.getClass().getMethod(name, asked);
+            return method.getReturnType() == String.class ? method : null;
+        } catch (NoSuchMethodException | LinkageError other) { return null; }
     }
 
     /**
@@ -139,6 +170,12 @@ interface Hook {
                     case HARM -> entity == null || (boolean) canHurt.invoke(who, held, entity);
                     case ENTER -> true;
                 };
+            }
+            @Override public boolean allowsBreaking(Player actor, Block block) throws Exception {
+                if (block == null) return true;
+                Object running = core.invoke(null);
+                Object who = running == null ? null : userOf.invoke(running, actor.getUniqueId());
+                return who == null || (boolean) canBreak.invoke(who, block.getLocation());
             }
         };
     }

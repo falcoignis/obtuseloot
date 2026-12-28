@@ -4,6 +4,7 @@ import com.destroystokyo.paper.ParticleBuilder;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
@@ -11,6 +12,7 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
@@ -167,6 +169,9 @@ public final class Stage implements Listener {
             notices.put(player.getUniqueId(), new Notice(bar, now + NOTICE));
         } else { notice.bar.setTitle(text); notice.bar.setProgress(1); notice.until = now + NOTICE; }
     }
+    /** The bar that stands for a creature's health at the top of a player's screen: one each. */
+    private record Gauged(UUID of, net.kyori.adventure.bossbar.BossBar bar) { }
+    private final Map<UUID, Gauged> gauges = new HashMap<>();
     private void notices() {
         if (notices.isEmpty() || now % 2 != 0) return;
         notices.values().removeIf(notice -> {
@@ -605,6 +610,8 @@ public final class Stage implements Listener {
     public void onBlockLeft(org.bukkit.event.block.BlockDamageAbortEvent event) { digging.remove(event.getPlayer().getUniqueId()); }
     @EventHandler(priority = EventPriority.LOWEST)
     public void onBlockBroken(org.bukkit.event.block.BlockBreakEvent event) {
+        // A question of ours about a block somebody might take away: nobody touched anything.
+        if (obtuseloot.protection.Questions.asked(event)) return;
         bonds.touched(event.getPlayer(), event.getBlock().getLocation());
         // Only the block they were breaking: a break the server finishes late, or one another plugin asks about, is of another block.
         digging.remove(event.getPlayer().getUniqueId(), event.getBlock().getLocation());
@@ -691,20 +698,20 @@ public final class Stage implements Listener {
     // ------------------------------------------------------------------ a body's own measures
 
     private static final NamespacedKey WEIGHT = new NamespacedKey("obtuseloot", "weight"), REACH = new NamespacedKey("obtuseloot", "reach"),
-            GRIP = new NamespacedKey("obtuseloot", "grip"), STRIDE = new NamespacedKey("obtuseloot", "stride"), UNHURT = new NamespacedKey("obtuseloot", "light_fall");
+            GRIP = new NamespacedKey("obtuseloot", "grip"), STRIDE = new NamespacedKey("obtuseloot", "stride"), CAMERA = new NamespacedKey("obtuseloot", "view"), UNHURT = new NamespacedKey("obtuseloot", "light_fall");
     /** Which of the game's numbers each measure is. */
     private static Attribute attribute(Measures.Kind kind) {
-        return switch (kind) { case WEIGHT -> Attribute.GRAVITY; case REACH -> Attribute.BLOCK_INTERACTION_RANGE; case GRIP -> Attribute.FRICTION_MODIFIER; case STRIDE -> Attribute.STEP_HEIGHT; };
+        return switch (kind) { case WEIGHT -> Attribute.GRAVITY; case REACH -> Attribute.BLOCK_INTERACTION_RANGE; case GRIP -> Attribute.FRICTION_MODIFIER; case STRIDE -> Attribute.STEP_HEIGHT; case VIEW -> Attribute.CAMERA_DISTANCE; };
     }
     /** The game's measure, with only what this plugin added to it ever taken away: whatever else changes it stays. */
     private static void measure(LivingEntity body, Measures.Kind kind, double value) {
         var attribute = body.getAttribute(attribute(kind));
         if (attribute == null) return;
-        var key = switch (kind) { case WEIGHT -> WEIGHT; case REACH -> REACH; case GRIP -> GRIP; case STRIDE -> STRIDE; };
+        var key = switch (kind) { case WEIGHT -> WEIGHT; case REACH -> REACH; case GRIP -> GRIP; case STRIDE -> STRIDE; case VIEW -> CAMERA; };
         attribute.removeModifier(key);
         if (Math.abs(value - kind.own) <= 1e-6) return;
-        // A reach and a stride are so many blocks more; a weight and a hold on the ground are so many times what they were.
-        attribute.addTransientModifier(kind == Measures.Kind.REACH || kind == Measures.Kind.STRIDE ? new AttributeModifier(key, value, AttributeModifier.Operation.ADD_NUMBER)
+        // A reach, a stride and a view are so many blocks more; a weight and a hold on the ground are so many times what they were.
+        attribute.addTransientModifier(kind == Measures.Kind.REACH || kind == Measures.Kind.STRIDE || kind == Measures.Kind.VIEW ? new AttributeModifier(key, value, AttributeModifier.Operation.ADD_NUMBER)
                 : new AttributeModifier(key, value - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
     }
     /** Falls that do not hurt are the game's own measure too: how much of a fall's harm a body takes. */
@@ -726,6 +733,8 @@ public final class Stage implements Listener {
             case GRIP_BACK -> new MeasureLook(Particle.POOF, "trail", Sound.BLOCK_GRAVEL_STEP, 1.0f);
             case STRIDING -> new MeasureLook(Particle.CLOUD, "ring", Sound.ENTITY_HORSE_STEP, 1.3f);
             case STRIDE_BACK -> new MeasureLook(Particle.POOF, "trail", Sound.ENTITY_HORSE_LAND, 0.9f);
+            case DRAWN_BACK -> new MeasureLook(Particle.ENCHANT, "halo", Sound.ITEM_SPYGLASS_USE, 0.8f);
+            case VIEW_BACK -> new MeasureLook(Particle.POOF, "halo", Sound.ITEM_SPYGLASS_STOP_USING, 0.8f);
         };
     }
     private Measures.Server measured() {
@@ -1435,6 +1444,8 @@ public final class Stage implements Listener {
             case HUSHED -> new Look(Particle.WHITE_ASH, "column", Sound.BLOCK_WOOL_PLACE, 0.6f);
             case HUSH_OVER -> new Look(Particle.POOF, "trail", Sound.BLOCK_WOOL_BREAK, 0.8f);
             case BENCH -> new Look(Particle.WAX_ON, "ring", Sound.BLOCK_WOODEN_TRAPDOOR_OPEN, 1.2f);
+            case GAUGED -> new Look(Particle.SCRAPE, "halo", Sound.BLOCK_NOTE_BLOCK_HAT, 1.4f);
+            case DOUSED -> new Look(Particle.CLOUD, "ring", Sound.BLOCK_FIRE_EXTINGUISH, 1.0f);
         };
     }
     /** The border each player is shown in place of the world's while the edges of their sight are red. */
@@ -1668,6 +1679,48 @@ public final class Stage implements Listener {
                 };
             }
             @Override public void shut(Player player) { if (player.isOnline()) player.closeInventory(); }
+            @Override public double hale(LivingEntity body) {
+                var most = body.getAttribute(Attribute.MAX_HEALTH);
+                double full = most == null ? 0 : most.getValue();
+                return full <= 0 ? 0 : Math.max(0, Math.min(1, body.getHealth() / full));
+            }
+            @Override public void gauge(Player viewer, LivingEntity of, double share) {
+                var color = share > 0.5 ? net.kyori.adventure.bossbar.BossBar.Color.GREEN : share > 0.2 ? net.kyori.adventure.bossbar.BossBar.Color.YELLOW : net.kyori.adventure.bossbar.BossBar.Color.RED;
+                var held = gauges.get(viewer.getUniqueId());
+                if (held != null && held.of().equals(of.getUniqueId())) { held.bar().progress((float) share); held.bar().color(color); return; }
+                if (held != null) viewer.hideBossBar(held.bar());
+                // Under the creature's own name, as the viewer's game has it in their own language.
+                var bar = net.kyori.adventure.bossbar.BossBar.bossBar(of.name(), (float) share, color, net.kyori.adventure.bossbar.BossBar.Overlay.NOTCHED_10);
+                gauges.put(viewer.getUniqueId(), new Gauged(of.getUniqueId(), bar));
+                viewer.showBossBar(bar);
+            }
+            @Override public void ungauge(Player viewer) {
+                var held = gauges.remove(viewer.getUniqueId());
+                if (held != null && viewer.isOnline()) viewer.hideBossBar(held.bar());
+            }
+            @Override public List<Block> burning(Player player, int wide) {
+                var here = player.getLocation();
+                var world = here.getWorld();
+                int x = here.getBlockX(), y = here.getBlockY(), z = here.getBlockZ();
+                var found = new ArrayList<Block>();
+                for (int dx = -wide; dx <= wide; dx++) for (int dz = -wide; dz <= wide; dz++) {
+                    // Never ground that is not there: looking must not make the world fetch it.
+                    if (!world.isChunkLoaded((x + dx) >> 4, (z + dz) >> 4)) continue;
+                    for (int dy = -wide; dy <= wide; dy++) {
+                        if (y + dy < world.getMinHeight() || y + dy >= world.getMaxHeight()) continue;
+                        var block = world.getBlockAt(x + dx, y + dy, z + dz);
+                        if (org.bukkit.Tag.FIRE.isTagged(block.getType())) found.add(block);
+                    }
+                }
+                found.sort(java.util.Comparator.comparingDouble(block -> block.getLocation().add(0.5, 0.5, 0.5).distanceSquared(here)));
+                return found.size() > Bonds.FIRES ? List.copyOf(found.subList(0, Bonds.FIRES)) : found;
+            }
+            @Override public boolean douse(Block fire) {
+                if (!org.bukkit.Tag.FIRE.isTagged(fire.getType())) return false;
+                fire.setType(Material.AIR);
+                fire.getWorld().spawnParticle(Particle.LARGE_SMOKE, fire.getLocation().add(0.5, 0.4, 0.5), 4, 0.2, 0.2, 0.2, 0.01);
+                return true;
+            }
             @Override public boolean borderMoves(Player player) {
                 var seen = borderSeen.get(player.getWorld().getUID());
                 return seen != null && now - seen.since < BORDER_STILL;

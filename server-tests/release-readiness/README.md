@@ -2554,3 +2554,165 @@ had not moved.
 **The whole kit on the final build of round 17** (after the fourth review's fixes, with the warden checks as
 corrected above): play 384 of 384 and 8 of 8 after a restart on files, on SQLite and on MySQL; storage passed on
 all three; beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44, each with 8 of 8 after a restart.
+
+## Round 18 (R18-1 to R18-10 and G11, twelve checks; added 2026-12-28, before their first run)
+
+Three new acts: `vantage` (the holder's view from behind stands further back), `gauge` (the health of a creature the
+holder met stands as a bar at the top of their screen) and `douse` (fires burning in the open near the holder go
+out). They do not exist on the jar from before, so there is no control run on it. The probe now reads the game's
+measure of where a player's view from behind stands. The client keeps everything it is told of bars at the top of
+the screen (a bar appears, how full it is, its colour and notches, it goes), and what it is told of the plugin's own
+change to the view.
+
+- **R18-1** With `on_worn tell holder.do-vantage-4-60` on the head: the holder's view from behind stands at 8 blocks
+  where it stood at 4, their own game was told of the change more than four times on the way there, never downward,
+  the last time at 4 more; the other player's stands at 4, and the holder's weight is what it was.
+- **R18-2** With that worn, `on_sneak tell holder.do-vantage-10-10` and a sneak: the view stands at 14 and the item
+  rests; twelve seconds on it stands at 8 again.
+- **R18-3** With that worn, `on_sneak tell holder.do-vantage-2-10` and a sneak: the view stays at 8 and the item
+  does not rest.
+- **R18-4** Taken off: the view stands at 4.
+- **R18-5** With `on_strike tell target.do-gauge-10`, a cow of ten health is struck: the holder's game is shown one
+  bar, under a name that says cow, with ten notches, as full as the cow was before the blow or as it is after it,
+  in the colour that goes with that; a moment later the bar is as full as the cow is hale and in the colour for
+  that; the other player's game is told of no bar at all; the item rests.
+- **R18-6** Struck again while the item rests: no second bar; the same bar is as full as the cow is now, in the
+  colour for that, and has not gone.
+- **R18-7** Eleven and a half seconds after the first blow: that bar went, once, no sooner than nine seconds after
+  the blow, and the cow's health is what it was.
+- **R18-8** With `on_strike tell target.do-gauge-60`, a cow of one health is struck and dies: one bar appeared, was
+  emptied, and went between one and two and a half seconds after it was emptied.
+- **R18-9** Fire on netherrack two and three blocks from the holder, soul fire on soul soil two blocks to the side,
+  fire on netherrack five blocks off, and a lit campfire; with `on_sneak tell holder.do-douse-3`, a sneak: the first
+  three are air, the fourth burns, the campfire is lit, and the item rests.
+- **R18-10** A second item with the same act and a sneak, with nothing burning within three blocks: the item does
+  not rest and the fire five blocks off still burns.
+- **G11** (beside WorldGuard or GriefPrevention, in the `guards` run) A fire on netherrack two blocks from the
+  holder, and a sneak with `on_sneak tell holder.do-douse-3`. On guarded ground: the fire burns and the item does
+  not rest. Outside: the fire is air and the item rests. The holder is told nothing either way: the plugin says
+  "may not do that here" only in answer to a click, and a sneak is none.
+
+What these do not show: that a view from further back looks right on a real screen (no graphical client was used),
+that a bar stands for no player, for no hidden creature and from no farther than 48 blocks (unit tests only), and
+anything beside an anticheat.
+
+### 2026-12-28: the first runs
+
+Before the first run a reviewer read the checks against the probe and the plugin, and two were corrected while they
+had not yet run. R18-8 asked that the dead cow be missing from what the probe reports; the probe keeps reporting a
+creature it made and says that it is no longer there, and the check asks for that. G11 asked that a holder refused
+on guarded ground be told so once; the plugin says that only in answer to a click, and a sneak is none, so the check
+asks that they be told nothing.
+
+**On files** (`play-yaml-r18-first-run-of-the-ten-checks`, the round's checks only): 10 of 10, and 8 of 8 after a
+restart. The bar appeared full with the blow and was at the cow's new health a tick later (R18-5); the cow of one
+health died of the blow, its bar was emptied in the same moment and went a second and a half later (R18-8).
+
+**Beside WorldGuard** (`play-yaml-companions-r18-first-guards-run-beside-WorldGuard`): 44 of 44, G11 among them, and
+8 of 8 after a restart. **Beside GriefPrevention** (`play-yaml-companions-r18-first-guards-run-beside-GriefPrevention`):
+46 of 46 and 8 of 8 after a restart. (The first try beside GriefPrevention did not start: the run before had left
+its evidence under the name the kit uses, and the kit refuses to write over evidence. Moved aside, as always.)
+
+These runs were made while my own evolution jobs for the twelfth registered run were still going on the same
+machine, turned down to the lowest priority for the time. Nothing failed, so nothing here rests on that; the whole
+kit is run again on the final build with nothing beside it.
+
+### 2026-12-28: after the second review (R18-11 to R18-14 and G12; five checks, added with the fixes)
+
+A second review of round 18 found five things (`docs/abilities-that-act.md` has them). Four changed what the plugin
+does, and each has a check that was first run on the build before the fixes, where it has to fail.
+
+| | What it asks | On the build before the fixes | After |
+|---|---|---|---|
+| R18-11 | a fire put out is asked about as a block broken by the holder, once for each fire, and never as a fire placed; no watching plugin sees a break | failed: two questions, both as placements | passed: two as breaks, none as a placement |
+| R18-12 | in adventure mode no fire is put out and nothing is spent; back in survival it goes out | failed: the fire went out and the item rested | passed |
+| R18-13 | an ability that names a view twice (12 blocks, then 2) sets the first | failed: the view stood at 6, the second's | passed: 16, and 4 again after its time |
+| R18-14 | an ability that names a bar twice (20 seconds, then 5) shows the first for its time | failed: the bar went after five seconds | passed: still there after seven |
+| G12 beside WorldGuard | with `lighter deny` on the whole world, a fire outside every region goes out | failed: the fire burned on, nothing spent | passed |
+| G12 beside GriefPrevention | with the other player beside the fire, on ground nobody claimed, the fire goes out and the holder is told nothing about fires | failed: the fire burned on and GriefPrevention told the holder "You can't start a fire this close to another player." | passed |
+
+Runs: `play-yaml-r18-control-1-…` (1 of 5), `play-yaml-r18-second-run-all-fourteen-…` (15 of 15),
+`play-yaml-companions-r18-control-2-…` (5 of 6), `…-control-3-…` (6 of 7), and the two `…-r18-second-douse-checks-…`
+(6 of 6 and 7 of 7).
+
+**Changed in the test setup, and why.** The probe hears and watches `BlockBreakEvent` as it does the other four
+events (`asked:break`, `watcher:break`). G12 beside GriefPrevention turns off its two settings that allow fires lit
+near other players (`config_pvp_allowFireNearPlayers` and the one for worlds without fights) for its own length
+and puts them back. As GriefPrevention ships, only worlds without fights between players refuse such fires, which
+is the usual survival world and not the kit's; without the setting the check could not fail on any build. In its
+first runs that setting stood in a config file beside the kit and not in the script (the third review found it);
+the file is gone and the run below is the control for the check as it is now. G12 beside WorldGuard sets the
+`lighter` flag on `__global__` for its own length and clears it again.
+
+### 2026-12-28: after the third review (R18-15 and G13; two checks, added with the fixes)
+
+A third review read the fixes above and found five more things; two changed what the plugin does.
+
+| | What it asks | On the build before these fixes | After |
+|---|---|---|---|
+| R18-15 | in adventure mode a likeness is still set down for a holder who is hurt: an act that changes no block is not held to the rule for a hand at a block | failed: no likeness, nothing spent | passed: one likeness, the item rests |
+| G13, beside GriefPrevention | told to let nobody build outside a claim (`Claims.Mode: SurvivalRequiringClaims`, set through the probe for the check's length), a douse on ground nobody claimed is refused and nobody tells the holder anything | failed: refused, and GriefPrevention wrote "You can't build here unless you claim some land first." to the holder | passed: refused, nothing written |
+| G12, beside GriefPrevention, as rewritten | as above, with the setting made by the check | failed on the first build: the fire burned on and GriefPrevention wrote its line about fires | passed |
+
+Runs: `play-yaml-r18-control-4-…` (5 of 6), `play-yaml-companions-r18-control-5-…` (7 of 8, on the build after the
+second review), `…-control-6-…` (6 of 8, on the first build), then on the fixed build
+`play-yaml-r18-third-run-all-fifteen-…` (16 of 16) and the two `…-r18-third-douse-checks-…` (8 of 8 beside
+GriefPrevention, 6 of 6 beside WorldGuard, where G13 does not apply).
+
+### 2026-12-28: after the fourth review (G13 widened, G14 added)
+
+A fourth review found no fault in what the plugin does after the third and four smaller things, two of them about
+this kit.
+
+- **G13 could not tell a refusal from nothing having happened** once the build was right: nothing asked means
+  nothing written. It now also expects that the plugin's own question was put once and no break was announced, and
+  that the same sneak puts the fire out once GriefPrevention's rule is put back. A correction of the script, made
+  before its second run; its control stays the run on the build after the second review, where the line in chat
+  failed it.
+- **G14 is new**, for the same fault in the other question: a likeness for a holder who is hurt, on ground nobody
+  claimed where GriefPrevention lets nobody build outside a claim. It expects no likeness, nothing spent, nothing
+  written to the holder, the plugin's question put once and no placement announced, and the likeness standing once
+  building is free. On the build after the third review it failed: the likeness
+  was refused, a placement was announced, and GriefPrevention wrote "You can't build here unless you claim some
+  land first." (`play-yaml-companions-r18-control-7-…`, 8 of 9; the widened G13 passed in the same run).
+
+**What these do not show.** Nothing beside GriefDefender (unit tests against the shape of its API only), nothing
+beside an anticheat or a plugin that acts on every block broken, and no other act that changes a block in
+adventure mode than douse. Kindle, Nurture, Sapling Promise and Gentle Harvest ask the same form of the question
+(unit tests say which form each act asks, and what that form is answered in adventure mode). Gather in adventure
+mode has those two unit tests and no live check.
+
+### 2026-12-28: the whole kit on the final build of round 18
+
+One build (after the fourth review), nothing running beside it.
+
+| Run | Result |
+|---|---|
+| play, files | 399 of 399, restart 8 of 8 |
+| storage, files | passed |
+| play, SQLite | **398 of 399**: `C3:entities` failed (below); restart 8 of 8 |
+| storage, SQLite | passed |
+| play, MySQL | 399 of 399, restart 8 of 8 |
+| storage, MySQL | passed |
+| guards beside WorldGuard | 45 of 45, restart 8 of 8 |
+| guards beside GriefPrevention | 49 of 49, restart 8 of 8 |
+
+The 399 are the 384 of round 17 and R18-1 to R18-15. The first try at the run beside GriefPrevention was cut off
+by a time limit of mine on the whole job, not by anything in it; it was run again from the start and its
+half-made evidence is kept apart.
+
+**The one failure, kept as a finding: `C3:entities` on SQLite.** The check lists every entity in the world before
+`/ol ecosystem map` and three and a half seconds after it, and expects no armour stand, no display and no more
+entities than before, since the map is drawn with particles. In this run one dropped item was there afterwards
+that was not there before. What item it was is not known: the list gave only its kind. The world of a whole run
+holds wild animals that the game puts there, different ones each time (this run: four chickens, five horses, three
+sheep), and the check counts them all. A chicken lays an egg every five to ten minutes, which for four chickens is
+about a three in a hundred chance within the check's three and a half seconds. That is the likeliest cause and it
+is **not shown**. Against the plugin having made it: the same check passed on files and on MySQL with the same
+build, the storage has no part in drawing the map, and the plugin has no code that drops an item for this command.
+
+What was done: nothing in the plugin, and the expectation is as it was. The probe now lists a dropped item with
+what it is (`ITEM:EGG`), so the next time names its cause. The scenario was run three more times on SQLite by
+itself and passed each time (`play-sqlite-r18-commands-scenario-again-…`), which shows little: run by itself the
+world has no animals at all. If an egg is ever named, the check should stop counting eggs; until then it stays
+strict.

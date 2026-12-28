@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], bars: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     // Corrected 2026-12-27: a new connection looks through the player's own eyes. The view the last connection ended with named that connection's entity number, so a player who came back after any view said nothing more of where they were (R13-15 in the whole run).
     this.camera = undefined;
@@ -26,6 +26,8 @@ class Player {
     c.on('system_chat', p => { (p.isActionBar ? this.bar : this.chat).push(text(p.content)); if (p.isActionBar) this.barAt.push(Date.now()); keep(p.isActionBar ? 'actionbar' : 'chat', styled(p.content), 80); });
     c.on('action_bar', p => { this.bar.push(text(p.text)); this.barAt.push(Date.now()); keep('actionbar', styled(p.text), 80); });
     c.on('boss_bar', p => { if (p.title !== undefined && p.title !== null) { this.top.push(text(p.title)); keep('bossbar', styled(p.title), 60); } }); // a bar at the top of the screen, when it appears and when its words change
+    // Round 18 (2026-12-28): everything this game is told of bars at the top of the screen. Action 0 a bar appears, 1 it goes, 2 how full it is, 4 its colour and notches.
+    c.on('boss_bar', p => this.bars.push({ at: Date.now(), id: String(p.entityUUID), action: p.action, health: p.health, color: p.color, dividers: p.dividers, title: p.title !== undefined && p.title !== null ? text(p.title) : undefined }));
     c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1; });
     c.on('sound_effect', p => { this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]); this.notes.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100, Date.now(), JSON.stringify(p.sound ?? p.soundId ?? null)]); }); // notes: also when, and which of the game's sounds
     c.on('camera', p => { this.camera = p.cameraId; this.cameras.push(p.cameraId); });
@@ -37,7 +39,7 @@ class Player {
     c.on('entity_update_attributes', p => { if (p.entityId === this.entityId) for (const a of p.properties) this.attributes[a.key] = a; });
     // Round 14 (2026-12-27): what this game is told of the plugin's own changes to a body's weight, hold on the ground, reach and harm from falls, for any creature it sees; and everything it is told of the world's border.
     c.on('entity_update_attributes', p => { for (const a of p.properties) { const ours = (a.modifiers || []).map(m => [JSON.stringify(m, (k, v) => typeof v === 'bigint' ? String(v) : v), m.amount]).filter(([id]) => id.includes('obtuseloot:'));
-      for (const kind of ['weight', 'grip', 'reach', 'light_fall', 'stride']) { const mine = ours.find(([id]) => id.includes('obtuseloot:' + kind + '"')); if (mine) this.measured.push({ at: Date.now(), entityId: p.entityId, kind, amount: mine[1], base: a.value, key: a.key }); } } }); // key: added 2026-12-28 for round 17, the game's own name or number for that measure
+      for (const kind of ['weight', 'grip', 'reach', 'light_fall', 'stride', 'view']) { const mine = ours.find(([id]) => id.includes('obtuseloot:' + kind + '"')); if (mine) this.measured.push({ at: Date.now(), entityId: p.entityId, kind, amount: mine[1], base: a.value, key: a.key }); } } }); // key: added 2026-12-28 for round 17, the game's own name or number for that measure
     for (const name of ['initialize_world_border', 'world_border_center', 'world_border_lerp_size', 'world_border_size', 'world_border_warning_delay', 'world_border_warning_reach'])
       c.on(name, p => this.borders.push({ at: Date.now(), name, ...JSON.parse(JSON.stringify(p, (k, v) => typeof v === 'bigint' ? String(v) : v)) }));
     // Round 16 (2026-12-28): everything this game is told of what its locator bar shows.
@@ -726,6 +728,72 @@ async function play() {
   });
   // G10, added 2026-12-27 before its first run (round 14): another weight and slick ground are things done to a creature, and are asked about as harm is. In guarded ground the creature keeps its own
   // weight and its own hold on the ground, nothing is spent and the holder is told once; outside, it is done.
+  // G11, added 2026-12-28 before its first run (round 18): a fire on guarded ground is its keeper's. The holder is asked about every fire as about a block they would change.
+  // A sneak is no click: the plugin tells a holder that they may not do something only in answer to a click, so here they are told nothing either way.
+  await guards('guards-douse', async (g, at) => {
+    for (const [where, x] of [['in', at.in.build], ['out', at.out.build]]) {
+      await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: x + .5 });
+      await request('at', { x: x + 2, y: 64, z: 0, data: 'minecraft:netherrack' }); await request('at', { x: x + 2, y: 65, z: 0, data: 'minecraft:fire' });
+      await feat('guard-douse', 'on_sneak tell holder.do-douse-3', { player: A.name }); await sleep(900);
+      const bar = A.bar.length, chat = A.chat.length; await A.sneak(true); await A.sneak(false); await sleep(900);
+      const s = await request('look', { x: x + 2, y: 65, z: 0 }), fire = s.notes.look, said = heard(A, bar, chat), cost = rests(s, 'guard-douse');
+      if (where === 'in') expect('G11:refused-douse', /minecraft:fire/.test(fire) && !cost && said.line.length === 0, { fire, cost, ...said });
+      else expect('G11:outside-douse', fire === 'minecraft:air' && cost && said.line.length === 0, { fire, cost, ...said });
+      for (const y of [65, 64]) await request('at', { x: x + 2, y, z: 0, data: 'minecraft:air' });
+    }
+  });
+  // G12, added 2026-12-28 with the fix a review asked for, and first run on the build before it, where it has to fail (README): a fire the holder may put out goes out whatever the guard says
+  // about lighting one. Under WorldGuard the whole world forbids lighters for the time; under GriefPrevention, set to forbid fires lit near other players, the other player stands beside the fire.
+  await guards('guards-douse-lit', async (g, at) => {
+    const wg = g.names.includes('WorldGuard'), x = at.out.build, flag = async value => (await request('console', { command: `rg flag -w world __global__ lighter${value ? ' ' + value : ''}` })).notes.console;
+    // GriefPrevention's two settings for fires lit near other players, one for worlds with fights and one for worlds without, as its config.yml would set them: off, then as they were.
+    const FIELDS = ['config_pvp_allowFireNearPlayers', 'config_pvp_allowFireNearPlayers_NonPvp'], gp = async (field, value) => (await request('gp', { field, value: String(value) })).notes['gp:' + field];
+    await request('case', { role: current }); await request('goto', { player: B.name, x: wg ? -4.5 : x + 3.5 }); await sleep(300); await request('goto', { player: A.name, x: x + .5 });
+    await request('at', { x: x + 2, y: 64, z: 0, data: 'minecraft:netherrack' }); await request('at', { x: x + 2, y: 65, z: 0, data: 'minecraft:fire' });
+    await feat('guard-douse-lit', 'on_sneak tell holder.do-douse-3', { player: A.name }); const was = {}; let set;
+    if (wg) set = await flag('deny'); else { for (const field of FIELDS) was[field] = await gp(field, false); set = FIELDS.every(field => was[field][1] === false); }
+    await sleep(900);
+    try {
+      const bar = A.bar.length, chat = A.chat.length, all = A.chat.length; await A.sneak(true); await A.sneak(false); await sleep(900);
+      const s = await request('look', { x: x + 2, y: 65, z: 0 }), fire = s.notes.look, said = heard(A, bar, chat), told = A.chat.slice(all).map(strip), cost = rests(s, 'guard-douse-lit');
+      expect('G12:a-fire-goes-out-where-lighting-one-is-forbidden', fire === 'minecraft:air' && cost && said.line.length === 0 && !told.some(l => /fire/i.test(l)) && set === true, { fire, cost, set, was, told, ...said });
+    } finally { if (wg) await flag(''); else for (const field of FIELDS) if (was[field]) await gp(field, was[field][0]); for (const y of [65, 64]) await request('at', { x: x + 2, y, z: 0, data: 'minecraft:air' }); }
+  });
+  // G13, added 2026-12-28 after the third review, before its first run: where GriefPrevention lets nobody build outside a claim, a douse on ground nobody claimed is refused and the holder is told nothing by anybody.
+  // Widened the same day after the fourth review, which found that it passed just the same if the douse was never tried: it now reads what was asked (once, and no event), and tries again once building is free.
+  await guards('guards-douse-unclaimed', async (g, at) => {
+    if (!g.names.includes('GriefPrevention')) return;
+    const x = at.out.build; let mode;
+    await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await request('goto', { player: A.name, x: x + .5 });
+    await request('at', { x: x + 2, y: 64, z: 0, data: 'minecraft:netherrack' }); await request('at', { x: x + 2, y: 65, z: 0, data: 'minecraft:fire' });
+    await feat('guard-douse-unclaimed', 'on_sneak tell holder.do-douse-3', { player: A.name }); await sleep(900);
+    try {
+      mode = (await request('gpmode', { value: 'SurvivalRequiringClaims' })).notes.gpmode; await request('watch');
+      const bar = A.bar.length, chat = A.chat.length, all = A.chat.length; await A.sneak(true); await A.sneak(false); await sleep(900);
+      let s = await request('look', { x: x + 2, y: 65, z: 0 }); const fire = s.notes.look, asked = s.notes.watch[A.name] || {}, said = heard(A, bar, chat), told = A.chat.slice(all).map(strip), cost = rests(s, 'guard-douse-unclaimed');
+      await request('gpmode', { value: mode[0] }); await sleep(300); await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('look', { x: x + 2, y: 65, z: 0 });
+      const then = { fire: s.notes.look, cost: rests(s, 'guard-douse-unclaimed') };
+      expect('G13:where-nobody-builds-outside-a-claim-a-refused-douse-says-nothing', /^minecraft:fire/.test(fire) && !cost && said.line.length === 0 && told.length === 0 && mode[1] === 'SurvivalRequiringClaims'
+        && asked['gate:build'] === 1 && !asked['asked:break'] && then.fire === 'minecraft:air' && then.cost, { fire, cost, mode, asked, then, told, ...said });
+    } finally { if (mode) await request('gpmode', { value: mode[0] }); for (const y of [65, 64]) await request('at', { x: x + 2, y, z: 0, data: 'minecraft:air' }); }
+  });
+  // G14, added 2026-12-28 after the fourth review, before its first run: the same for a question about building. A likeness for a holder who is hurt is refused on ground nobody claimed where GriefPrevention
+  // lets nobody build outside a claim, GriefPrevention is asked directly and no placement is announced, and nobody writes to the holder; once building is free the likeness stands.
+  await guards('guards-lure-unclaimed', async (g, at) => {
+    if (!g.names.includes('GriefPrevention')) return;
+    const x = at.out.build; let mode;
+    await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await request('goto', { player: A.name, x: x + .5 }); await request('state', { health: 7 });
+    await feat('guard-lure-unclaimed', 'on_hurt when holder.health below 8 tell holder.do-lure-8', { player: A.name, slot: 'CHEST' }); await sleep(900);
+    try {
+      mode = (await request('gpmode', { value: 'SurvivalRequiringClaims' })).notes.gpmode; await request('watch');
+      const bar = A.bar.length, chat = A.chat.length, all = A.chat.length; await request('hurt', { type: 'generic', amount: 1 }); await sleep(600);
+      let s = await request('snapshot'); const likeness = s.likeness.length, asked = s.notes.watch[A.name] || {}, said = heard(A, bar, chat), told = A.chat.slice(all).map(strip), cost = rests(s, 'guard-lure-unclaimed');
+      await request('gpmode', { value: mode[0] }); await request('state', { health: 7 }); await sleep(700); await request('hurt', { type: 'generic', amount: 1 }); await sleep(600); s = await request('snapshot');
+      const then = { likeness: s.likeness.length, cost: rests(s, 'guard-lure-unclaimed') };
+      expect('G14:where-nobody-builds-outside-a-claim-a-refused-likeness-says-nothing', likeness === 0 && !cost && said.line.length === 0 && told.length === 0 && mode[1] === 'SurvivalRequiringClaims'
+        && asked['gate:build'] === 1 && !asked['asked:place'] && then.likeness === 1 && then.cost, { likeness, cost, mode, asked, then, told, ...said });
+    } finally { if (mode) await request('gpmode', { value: mode[0] }); }
+  });
   await guards('guards-measures', async (g, at) => {
     for (const [verb, key, own] of [['weight-quarter-5', 'weight', .08], ['slide-ice-5', 'grip', 1]]) for (const [where, x] of [['in', at.in.harm], ['out', at.out.harm]]) {
       await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300);
@@ -2065,6 +2133,92 @@ async function play() {
     await sleep(900); s = await request('snapshot'); const hitched = { led, tied: s.mobs.cow.leash, open: me(s).open, rests: rests(s, 'hitcher') }; if (A.window) await A.close(); await A.sneak(false);
     expect('R17-54:a-click-that-ties-a-led-cow-to-a-fence-post-opens-no-bench', hitched.led === 'PLAYER' && hitched.tied === 'LEASH_KNOT' && hitched.open === 'CRAFTING' && !hitched.rests, hitched);
     await request('case', { role: 'r17-done' });
+  });
+  // ---- round 18: a view from further back, a creature's health as a bar, fires put out. R18-1 to R18-10, added 2026-12-28 before their first run (README). ----
+  await scenario('r18-vantage', async () => {
+    // The game's own measure of where a player's view from behind stands is four blocks, and their game is told of every change to it.
+    await request('case', { role: 'r18-vantage' }); await place(.5, 30.5); let s = await request('snapshot'); const own = me(s).attributes.camera_distance;
+    const fromA = A.measured.length; await feat('nest', 'on_worn tell holder.do-vantage-4-60', { slot: 'HEAD' }); await sleep(1500); s = await request('snapshot');
+    const worn = { view: me(s).attributes.camera_distance, other: s.players.OLBeta.attributes.camera_distance, weight: me(s).attributes.gravity }, heard = measuredAs(A, A.entityId, 'view', fromA);
+    expect('R18-1:worn-their-view-from-behind-stands-four-blocks-further-back-and-theirs-alone', near(own, 4) && near(worn.view, 8) && near(worn.other, 4) && near(worn.weight, .08) && new Set(heard).size >= 5 && rises(heard) && near(heard.at(-1), 4), { own, worn, heard });
+    // One that runs out and stands further back has its way for its time, and what is worn is still there afterwards. A nearer one is not begun and costs nothing.
+    await feat('far', 'on_sneak tell holder.do-vantage-10-10'); await sleep(900); await A.sneak(true); await A.sneak(false); await sleep(1500); s = await request('snapshot');
+    const during = me(s).attributes.camera_distance, cost = rests(s, 'far'); await sleep(10500); s = await request('snapshot'); const later = me(s).attributes.camera_distance;
+    expect('R18-2:a-further-one-has-its-way-for-its-time-and-what-is-worn-is-still-there-after', near(during, 14) && cost && near(later, 8), { during, cost, later });
+    await feat('near', 'on_sneak tell holder.do-vantage-2-10'); await sleep(900); await A.sneak(true); await A.sneak(false); await sleep(1200); s = await request('snapshot');
+    expect('R18-3:a-nearer-one-is-not-begun-and-costs-nothing', near(me(s).attributes.camera_distance, 8) && !rests(s, 'near'), { view: me(s).attributes.camera_distance, rests: rests(s, 'near') });
+    await request('clear', { slot: 'HEAD' }); await sleep(1500); s = await request('snapshot');
+    expect('R18-4:taken-off-their-view-is-their-own-again', near(me(s).attributes.camera_distance, 4), { view: me(s).attributes.camera_distance });
+    await request('case', { role: 'r18-vantage' });
+  });
+  await scenario('r18-gauge', async () => {
+    // What a game is told of the bars at the top of its screen. Colours by number: 2 red, 3 green, 4 yellow. Green above half, yellow above a fifth, red below.
+    const since = (p, from) => p.bars.slice(from), shown = (p, from) => since(p, from).filter(b => b.action === 0), gone = (p, from) => since(p, from).filter(b => b.action === 1);
+    const fill = (p, from) => since(p, from).filter(b => b.action === 0 || b.action === 2).at(-1)?.health, hue = (p, from) => since(p, from).filter(b => b.action === 0 || b.action === 4).at(-1)?.color;
+    const due = share => share > .5 ? 3 : share > .2 ? 4 : 2, about = (v, w) => Math.abs(v - w) < 1e-3;
+    await request('case', { role: 'r18-gauge' }); await place(.5, 30.5); await feat('eye', 'on_strike tell target.do-gauge-10');
+    // The bar appears with the blow: as full as the creature was before it or as it is after it, whichever the server had when the blow was answered.
+    let id = await cowAt({ health: 10 }); await sleep(900); const fromA = A.bars.length, fromB = B.bars.length, struck = Date.now(); await A.attack(id); await sleep(600); let s = await request('snapshot');
+    const first = shown(A, fromA), once = s.mobs.cow.health / 10, read = { fill: fill(A, fromA), hue: hue(A, fromA) };
+    expect('R18-5:a-struck-creatures-health-stands-as-a-bar-at-the-top-of-the-holders-screen-and-theirs-alone', first.length === 1 && /cow/i.test(first[0].title) && (about(first[0].health, 1) || about(first[0].health, once)) && first[0].color === due(first[0].health) && first[0].dividers === 2
+      && once < 1 && about(read.fill, once) && read.hue === due(once) && since(B, fromB).length === 0 && rests(s, 'eye'), { first, once, read, all: since(A, fromA), other: since(B, fromB), rests: rests(s, 'eye') });
+    // Struck again while the item rests: nothing new is begun, and the same bar follows the creature down.
+    await sleep(400); await A.attack(id); await sleep(600); s = await request('snapshot'); const twice = s.mobs.cow.health / 10, again = { fill: fill(A, fromA), hue: hue(A, fromA) };
+    expect('R18-6:the-same-bar-follows-the-creatures-health', twice < once && shown(A, fromA).length === 1 && about(again.fill, twice) && again.hue === due(twice) && gone(A, fromA).length === 0, { once, twice, again, all: since(A, fromA) });
+    // Its ten seconds are up: the bar goes, and the creature is as it was.
+    await sleep(Math.max(0, struck + 11500 - Date.now())); s = await request('snapshot'); const over = gone(A, fromA);
+    expect('R18-7:its-time-up-the-bar-goes', over.length === 1 && over[0].id === first[0]?.id && over[0].at - struck > 9000 && near(s.mobs.cow.health / 10, twice), { over, struck, health: s.mobs.cow.health });
+    // A creature that dies of the blow: the bar is there, empties, stands a moment and goes.
+    await request('case', { role: 'r18-gauge' }); await place(.5, 30.5); await feat('eye', 'on_strike tell target.do-gauge-60'); id = await cowAt({ health: 1 }); await sleep(900);
+    const from = A.bars.length; await A.attack(id); await sleep(3500); s = await request('snapshot'); const died = since(A, from), emptied = died.find(b => b.action === 2 && b.health === 0), went = died.find(b => b.action === 1);
+    expect('R18-8:a-creature-that-dies-empties-its-bar-which-stands-a-moment-and-goes', s.mobs.cow?.valid === false && shown(A, from).length === 1 && !!emptied && !!went && went.at - emptied.at > 1000 && went.at - emptied.at < 2500, { died, cow: s.mobs.cow ?? null });
+    await request('case', { role: 'r18-gauge' });
+  });
+  await scenario('r18-douse', async () => {
+    // Fires that do not go out by themselves: on netherrack, and soul fire on soul soil. The holder stands at block 24; the fourth fire is five blocks off.
+    const look = async (x, y, z) => (await request('look', { x, y, z })).notes.look, fires = async () => [await look(22, 65, 0), await look(27, 65, 0), await look(24, 65, 2), await look(29, 65, 0)];
+    const hearth = async (x, z, soul = false) => { await request('at', { x, y: 64, z, data: soul ? 'minecraft:soul_soil' : 'minecraft:netherrack' }); await request('at', { x, y: 65, z, data: soul ? 'minecraft:soul_fire' : 'minecraft:fire' }); };
+    await request('case', { role: 'r18-douse' }); await place(24.5, -4.5);
+    await hearth(22, 0); await hearth(27, 0); await hearth(24, 2, true); await hearth(29, 0); await request('at', { x: 25, y: 64, z: -2, data: 'minecraft:campfire[lit=true]' });
+    await feat('snuff', 'on_sneak tell holder.do-douse-3'); await sleep(900); const before = await fires();
+    await A.sneak(true); await A.sneak(false); await sleep(900); let s = await request('snapshot'); const after = await fires(), camp = await look(25, 64, -2);
+    expect('R18-9:fires-within-three-blocks-of-the-holder-go-out-and-none-further-off-and-no-campfire', before.every(b => /fire/.test(b)) && after.slice(0, 3).every(b => b === 'minecraft:air') && /minecraft:fire/.test(after[3]) && /lit=true/.test(camp) && rests(s, 'snuff'),
+      { before, after, camp, rests: rests(s, 'snuff') });
+    // Nothing burns within reach any more: another is not begun and costs nothing, and the fire further off burns on.
+    await feat('again', 'on_sneak tell holder.do-douse-3'); await sleep(900); await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); const still = await look(29, 65, 0);
+    expect('R18-10:where-nothing-burns-within-reach-nothing-is-done-or-spent', !rests(s, 'again') && /minecraft:fire/.test(still), { rests: rests(s, 'again'), still });
+    for (const [x, z] of [[22, 0], [27, 0], [24, 2], [29, 0]]) for (const y of [65, 64]) await request('at', { x, y, z, data: 'minecraft:air' });
+    await request('at', { x: 25, y: 64, z: -2, data: 'minecraft:air' }); await request('case', { role: 'r18-douse' });
+  });
+  // Round 18 after its second review (2026-12-28). R18-11 to R18-14 were added with the fixes and each was first run on the build before them, where it has to fail (README).
+  await scenario('r18-reviewed', async () => {
+    const look = async (x, y, z) => (await request('look', { x, y, z })).notes.look;
+    const hearth = async x => { await request('at', { x, y: 64, z: 0, data: 'minecraft:netherrack' }); await request('at', { x, y: 65, z: 0, data: 'minecraft:fire' }); };
+    // A fire put out is asked about as a block broken by the holder, once for each fire, and never as a fire placed: asked that way a claim plugin answers whether the holder may light one.
+    await request('case', { role: 'r18-reviewed' }); await place(24.5, -4.5); await hearth(22); await hearth(27);
+    await feat('snuff', 'on_sneak tell holder.do-douse-3'); await sleep(900); await request('watch'); await A.sneak(true); await A.sneak(false); await sleep(900);
+    let s = await request('snapshot'); const asked = s.notes.watch[A.name] || {}, out = [await look(22, 65, 0), await look(27, 65, 0)];
+    expect('R18-11:a-fire-put-out-is-asked-about-as-a-block-broken-and-not-as-a-fire-placed', asked['asked:break'] === 2 && !asked['asked:place'] && !asked['real:break'] && !asked['watcher:break'] && !asked['watcher-saw-question:break']
+      && out.every(b => b === 'minecraft:air') && rests(s, 'snuff'), { asked, out, rests: rests(s, 'snuff') });
+    // In adventure mode a hand breaks nothing, and neither does an ability: the fire burns on and nothing is spent. Back in survival it goes out.
+    await request('case', { role: 'r18-reviewed' }); await place(24.5, -4.5); await hearth(22); await feat('tame', 'on_sneak tell holder.do-douse-3'); await request('mode', { mode: 'ADVENTURE' }); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); const kept = await look(22, 65, 0), spent = rests(s, 'tame');
+    await request('mode', { mode: 'SURVIVAL' }); await sleep(400); await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); const then = await look(22, 65, 0);
+    expect('R18-12:in-adventure-mode-no-fire-is-put-out-and-nothing-is-spent', /minecraft:fire/.test(kept) && !spent && then === 'minecraft:air' && rests(s, 'tame'), { kept, spent, then, rests: rests(s, 'tame') });
+    for (const x of [22, 27]) for (const y of [65, 64]) await request('at', { x, y, z: 0, data: 'minecraft:air' });
+    // An ability that names a view twice sets the first and leaves the second: before, both were paid for and the second alone stood.
+    await request('case', { role: 'r18-reviewed' }); await place(.5, 30.5); await feat('both', 'on_sneak tell holder.do-vantage-12-10 + holder.do-vantage-2-10'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1800); s = await request('snapshot'); const view = me(s).attributes.camera_distance; await sleep(10500); s = await request('snapshot');
+    expect('R18-13:an-ability-that-names-a-view-twice-sets-the-first', near(view, 16) && near(me(s).attributes.camera_distance, 4), { view, later: me(s).attributes.camera_distance });
+    // And one that names a bar twice shows the first for its time: the bar still stands seven seconds on, where the second would have taken it down after five.
+    await request('case', { role: 'r18-reviewed' }); await place(.5, 30.5); await feat('eyes', 'on_strike tell target.do-gauge-20 + target.do-gauge-5'); const id = await cowAt({ health: 40 }); await sleep(900);
+    const from = A.bars.length; await A.attack(id); await sleep(7000); const bars = A.bars.slice(from);
+    expect('R18-14:an-ability-that-names-a-bar-twice-shows-the-first-for-its-time', bars.filter(b => b.action === 0).length === 1 && bars.filter(b => b.action === 1).length === 0, { bars });
+    // R18-15, added 2026-12-28 after the third review: an act that changes no block and only asks whose ground it is still works in adventure mode. A likeness is set down for a holder who is hurt.
+    await request('case', { role: 'r18-reviewed' }); await place(.5, 30.5); await request('state', { health: 7 }); await feat('skin', 'on_hurt when holder.health below 8 tell holder.do-lure-8', { slot: 'CHEST' });
+    await request('mode', { mode: 'ADVENTURE' }); await sleep(900); s = await request('snapshot'); const none = s.likeness.length; await request('hurt', { type: 'generic', amount: 1 }); await sleep(500); s = await request('snapshot');
+    expect('R18-15:in-adventure-mode-a-likeness-is-still-set-down', none === 0 && s.likeness.length === 1 && rests(s, 'skin'), { none, likeness: s.likeness.length, rests: rests(s, 'skin') });
+    await request('mode', { mode: 'SURVIVAL' }); await request('case', { role: 'r18-reviewed' }); await sleep(2500);
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

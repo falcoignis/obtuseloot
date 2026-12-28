@@ -17,6 +17,7 @@ import org.bukkit.entity.Marker;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -125,36 +126,50 @@ public final class ServerWardens implements Wardens {
     /** The claim plugins that are asked directly just now, by name. */
     public List<String> hooks() { return hooks.stream().map(Hook::plugin).toList(); }
 
-    @Override public boolean mayBuild(Player actor, Block block) { return block != null && ask(Kind.BUILD, actor, block, null, null); }
-    @Override public boolean mayUse(Player actor, Block block) { return block != null && ask(Kind.USE, actor, block, null, null); }
-    @Override public boolean mayTend(Player actor, Entity creature) { return creature != null && ask(Kind.TEND, actor, null, creature, null); }
-    @Override public boolean mayHarm(Player actor, Entity target) { return target != null && ask(Kind.HARM, actor, null, target, null); }
-    @Override public boolean mayEnter(Player actor, Location place) { return place != null && place.getWorld() != null && ask(Kind.ENTER, actor, null, null, place); }
+    @Override public boolean mayBuild(Player actor, Block block) { return block != null && ask(Kind.BUILD, actor, block, null, null, Form.GROUND); }
+    @Override public boolean mayChange(Player actor, Block block) { return block != null && ask(Kind.BUILD, actor, block, null, null, Form.CHANGED); }
+    @Override public boolean mayBreak(Player actor, Block block) { return block != null && ask(Kind.BUILD, actor, block, null, null, Form.BROKEN); }
 
-    private boolean ask(Kind kind, Player actor, Block block, Entity entity, Location place) {
+    /**
+     * The three ways a question about building is put. {@code GROUND}: whose ground is it, for an act that changes no
+     * block. {@code CHANGED}: a block is changed as a hand would change it, so the game's rule for a hand holds too.
+     * {@code BROKEN}: a block is taken away as a hand breaks it, which guards are asked as a break and not a placement.
+     */
+    private enum Form { GROUND, CHANGED, BROKEN }
+    @Override public boolean mayUse(Player actor, Block block) { return block != null && ask(Kind.USE, actor, block, null, null, Form.GROUND); }
+    @Override public boolean mayTend(Player actor, Entity creature) { return creature != null && ask(Kind.TEND, actor, null, creature, null, Form.GROUND); }
+    @Override public boolean mayHarm(Player actor, Entity target) { return target != null && ask(Kind.HARM, actor, null, target, null, Form.GROUND); }
+    @Override public boolean mayEnter(Player actor, Location place) { return place != null && place.getWorld() != null && ask(Kind.ENTER, actor, null, null, place, Form.GROUND); }
+
+    private boolean ask(Kind kind, Player actor, Block block, Entity entity, Location place, Form form) {
         if (actor == null) return false;
         int now = tick.getAsInt();
         if (now != answeredAt) { answers.clear(); answeredAt = now; }
         Object about = entity != null ? entity.getUniqueId()
-                : block != null ? List.of(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ())
+                : block != null ? List.of(block.getWorld().getUID(), block.getX(), block.getY(), block.getZ(), form)
                 : List.of(place.getWorld().getUID(), place.getBlockX(), place.getBlockY(), place.getBlockZ());
         var asked = new Asked(actor.getUniqueId(), kind, about);
         Boolean known = answers.get(asked);
         if (known != null) return known;
-        boolean answer = answer(kind, actor, block, entity, place);
+        boolean answer = answer(kind, actor, block, entity, place, form);
         answers.put(asked, answer);
         return answer;
     }
 
-    private boolean answer(Kind kind, Player actor, Block block, Entity entity, Location place) {
+    private boolean answer(Kind kind, Player actor, Block block, Entity entity, Location place, Form form) {
+        boolean broken = form == Form.BROKEN;
         if (!plain(kind, actor, block, entity)) return false;
+        // In adventure mode the game lets a hand place and break nothing. (A tool the server made for breaking some
+        // block there is not looked at: an ability is not that tool.) An act that only needs ground the holder may
+        // build on, and changes none of it, is not a hand at a block.
+        if (form != Form.GROUND && actor.getGameMode() == GameMode.ADVENTURE) return false;
         if (actor.hasPermission(BYPASS)) return true;
         var own = new ArtifactActEvent(actor, kind, block, entity, place);
         events.accept(own);
         if (own.isCancelled()) return false;
         // Nobody can be asked directly about arriving somewhere; the teleport that follows is that question.
-        if (kind != Kind.ENTER && useHooks.getAsBoolean()) for (Hook hook : hooks) if (!allows(hook, kind, actor, block, entity)) return false;
-        return !(askByEvents.test(kind) || hookLost) || byEvent(kind, actor, block, entity);
+        if (kind != Kind.ENTER && useHooks.getAsBoolean()) for (Hook hook : hooks) if (!allows(hook, kind, actor, block, entity, broken)) return false;
+        return !(askByEvents.test(kind) || hookLost) || (broken ? brokenByEvent(actor, block) : byEvent(kind, actor, block, entity));
     }
 
     /**
@@ -162,8 +177,8 @@ public final class ServerWardens implements Wardens {
      * questions are asked by events whatever the setting says, so that the ground it guarded is not left open.
      */
     private boolean hookLost;
-    private boolean allows(Hook hook, Kind kind, Player actor, Block block, Entity entity) {
-        try { return hook.allows(kind, actor, block, entity); }
+    private boolean allows(Hook hook, Kind kind, Player actor, Block block, Entity entity, boolean broken) {
+        try { return broken ? hook.allowsBreaking(actor, block) : hook.allows(kind, actor, block, entity); }
         catch (Exception | LinkageError failure) {
             if (hooks.remove(hook)) logger.log(Level.WARNING, hook.plugin() + " could not be asked and is not asked directly again until the next start. "
                     + "Until then it is asked by events, also where protection.ask-by-events is off.", failure);
@@ -203,6 +218,12 @@ public final class ServerWardens implements Wardens {
         if (player.isOp() || radius <= 0 || block.getWorld().getEnvironment() != World.Environment.NORMAL) return false;
         var spawn = block.getWorld().getSpawnLocation();
         return Math.max(Math.abs((long) block.getX() - spawn.getBlockX()), Math.abs((long) block.getZ() - spawn.getBlockZ())) <= radius;
+    }
+
+    /** The block broken by the actor's hand: what every such plugin takes for its being taken away. Nothing is broken. */
+    private boolean brokenByEvent(Player actor, Block block) {
+        var question = new BlockBreakEvent(block, actor);
+        return Questions.ask(question, events, () -> !question.isCancelled());
     }
 
     private boolean byEvent(Kind kind, Player actor, Block block, Entity entity) {

@@ -4,6 +4,7 @@ import obtuseloot.movement.Moved;
 import obtuseloot.movement.Thrown;
 import obtuseloot.protection.Ask;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Boss;
 import org.bukkit.entity.ComplexLivingEntity;
@@ -43,7 +44,7 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -57,6 +58,22 @@ public final class Bonds {
         boolean benched(Player player, String kind);
         /** What is open before the player closes, as if they had closed it. */
         void shut(Player player);
+        /** How much of its full health the creature has, from 0 to 1. */
+        double hale(LivingEntity body);
+        /**
+         * A bar at the top of the viewer's screen under the creature's name, filled that much, from 0 to 1. One at a
+         * time: it takes the place of the one that stood there, and one that stands for the same creature only changes.
+         */
+        void gauge(Player viewer, LivingEntity of, double share);
+        /** The viewer's bar is gone, if there was one. */
+        void ungauge(Player viewer);
+        /**
+         * The fires burning in the open within that many blocks of the player, the nearest first and no more than
+         * {@link #FIRES}: flames on the ground and on walls. Nothing that is kept in a hearth, a lamp or a candle.
+         */
+        List<Block> burning(Player player, int wide);
+        /** That fire is out, if it still burned; false when it no longer did. */
+        boolean douse(Block fire);
         /** A line of particles from one place to another. */
         void line(Player source, Location from, Location to, Cue as);
         /** One particle, as of a trail. */
@@ -154,7 +171,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -172,7 +189,8 @@ public final class Bonds {
         for (var pane : List.copyOf(panes.values())) shut(pane, false);
         // A grindstone opened here would stay open wherever its holder went, with nobody left to close it.
         for (var grind : List.copyOf(grinding.values())) if (grind.player().isOnline() && server.benched(grind.player(), GRINDSTONE)) server.shut(grind.player());
-        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear();
+        for (var gauge : gauges.values()) if (gauge.player.isOnline()) server.ungauge(gauge.player);
+        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear(); gauges.clear();
         if (live == this) live = null;
     }
     /** The player died or went to another world: what was going on about them is over; what their item keeps up is not. */
@@ -190,6 +208,7 @@ public final class Bonds {
         strewn.removeIf(patch -> { if (!patch.player.equals(player)) return false; wilt(patch); return true; });
         var mark = marks.get(id); if (mark != null) unmark(mark, false);
         var pane = panes.get(id); if (pane != null) shut(pane, false);
+        if (gauges.remove(id) != null) server.ungauge(player);
         // Another world has another sky: the one that runs out is over, the one an item keeps comes again there.
         var sky = skies.get(id);
         if (sky != null) { sky.until = -1; sky.timed = -1; if (sky.shown >= 0 && player.isOnline()) server.sky(player, null); sky.shown = -1; if (sky.keeps.isEmpty()) skies.remove(id); }
@@ -995,6 +1014,73 @@ public final class Bonds {
         server.cue(player, player.getLocation(), Cue.BENCH, player.getHeight());
         if (kind.equals(GRINDSTONE)) grinding.put(player.getUniqueId(), new Grind(player, player.getLocation()));
     }
+    // ------------------------------------------------------------------ a creature's health, shown
+
+    /** No creature is read from farther off than this: about as far as anybody makes one out. */
+    public static final double GAUGED_WITHIN = 48;
+    /** How long an emptied bar stands after the creature died, so that its emptying is seen. */
+    public static final int GAUGE_LINGERS = 30;
+    private static final class Gauge {
+        final Player player; final LivingEntity body;
+        long until; double shown; boolean over;
+        Gauge(Player player, LivingEntity body, long until) { this.player = player; this.body = body; this.until = until; }
+    }
+    private final Map<UUID, Gauge> gauges = new HashMap<>();
+    /**
+     * Whether the player could be shown that creature's health now: both there and alive, in one world, near enough,
+     * and nothing the player is to learn nothing of ({@link Server#hidden}).
+     */
+    public boolean mayGauge(Player player, LivingEntity body) {
+        return player.isOnline() && !player.isDead() && body.isValid() && !server.slain(body) && seen(player, body);
+    }
+    private boolean seen(Player player, LivingEntity body) {
+        return Objects.equals(body.getWorld(), player.getWorld()) && body.getLocation().distanceSquared(player.getLocation()) <= GAUGED_WITHIN * GAUGED_WITHIN && !server.hidden(player, body);
+    }
+    /** Whether the player's bar stands for that creature already: then a second has nothing to add. */
+    public boolean gauging(Player player, LivingEntity body) {
+        var gauge = gauges.get(player.getUniqueId());
+        return gauge != null && !gauge.over && gauge.body.equals(body);
+    }
+    /** The creature's health stands at the top of the player's screen for that long, in place of any other creature's. */
+    public void gauge(Player player, LivingEntity body, long ticks) {
+        if (!mayGauge(player, body)) return;
+        var gauge = new Gauge(player, body, now + ticks);
+        gauge.shown = server.hale(body);
+        gauges.put(player.getUniqueId(), gauge);
+        server.gauge(player, body, gauge.shown);
+        server.cue(player, body.getLocation(), Cue.GAUGED, body.getHeight());
+    }
+    private void gauges() {
+        if (gauges.isEmpty()) return;
+        for (var each = gauges.values().iterator(); each.hasNext();) {
+            var gauge = each.next();
+            Player player = gauge.player;
+            // A creature that died: the bar empties, stands a moment and goes.
+            if (!gauge.over && server.slain(gauge.body)) {
+                gauge.over = true;
+                gauge.until = Math.min(gauge.until, now + GAUGE_LINGERS);
+                if (gauge.shown != 0) { gauge.shown = 0; server.gauge(player, gauge.body, 0); }
+            }
+            // One the world put away, one that went where its holder is not, one that hid: nothing more is told of it.
+            if (now >= gauge.until || !gauge.over && (!gauge.body.isValid() || !seen(player, gauge.body))) { server.ungauge(player); each.remove(); continue; }
+            if (gauge.over || now % 2 != 0) continue;
+            double share = server.hale(gauge.body);
+            if (Math.abs(share - gauge.shown) > 1e-3) { gauge.shown = share; server.gauge(player, gauge.body, share); }
+        }
+    }
+
+    // ------------------------------------------------------------------ fires put out
+
+    /** No more fires than this are put out at once, or asked about: a burning forest is not one act's work. */
+    public static final int FIRES = 24;
+    public List<Block> burning(Player player, int wide) { return server.burning(player, wide); }
+    /** Those fires go out, as far as they still burn; it shows once, and only when one did. */
+    public void douse(Player player, List<Block> fires) {
+        int out = 0;
+        for (Block fire : fires) if (server.douse(fire)) out++;
+        if (out > 0) server.cue(player, player.getLocation(), Cue.DOUSED, 1);
+    }
+
     private static final String GRINDSTONE = "grindstone";
     /** How far a holder may go from where a grindstone opened before it closes: nearer than experience comes to a player by itself. */
     public static final double GRINDS = 6;

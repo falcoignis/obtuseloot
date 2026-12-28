@@ -144,11 +144,11 @@ class DeedsTest {
                         f.pet("bystander sitting already", Wolf.class, EntityType.WOLF, f.holder, true),
                         f.pet("bystander of a friend", Wolf.class, EntityType.WOLF, f.player("Friend", 4, 0), false)))),
                         f -> f.sees("standing wolf.setSitting(true)", "standing cat.setSitting(true)")),
-                use("survival.kindle", f -> f.rightClick(f.fire(Material.CAMPFIRE, false, false)), f -> { assertTrue(f.lit); assertEquals(List.of("build", "BlockIgniteEvent"), f.asked); }),
+                use("survival.kindle", f -> f.rightClick(f.fire(Material.CAMPFIRE, false, false)), f -> { assertTrue(f.lit); assertEquals(List.of("change", "BlockIgniteEvent"), f.asked); }),
                 use("survival.nurture", f -> { f.sneaking = true; return f.rightClick(f.crop(Material.WHEAT, 3, 7)); }, f -> {
                     assertEquals(4, f.cropAge);
                     assertTrue(f.number("Holder.setFoodLevel") < 20 && f.number("Holder.setFoodLevel") >= 18, "a little hungrier");
-                    assertEquals(List.of("build", "BlockFertilizeEvent"), f.asked);
+                    assertEquals(List.of("change", "BlockFertilizeEvent"), f.asked);
                 }),
                 use("engineering.twin_doors", f -> f.rightClick(f.doors(BlockFace.NORTH, Door.Hinge.LEFT, BlockFace.EAST, true, false)), f -> assertTrue(f.otherOpen)),
                 use("social.town_crier", f -> {
@@ -201,7 +201,7 @@ class DeedsTest {
                 use("survival.sapling_promise", f -> { f.pockets.put(4, new Stack(Material.OAK_SAPLING, 3)); return f.broke(Material.OAK_LOG, Material.DIRT); }, f -> {
                     assertEquals(Material.OAK_SAPLING, f.ground);
                     assertEquals(2, f.pockets.get(4).getAmount());
-                    assertEquals(List.of("build", "BlockPlaceEvent"), f.asked, "the guards first, then the planting itself for whoever keeps a record");
+                    assertEquals(List.of("change", "BlockPlaceEvent"), f.asked, "the guards first, then the planting itself for whoever keeps a record");
                 }),
                 use("social.shared_meal", f -> { f.around(f.player("Friend", 2, 0, "getFoodLevel", 10)); return f.meal(); },
                         f -> assertTrue(f.number("Friend.setFoodLevel") > 10 && f.number("Friend.setFoodLevel") <= 20)),
@@ -566,7 +566,7 @@ class DeedsTest {
             var refused = f.run("survival.sapling_promise", item, 100, f.broke(Material.OAK_LOG, Material.DIRT));
             assertEquals(obtuseloot.abilities.AbilityExecutionStatus.SUPPRESSED, refused.status());
             assertEquals(obtuseloot.protection.Ask.REASON, refused.suppressionReason());
-            assertEquals(List.of("build"), f.asked, "nothing stood there even for a moment, and no placement was announced");
+            assertEquals(List.of("change"), f.asked, "nothing stood there even for a moment, and no placement was announced");
             assertEquals(Material.AIR, f.ground);
             assertEquals(3, f.pockets.get(4).getAmount());
             assertEquals(List.of(), f.did);
@@ -760,7 +760,7 @@ class DeedsTest {
             var doing = f.lend("kindle", f.fire(Material.CAMPFIRE, false, false));
             assertEquals("lit the campfire", doing.done());
             assertEquals(60, doing.ticks());
-            assertEquals(List.of("build", "BlockIgniteEvent"), f.asked);
+            assertEquals(List.of("change", "BlockIgniteEvent"), f.asked);
             assertFalse(f.lit);
             doing.commit().run();
             assertTrue(f.lit);
@@ -936,6 +936,9 @@ class DeedsTest {
             obtuseloot.protection.Wardens.set(new obtuseloot.protection.Wardens() {
                 private boolean answer(String kind, Object about) { asked.add(kind); return guards.test(kind, about); }
                 @Override public boolean mayBuild(Player actor, Block block) { return answer("build", block); }
+                // Its own word, so that a test tells an act that changes a block from one that only asks whose ground it is.
+                @Override public boolean mayChange(Player actor, Block block) { return answer("change", block); }
+                @Override public boolean mayBreak(Player actor, Block block) { return answer("break", block); }
                 @Override public boolean mayUse(Player actor, Block block) { return answer("use", block); }
                 @Override public boolean mayTend(Player actor, Entity creature) { return answer("tend", creature); }
                 @Override public boolean mayHarm(Player actor, Entity target) { return answer("harm", target); }

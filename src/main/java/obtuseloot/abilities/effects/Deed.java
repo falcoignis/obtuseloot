@@ -49,7 +49,7 @@ abstract class Deed extends MeasuredUtilityEffect implements Lendable {
         return other.isOnline() && !other.isDead() && other.getGameMode() != org.bukkit.GameMode.SPECTATOR && !other.isInvisible() && by.canSee(other);
     }
     /** Whether whatever guards this ground lets the player change the block. */
-    protected boolean mayBuild(Player player, org.bukkit.block.Block block) { return obtuseloot.protection.Ask.build(player, block); }
+    protected boolean mayBuild(Player player, org.bukkit.block.Block block) { return obtuseloot.protection.Ask.change(player, block); }
     /** Whether the player may use the block as a hand would: open it, switch it, look into it. */
     protected boolean mayUse(Player player, org.bukkit.block.Block block) { return obtuseloot.protection.Ask.use(player, block); }
     /** Whether the player may call or help a creature that may be somebody's. */

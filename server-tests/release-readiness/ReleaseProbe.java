@@ -591,6 +591,12 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 var gp = Bukkit.getPluginManager().getPlugin("GriefPrevention"); var field = gp.getClass().getField(request.getProperty("field")); boolean was = field.getBoolean(gp);
                 field.setBoolean(gp, Boolean.parseBoolean(request.getProperty("value"))); notes.put("gp:" + request.getProperty("field"), List.of(was, field.getBoolean(gp)));
             }
+            case "gpmode" -> { // added 2026-12-28 for G13: GriefPrevention's rule for who builds where in this world, as Claims.Mode in its config.yml would set it
+                var gp = Bukkit.getPluginManager().getPlugin("GriefPrevention");
+                @SuppressWarnings("unchecked") var modes = (java.util.Map<World, Object>) gp.getClass().getField("config_claims_worldModes").get(gp); Object was = modes.get(world);
+                for (Object mode : Class.forName("me.ryanhamshire.GriefPrevention.ClaimsMode", true, gp.getClass().getClassLoader()).getEnumConstants()) if (mode.toString().equals(request.getProperty("value"))) modes.put(world, mode);
+                notes.put("gpmode", List.of(String.valueOf(was), String.valueOf(modes.get(world))));
+            }
             case "protection" -> protection(request);
             // Added 2026-12-26 for the checks of round 7's new abilities (N7-1 to N7-12).
             case "read" -> notes.put("read", world.getBlockAt(Integer.parseInt(request.getProperty("x")), Integer.parseInt(request.getProperty("y", "64")), Integer.parseInt(request.getProperty("z", "0"))).getBlockData().getAsString());
@@ -666,7 +672,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     private final Map<java.util.UUID, org.bukkit.WorldBorder> foreign = new java.util.HashMap<>();
     private final Map<String, org.bukkit.entity.ArmorStand> stands = new LinkedHashMap<>();
     private static final List<String> READ = List.of("step_height", "water_movement_efficiency", "block_interaction_range", "sneaking_speed", "oxygen_bonus",
-            "submerged_mining_speed", "movement_efficiency", "gravity", "friction_modifier", "fall_damage_multiplier"); // the last three added 2026-12-27 for round 14
+            "submerged_mining_speed", "movement_efficiency", "gravity", "friction_modifier", "fall_damage_multiplier", // the last three added 2026-12-27 for round 14
+            "camera_distance"); // added 2026-12-28 for round 18
     private Artifact sensing(Player player, String name, EquipmentSlot slot, String type, String... programs) throws Exception {
         var item = new Artifact(player.getUniqueId(), type != null ? EquipmentArchetype.fromId(type) : slot == EquipmentSlot.HAND ? EquipmentArchetype.IRON_PICKAXE : EquipmentArchetype.fromId(GEAR.get(slot).getKey().getKey()));
         item.setArtifactStorageKey(ArtifactStorageKeys.create()); new ArtifactSeedFactory().applySeedProfile(item, seed--);
@@ -805,6 +812,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         if (obtuseloot.protection.Questions.asked(event)) { if (watching) questions.add(event); tally(by, "asked:" + kind); } else tally(by, "real:" + kind);
     }
     @EventHandler(priority = EventPriority.LOWEST) public void heardPlace(BlockPlaceEvent event) { heard(event, event.getPlayer(), "place"); }
+    // Added 2026-12-28 for round 18, after a review: a block taken away is asked about as a block broken.
+    @EventHandler(priority = EventPriority.LOWEST) public void heardBreak(org.bukkit.event.block.BlockBreakEvent event) { heard(event, event.getPlayer(), "break"); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void watchedBreak(org.bukkit.event.block.BlockBreakEvent event) { watched(event, event.getPlayer(), "break"); }
     @EventHandler(priority = EventPriority.LOWEST) public void heardUse(PlayerInteractEvent event) { if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null) heard(event, event.getPlayer(), "use"); }
     @EventHandler(priority = EventPriority.LOWEST) public void heardTend(PlayerInteractEntityEvent event) { heard(event, event.getPlayer(), "tend"); }
     @EventHandler(priority = EventPriority.LOWEST) public void heardHarm(EntityDamageByEntityEvent event) { if (event.getDamager() instanceof Player by) heard(event, by, "harm"); }
@@ -1003,7 +1013,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("worldTime", world.getTime());
         result.put("likeness", world.getEntitiesByClass(Mannequin.class).stream().map(Entity::getEntityId).toList());
         result.put("turns", turns.size() > 60 ? new ArrayList<>(turns.subList(turns.size() - 60, turns.size())) : new ArrayList<>(turns));
-        result.put("entities", world.getEntities().stream().filter(e -> !(e instanceof Player)).map(e -> e.getType().name()).sorted().toList());
+        // A dropped item is listed with what it is (since 2026-12-28): C3:entities failed once on an item nobody could name afterwards, with four wild chickens in the world.
+        result.put("entities", world.getEntities().stream().filter(e -> !(e instanceof Player)).map(e -> e instanceof Item item ? "ITEM:" + item.getItemStack().getType().name() : e.getType().name()).sorted().toList());
         result.put("silenced", silenced); result.put("offered", List.copyOf(offered));
         synchronized (warnings) { result.put("warnings", List.copyOf(warnings)); }
         write("snapshot.json", result);

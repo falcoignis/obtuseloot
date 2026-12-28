@@ -167,6 +167,52 @@ class MeasuresTest {
         assertEquals(List.of(), world.done());
     }
 
+    /**
+     * Round 18. Where a player's view from behind stands is lent and worn as a reach is. It changes nothing about how
+     * they move, so nobody is told to expect a move.
+     */
+    @Test void aViewFromFurtherBackRunsOutOrIsWornAndNobodyIsToldToExpectAMove() {
+        var world = new World();
+        var body = world.player();
+        Player player = (Player) body.entity;
+        Runnable four = world.measures.keep(player, Measures.Kind.VIEW, 4);
+        assertEquals(4, world.measures.kept(player, Measures.Kind.VIEW));
+        assertFalse(world.measures.changed(player, Measures.Kind.VIEW), "what is worn is no change that runs out");
+        world.ticks(1 + Measures.EASE);
+        var done = world.done();
+        assertEquals("cue DRAWN_BACK", done.getFirst());
+        assertEquals("set VIEW 4000", done.getLast());
+        assertFalse(done.stream().anyMatch(line -> line.startsWith("moved") || line.startsWith("unhurt") || line.equals("anew") || line.startsWith("spark")), done.toString());
+        world.ticks(200);
+        assertEquals(List.of(), world.done(), "it does not run out, and nothing is said again");
+        // Further back for a while: it has its way, and when it runs out what is worn is still there.
+        world.measures.lend(player, Measures.Kind.VIEW, 10, 40);
+        assertTrue(world.measures.changed(player, Measures.Kind.VIEW));
+        world.ticks(1 + Measures.EASE);
+        assertEquals("set VIEW 10000", world.done().getLast());
+        world.ticks(40 + Measures.EASE);
+        done = world.done();
+        assertEquals("set VIEW 4000", done.getLast());
+        assertFalse(done.stream().anyMatch(line -> line.startsWith("moved")), done.toString());
+        four.run();
+        world.ticks(1 + Measures.EASE);
+        done = world.done();
+        assertEquals("cue VIEW_BACK", done.getFirst());
+        assertEquals("set VIEW 0", done.getLast());
+
+        var vantage = new MoreVerbs.Vantage();
+        assertEquals("vantage", vantage.name());
+        assertEquals("sets your view from behind 4 blocks further back", vantage.says(List.of("4", "60"), true, true));
+        assertEquals("sets your view from behind 12 blocks further back for 30 s", vantage.says(List.of("12", "30"), true, false));
+        assertEquals("Vantage", vantage.noun(List.of("4", "60")));
+        assertEquals(List.of("2", "10"), vantage.skill().settled(List.of("40", "1")), "what it cannot be is its least: two blocks, ten seconds");
+        assertEquals(List.of("12", "120"), vantage.skill().settled(List.of("12", "120")), "twelve blocks and two minutes are its most");
+        assertTrue(vantage.skill().keeps());
+        assertFalse(vantage.skill().show());
+        assertTrue(vantage.once(), "one view for one holder: a second in the same ability is not done and not paid for");
+        assertEquals(Set_HOLDER, vantage.skill().reaches(), "only ever the holder's own view");
+    }
+
     @Test void aLongerReachRunsOutOrIsWornAndOfTheTwoTheLongerHasItsWay() {
         var world = new World();
         var body = world.player();
