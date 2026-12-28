@@ -2809,3 +2809,69 @@ these acts, and neither adds worth to anything:
   the only one of the six that earns anything there, so this is the one place where the change can move what a
   registered run measures: an ability that reads "light, then heavy" for the same body left it heavy before and
   leaves it light now.
+
+### The thirteenth registered run: fixed before it starts (2026-12-28)
+
+**Why another run.** The twelfth measured `5c96b34`. Since then round 18 is on `main`, and this run measures the
+plugin with it:
+
+- **Evolution has three more acts to draw from:** `vantage`, `gauge` and `douse`, 36 acts then and 39 now, and three
+  more starting abilities, 44 then and 47 now. None of the three earns anything in the test world: thirteen of the
+  39 acts earn something there, twenty-six nothing. Vantage and gauge are carried and paid for there like any act
+  that earns nothing. Douse is never done there and costs nothing, as in the plugin where nothing burns.
+- **Six more acts are one at a time** (the section above): an ability that names weight, slide, reach, vantage,
+  gauge or douse twice for the same body does and pays for the first only. Weight is the only one of the six that
+  earns anything in the test world. Before, an ability that read "light, then heavy" left its holder heavy; now it
+  leaves them light.
+
+The other changes of round 18 are about how claim plugins are asked and are not in the test world. Nothing in
+selection, in the measures, in the rows or in the rule against the kit has changed since the twelfth run, and
+nothing changes after this section is committed. No development seeds were run on this state: what follows is
+expected from the runs before and from what changed, not from a look at this code's numbers.
+
+**Two runs on seeds nobody has used,** on the classes of `7089204` (the commit that put round 18 on `main`). Each
+seed once, nothing repeated, nothing tuned.
+
+1. **The run as before:** 24,000 turns, seeds 1601 to 1612, `changing-doing`, `living-doing` and `steady-doing`, all
+   eight arms.
+2. **The long run, for row 7:** 72,000 turns, seeds 1601 to 1606, the same three worlds, the plugin and random
+   parents only. The same row in the short run is printed and decides nothing.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh to twelfth
+runs, word for word and by the same code. Without the aids everything is reported and the comparison with the kit
+decides nothing, as before. The rows are judged on the twelve seeds together and on nothing else; I will not have
+the code judge halves of them this time.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the earlier runs showed holds for the plugin with
+39 acts, of which two in three earn nothing where this is measured. A failed row or a "behind" is reported as it
+is. The plain reading of one would be that acts the test world cannot value crowd out the ones it can; whether that
+is a fault of the plugin or of the test world's blindness would have to be said with the numbers, and what to do
+about it would be put to the owner.
+
+**The cell this run looks at first: finding in the living world.** The plugin's own trips led there were 0.78 in
+the eleventh run and 0.69 in the twelfth, and lower in the twelfth's long run and without the aids too: three
+readings one way, none past its error. This run says whether that goes on. I will call it shown if the plugin's
+trips led in the living world with the aids are below the eleventh's 0.78 by more than twice the error of the
+difference, and not shown otherwise; the seeds differ, so even then it is a reading set beside another and decides
+no row. If it is shown, I will say so plainly and put to the owner what could be done; nothing will be tuned for it.
+
+**What will be set beside the twelfth run afterwards,** and decides nothing because the seeds differ: the same nine
+measures in three worlds, with the aids and without.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes in both its parts (the share of
+worn items that do unasked something shown to help, and the health lost) in every world, with the aids and without.
+Row 7 passes in the long run in all three worlds. The twelfth run showed no cost in finding from three acts that
+earn nothing, where I had expected one, so I expect none this time in the changing and the steady world: the
+plugin's trips led within twice the error of the twelfth's (4.88 and 9.06). In the living world I expect between
+0.60 and 0.85. Against the kit with the aids: in the changing world, finding between 10 and 30 percent behind,
+safety ahead by 22 to 36 percent, and the word "not behind"; in the living world, finding between 40 and 58 percent
+behind, safety ahead by 22 to 38 percent, "not behind"; in the steady world finding between level and 20 percent
+ahead, safety ahead, and the word "ahead" or "not behind". Ways of doing among 100 abilities that do: at or above
+the twelfth's (34.7, 33.7, 36.8), not past twice the error below it in any world. If any world turns "behind", the
+likeliest is the living one, and it would take safety no longer clearly ahead while finding stays behind. The
+change to a second weight in one ability I expect to be too rare to see in any measure.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1601, then 1607
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1601 to 1606
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
