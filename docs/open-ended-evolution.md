@@ -2433,3 +2433,59 @@ every row health lost stays well under the kit's. None of this is established. I
 been looked at many times, and the eleventh registered run says what holds on seeds nobody has seen.
 
 The next registered run is made with this in the test world, and says so where it is fixed beforehand.
+
+### The eleventh registered run: fixed before it starts (2026-12-28)
+
+**Why another run.** The tenth measured `0cf0724`. Two things have changed since, and this run measures both at once
+and cannot tell them apart:
+
+- **The test world is less blind and less wrong (round 15, test code only).** It gives a glide, a lighter body and a
+  spring what they do about a hard landing, and two faults that every earlier registered run was made with are
+  gone: a hard landing is now settled before anything answers it, and an item no longer answers a landing that a
+  ward took whole. The first of the two had flattered the plugin's safety by at most what hard landings take (about
+  24 points in 1,000 turns of the kit's 112).
+- **Evolution has two more acts to draw from (round 16):** `beacon` and `window`, 31 acts then and 33 now, and two
+  more starting abilities, 39 then and 41 now. The test world gives `beacon` toward a found thing the worth it has
+  (it leads a holder as words do) and `window` none. Thirteen of the 33 acts earn something there, twenty nothing.
+
+Nothing in selection, in the measures, in the rows or in the rule against the kit has changed since the tenth run,
+and nothing changes after this section is committed.
+
+**Two runs on seeds nobody has used,** on the classes of `0dbed35` (the commit that put round 16 on `main`). Each
+seed once, nothing repeated, nothing tuned.
+
+1. **The run as before:** 24,000 turns, seeds 1401 to 1412, `changing-doing`, `living-doing` and `steady-doing`, all
+   eight arms.
+2. **The long run, for row 7:** 72,000 turns, seeds 1401 to 1406, the same three worlds, the plugin and random
+   parents only. The same row in the short run is printed and decides nothing.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh to tenth runs,
+word for word and by the same code. Without the aids everything is reported and the comparison with the kit decides
+nothing, as before.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the earlier runs showed in a model holds for the
+plugin as it is now, in a model that is nearer to it than theirs was. A failed row or a "behind" is reported as it
+is. Because the test world itself changed, a difference from the tenth run is not by itself a change in the plugin:
+safety that reads worse than in the tenth may be the flattery gone and not harm done, and that is fixed here, before
+any number is seen, so that it is said either way and not only if it is needed. What to do about a failure would be
+put to the owner with the numbers.
+
+**What will be set beside the tenth run afterwards,** and decides nothing because the seeds and the test world
+differ: the same nine measures in three worlds, with the aids and without. The tenth run named finding against the
+kit as the thing to watch (29 percent behind in the changing world, 48 in the living one). I will say what those two
+cells do.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes; of its two halves the one about
+health lost is the one more at risk this time, because the test world no longer flatters it and two more acts that
+keep nobody safe share the items. Row 7 passes in the long run in all three worlds. Against the kit with the aids:
+in the changing world, finding nearer the kit than the tenth's 29 percent behind (somewhere between level and 20
+percent behind: the development seeds had the plugin a little over the kit there, which I do not expect to hold),
+safety ahead by less than the tenth's 27 percent (between 12 and 25), and the word "not behind" or "ahead"; in the
+living world, finding still clearly behind (between 25 and 48 percent), safety ahead (between 15 and 30 percent),
+"not behind"; in the steady world "ahead" or "not behind", finding about level. If any world turns "behind", the
+likeliest is the living one, and it would take safety no longer clearly ahead while finding stays behind.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1401, then 1407
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1401 to 1406
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
