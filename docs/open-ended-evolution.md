@@ -2629,3 +2629,61 @@ crossbows, tridents, spears and shields (`AbilityActivationPolicy.asks`, `Abilit
 begin with a bench nor inherit one; in a child of that kind the reading that held it is a plain reading of the
 holder, as that of any act is which cannot stand where a child has it. The test world has no bows, so nothing
 changes there.
+
+### The twelfth registered run: fixed before it starts (2026-12-28)
+
+**Why another run.** The eleventh measured `0dbed35`. Since then round 17 is on `main`, and this run measures the
+plugin with it:
+
+- **Evolution has three more acts to draw from:** `stride`, `hush` and `bench`, 33 acts then and 36 now, and three
+  more starting abilities, 41 then and 44 now. None of the three earns anything in the test world, which has no
+  ledges, nothing that listens and nothing to craft: thirteen of the 36 acts earn something there, twenty-three
+  nothing.
+- **Two rules that came with them are mirrored in the test world** (the section above): an act that has to be asked
+  for is done there on a click and cannot be built on any other occasion, and of the acts a body can have only one
+  of, one ability does one.
+- **A new part of an ability is no longer a bare reading of its holder** (about one in 150 was). Births are drawn as
+  they were.
+
+Nothing in selection, in the measures, in the rows or in the rule against the kit has changed since the eleventh
+run, and nothing changes after this section is committed. No development seeds were run on this state: what follows
+is expected from the runs before and from what changed, not from a look at this code's numbers.
+
+**Two runs on seeds nobody has used,** on the classes of `5c96b34` (the commit that put round 17 on `main`). Each
+seed once, nothing repeated, nothing tuned.
+
+1. **The run as before:** 24,000 turns, seeds 1501 to 1512, `changing-doing`, `living-doing` and `steady-doing`, all
+   eight arms.
+2. **The long run, for row 7:** 72,000 turns, seeds 1501 to 1506, the same three worlds, the plugin and random
+   parents only. The same row in the short run is printed and decides nothing.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh to eleventh
+runs, word for word and by the same code. Without the aids everything is reported and the comparison with the kit
+decides nothing, as before.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the earlier runs showed holds for the plugin with
+36 acts, of which more than ever earn nothing where this is measured. A failed row or a "behind" is reported as it
+is. The plain reading of one would be that acts the test world cannot value crowd out the ones it can; whether that
+is a fault of the plugin or of the test world's blindness would have to be said with the numbers, and what to do
+about it would be put to the owner.
+
+**What will be set beside the eleventh run afterwards,** and decides nothing because the seeds differ: the same nine
+measures in three worlds, with the aids and without. The two cells every run since the seventh has watched are
+finding against the kit in the changing world (20 percent behind in the eleventh) and in the living world (43
+percent behind). I will say what those two do.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes in both halves. Row 7 passes in
+the long run in all three worlds. Three more acts that earn nothing there should cost some finding, most in the
+changing world, as the seven acts of rounds 13 and 14 did (about a fifth there; three acts should cost less than
+seven did), and should not lower the ways of doing. Against the kit with the aids: in
+the changing world, finding between 12 and 32 percent behind, safety ahead by 20 to 32 percent, and the word "not
+behind"; in the living world, finding between 35 and 50 percent behind, safety ahead by 18 to 30 percent, "not
+behind"; in the steady world finding between level and 20 percent ahead, safety ahead, and the word "ahead" or "not
+behind". Ways of doing among 100 abilities that do: at or above the eleventh's (34.3, 29.8, 33.9), not past twice
+the error below it in any world. If any world turns "behind", the likeliest is the living one, and it would take
+safety no longer clearly ahead while finding stays behind.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1501, then 1507
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1501 to 1506
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
