@@ -624,7 +624,9 @@ public class AbilityRegistry {
             starter("Moonstep", "on_sneak tell holder.do-weight-quarter-8", obtuseloot.artifacts.EquipmentRole.LEGGINGS),
             starter("Black Ice", "on_strike tell target.do-slide-ice-6"),
             starter("Longarm", "on_worn tell holder.do-reach-3-60", obtuseloot.artifacts.EquipmentRole.CHESTPLATE),
-            starter("Wary Eye", "on_worn when holder.light below 1 tell holder.do-tint-faint-10", obtuseloot.artifacts.EquipmentRole.HELMET));
+            starter("Wary Eye", "on_worn when holder.light below 1 tell holder.do-tint-faint-10", obtuseloot.artifacts.EquipmentRole.HELMET),
+            starter("Hunter's Bearing", "on_strike tell target.do-beacon-red-60"),
+            starter("Thin Walls", "on_sneak tell holder.do-window-6-wide-8", obtuseloot.artifacts.EquipmentRole.HELMET));
     public List<Starter> starters() { return starters; }
 
     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */

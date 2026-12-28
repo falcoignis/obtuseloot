@@ -73,6 +73,27 @@ class MoreVerbsTest {
         @Override public boolean tintTaken(Player player) { return tintTaken; }
         boolean borderMoves;
         @Override public boolean borderMoves(Player player) { return borderMoves; }
+        boolean bar = true, dotThere;
+        LivingEntity dot;
+        java.util.function.Predicate<Location> lively = at -> true;
+        java.util.function.Predicate<Entity> hidden = thing -> false;
+        Location digs;
+        @Override public boolean bar(Player player) { return bar; }
+        @Override public LivingEntity dot(Player viewer, Location at, String color) { if (dot == null) return null; dotThere = true; f.did.add("dot " + viewer + " " + color + " " + Fixture.show(at)); return dot; }
+        @Override public void shine(LivingEntity dot, double far) { f.did.add("shine " + (long) far); }
+        boolean moves = true;
+        @Override public boolean move(LivingEntity dot, Location to) { if (moves) f.did.add("move " + Fixture.show(to)); return moves; }
+        @Override public void undot(LivingEntity dot) { dotThere = false; f.did.add("undot"); }
+        @Override public boolean slain(Entity thing) { return thing.isDead(); }
+        Entity again;
+        @Override public Entity again(Entity thing) { return again; }
+        @Override public boolean lively(Location at) { return lively.test(at); }
+        @Override public boolean hidden(Player viewer, Entity thing) { return hidden.test(thing); }
+        java.util.function.Predicate<Location> walls = at -> true;
+        @Override public boolean wall(Location at) { return walls.test(at); }
+        @Override public void unseen(Player viewer, Collection<Location> at) { f.did.add("unseen " + viewer + " x" + at.size()); }
+        @Override public void real(Player viewer, Collection<Location> at) { f.did.add("real " + viewer + " x" + at.size()); }
+        @Override public Location digs(Player player) { return digs; }
     }
 
     /** A player who can move about, sneak, carry and ride. */
@@ -764,6 +785,277 @@ class MoreVerbsTest {
 
     // ------------------------------------------------------------------ strew
 
+    @Test void aFoundThingIsOnTheHoldersOwnLocatorBarForAWhileAndGoesWithACreature() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            shown.dot = f.creature("dot", org.bukkit.entity.ArmorStand.class, EntityType.ARMOR_STAND, 0, 0, "isValid", now(() -> shown.dotThere));
+            var act = act(f, "beacon", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(20, 0), null, Sense.Reach.TOWARD, "red", "30");
+            assertNotNull(act);
+            assertEquals(40 + 30, act.ticks(), "a tick of recovery for each second it lasts");
+            assertFalse(act.show(), "it is of use, so it costs");
+            assertEquals(List.of(), f.asked, "nothing is done to the thing, so nobody is asked");
+            assertEquals(List.of(), f.did, "nothing before it is done");
+            act.commit().run();
+            f.sees("dot Bearer red @20,64,0", "cue MARKED");
+            shown.ticks(1);
+            assertEquals(0, f.count("shine"), "a thing only just made shows nowhere yet");
+            shown.ticks(1);
+            f.sees("shine 512");
+            assertNull(act(f, "beacon", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(21, 0), null, Sense.Reach.TOWARD, "red", "30"), "what the bar shows already is not put on it again");
+
+            // Another thing takes its place, and the going of the first is not shown.
+            f.did.clear();
+            act(f, "beacon", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(40, 0), null, Sense.Reach.TOWARD, "blue", "30").commit().run();
+            assertEquals(List.of("undot", "dot Bearer blue @40,64,0", "cue MARKED"), f.did);
+            shown.ticks(599);
+            assertEquals(0, f.count("cue MARK_OVER"));
+            assertEquals(1, f.count("shine"));
+            shown.ticks(1);
+            f.sees("undot", "cue MARK_OVER");
+            assertEquals(0, f.count("move"), "a place stays where it is");
+
+            // A creature the holder met is followed wherever it goes, and the mark ends with it.
+            double[] cowAt = {5};
+            boolean[] alive = {true}, there = {true};
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 5, 0, "getLocation", now(() -> new Location(f.world, cowAt[0], 64, 0)), "isValid", now(() -> alive[0] && there[0]), "isDead", now(() -> !alive[0]));
+            f.did.clear();
+            act(f, "beacon", body.player, CLICK, thing(5, 0), cow, Sense.Reach.MET, "green", "60").commit().run();
+            f.sees("dot Bearer green @5,64,0");
+            assertNull(act(f, "beacon", body.player, CLICK, thing(5, 0), cow, Sense.Reach.MET, "green", "60"), "the same creature is on the bar already");
+            cowAt[0] = 9;
+            shown.ticks(5);
+            f.sees("move @9,64,0");
+            assertEquals(List.of(), f.asked);
+            // Where the world sleeps about it, it stays where it was last known, and is followed again when the world wakes.
+            there[0] = false; cowAt[0] = 30; f.did.clear();
+            shown.ticks(10);
+            assertEquals(List.of(), f.did, "neither moved nor over");
+            there[0] = true;
+            shown.ticks(5);
+            f.sees("move @30,64,0");
+            // Put away and taken out again, the world has another body for the same creature: that one is followed.
+            there[0] = false;
+            shown.again = f.creature("cow again", Cow.class, EntityType.COW, 50, 0);
+            shown.ticks(5);
+            f.sees("move @50,64,0");
+            assertNull(act(f, "beacon", body.player, CLICK, thing(50, 0), shown.again, Sense.Reach.MET, "green", "60"), "and is the one on the bar");
+            shown.again = null; there[0] = true;
+            act(f, "beacon", body.player, CLICK, thing(5, 0), cow, Sense.Reach.MET, "green", "60").commit().run();
+            alive[0] = false;
+            f.did.clear();
+            shown.ticks(1);
+            assertEquals(List.of("undot", "cue MARK_OVER"), f.did);
+
+            // Where no locator bar shows anything there is nothing to put on it, and whoever leaves takes their mark along.
+            shown.bar = false;
+            assertNull(act(f, "beacon", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(20, 0), null, Sense.Reach.TOWARD, "red", "30"));
+            shown.bar = true;
+            act(f, "beacon", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(20, 0), null, Sense.Reach.TOWARD, "red", "30").commit().run();
+            f.did.clear();
+            shown.bonds.gone(body.player);
+            f.sees("undot");
+            // And whoever dies: a death that stands ends it.
+            act(f, "beacon", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(20, 0), null, Sense.Reach.TOWARD, "red", "30").commit().run();
+            f.did.clear();
+            shown.bonds.ended(body.player);
+            f.sees("undot");
+            var beacon = f.registry.verbs().get("beacon");
+            assertEquals("puts it on your locator bar in red for 30 s", beacon.says(List.of("red", "30"), false, false));
+            assertEquals("Red Bearing", beacon.noun(List.of("red", "30")));
+            assertFalse(beacon.skill().reaches().contains(Sense.Reach.HOLDER), "nobody is put on their own bar");
+        }
+    }
+
+    /** Found by a review, 2026-12-28: a thing only lives where the world is awake, and one that does not live is on nobody's bar. */
+    @Test void aMarkOutlastsTheSleepOfTheWorldAboutItAndLeavesNothingStanding() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            shown.dot = f.creature("dot", org.bukkit.entity.ArmorStand.class, EntityType.ARMOR_STAND, 0, 0, "isValid", now(() -> shown.dotThere));
+            // The world is awake within twenty blocks of the holder and asleep beyond.
+            shown.lively = at -> Math.abs(at.getX() - body.x) <= 20;
+            act(f, "beacon", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(10, 0), null, Sense.Reach.TOWARD, "red", "120").commit().run();
+            f.sees("dot Bearer red @10,64,0");
+            shown.ticks(5);
+            assertEquals(0, f.count("move"), "in the thing itself while the world is awake there");
+            // The holder walks off. The thing is where the world sleeps now: the dot stands on the way to it, sixteen blocks from them.
+            body.x = -40; f.did.clear();
+            shown.ticks(5);
+            assertEquals(List.of("move @-24,64,0"), f.did, "and the mark is not over");
+            body.x = -60; f.did.clear();
+            shown.ticks(5);
+            assertEquals(List.of("move @-44,64,0"), f.did, "it goes along with them");
+            // They are gone in one step and the world sleeps where the dot stood: it is put out of the world there and made anew near them.
+            body.x = -400; shown.dotThere = false; f.did.clear();
+            shown.ticks(5);
+            assertEquals(List.of("undot", "dot Bearer red @-384,64,0"), f.did, "what stood there is not left to wake later");
+            shown.ticks(2);
+            f.sees("shine 512");
+            // Back at the thing, the dot stands in it again.
+            body.x = 0; f.did.clear();
+            shown.ticks(5);
+            assertEquals(List.of("move @10,64,0"), f.did);
+            // What stands is put out of the world whether or not the world is awake about it.
+            shown.dotThere = false; f.did.clear();
+            shown.bonds.ended(body.player);
+            f.sees("undot");
+
+            // A mark asked for where the world sleeps stands near its holder from the first.
+            f.did.clear();
+            act(f, "beacon", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(100, 0), null, Sense.Reach.TOWARD, "red", "60").commit().run();
+            f.sees("dot Bearer red @16,64,0");
+
+            // Found by a second review, 2026-12-28. Where the world is awake about the thing but its holder is too far for a dot
+            // there to show (somebody else is near it), the dot stands near the holder as well.
+            shown.lively = at -> true; f.did.clear();
+            shown.ticks(5);
+            assertEquals(List.of("shine 512", "move @100,64,0"), f.did, "it shows two ticks after it was made; awake and near enough, it stands in the thing");
+            body.x = -400; f.did.clear();
+            shown.ticks(5);
+            assertEquals(List.of("move @-384,64,0"), f.did, "five hundred blocks off: sixteen from the holder");
+            // Where the world is awake nowhere about the holder for a moment, the dot stays where it stood and never goes to
+            // the holder's own place, where it would point nowhere.
+            shown.lively = at -> false; body.x = -500; f.did.clear();
+            shown.ticks(10);
+            assertEquals(List.of(), f.did);
+            // A dot that could not be brought somewhere is not taken to stand there: it is tried again.
+            shown.lively = at -> true; shown.moves = false;
+            shown.ticks(5);
+            shown.moves = true; f.did.clear();
+            shown.ticks(5);
+            assertEquals(List.of("move @-484,64,0"), f.did);
+            // Where none can be made anew at this moment, the mark is kept and it is tried again until there is one.
+            shown.dotThere = false; var dot = shown.dot; shown.dot = null; f.did.clear();
+            shown.ticks(10);
+            assertEquals(List.of("undot"), f.did, "the one the world put to sleep is out of it, and the mark is not over");
+            shown.dot = dot; f.did.clear();
+            shown.ticks(5);
+            assertEquals(List.of("dot Bearer red @-484,64,0"), f.did);
+            shown.ticks(2);
+            f.sees("shine 512");
+            shown.bonds.stop();
+        }
+    }
+
+    /** Found by a review, 2026-12-28: nobody learns from an item where somebody is who hid, and the game takes a hidden player off its own bars. */
+    @Test void whoeverHidesIsOnNoBar() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            shown.dot = f.creature("dot", org.bukkit.entity.ArmorStand.class, EntityType.ARMOR_STAND, 0, 0, "isValid", now(() -> shown.dotThere));
+            var other = f.player("Other", 4, 0);
+            boolean[] hid = {false};
+            shown.hidden = thing -> thing == other && hid[0];
+            act(f, "beacon", body.player, AbilityTrigger.ON_STRIKE, thing(4, 0), other, Sense.Reach.MET, "red", "60").commit().run();
+            f.sees("dot Bearer red @4,64,0");
+            shown.ticks(3);
+            hid[0] = true; f.did.clear();
+            shown.ticks(1);
+            assertEquals(List.of("undot", "cue MARK_OVER"), f.did, "over in the tick after they hid");
+            assertNull(act(f, "beacon", body.player, AbilityTrigger.ON_STRIKE, thing(4, 0), other, Sense.Reach.MET, "red", "60"), "and not begun while they hide");
+        }
+    }
+
+    @Test void wallsAreNotSeenByTheirHolderAloneBlockByBlockAndAreSeenAgain() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            // The holder's eyes are at (0, 65.6, 0) and look along z: the line runs through (0, 65, 1), (0, 65, 2) and on.
+            var act = act(f, "window", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "4", "wide", "8");
+            assertNotNull(act);
+            assertEquals(60 + 4 * 8, act.ticks());
+            assertEquals(List.of(), f.asked, "shown only, so nobody is asked");
+            assertEquals(List.of(), f.did);
+            act.commit().run();
+            assertEquals(List.of("cue WINDOW", "unseen Bearer x27"), f.did, "the nearest first: one block to every side of the line");
+            shown.ticks(1);
+            f.sees("unseen Bearer x9");
+            assertEquals(2, f.count("unseen"));
+            shown.ticks(2);
+            assertEquals(4, f.count("unseen"), "one block deeper each tick");
+            shown.ticks(10);
+            assertEquals(4, f.count("unseen"), "and no deeper than it is");
+            assertNull(act(f, "window", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "4", "wide", "8"), "one at a time");
+            shown.ticks(146);
+            assertEquals(0, f.count("real"), "eight seconds from when it began");
+            shown.ticks(1);
+            assertEquals(List.of("real Bearer x9"), f.did.stream().filter(line -> line.startsWith("real")).toList(), "the farthest first");
+            shown.ticks(2);
+            assertEquals(3, f.count("real"));
+            assertEquals(0, f.count("cue WINDOW_OVER"));
+            shown.ticks(1);
+            f.sees("real Bearer x27", "cue WINDOW_OVER");
+            assertEquals(4, f.count("real"));
+
+            // A peephole is the line's own blocks and no more.
+            f.did.clear();
+            act(f, "window", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "3", "narrow", "3").commit().run();
+            shown.ticks(5);
+            assertEquals(List.of("unseen Bearer x1", "unseen Bearer x1", "unseen Bearer x1"), f.did.stream().filter(line -> line.startsWith("unseen")).toList());
+            shown.ticks(60);
+            assertFalse(shown.bonds.windowed(body.player));
+
+            // The moment the holder begins to break a block of it, every block is seen again; a block outside it changes nothing.
+            act(f, "window", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "3", "wide", "8").commit().run();
+            shown.ticks(1);
+            f.did.clear();
+            shown.bonds.touched(body.player, new Location(f.world, 0, 65, 9));
+            shown.bonds.touched(body.player, new Location(f.world, 2, 65, 1));
+            assertEquals(List.of(), f.did);
+            // One that is not yet unseen is of it all the same: the next tick would take it.
+            shown.bonds.touched(body.player, new Location(f.world, 1.5, 66.5, 4.5));
+            assertEquals(List.of("real Bearer x27", "real Bearer x9", "cue WINDOW_OVER"), f.did);
+            assertFalse(shown.bonds.windowed(body.player));
+
+            // A block the holder is breaking already stays what it is: their game would stop breaking what it no longer sees.
+            shown.digs = new Location(f.world, 0, 65, 1); f.did.clear();
+            act(f, "window", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "3", "wide", "3").commit().run();
+            assertEquals(List.of("cue WINDOW", "unseen Bearer x26"), f.did);
+            shown.digs = null;
+            shown.ticks(70);
+
+            // Toward a thing the item found: the walls behind it, from its middle onward the way the holder sees it.
+            f.did.clear();
+            var found = act(f, "window", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(0, 2), null, Sense.Reach.TOWARD, "9", "wide", "5");
+            found.commit().run();
+            assertEquals(List.of("cue WINDOW", "unseen Bearer x26"), f.did, "about the first block behind it, and the thing itself stays what it is");
+            shown.ticks(20);
+            assertEquals(List.of(), f.asked);
+            long layers = f.count("unseen");
+            assertTrue(layers >= 6 && layers <= 9, "nine blocks deep, and a layer that brings no new block is not sent: " + layers);
+            f.did.clear();
+            shown.bonds.stop();
+            assertEquals(layers, f.count("real"));
+            assertEquals(0, f.count("cue WINDOW_OVER"));
+        }
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            // Only the blocks at z = 3 are wall: a window five deep finds the nine of them at its second, third and fourth block.
+            shown.walls = at -> at.getBlockZ() == 3;
+            act(f, "window", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "5", "wide", "3").commit().run();
+            shown.ticks(6);
+            assertEquals(List.of("unseen Bearer x9"), f.did.stream().filter(line -> line.startsWith("unseen")).toList(), "each block once");
+            // Whoever dies sees every block at once.
+            f.did.clear();
+            shown.bonds.ended(body.player);
+            assertEquals(List.of("real Bearer x9"), f.did);
+            // What is no wall any more when its turn comes is left alone (found by a review, 2026-12-28): something opened it meanwhile.
+            shown.walls = at -> at.getBlockZ() == 4; f.did.clear();
+            act(f, "window", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "5", "wide", "3").commit().run();
+            shown.walls = at -> false;
+            shown.ticks(6);
+            assertEquals(0, f.count("unseen"));
+            shown.ticks(70);
+            assertEquals(0, f.count("real"), "and what was never unseen is not shown again");
+            assertNull(act(f, "window", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "6", "wide", "8"), "where there is no wall there is nothing to see through");
+            // The thing itself is spared: with nothing else there, there is nothing to see through. Its middle is half a block above where a thing is said to be.
+            shown.walls = at -> at.getBlockX() == 0 && at.getBlockY() == 64 && at.getBlockZ() == 2;
+            assertNull(act(f, "window", body.player, AbilityTrigger.ON_WORLD_SCAN, thing(0, 2), null, Sense.Reach.TOWARD, "9", "wide", "5"));
+            var window = f.registry.verbs().get("window");
+            assertEquals("lets you see through the walls before you, 6 blocks deep, for 8 s", window.says(List.of("6", "wide", "8"), true, false));
+            assertEquals("opens a peephole through the walls behind it, 3 blocks deep, for 5 s", window.says(List.of("3", "narrow", "5"), false, false));
+            assertEquals("Window", window.noun(List.of("6", "wide", "8")));
+            assertEquals("Peephole", window.noun(List.of("3", "narrow", "5")));
+        }
+    }
+
     @Test void flowersAreShownOnSoilCostNothingAndAreTakenBack() throws Exception {
         try (var f = new Fixture(); var shown = new Shown(f)) {
             var body = bearer(f);
@@ -822,7 +1114,7 @@ class MoreVerbsTest {
             }
             assertEquals(java.util.Set.of("Shepherd's Shoulders", "Borrowed Legs", "Drover's Line", "Shed Skin", "Second Thoughts", "Falconer's Arrow", "Gravity Well",
                     "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air",
-                    "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye"), names);
+                    "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye", "Hunter's Bearing", "Thin Walls"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
         }

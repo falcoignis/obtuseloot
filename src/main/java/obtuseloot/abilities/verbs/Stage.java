@@ -592,6 +592,23 @@ public final class Stage implements Listener {
     private static boolean down(Player player) {
         return player.isOnGround() && player.getFallDistance() == 0 && player.wouldCollideUsing(player.getBoundingBox().shift(0, -0.05, 0));
     }
+    /**
+     * A block its breaker sees as glass is itself again the moment they begin on it, whether or not they may break it:
+     * their game would break glass, and the server what is really there.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onBlockBegun(org.bukkit.event.block.BlockDamageEvent event) {
+        bonds.touched(event.getPlayer(), event.getBlock().getLocation());
+        digging.put(event.getPlayer().getUniqueId(), event.getBlock().getLocation());
+    }
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onBlockLeft(org.bukkit.event.block.BlockDamageAbortEvent event) { digging.remove(event.getPlayer().getUniqueId()); }
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onBlockBroken(org.bukkit.event.block.BlockBreakEvent event) {
+        bonds.touched(event.getPlayer(), event.getBlock().getLocation());
+        // Only the block they were breaking: a break the server finishes late, or one another plugin asks about, is of another block.
+        digging.remove(event.getPlayer().getUniqueId(), event.getBlock().getLocation());
+    }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onLanding(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.FALL || !(event.getEntity() instanceof Player player)) return;
@@ -847,7 +864,13 @@ public final class Stage implements Listener {
      * means puts them back in their body.
      */
     static final double FARTHEST_VIEW = 96;
-    private static final NamespacedKey VIEW = new NamespacedKey("obtuseloot", "view"), LIKENESS = new NamespacedKey("obtuseloot", "likeness");
+    private static final NamespacedKey VIEW = new NamespacedKey("obtuseloot", "view"), LIKENESS = new NamespacedKey("obtuseloot", "likeness"), DOT = new NamespacedKey("obtuseloot", "dot");
+    /** The block each player is breaking now, from when they begin until they leave off or it breaks: a window leaves it as it is. */
+    private final Map<UUID, Location> digging = new HashMap<>();
+    private static final org.bukkit.block.BlockFace[] SIDES = { org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockFace.DOWN, org.bukkit.block.BlockFace.NORTH,
+            org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST };
+    /** How a dot of ours looks on a locator bar: the game's own second shape, so it is not taken for a player. */
+    private static final net.kyori.adventure.key.Key DOT_STYLE = net.kyori.adventure.key.Key.key("minecraft", "bowtie");
     /** On whoever left in the air, or was there when the plugin stopped, with a fall before them that was to be spared: up to how many blocks, and for how many ticks more. */
     private static final NamespacedKey SPARED = new NamespacedKey("obtuseloot", "spared_fall");
     private static final int GLIDE = 15;
@@ -1215,6 +1238,7 @@ public final class Stage implements Listener {
         if (notice != null) notice.bar.removeAll();
         // Before the game saves them: a rider who leaves would take the mount along, and a carried creature would be dropped unseen.
         bonds.gone(player);
+        digging.remove(player.getUniqueId());
         aloft.left(player, spared);
         borders.remove(player.getUniqueId());
     }
@@ -1341,6 +1365,10 @@ public final class Stage implements Listener {
             case SKY_OVER -> new Look(Particle.END_ROD, "halo", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f);
             case TINT -> new Look(Particle.CRIMSON_SPORE, "halo", Sound.ENTITY_WARDEN_HEARTBEAT, 1.0f);
             case TINT_OVER -> new Look(Particle.CRIMSON_SPORE, "halo", null, 1);
+            case MARKED -> new Look(Particle.END_ROD, "halo", Sound.BLOCK_NOTE_BLOCK_CHIME, 1.6f);
+            case MARK_OVER -> new Look(Particle.POOF, "halo", Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f);
+            case WINDOW -> new Look(Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.4f);
+            case WINDOW_OVER -> new Look(Particle.POOF, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f);
         };
     }
     /** The border each player is shown in place of the world's while the edges of their sight are red. */
@@ -1454,6 +1482,95 @@ public final class Stage implements Listener {
                 if (mine.getWarningDistance() != warns) mine.setWarningDistance(warns);
                 if (viewer.getWorldBorder() != mine) viewer.setWorldBorder(mine);
             }
+            @Override public boolean bar(Player player) {
+                var reach = player.getAttribute(Attribute.WAYPOINT_RECEIVE_RANGE);
+                return !Boolean.FALSE.equals(player.getWorld().getGameRuleValue(org.bukkit.GameRules.LOCATOR_BAR)) && reach != null && reach.getValue() > 0;
+            }
+            @Override public LivingEntity dot(Player viewer, Location at, String color) {
+                if (!loaded(at)) return null;
+                var dye = org.bukkit.DyeColor.valueOf(color.toUpperCase(java.util.Locale.ROOT)).getColor();
+                var dot = at.getWorld().spawn(at, org.bukkit.entity.ArmorStand.class, made -> {
+                    made.setVisibleByDefault(false);
+                    made.setPersistent(false);
+                    made.setInvisible(true); made.setMarker(true); made.setGravity(false); made.setSilent(true); made.setInvulnerable(true); made.setCollidable(false);
+                    // Whoever looks on as a ghost sees the unseen faintly: then let it be a speck with nothing to it.
+                    made.setSmall(true); made.setBasePlate(false);
+                    var size = made.getAttribute(Attribute.SCALE);
+                    if (size != null) size.setBaseValue(0.0625);
+                    // Nothing can be put on it, by a hand or by a dispenser: it would be gone with it.
+                    made.addDisabledSlots(org.bukkit.inventory.EquipmentSlot.values());
+                    // Where a server lets its armor stands stand still, this one would never live a tick, and the game joins nothing to a bar before that.
+                    made.setCanTick(true);
+                    made.setWaypointColor(dye);
+                    made.setWaypointStyle(DOT_STYLE);
+                    made.getPersistentDataContainer().set(DOT, PersistentDataType.STRING, viewer.getUniqueId().toString());
+                });
+                // Something refused it a place in the world: then there is nothing to show.
+                if (!dot.isValid()) { dot.remove(); return null; }
+                viewer.showEntity(plugin, dot);
+                return dot;
+            }
+            @Override public void shine(LivingEntity dot, double far) {
+                var range = dot.getAttribute(Attribute.WAYPOINT_TRANSMIT_RANGE);
+                if (range != null) range.setBaseValue(far);
+            }
+            @Override public boolean move(LivingEntity dot, Location to) { return loaded(to) && dot.teleport(to); }
+            @Override public void undot(LivingEntity dot) { dot.remove(); }
+            @Override public boolean slain(Entity thing) {
+                if (thing instanceof Player player) return !player.isOnline() || player.isDead();
+                // Out of the world with life in it: put away with its ground, or gone as creatures go when nobody is near. Not dead.
+                return thing instanceof LivingEntity living ? living.getHealth() <= 0 : thing.isDead();
+            }
+            @Override public Entity again(Entity thing) { var now = Bukkit.getEntity(thing.getUniqueId()); return now != null && now.isValid() ? now : null; }
+            @Override public boolean lively(Location at) {
+                return loaded(at) && at.getWorld().getChunkAt(at.getBlockX() >> 4, at.getBlockZ() >> 4, false).getLoadLevel() == org.bukkit.Chunk.LoadLevel.ENTITY_TICKING;
+            }
+            @Override public boolean hidden(Player viewer, Entity thing) {
+                if (!viewer.canSee(thing) || thing instanceof LivingEntity living && living.isInvisible()) return true;
+                if (!(thing instanceof Player other)) return false;
+                // The game's own rule for its bars: whoever crouches, is unseen or wears a head has no reach to show by, and nobody shows from farther than theirs.
+                var reach = other.getAttribute(Attribute.WAYPOINT_TRANSMIT_RANGE);
+                return !other.isOnline() || other.getGameMode() == GameMode.SPECTATOR || reach == null || !other.getWorld().equals(viewer.getWorld())
+                        || other.getLocation().distance(viewer.getLocation()) >= reach.getValue();
+            }
+            @Override public boolean wall(Location at) {
+                if (!loaded(at)) return false;
+                var block = at.getBlock();
+                var type = block.getType();
+                // What is shown in its place is walked on as itself by the server and as the unseen block by a game that believes in it: so only where the two walk alike.
+                if (!type.isOccluding() || type.getSlipperiness() != org.bukkit.Material.BARRIER.getSlipperiness() || block.getState(false) instanceof org.bukkit.block.TileState) return false;
+                var boxes = block.getCollisionShape().getBoundingBoxes();
+                if (boxes.size() != 1) return false;
+                var box = boxes.iterator().next();
+                if (box.getMinX() != 0 || box.getMinY() != 0 || box.getMinZ() != 0 || box.getMaxX() != 1 || box.getMaxY() != 1 || box.getMaxZ() != 1) return false;
+                // Open on some side. A server that hides ore tells no game the truth of a block walled in on every side, lava counting as wall;
+                // such a block is left alone, because taking the window back says what is really there.
+                var world = block.getWorld();
+                for (var side : SIDES) {
+                    int y = block.getY() + side.getModY();
+                    if (y < world.getMinHeight() || y >= world.getMaxHeight() || !world.isChunkLoaded((block.getX() + side.getModX()) >> 4, (block.getZ() + side.getModZ()) >> 4)) continue;
+                    var beside = block.getRelative(side);
+                    var kind = beside.getType();
+                    if (kind.isOccluding() || kind == org.bukkit.Material.LAVA) continue;
+                    // A slab is no wall by its kind, but a double one closes that side as stone does, and a server that hides ore counts it so.
+                    if (beside.getBlockData() instanceof org.bukkit.block.data.type.Slab slab && slab.getType() == org.bukkit.block.data.type.Slab.Type.DOUBLE) continue;
+                    return true;
+                }
+                return false;
+            }
+            @Override public void unseen(Player viewer, java.util.Collection<Location> at) {
+                // The game's own unseen block, which stands as a wall and which no game can break.
+                var nothing = org.bukkit.Material.BARRIER.createBlockData();
+                var shown = new HashMap<io.papermc.paper.math.Position, org.bukkit.block.data.BlockData>();
+                for (Location block : at) if (loaded(block)) shown.put(io.papermc.paper.math.Position.block(block), nothing);
+                if (!shown.isEmpty()) viewer.sendMultiBlockChange(shown);
+            }
+            @Override public void real(Player viewer, java.util.Collection<Location> at) {
+                var shown = new HashMap<io.papermc.paper.math.Position, org.bukkit.block.data.BlockData>();
+                for (Location block : at) if (loaded(block)) shown.put(io.papermc.paper.math.Position.block(block), block.getBlock().getBlockData());
+                if (!shown.isEmpty()) viewer.sendMultiBlockChange(shown);
+            }
+            @Override public Location digs(Player player) { return digging.get(player.getUniqueId()); }
             @Override public boolean borderMoves(Player player) {
                 var seen = borderSeen.get(player.getWorld().getUID());
                 return seen != null && now - seen.since < BORDER_STILL;

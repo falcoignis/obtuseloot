@@ -551,6 +551,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                     foreign.put(player.getUniqueId(), theirs); player.setWorldBorder(theirs); }
                 else { foreign.remove(player.getUniqueId()); player.setWorldBorder(null); }
             }
+            // Added 2026-12-28 for round 16: whether the world shows a locator bar; a creature set somewhere else; a wall across the lane, three high and three wide.
+            case "bar" -> world.setGameRule(GameRules.LOCATOR_BAR, Boolean.parseBoolean(request.getProperty("value")));
+            case "shift" -> mobs.get(request.getProperty("name")).teleport(new Location(world, Double.parseDouble(request.getProperty("x")), Double.parseDouble(request.getProperty("y", "64")), Double.parseDouble(request.getProperty("z", "0.5"))));
+            case "wall" -> { var data = Bukkit.createBlockData(request.getProperty("data"));
+                for (int x = Integer.parseInt(request.getProperty("from")); x <= Integer.parseInt(request.getProperty("to")); x++) for (int y = 64; y <= 66; y++) for (int z = -1; z <= 1; z++) world.getBlockAt(x, y, z).setBlockData(data, false); }
             case "nofall" -> { if (Boolean.parseBoolean(request.getProperty("value"))) unhurtByFalls.add(player.getName()); else unhurtByFalls.remove(player.getName()); }
             case "trial" -> { core().getLocalEcosystem().passOneIn(Integer.parseInt(request.getProperty("one-in"))); notes.put("trial", core().getLocalEcosystem().passOneIn()); }
             case "claim" -> notes.put("claim", claim(world, request));
@@ -921,6 +926,20 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var visible = new ArrayList<Map<String, Object>>(); for (var item : world.getEntitiesByClass(Item.class)) visible.add(shown("ground", item.getItemStack()));
         for (var player : Bukkit.getOnlinePlayers()) for (var item : player.getInventory().getContents()) if (item != null) visible.add(shown(player.getName(), item)); result.put("visible", visible); result.put("dispensed", dispensed);
         result.put("players", players); result.put("loot", loot); result.put("notes", notes);
+        // Added 2026-12-28 for round 16: the things the plugin stands in the world for a locator bar, and who is told of them; and what really stands in the lane where a wall is built.
+        var dots = new ArrayList<Map<String, Object>>();
+        for (var stand : world.getEntitiesByClass(ArmorStand.class)) {
+            String owner = stand.getPersistentDataContainer().get(new NamespacedKey("obtuseloot", "dot"), org.bukkit.persistence.PersistentDataType.STRING);
+            if (owner == null) continue;
+            var row = new LinkedHashMap<String, Object>(); row.put("uuid", stand.getUniqueId().toString()); row.put("x", stand.getLocation().getX()); row.put("y", stand.getLocation().getY()); row.put("z", stand.getLocation().getZ());
+            var whose = Bukkit.getPlayer(UUID.fromString(owner)); row.put("for", whose == null ? null : whose.getName());
+            row.put("seenBy", Bukkit.getOnlinePlayers().stream().filter(online -> online.canSee(stand)).map(Player::getName).sorted().toList());
+            row.put("far", stand.getAttribute(Attribute.WAYPOINT_TRANSMIT_RANGE).getValue()); row.put("persistent", stand.isPersistent()); row.put("marker", stand.isMarker()); row.put("invisible", stand.isInvisible());
+            row.put("ticks", stand.canTick()); row.put("lived", stand.getTicksLived()); row.put("small", stand.isSmall()); row.put("scale", stand.getAttribute(Attribute.SCALE).getValue()); row.put("closed", stand.getDisabledSlots().size()); row.put("slots", org.bukkit.inventory.EquipmentSlot.values().length); row.put("color", stand.getWaypointColor() == null ? null : stand.getWaypointColor().asRGB()); row.put("style", String.valueOf(stand.getWaypointStyle()));
+            dots.add(row);
+        }
+        result.put("dots", dots);
+        var lane = new TreeMap<String, Integer>(); for (int x = 1; x <= 8; x++) for (int y = 64; y <= 66; y++) for (int z = -1; z <= 1; z++) lane.merge(world.getBlockAt(x, y, z).getType().name(), 1, Integer::sum); result.put("lane", lane);
         var edge = world.getWorldBorder(); // added 2026-12-27 for round 14: the world's own border
         result.put("worldBorder", Map.of("warning", edge.getWarningDistance(), "size", edge.getSize(), "x", edge.getCenter().getX(), "z", edge.getCenter().getZ()));
         var standing = new LinkedHashMap<String, Object>(); for (var entry : stands.entrySet()) standing.put(entry.getKey(), entry.getValue().isValid()); result.put("stands", standing);

@@ -2385,3 +2385,51 @@ model less wrong and less blind; what it does to finding and to safety is for th
 seeds nobody has seen.
 
 The next registered run is made with this in the test world, and says so where it is fixed beforehand.
+
+### The test world is given what a dot on the locator bar does (2026-12-28, fixed before the next registered run)
+
+Round 16 adds two acts, `beacon` and `window`, so the grammar has 33 acts and 41 starters. The test world has a case
+for one of them (`ModeledWorld.verb`, `ModeledWorld.shows`):
+
+- **A dot on the locator bar (`beacon`)** toward a thing an item found shows its holder where the thing is as plainly
+  as words do. So where the thing is of the kind the holder wants, they set out for it and the item is credited with
+  leading them, exactly as when it tells the way or takes them there. As in the plugin, the bar holds one mark at a
+  time, a mark on what is marked already is refused and costs nothing, and a mark is gone when its time is up or its
+  holder dies. Put on a creature the holder met, it changes nothing that is counted.
+- **Walls not seen (`window`)** has no case: the test world has no walls, and nothing in it is hidden behind
+  anything. It is carried, inherited and paid for there like any act that earns nothing.
+
+This is a new way to the same payoff and not a new payoff: nothing was added to what selection counts, and nothing in
+selection was changed. One test holds the rule in place (`aDotOnTheLocatorBarShowsTheWayAsWordsDo`): a scan that
+tells the way leads, one that puts the thing on the bar leads, one that strews flowers about it or looks through
+what is behind it does not, and a dot for a thing out of the scan's reach does not.
+
+**Development seeds 221 to 226, both worlds, 24,000 turns, last third** (not a registered result; 12 of 12 jobs
+clean). Set beside the same seeds before this round (the state of round 15). The two are not the same draws: two
+more starters change what every item is born with, and the kit's numbers moved a little with them (trips led in the
+changing world 5.59 before, 5.75 now), so this is six seeds against six, not pair by pair.
+
+| | Before (round 15) | Now (round 16) | Difference |
+| --- | --- | --- | --- |
+| Changing world, with the aids: trips led | 3.72 ± 0.55 | 6.41 ± 0.70 | +2.69, 3.0 errors |
+| Changing world, with the aids: wants met | 26.33 ± 0.36 | 28.14 ± 0.60 | +1.81, 2.6 errors |
+| Changing world, with the aids: health lost | 73.8 ± 3.6 | 87.1 ± 4.2 | +13.4, 2.4 errors (worse) |
+| Changing world, with the aids: families born | 24.3 ± 2.3 | 33.7 ± 3.4 | +9.3, 2.3 errors |
+| Changing world, without the aids: trips led | 4.26 ± 0.45 | 4.76 ± 0.69 | +0.49, 0.6 errors |
+| Changing world, without the aids: health lost | 80.1 ± 8.7 | 82.4 ± 6.9 | +2.3, 0.2 errors |
+| Living world, with the aids: trips led | 1.23 ± 0.13 | 1.11 ± 0.14 | -0.13, 0.6 errors |
+| Living world, with the aids: health lost | 75.4 ± 6.6 | 84.5 ± 5.9 | +9.1, 1.0 errors (worse) |
+| Living world, without the aids: trips led | 0.94 ± 0.15 | 1.00 ± 0.21 | +0.06, 0.2 errors |
+| Living world, without the aids: health lost | 76.5 ± 3.8 | 86.9 ± 5.4 | +10.4, 1.6 errors (worse) |
+| The kit, changing world: trips led, health lost | 5.59, 112.8 | 5.75, 112.5 | |
+| The kit, living world: trips led, health lost | 1.54, 112.6 | 1.51, 112.6 | |
+
+Of 28 cells looked at (seven measures, two worlds, with and without the aids), six are past twice their error, which
+is more than six seeds give by chance: in the changing world with the aids, trips led, wants met, families born and
+abilities carried are up and health lost is up too; in the living world without the aids, ways of doing are up. Read
+with care, it looks like what one would expect of a second way to lead a holder: more finding where the world
+changes, and more harm taken, because two more acts that keep nobody safe share the items with those that do. In
+every row health lost stays well under the kit's. None of this is established. It is six development seeds that have
+been looked at many times, and the eleventh registered run says what holds on seeds nobody has seen.
+
+The next registered run is made with this in the test world, and says so where it is fixed beforehand.

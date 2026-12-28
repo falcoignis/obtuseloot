@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], borders: [], x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     // Corrected 2026-12-27: a new connection looks through the player's own eyes. The view the last connection ended with named that connection's entity number, so a player who came back after any view said nothing more of where they were (R13-15 in the whole run).
     this.camera = undefined;
@@ -40,6 +40,8 @@ class Player {
       for (const kind of ['weight', 'grip', 'reach', 'light_fall']) { const mine = ours.find(([id]) => id.includes('obtuseloot:' + kind + '"')); if (mine) this.measured.push({ at: Date.now(), entityId: p.entityId, kind, amount: mine[1], base: a.value }); } } });
     for (const name of ['initialize_world_border', 'world_border_center', 'world_border_lerp_size', 'world_border_size', 'world_border_warning_delay', 'world_border_warning_reach'])
       c.on(name, p => this.borders.push({ at: Date.now(), name, ...JSON.parse(JSON.stringify(p, (k, v) => typeof v === 'bigint' ? String(v) : v)) }));
+    // Round 16 (2026-12-28): everything this game is told of what its locator bar shows.
+    c.on('tracked_waypoint', p => this.waypoints.push({ at: Date.now(), ...JSON.parse(JSON.stringify(p, (k, v) => typeof v === 'bigint' ? String(v) : v)) }));
     c.on('damage_event', p => { this.struck.add(p.entityId); });
     // N7: the blocks the player is shown one by one, and who sits on whom.
     c.on('block_change', p => this.blocks.push({ at: Date.now(), x: p.location.x, y: p.location.y, z: p.location.z, type: p.type }));
@@ -1649,6 +1651,149 @@ async function play() {
     const then = { mine: me(s).border, rests: rests(s, 'late'), world: s.worldBorder.size };
     expect('R14-23:under-a-border-that-keeps-moving-a-tint-is-not-begun-and-costs-nothing', meanwhile.mine === null && !meanwhile.rests && meanwhile.world < full && then.world === full && then.mine !== null && !then.mine.foreign && then.rests, { meanwhile, then, full });
     await sleep(4000); await request('time', { at: was }); await request('case', { role: 'r14-tint' });
+  });
+  // Round 16 (2026-12-28). Every check here was added before its first run.
+  await scenario('r16-beacon', async () => {
+    const sentOf = (p, from, dot) => dot ? p.waypoints.slice(from).filter(w => w.waypoint?.uuid === dot.uuid) : [], ops = list => list.map(w => w.operation);
+    await place(.5, 30.5); const cow = await cowAt(); await feat('bearing', 'on_entity_inspect tell target.do-beacon-red-10'); await sleep(900);
+    let fromA = A.waypoints.length, fromB = B.waypoints.length; const before = (await request('snapshot')).dots.length; await A.touch(cow); await sleep(900); let s = await request('snapshot');
+    const dot = s.dots[0] ?? null, mine = sentOf(A, fromA, dot), track = mine.find(w => w.operation === 'track') ?? null;
+    expect('R16-1:a-creature-the-holder-met-is-on-their-own-locator-bar', before === 0 && s.dots.length === 1 && Math.abs(dot.x - s.mobs.cow.x) < .01 && Math.abs(dot.z - s.mobs.cow.z) < .01 && dot.for === 'OLAlpha' && dot.far === 512 && track !== null && rests(s, 'bearing'),
+      { before, dots: s.dots, cow: [s.mobs.cow.x, s.mobs.cow.z], told: ops(mine), rests: rests(s, 'bearing') });
+    expect('R16-2:and-on-nobody-elses', dot !== null && dot.seenBy.join() === 'OLAlpha' && sentOf(B, fromB, dot).length === 0, { seenBy: dot?.seenBy, other: ops(sentOf(B, fromB, dot)) });
+    // Changed 2026-12-28 with the design, after a review and before the next run: it is also as small as the game makes anything, and nothing can be put on it.
+    expect('R16-3:nobody-sees-hears-or-keeps-the-thing-that-stands-there', dot !== null && dot.marker && dot.invisible && !dot.persistent && dot.ticks && dot.small && dot.scale === .0625 && dot.closed === dot.slots, dot);
+    // Corrected 2026-12-28 after its first run: the script expected six slots closed. This game has eight (a body and a saddle besides), all eight were closed, and the probe now says how many there are.
+    expect('R16-4:in-the-color-it-was-born-with-and-not-in-a-players-shape', dot !== null && dot.color === 0xB02E26 && dot.style === 'minecraft:bowtie' && track !== null && JSON.stringify(track.waypoint.icon).includes('bowtie'), { color: dot?.color, style: dot?.style, icon: track?.waypoint?.icon });
+    // The creature is somewhere else: the dot goes after it within a quarter of a second, and the holder's game is told.
+    fromA = A.waypoints.length; fromB = B.waypoints.length; await request('shift', { name: 'cow', x: 6.5 }); await sleep(700); s = await request('snapshot');
+    expect('R16-5:it-goes-with-the-creature', s.dots.length === 1 && Math.abs(s.dots[0].x - 6.5) < .01 && s.dots[0].uuid === dot?.uuid && sentOf(B, fromB, dot).length === 0, { dots: s.dots, told: ops(sentOf(A, fromA, dot)), other: ops(sentOf(B, fromB, dot)) });
+    // The item is rested (two and a half seconds); the same creature again is on the bar already, so nothing is begun and nothing is spent.
+    await sleep(2400); await A.touch(cow); await sleep(500); s = await request('snapshot');
+    expect('R16-6:what-the-bar-shows-already-is-not-put-on-it-again', s.dots.length === 1 && s.dots[0].uuid === dot?.uuid && !rests(s, 'bearing'), { dots: s.dots.map(d => d.uuid), rests: rests(s, 'bearing') });
+    // Another creature takes its place.
+    const pig = (await request('mob', { type: 'PIG', health: 100, name: 'pig', x: 2.5, z: -1.5 })).notes['mob:pig']; await sleep(300); fromA = A.waypoints.length; await A.touch(pig); await sleep(900); s = await request('snapshot');
+    const second = s.dots[0] ?? null;
+    expect('R16-7:another-takes-its-place', s.dots.length === 1 && second.uuid !== dot?.uuid && Math.abs(second.x - 2.5) < .01 && ops(sentOf(A, fromA, dot)).includes('untrack') && ops(sentOf(A, fromA, second)).includes('track'),
+      { dots: s.dots, first: ops(sentOf(A, fromA, dot)), second: ops(sentOf(A, fromA, second)) });
+    // It is over by itself after its ten seconds.
+    fromA = A.waypoints.length; await sleep(10500); s = await request('snapshot');
+    expect('R16-8:it-is-over-by-itself', s.dots.length === 0 && ops(sentOf(A, fromA, second)).includes('untrack'), { dots: s.dots, told: ops(sentOf(A, fromA, second)) });
+    // Where the world shows no locator bar there is nothing to put on it: nothing stands there and nothing is spent.
+    await request('bar', { value: false }); await sleep(300); await A.touch(cow); await sleep(700); s = await request('snapshot'); const off = { dots: s.dots.length, rests: rests(s, 'bearing') };
+    await request('bar', { value: true }); await sleep(300);
+    expect('R16-9:where-no-locator-bar-is-shown-nothing-is-begun-and-nothing-spent', off.dots === 0 && !off.rests, off);
+    // Whoever dies has nothing on their bar afterwards.
+    await request('state', { health: 20 }); await A.touch(cow); await sleep(900); s = await request('snapshot'); const alive = s.dots.length, deaths = A.deaths; await request('hurt', { type: 'generic', amount: 1000 }); await sleep(2500); s = await request('snapshot');
+    expect('R16-10:whoever-dies-has-nothing-on-their-bar', alive === 1 && A.deaths === deaths + 1 && s.dots.length === 0, { alive, deaths: A.deaths - deaths, dots: s.dots });
+    // A thing the item found, six blocks off: the dot stands in it, in the color of that line.
+    await request('case', { role: 'r16-beacon-found' }); await place(.5, 30.5); await request('at', { x: 6, y: 64, z: 0, data: 'minecraft:gold_block' });
+    await feat('finder', 'on_sneak tell holder/near:gold_block[]:8.do-beacon-blue-10'); await sleep(900); fromA = A.waypoints.length; fromB = B.waypoints.length; await A.sneak(true); await A.sneak(false); await sleep(700); s = await request('snapshot');
+    const found = s.dots[0] ?? null;
+    expect('R16-11:a-thing-the-item-found-is-on-the-bar-where-it-stands', s.dots.length === 1 && Math.abs(found.x - 6.5) <= .5 && Math.abs(found.z - .5) <= .5 && found.color === 0x3C44AA && ops(sentOf(A, fromA, found)).includes('track') && sentOf(B, fromB, found).length === 0 && rests(s, 'finder'),
+      { dots: s.dots, told: ops(sentOf(A, fromA, found)), other: ops(sentOf(B, fromB, found)), rests: rests(s, 'finder') });
+    // A second player who was not there when it began is told nothing of it either: they leave, come back, and their bar shows only the other player.
+    await B.leave(); await sleep(800); await B.join(); await sleep(2500); s = await request('snapshot');
+    expect('R16-12:somebody-who-comes-later-is-told-nothing-of-it', s.dots.length === 1 && s.dots[0].seenBy.join() === 'OLAlpha' && B.waypoints.filter(w => w.waypoint?.uuid === found?.uuid).length === 0, { dots: s.dots, other: B.waypoints.filter(w => w.waypoint?.uuid === found?.uuid).length });
+    await request('at', { x: 6, y: 64, z: 0, data: 'minecraft:air' }); await sleep(8000); s = await request('snapshot');
+    expect('R16-13:and-nothing-of-it-is-left-standing-afterwards', s.dots.length === 0, { dots: s.dots });
+    // R16-14 to R16-16, added 2026-12-28 after a review, before their first run on the build with the fixes.
+    // R16-14: both players go a thousand blocks off, each their own way, so the world goes to sleep where the marked block is. The mark is not over: a marker stands on the straight way back, sixteen blocks from the holder,
+    // and their game is told of it. Back at the block, one marker stands in the block again and no second one is found anywhere near.
+    await request('case', { role: 'r16-beacon-far' }); await place(.5, 30.5); await request('at', { x: 6, y: 64, z: 0, data: 'minecraft:gold_block' }); await request('at', { x: 1000, y: 63, z: 0, data: 'minecraft:stone' }); await request('at', { x: -1000, y: 63, z: 0, data: 'minecraft:stone' });
+    await feat('far', 'on_sneak tell holder/near:gold_block[]:8.do-beacon-blue-60'); await sleep(900); await A.sneak(true); await A.sneak(false); await sleep(700); s = await request('snapshot'); const home = s.dots[0] ?? null;
+    fromA = A.waypoints.length; await request('goto', { player: B.name, x: -1000.5 }); await request('goto', { player: A.name, x: 1000.5 }); await sleep(14000); s = await request('snapshot'); const away = s.dots.filter(d => d.for === 'OLAlpha');
+    const heard = away[0] ? A.waypoints.slice(fromA).filter(w => w.waypoint?.uuid === away[0].uuid).map(w => w.operation) : [];
+    expect('R16-14:a-mark-outlasts-the-sleep-of-the-world-about-it', home !== null && Math.abs(home.x - 6.5) <= .5 && away.length === 1 && Math.abs(away[0].x - 984.5) < .6 && away[0].seenBy.join() === 'OLAlpha' && away[0].far === 512 && heard.length > 0 && Math.abs(me(s).x - 1000.5) < .01,
+      { home, away, heard, at: me(s).x });
+    await place(.5, 30.5); await sleep(2500); s = await request('snapshot');
+    expect('R16-14:and-back-at-the-thing-one-marker-stands-in-it-and-none-was-left-behind', s.dots.length === 1 && Math.abs(s.dots[0].x - 6.5) <= .5 && s.dots[0].seenBy.join() === 'OLAlpha' && s.dots[0].far === 512, { dots: s.dots });
+    await request('at', { x: 6, y: 64, z: 0, data: 'minecraft:air' });
+    // R16-15: the other player is clicked and is on the holder's bar. They crouch, which takes a player off every bar the game keeps: the marker is gone. Clicked again while they crouch, nothing is begun and the item does not rest.
+    await request('case', { role: 'r16-beacon-hides' }); await place(.5, 2.5); await feat('watcher', 'on_entity_inspect tell target.do-beacon-red-10'); await sleep(900);
+    await A.touch(B.entityId); await sleep(700); s = await request('snapshot'); const onBar = s.dots.filter(d => d.for === 'OLAlpha').map(d => d.x);
+    await sleep(2200); await B.sneak(true); await sleep(300); s = await request('snapshot'); const crouched = s.dots.length; await A.touch(B.entityId); await sleep(500); s = await request('snapshot'); const again = { dots: s.dots.length, rests: rests(s, 'watcher') };
+    await B.sneak(false);
+    // R16-16, added 2026-12-28 after a second review, before its first run on the build with its fix: the other player stays beside the marked block, so the world is awake there, and the holder goes a thousand blocks off.
+    // A dot shows from 512 blocks at most, so one that stayed in the block would show nothing: the marker stands sixteen blocks from the holder on the straight way back, as where the world sleeps.
+    await request('case', { role: 'r16-beacon-beyond' }); await place(.5, 8.5); await request('at', { x: 6, y: 64, z: 0, data: 'minecraft:gold_block' }); await request('at', { x: 1000, y: 63, z: 0, data: 'minecraft:stone' });
+    await feat('beyond', 'on_sneak tell holder/near:gold_block[]:8.do-beacon-blue-60'); await sleep(900); await A.sneak(true); await A.sneak(false); await sleep(700);
+    await request('goto', { player: A.name, x: 1000.5 }); await sleep(3000); s = await request('snapshot'); const beyond = s.dots.filter(d => d.for === 'OLAlpha').map(d => d.x);
+    await place(.5, 30.5); await sleep(1500); s = await request('snapshot'); const backIn = s.dots.map(d => d.x); await request('at', { x: 6, y: 64, z: 0, data: 'minecraft:air' });
+    expect('R16-16:a-thing-too-far-to-show-from-where-it-is-shows-from-near-its-holder', beyond.length === 1 && Math.abs(beyond[0] - 984.5) < .6 && backIn.length === 1 && Math.abs(backIn[0] - 6.5) <= .5, { beyond, backIn });
+    expect('R16-15:whoever-crouches-is-on-no-bar', onBar.length === 1 && Math.abs(onBar[0] - 2.5) < .5 && crouched === 0 && again.dots === 0 && !again.rests, { onBar, crouched, again });
+  });
+  await scenario('r16-window', async () => {
+    // The test client's own numbers for the blocks it is shown (minecraft-data for the version it speaks).
+    // Changed 2026-12-28 with the design, after a review and before the next run: what the holder's game is shown is the game's unseen block and not glass, and only walls that are open on some side.
+    const ids = require(path.join(modules, 'minecraft-data'))('26.1').blocksByName, UNSEEN = ids.barrier.defaultState, STONE = ids.stone.defaultState;
+    const key = b => b.x + ',' + b.y + ',' + b.z, since = (p, from) => p.blocks.slice(from).filter(b => b.x >= 0 && b.x <= 13 && b.y >= 63 && b.y <= 67 && Math.abs(b.z) <= 2);
+    const last = list => { const now = new Map(); for (const b of list) now.set(key(b), b.type); return now; }, first = (list, x, type) => list.find(b => b.x === x && b.type === type)?.at ?? null;
+    // A wall of stone four thick, with a furnace, packed ice and soul sand in it: three blocks that are no wall to see through. Three more have a wall on every side, the floor counting: those stay too.
+    const build = async () => { await request('wall', { from: 3, to: 6, data: 'minecraft:stone' }); await request('at', { x: 4, y: 65, z: 0, data: 'minecraft:furnace' });
+      await request('at', { x: 3, y: 64, z: 1, data: 'minecraft:packed_ice' }); await request('at', { x: 3, y: 64, z: -1, data: 'minecraft:soul_sand' }); };
+    const spared = ['4,65,0', '3,64,1', '3,64,-1'], walledIn = ['5,65,0', '4,64,0', '5,64,0'];
+    await place(.5, 30.5); await build(); await feat('walls', 'on_sneak tell holder.do-window-6-wide-5'); await sleep(900);
+    let fromA = A.blocks.length, fromB = B.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(900); let s = await request('snapshot');
+    let seen = since(A, fromA), now = last(seen); const gone = [...now].filter(([, type]) => type === UNSEEN).map(([at]) => at);
+    expect('R16-20:the-walls-before-the-holder-are-not-seen-by-them', gone.length === 30 && now.size === 30 && !spared.some(at => now.has(at)) && gone.every(at => { const x = Number(at.split(',')[0]); return x >= 3 && x <= 6; }) && rests(s, 'walls'),
+      { unseen: gone.length, shown: now.size, spared: spared.filter(at => now.has(at)), kinds: [...new Set(now.values())], rests: rests(s, 'walls') });
+    expect('R16-21:and-to-nobody-else-and-nothing-in-the-world-changes', since(B, fromB).length === 0 && s.lane.STONE === 33 && s.lane.FURNACE === 1 && s.lane.PACKED_ICE === 1 && s.lane.SOUL_SAND === 1 && !('BARRIER' in s.lane), { other: since(B, fromB).length, lane: s.lane });
+    const opened = [3, 4, 5, 6].map(x => first(seen, x, UNSEEN));
+    expect('R16-22:it-opens-outward-from-their-eyes', opened.every(at => at !== null) && opened[0] <= opened[1] && opened[1] <= opened[2] && opened[2] <= opened[3] && opened[3] - opened[0] >= 100, { opened: opened.map(at => at - opened[0]) });
+    // R16-30, added 2026-12-28 after a review, before its first run on the build with the fixes: a block with a wall on every side is one a server that hides ore tells no game the truth of. Those three are left alone.
+    expect('R16-30:a-block-walled-in-on-every-side-is-left-alone', !walledIn.some(at => now.has(at)) && now.has('3,65,0') && now.has('6,65,0') && now.has('4,66,0'), { walledIn: walledIn.filter(at => now.has(at)), shown: now.size });
+    // Five seconds on every block is itself again, the farthest first.
+    await sleep(4800); seen = since(A, fromA); now = last(seen); const closed = [3, 4, 5, 6].map(x => seen.filter(b => b.x === x && b.type === STONE).at(-1)?.at ?? null);
+    expect('R16-23:it-closes-back-toward-them-and-every-block-is-itself-again', now.size === 30 && [...now.values()].every(type => type === STONE) && closed.every(at => at !== null) && closed[3] <= closed[2] && closed[2] <= closed[1] && closed[1] <= closed[0] && closed[0] - closed[3] >= 100
+      && since(B, fromB).length === 0, { shown: now.size, kinds: [...new Set(now.values())], closed: closed.map(at => at - closed[3]), other: since(B, fromB).length });
+    // The moment the holder begins to break a block of it, every block is itself again, and the block is not broken.
+    await request('case', { role: 'r16-window-dig' }); await place(.5, 30.5); await build(); await feat('digger', 'on_sneak tell holder.do-window-6-wide-8'); await sleep(900);
+    fromA = A.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(900); const open = [...last(since(A, fromA)).values()].filter(type => type === UNSEEN).length;
+    const dug = A.blocks.length; await A.dig(3, 65, 0); A.client.write('block_dig', { status: 1, location: { x: 3, y: 65, z: 0 }, face: 1, sequence: ++A.sequence }); await sleep(300); s = await request('snapshot');
+    now = last(since(A, fromA));
+    expect('R16-24:beginning-to-break-a-block-of-it-ends-it-at-once', open === 30 && now.size === 30 && [...now.values()].every(type => type === STONE) && since(A, dug).length >= 30 && s.lane.STONE === 33, { open, kinds: [...new Set(now.values())], after: since(A, dug).length, lane: s.lane });
+    // One at a time: the item is rested after four and a half seconds, the window lasts eight. A second is not begun and costs nothing.
+    await request('case', { role: 'r16-window-one' }); await place(.5, 30.5); await build(); await feat('twice', 'on_sneak tell holder.do-window-6-wide-8'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(5200); fromA = A.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(500); s = await request('snapshot');
+    expect('R16-25:one-at-a-time', since(A, fromA).length === 0 && !rests(s, 'twice'), { shown: since(A, fromA).length, rests: rests(s, 'twice') });
+    await sleep(3500);
+    // Where no wall is before them there is nothing to see through: nothing is shown and nothing is spent.
+    // Corrected 2026-12-28 after the first whole run: an earlier scenario (the remembered place) leaves a stone block at x -7, one block outside the ground every case resets, and six blocks behind the holder is where
+    // this window ends. The plugin rightly found that wall, the item rested, and the check after this one was refused its window. The block is taken away first, and everything the holder's game is shown counts, not
+    // only what is in the lane.
+    await request('case', { role: 'r16-window-open' }); await request('at', { x: -7, z: 0, data: 'minecraft:air' }); await request('goto', { player: A.name, x: .5, yaw: 90 }); await sleep(700);
+    await feat('idle', 'on_sneak tell holder.do-window-6-wide-5'); await sleep(900);
+    fromA = A.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(700); s = await request('snapshot');
+    expect('R16-26:where-there-is-no-wall-nothing-is-begun-and-nothing-spent', A.blocks.length === fromA && !rests(s, 'idle'), { shown: A.blocks.length - fromA, rests: rests(s, 'idle') });
+    // Toward a thing the item found in the face of the wall: the walls behind it are not seen, level with it, and the thing stays what it is.
+    // Corrected 2026-12-28 after the first run, with the design: the thing stood inside the wall, where no item finds it (an item finds what its holder could see), and the act was to open the walls between.
+    // Changed again that day with the design, after a review: the line goes through the middle of the thing and not through its foot, so the row behind it at its own height opens to the back of the wall.
+    await request('case', { role: 'r16-window-found' }); await place(.5, 30.5); await build(); await request('at', { x: 3, y: 65, z: 0, data: 'minecraft:gold_block' });
+    await feat('seeker', 'on_sneak tell holder/near:gold_block[]:8.do-window-9-wide-5'); await sleep(900); fromA = A.blocks.length; fromB = B.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot');
+    now = last(since(A, fromA));
+    expect('R16-27:the-walls-behind-a-found-thing-are-not-seen', now.size === 29 && [...now.values()].every(type => type === UNSEEN) && now.has('3,64,0') && now.has('6,65,0') && now.has('6,66,0') && !now.has('3,65,0') && !now.has('4,65,0') && !now.has('5,65,0')
+      && ![...now.keys()].some(at => at.split(',')[1] === '63') && since(B, fromB).length === 0 && s.lane.GOLD_BLOCK === 1 && rests(s, 'seeker'),
+      { shown: now.size, kinds: [...new Set(now.values())], at: [...now.keys()].sort(), other: since(B, fromB).length, lane: s.lane, rests: rests(s, 'seeker') });
+    // A peephole is the line's own blocks: of the wall four thick, the one in its face and the one in its back, level with the holder's eyes; the two between are a furnace and a block walled in.
+    await sleep(5500); await request('case', { role: 'r16-window-narrow' }); await place(.5, 30.5); await build(); await feat('peep', 'on_sneak tell holder.do-window-8-narrow-3'); await sleep(900);
+    fromA = A.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(900); now = last(since(A, fromA));
+    expect('R16-31:a-peephole-is-the-lines-own-blocks', now.size === 2 && now.get('3,65,0') === UNSEEN && now.get('6,65,0') === UNSEEN, { at: [...now.keys()].sort(), kinds: [...new Set(now.values())] });
+    // R16-32, added 2026-12-28 after a second review, before its first run on the build with its fix: the block over a walled-in one is a double slab. A slab is no wall by its kind, but a double one closes that side
+    // as stone does (a server that hides ore counts it so), so the block under it is still walled in and is left alone. The slab itself is no wall to see through.
+    await sleep(3500); await request('case', { role: 'r16-window-slab' }); await place(.5, 30.5); await build(); await request('at', { x: 5, y: 66, z: 0, data: 'minecraft:smooth_stone_slab[type=double]' });
+    await feat('slab', 'on_sneak tell holder.do-window-6-wide-3'); await sleep(900); fromA = A.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(900); now = last(since(A, fromA));
+    expect('R16-32:a-double-slab-closes-a-side-as-stone-does', now.size === 29 && !now.has('5,65,0') && !now.has('5,66,0') && now.has('4,66,0'), { shown: now.size, under: now.get('5,65,0') ?? null, slab: now.get('5,66,0') ?? null });
+    // R16-29, added 2026-12-28 after a review, before its first run on the build with the fixes: the holder is breaking a block of the wall when the window opens. That block stays what it is, and the window is open about it.
+    await sleep(3500); await request('case', { role: 'r16-window-digging' }); await place(.5, 30.5); await build(); await feat('miner', 'on_sneak tell holder.do-window-6-wide-5'); await sleep(900);
+    fromA = A.blocks.length; await A.dig(3, 65, 0); await A.sneak(true); await A.sneak(false); await sleep(900); now = last(since(A, fromA)); s = await request('snapshot');
+    A.client.write('block_dig', { status: 1, location: { x: 3, y: 65, z: 0 }, face: 1, sequence: ++A.sequence }); await sleep(300);
+    expect('R16-29:a-block-the-holder-is-breaking-stays-what-it-is', now.size === 29 && !now.has('3,65,0') && [...now.values()].every(type => type === UNSEEN) && rests(s, 'miner'), { shown: now.size, kinds: [...new Set(now.values())], dug: now.get('3,65,0') ?? null, rests: rests(s, 'miner') });
+    // Whoever dies sees every block as itself at once.
+    await sleep(5500); await request('case', { role: 'r16-window-dies' }); await place(.5, 30.5); await build(); await request('state', { health: 20 }); await feat('last', 'on_sneak tell holder.do-window-6-wide-8'); await sleep(900);
+    fromA = A.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(900); const deaths = A.deaths; await request('hurt', { type: 'generic', amount: 1000 }); await sleep(600); now = last(since(A, fromA));
+    expect('R16-28:whoever-dies-sees-every-block-as-itself', A.deaths === deaths + 1 && now.size === 30 && [...now.values()].every(type => type === STONE), { deaths: A.deaths - deaths, shown: now.size, kinds: [...new Set(now.values())] });
+    await sleep(2500); await request('case', { role: 'r16-window' });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

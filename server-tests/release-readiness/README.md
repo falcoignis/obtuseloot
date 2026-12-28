@@ -2177,3 +2177,154 @@ One run of each on the build with every fix above, nothing failed:
 - Beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44, each with 8 of 8 after a restart.
 
 A whole play run now takes just under 1,800 of the 2,400 seconds it is given (1,776 on files, 1,738 on MySQL).
+
+## Round 16 (R16-1 to R16-13 and R16-20 to R16-28, twenty-two checks; added 2026-12-28, before their first run)
+
+Two new plain acts that show something to the holder alone: `beacon` (a thing the item found, or a creature its
+holder met, on the holder's own locator bar) and `window` (the walls before the holder, or behind a found thing, look
+like glass to them). They do not exist on the jar from before, so there is no control run on it. The probe now says
+which of the plugin's markers stand in the world, where, for whom, who may see each, and how it is made; it counts
+what really stands in the lane where a wall is built; and on request it turns the world's locator bar on or off, sets
+a creature somewhere else, and builds a wall across the lane. The client writes down everything it is told of what
+its locator bar shows.
+
+- **R16-1** A clicked cow, with `on_entity_inspect tell target.do-beacon-red-10`: one marker stands where the cow
+  stands, it is the holder's, it shows from 512 blocks, the holder's game is told to track it, and the item rests.
+- **R16-2** Only the holder may see it, and the other player's game is told nothing of it.
+- **R16-3** It is a marker, invisible, not kept by a stopped server, and told to tick.
+- **R16-4** Its color is the red of the dye (176, 46, 38) and its shape is the game's second one, on the server and in
+  what the holder's game is told.
+- **R16-5** The cow is set four blocks off: the same marker stands there, and the other player's game is still told
+  nothing.
+- **R16-6** The item is rested and the same cow is clicked again: the same marker, and the item does not rest.
+- **R16-7** A pig is clicked: one marker, another one, where the pig stands; the holder's game is told the first is
+  gone and the second is there.
+- **R16-8** Ten and a half seconds on: no marker, and the holder's game was told it is gone.
+- **R16-9** With the world's locator bar off, a click: no marker, and the item does not rest.
+- **R16-10** A marker stands; the holder dies: no marker.
+- **R16-11** A gold block six blocks off, with `on_sneak tell holder/near:gold_block[]:8.do-beacon-blue-10`: one
+  marker within the block, blue (60, 68, 170), the holder's game told, the other's not, the item rests.
+- **R16-12** The other player leaves and comes back while it stands: still only the holder may see it, and the other
+  player's game is told nothing of it.
+- **R16-13** Eight seconds later no marker stands.
+- **R16-20** A stone wall four thick, three high and three wide, with a furnace, packed ice and soul sand in it. With
+  `on_sneak tell holder.do-window-6-clear-5` the holder's game is shown glass in exactly the 33 stone blocks, in none
+  of the other three, and the item rests.
+- **R16-21** The other player's game is shown nothing, and the lane holds 33 stone, the furnace, the ice and the sand.
+- **R16-22** The nearest layer is shown first and the farthest last, at least a tenth of a second apart.
+- **R16-23** Five seconds on, the holder's game is shown stone in all 33 again, the farthest layer first.
+- **R16-24** With a window open, the holder begins to break a block of it: their game is shown stone in all 33, and
+  the wall is whole.
+- **R16-25** A second crouch after the item is rested, the window still open: nothing is shown and the item does not
+  rest.
+- **R16-26** Looking where there is no wall: nothing is shown and the item does not rest.
+- **R16-27** A gold block in the face of the wall, with `on_sneak tell holder/near:gold_block[]:8.do-window-9-blue-5`:
+  the holder's game is shown blue glass behind it, not in the gold block and not in the furnace; the other player's
+  game nothing; the item rests.
+- **R16-28** With a window open the holder dies: their game is shown stone in all 33.
+
+### 2026-12-28: first runs on files, and one check corrected with the design
+
+- First run (`play-yaml-r16-first-22-of-23-found-thing-in-wall`): 21 of the 22, and the restart checks 8 of 8.
+  R16-27 failed. As first written, the gold block stood inside the wall and the act was to open the walls between the
+  holder and the thing. Nothing was shown and the item did not rest: an item finds only what its holder could see, so
+  the block was never found. That is the plugin's rule for finding and it stands; the act was wrong to promise what it
+  cannot meet. The design was changed before anything was merged (the walls behind the thing), and the check with it,
+  with a dated comment in the script: the gold block stands in the face of the wall.
+- Second run, on the build with that change: 22 of 22, and 8 of 8 after a restart. What was measured: the marker's
+  color and shape as registered; the wall opened 39, 89 and 140 milliseconds after its nearest layer and closed 50,
+  100 and 151 milliseconds after its farthest; behind the gold block 38 blocks were shown as blue glass, in the wall
+  and in the floor under it.
+
+### 2026-12-28: changed with the design after a review, and six checks added (R16-14 twice, R16-15, R16-29 to R16-31)
+
+Both acts were reviewed before anything was merged, and changed where the review was right. The checks were changed
+with them, each with a dated comment in the script, before their next run. This is a deliberate change of design, not
+a check loosened to pass: on the build from before, every changed and every new check fails (the control below).
+
+What changed in the plugin: a wall is shown as the game's unseen block and not as glass, so the window has a size
+(`wide` or `narrow`) where it had a color; a block with wall on every side is left alone; a block the holder is
+already breaking is left alone; toward a found thing the line runs through the thing's middle; the marker is small
+and nothing can be put on it; a mark outlasts the sleep of the world about its thing; whoever hides is on no bar.
+
+Checks changed (what is listed above is how they were first written):
+
+- **R16-3** also: the marker is small, a sixteenth of its size, and all six of its slots are closed.
+- **R16-20, R16-21, R16-23, R16-24, R16-28** the program is `do-window-6-wide-5` (or `-8`), what the holder's game is
+  shown is the unseen block, and it is shown in 30 blocks and not 33: three stone blocks of the wall have wall on
+  every side (the furnace and the floor counting) and stay stone. R16-21 also: no barrier stands in the lane.
+- **R16-27** the program is `do-window-9-wide-5`; the line goes through the middle of the gold block, so what is shown
+  is level with it: 29 blocks of the wall, none of the floor, not the gold block, the furnace or the two walled in.
+
+Checks added, before their first run on the build with the fixes:
+
+- **R16-14** (two) A gold block is marked for a minute. Both players are set a thousand blocks off, each their own
+  way, so the world sleeps where the block is. Fourteen seconds on: one marker of the holder's, sixteen blocks from
+  them on the straight way back, seen from 512 blocks, and their game was told of it. Back at the block: one marker,
+  in the block, and no second one anywhere.
+- **R16-15** The other player is clicked and is on the holder's bar. They crouch: no marker. Clicked again while they
+  crouch: no marker, and the item does not rest.
+- **R16-29** The holder is breaking a block of the wall when the window opens: 29 blocks are shown unseen, that one
+  is not among them, and the item rests.
+- **R16-30** The three blocks walled in on every side are not shown; blocks in the face, the back and the top of the
+  wall are.
+- **R16-31** With `do-window-8-narrow-3`: exactly two blocks, the one in the face of the wall and the one in its back
+  at the height of the holder's eyes (between them are the furnace and a block walled in).
+
+Control, on the build from before the review (`play-yaml-r16-control-new-checks-on-the-build-before-the-review-fixes`;
+the old words for the window's dials were put into a copy of the script for this run only, and glass for the unseen
+block): 25 passed, 12 failed, and the 12 are the changed and the new ones. R16-3: not small, two slots closed.
+R16-14: no marker fourteen seconds on, and none back at the block (the mark had ended when the world slept). R16-15:
+the marker still stood when the other player crouched. R16-20, R16-23, R16-24, R16-28: 33 blocks and not 30. R16-30:
+all three walled-in blocks were shown. R16-27: 53 blocks, the floor under the wall and beyond it among them. R16-31:
+the whole wall. R16-29: the block being broken was shown as glass.
+
+Runs on the build with the fixes, on files:
+
+- Third run (`play-yaml-r16-third-36-of-37-script-counted-six-slots-of-eight`): 28 of the 29 play checks and 8 of 8
+  after a restart. R16-3 failed, and the mistake was the script's: it expected six slots closed, this game has eight
+  (a body and a saddle besides the six), and all eight were closed. The probe now says how many slots there are and
+  the check compares with that; dated comment in the script. Nothing in the plugin was changed for it.
+- Fourth run (`play-yaml-r16-fourth-37-of-37-after-review-fixes`): 29 of 29 and 8 of 8. What was measured: a thousand
+  blocks from the marked block the marker stood at 984.5, sixteen blocks from the holder at 1000.5, and was another
+  body than the first; the wall opened 47, 97 and 147 milliseconds after its nearest layer and closed 50, 101 and 151
+  after its farthest; the unseen block's number in the test client's table is 12534.
+
+### 2026-12-28: a second review, and two checks added (R16-16, R16-32)
+
+The fixes were reviewed again before anything was merged. Two of the findings can be checked on a server, and each
+has a check, added before its first run on the build with its fix.
+
+- **R16-16** A gold block is marked for a minute. The other player stays beside it, so the world is awake there, and
+  the holder is set a thousand blocks off. Three seconds on: one marker of the holder's, sixteen blocks from them on
+  the straight way back (a dot shows from 512 blocks at most, so one that stayed in the block would show nothing).
+  Back near the block: one marker, in the block.
+- **R16-32** The block over one of the three walled-in blocks is a double slab. With `do-window-6-wide-3`: 29 blocks
+  are shown unseen; the block under the slab is not among them (a double slab closes a side as stone does), nor is
+  the slab, and the block beside the slab in the top of the wall is.
+
+Control, on the build with the first review's fixes and not the second's
+(`play-yaml-r16-control2-two-new-checks-on-the-build-before-the-second-fixes`): 37 passed and 2 failed, and the 2 are
+these. R16-16: the marker stood in the block, 994 blocks from its holder. R16-32: 30 blocks, the one under the slab
+among them. This run was made while a run of the test world was still using the machine; nothing in it is timed
+more finely than the checks allow for.
+
+Fifth run, on the build with both sets of fixes, which is the one that was merged
+(`play-yaml-r16-fifth-39-of-39-final-jar-after-second-review`): 31 of 31 play checks and 8 of 8 after a restart.
+R16-16: the marker at 984.5 with the holder at 1000.5, and at 6.5 when they were back. R16-32: 29 blocks, neither the
+block under the slab nor the slab.
+
+### 2026-12-28: the whole kit on the final jar, and one more check corrected
+
+- First whole run on files (`play-yaml-r16-whole-339-of-341-check-found-a-leftover-block`): 339 of 341. R16-26 and
+  R16-27 failed, and the mistake was the script's. R16-26 has the holder look where "no wall is". In a whole run an
+  earlier scenario (the remembered place) leaves one stone block at x -7, a block outside the ground every case
+  resets and exactly where a window six deep and wide ends behind the holder. The plugin rightly found that wall
+  and opened a window on it, the item rested, and R16-27 straight after was refused its window (one at a time).
+  Run alone the round's checks never met that block. Corrected with a dated comment in the script: the block is
+  taken away first, and the check now counts everything the holder's game is shown, not only what is in the lane.
+  Nothing in the plugin was changed for it. The SQLite part then under way was stopped and its output kept
+  (`play-sqlite-r16-stopped-by-me-to-correct-a-check`).
+- The whole kit again, on the same jar: play 341 of 341 and 8 of 8 after a restart on files, on SQLite and on MySQL;
+  the storage runs passed on all three; beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44, each with 8
+  of 8 after a restart.

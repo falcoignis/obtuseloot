@@ -137,6 +137,10 @@ final class ModeledWorld implements AutoCloseable {
      * landing that takes six points is one of nine blocks and spends two landings of a spring: the comedown from 5.4
      * blocks takes two points, and the one from 3.24 takes none.
      *
+     * <p>Also from that day, a dot on the holder's own locator bar ({@code beacon}) shows them the way to the thing as
+     * words would: where the thing is of the kind they want, they set out for it ({@link #shows}). A wall not seen
+     * ({@code window}) changes nothing here: whether the holder happens to look that way is not something this world has.
+     *
      * <p>From the same day a hard landing goes as on a server ({@link #falls}). A fall that something spares hurts
      * nobody, so no item is asked about it; one that a spring waits for is the spring's, and no ward is spent on it.
      * Any other is looked at twice: a ward is asked first, and if it takes the landing whole nothing else hears of it;
@@ -239,6 +243,8 @@ final class ModeledWorld implements AutoCloseable {
         long safeUntil, foeHeldUntil;
         /** A glide begun at this turn's jump; a weight of the holder's own that is changed until then, and whether to less; a spring's landings left, and until when it waits. */
         boolean gliding; long weighedUntil, softUntil, springUntil, floatsFrom; int springs;
+        /** What their locator bar shows, and until when. */
+        String markedAt; long markedUntil;
         /** Whether something took the harm out of the landing at hand. */
         boolean landedSoftly;
         Player(UUID id, Site site, int number) { this.id = id; this.site = site; this.number = number; }
@@ -812,6 +818,7 @@ final class ModeledWorld implements AutoCloseable {
         player.away = terms.doing.away; player.health = 20; player.resting = false; player.foe = null; player.need = null; player.goal = null;
         player.effects.clear(); player.heldUntil = player.viewUntil = player.safeUntil = player.foeHeldUntil = 0;
         player.gliding = false; player.weighedUntil = player.softUntil = player.springUntil = player.floatsFrom = 0; player.springs = 0;
+        player.markedAt = null;
         return true;
     }
     /**
@@ -865,6 +872,23 @@ final class ModeledWorld implements AutoCloseable {
         var around = new Around(player, null, null, false, on);
         var done = around.act(words.getFirst(), words.subList(1, words.size()), there ? around.at(player.x + 1, 65, player.z) : holder(player));
         if (done == null) refused.add(step); else done.commit().run();
+    }
+    /**
+     * For tests: the first player stands four blocks from the nearest thing that is ripe, wants its kind, and holds an
+     * item whose scan is that program, in which {@code KIND} stands for the kind. Returns whether one scan sets them on
+     * their way.
+     */
+    boolean led(String program) {
+        var player = players.getFirst();
+        var spot = player.site.spots.stream().filter(this::ripe).min(Comparator.comparingDouble(each -> distance(player, each))).orElseThrow();
+        player.x = spot.x >= 4 ? spot.x - 4 : spot.x + 4; player.z = spot.z;
+        player.need = spot.sort; player.goal = null; player.leader = null; player.form = null; player.markedAt = null; later = 0;
+        wears(0, program.replace("KIND", spot.sort.name));
+        for (var worn : player.worn) for (String rested : List.copyOf(worn.item.abilityRecoverySnapshot().keySet())) worn.item.setAbilityReadyAt(rested, 0);
+        input(player, AbilityTrigger.ON_WORLD_SCAN, null);
+        boolean led = player.goal != null;
+        player.goal = null; player.leader = null; player.form = null; player.need = null;
+        return led;
     }
     /**
      * For tests: what the first player wears in that slot has exactly this ability from now on, a base one by its id or
@@ -1039,6 +1063,13 @@ final class ModeledWorld implements AutoCloseable {
                 boolean less = Set.of("quarter", "third", "half").contains(skill.value("as", args));
                 commit = () -> { player.weighedUntil = until; player.softUntil = less ? until + 12 : tick <= player.softUntil ? tick + 12 : 0; };
             }
+            // A dot on the holder's own locator bar (2026-12-28). What the bar shows already is not put on it again. That
+            // the bar shows the way is counted where a report leads its holder ({@link #shows}).
+            case "beacon" -> {
+                if (at.id().equals(player.markedAt) && tick < player.markedUntil) return null;
+                long until = tick + skill.count("lasts", args) * 20L;
+                commit = () -> { player.markedAt = at.id(); player.markedUntil = until; };
+            }
             default -> { }
         }
         return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());
@@ -1047,6 +1078,8 @@ final class ModeledWorld implements AutoCloseable {
     private static String where(Thing at) { return at.id().equals(Thing.HOLDER) ? "holder" : foe(at) || shot(at) ? "target" : "found"; }
     /** An act that brings the holder to the thing, so they need not be told the way. */
     private static boolean takes(Sense.Act act) { return Set.of("push:Lunge", "push:Vault", "put:Blink").contains(act.name()); }
+    /** An act that shows the holder where the thing is, as plainly as words would: a dot on their locator bar. */
+    private static boolean shows(Sense.Act act) { return act.name().startsWith("beacon:"); }
 
     /**
      * Each worn item hears it, if its slot can: only what is in hand hears a click. As on a server, an ability that several
@@ -1194,7 +1227,7 @@ final class ModeledWorld implements AutoCloseable {
                     boolean mark = thing.id().startsWith(Thing.MARKED);
                     String spotted = mark ? thing.id().substring(Thing.MARKED.length()) : thing.id();
                     String way = Thing.way(thing.x() - player.x, 0, thing.z() - player.z);
-                    if (way.isEmpty() || report.text().contains(way) || report.acts().stream().anyMatch(act -> takes(act) && act.at().id().equals(thing.id()))) player.goal = player.site.byName.getOrDefault(player.need.name(), List.of()).stream().filter(spot -> id(spot).equals(spotted)).findFirst().orElse(null);
+                    if (way.isEmpty() || report.text().contains(way) || report.acts().stream().anyMatch(act -> (takes(act) || shows(act)) && act.at().id().equals(thing.id()))) player.goal = player.site.byName.getOrDefault(player.need.name(), List.of()).stream().filter(spot -> id(spot).equals(spotted)).findFirst().orElse(null);
                     if (player.goal != null) { look("led by " + trigger + " slot " + looking); player.leader = worn.number + ability.id(); player.marker = mark ? ecosystem.marks().on(spotted).maker().item() : null; player.markForm = marking.get(spotted); player.form = form(sense, alone, thing.id(), doubted.getOrDefault(ability.id(), Set.of())); }
                 }
             }

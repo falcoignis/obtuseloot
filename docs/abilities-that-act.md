@@ -621,6 +621,124 @@ Rain for one's own eyes was built as a sky is and left out. A game that believes
 launch its holder where the server sees no rain: free flight wherever they stand, and a movement no anticheat was told
 of.
 
+## A dot on one's own locator bar, and walls one sees through (2026-12-28)
+
+Two more plain acts, both of the kind that shows something to the holder alone and changes nothing else. Each is done
+with a thing the game itself has: the locator bar above the hotbar, and the server's leave to tell one game that a
+block looks different. Nothing has to be downloaded.
+
+**beacon** (Hunter's Bearing, on striking a creature). A thing the item found, or a creature its holder met, is on the
+holder's own locator bar for 10 to 120 seconds: the bar points the way to it, and goes with a creature wherever it
+goes. The dot has one of eight colors, which runs in the family, and the game's second shape for a dot, so it is not
+taken for a player. Nobody else's bar shows it. One at a time: a new one takes the place of the one before, and what
+the bar shows already (the same creature, or a place within two blocks) is not put on it again and costs nothing. It
+is over when its time is up, when the creature dies, and at once when the holder dies, leaves or changes world and
+when the plugin stops. Where the world shows no locator bar (the game rule), or the holder's own reach for it is
+nothing, nothing is begun and nothing is spent. Nothing is done to the thing or the creature, so nobody is asked.
+
+A player is on it only for as long as the game itself would show them on a bar. Whoever crouches, is unseen, wears a
+head or a carved pumpkin, looks on as a spectator or is hidden from the holder by another plugin is on no bar the
+game keeps, and is on none of ours: the mark is over in the tick after, and is not begun while they hide. An unseen
+creature is not marked either. This is the plugin's rule everywhere that nobody learns from an item where somebody is
+who hid.
+
+How it is done: a marker stands for the thing. It is an armor stand that nobody sees or hears, that cannot be
+touched, pushed or hurt, that no stopped server keeps, and of which only the holder's game is told. It is as small as
+the game makes anything (a sixteenth), so a holder who looks on as a spectator, to whom unseen things are faint, sees
+a speck; and nothing can be put on it, by a hand or by a dispenser. The game shows on a player's bar only what that
+player's game may see, so nobody else's bar has it, whoever joins later included. It is told to tick whatever the
+server's setting for armor stands is: one that never lived a tick is joined to nobody's bar. It begins to show two
+ticks after it is made, for the same reason.
+
+The marker stands in the thing while the world is awake there and the holder is within 384 blocks of it. A thing
+lives only where the world is awake (near enough to some player for creatures to move), one that does not live is on
+nobody's bar, and a dot shows from 512 blocks at most. So when the holder has gone farther from the thing than that,
+or the world sleeps there, the marker stands on the straight way back to it, sixteen blocks from the holder, and goes
+along with them: the bar shows the way all the same, for the whole time paid for. It never stands in the holder's own
+place, where it would point nowhere; where the ground about the holder is not there yet (the first moment after a
+long journey), it stays where it stood, or is made a moment later, and the mark is not over. A marker the world
+went to sleep about is put out of the world and made anew near the holder, so none is left to wake later. A followed
+creature that is where the world sleeps stays on the bar where it was last known, and is followed again when the
+world wakes about it. Hunter's Bearing puts a struck creature on the bar for a minute, in red; an heir may put there
+what its line finds, or whoever struck its wearer.
+
+**window** (Thin Walls, a helmet, on crouching). The holder does not see the walls before them, 3 to 12 blocks deep,
+for 3 to 20 seconds: they look through them. Wide, one block to every side of where they look ("Window"), or narrow,
+the line's own blocks ("Peephole"); which, runs in the family. With a place it found, the walls behind that thing,
+from its middle onward as the holder sees it, and the thing itself stays what it is. It opens away from the holder,
+a block deeper each tick, and closes back toward them. One at a time; a second is not begun and costs nothing, and
+neither is one where there is no wall.
+
+Shown only. Every block is what it was, for everyone and for every purpose but the look of it: the holder walks
+against it and stands on it as before, and nobody else sees anything. So nobody is asked. What the holder's game is
+shown in a wall's place is the game's own unseen block (the barrier): it stands exactly as a wall stands, and no game
+can break it. That last is the reason for it. The first build showed glass, and a game that believes in glass breaks
+it in half a second whatever is really there, which is what an anticheat's check for fast breaking looks for. A game
+that believes in a barrier never breaks sooner than the server lets it. The moment the holder begins to break a block
+of a window, every block is itself again and they break it as what it is; a block they are already breaking when a
+window opens stays what it is.
+
+Only a block that would be walked on and against exactly as the unseen block is seen through: one that lets no light
+by, fills its whole space, is no slicker than stone, and keeps nothing inside. A chest, a furnace, packed ice and
+soul sand stay what they are. And only one that is open on some side. A block with wall on every side of it, lava
+counting as wall, is one that a server which hides ore (Paper's anti-xray) may have told no game the truth of, and
+taking a window back says what is really in each block; so those are left alone. A double slab closes a side as
+stone does, though a slab is no wall by its kind. The holder sees through the open face of a wall into whatever
+hollow is behind; a wall more than two blocks thick stays solid in its middle. What was
+no wall any more when its turn came (something opened it meanwhile) is left alone too. It is over at once when the
+holder dies, leaves or changes world and when the plugin stops.
+
+**For whoever runs the server.** Paper's ore hiding by neighbours (engine mode 1) is not undone and nothing looks
+odd. Two settings are a reason to turn this act off, by denying `obtuseloot.verb.window` (in one world, if only one
+is so set): Paper's engine modes 2 and 3, and any plugin that hides ore by line of sight. In modes 2 and 3 the server
+tells every game of false ore in the blocks one layer under every surface. Nothing true is told by a window, but its
+holder sees that false ore through it and digs for what is not there. A plugin that hides ore which is open to a cave
+until the player could see it is undone for the blocks of one window: they are open on some side, so they are of the
+window, and taking it back says what they are. The plugin cannot know of either setting. Not tried beside either.
+
+Behind a found thing and not before it: an item finds only what its holder could see, so nothing stands between the
+two. The first build opened the walls between the holder and the thing, and on a server a thing inside a wall was not
+found at all (R16-27, first run); the act was changed before it was merged.
+
+Both acts were reviewed twice before they were merged, and changed where the reviews were right. After the first:
+the marker left standing where the world only slept, the mark that ended a few chunks from its thing, the hidden
+player still on the bar, the true blocks told past a server's ore hiding, the block already being broken, the line
+that ran through a thing's foot, and glass over what had become air. After the second: a thing too far to show from
+where it is though the world is awake there, a dot in its holder's own place, a mark given up when no marker could
+be made for a moment, the double slab, and a late break of another block forgetting the one being broken.
+
+Seen on a server (R16-1 to R16-16 and R16-20 to R16-32, thirty checks; each one that was new or changed after a
+review was first run on the build from before its fix and failed there, twelve after the first review and two after
+the second). The dot: a clicked cow was on
+the holder's bar and the other player's game was told nothing of it, nor was that player's game when they left and
+came back; the marker stood where the cow stood, was invisible, a marker, not kept, ticking, a sixteenth of its size,
+with all eight of its slots closed; the holder's game was told the color (176, 46, 38 for red) and the shape; the cow
+set four blocks off, the marker stood there within the next snapshot; the same cow again changed nothing and the item
+did not rest; a pig took the cow's place and the holder's game was told that the first was gone; ten seconds on it
+was gone by itself; with the locator bar off nothing stood there and the item did not rest; after the holder's death
+nothing stood there; a gold block found six blocks off was on the bar in blue. With both players a thousand blocks
+from that block, each their own way, a marker of the holder's stood sixteen blocks from them on the straight way back
+(another body than the first, which the world had put to sleep), their game was told of it, and back at the block one
+marker stood in the block and no other anywhere. With the other player left beside the block, so that the world
+stayed awake there, and the holder a thousand blocks off, the marker stood sixteen blocks from the holder all the
+same. The other player, clicked, was on the holder's bar; when they
+crouched nothing stood there, and clicked again while crouching nothing was begun and the item did not rest.
+
+The walls: of a stone wall four thick, three high and three wide with a furnace, packed ice and soul sand in it, the
+holder's game was shown the unseen block in 30 stone blocks and in no other, about 50 milliseconds apart from the
+nearest layer to the farthest; the three stone blocks with wall on every side stayed stone; the other player's game
+was shown nothing; the blocks in the world were what they were, and no barrier stood among them; five seconds on the
+holder's game was shown stone again in all 30, the farthest first; beginning to break one of them showed stone again
+in all 30 at once and broke nothing; a second window while one was open showed nothing and the item did not rest;
+looking where no wall was showed nothing and the item did not rest; behind a gold block in the face of the wall, 29
+blocks of the wall at its own height and none of the floor, and not the gold block; a peephole showed exactly the
+block in the face of the wall and the one in its back; with a double slab over one of the walled-in blocks, that
+block stayed stone; with the holder already breaking a block of the wall, the
+window opened in 29 and left that one alone; after the holder's death their game was shown stone again in all 30.
+
+Not seen: how either looks on a real screen (no graphical client was used), and anything beside an anticheat or a
+server that hides ore; the reasoning for both is from the game's and Paper's own code.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,
