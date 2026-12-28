@@ -393,6 +393,16 @@ class MeasuresTest {
         world.measures.end(body.entity, Measures.Kind.STRIDE);
         world.ticks(2);
         assertEquals(List.of(), world.done(), "ended twice, over once");
+        // When that is: the game says a creature has taken a player for its mark. It says the same of a cow that
+        // follows the wheat in a player's hand, which a fourth review found took the cow's stride away.
+        var reasons = org.bukkit.event.entity.EntityTargetEvent.TargetReason.class;
+        var someone = being(Player.class, Map.of());
+        assertTrue(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY, someone));
+        assertTrue(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER, someone), "a goat that picks a player to ram");
+        assertFalse(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TEMPT, someone), "tempted is not after anybody");
+        assertFalse(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY, being(org.bukkit.entity.Cow.class, Map.of())), "nor is what is after a cow");
+        assertFalse(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET, null));
+        for (var reason : reasons.getEnumConstants()) assertEquals(reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.TEMPT, MoreVerbs.Stride.turned(reason, someone), reason.name());
         // What an item keeps up is not what this ends.
         Player player = (Player) body.entity;
         world.measures.keep(player, Measures.Kind.REACH, 3);

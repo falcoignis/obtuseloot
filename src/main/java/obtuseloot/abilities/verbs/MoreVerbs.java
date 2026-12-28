@@ -405,6 +405,13 @@ final class MoreVerbs {
             for (var rider : body.getPassengers()) if (rider instanceof org.bukkit.entity.Enemy) return true;
             return body instanceof org.bukkit.entity.Mob mob && mob.getTarget() instanceof Player;
         }
+        /**
+         * Whether a creature that the game says has taken this for its mark has turned on a player. The game says
+         * the same of a cow that follows the wheat in a player's hand, which is after nobody.
+         */
+        static boolean turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, org.bukkit.entity.Entity mark) {
+            return mark instanceof Player && reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.TEMPT;
+        }
         @Override public String says(List<String> args, boolean self, boolean kept) {
             return "lets " + (self ? "you" : "it") + " walk up ledges " + blocks(count("high", args)) + " high for " + seconds(count("lasts", args));
         }

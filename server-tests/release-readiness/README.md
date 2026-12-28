@@ -2480,3 +2480,73 @@ when one is open. That is a mistake of the script, corrected before the checks h
 
 **On the fixed build** (`play-yaml-r17-fifth-37-of-37-after-second-review-fixes`): 37 of 37 and 8 of 8 after a
 restart.
+
+### 2026-12-28: after a third review (R17-45 and R17-49 to R17-52, five checks, added before their first run)
+
+Two reviewers read the fixes of the second review and found ten things, listed with what was changed in
+`docs/abilities-that-act.md`. Two of the five checks are for what they found. Three are for fixes of the second
+review that no check held, which was one of the ten. The probe gained two things: a creature can be made at
+another size (`scale` on `mob`), and the probe can call a player's crouch off as a plugin that holds players in a
+lobby does (`upright`).
+
+- **R17-45** First the test: a clicked cow, with `on_entity_inspect tell holder.do-bench-loom`, opens the loom. Then
+  the holder's own wolf, standing: clicked, it sits, no bench is open, the holder's game was shown no screen, and the
+  item does not rest.
+- **R17-49** The test of the next: a warden at half its size, ten blocks off, is offered the sound of the holder's
+  hurt at the block where its head was when it was made, nobody calls it off, and it is angry at the holder.
+- **R17-50** With a hush begun, the same: the sound is offered and called off, its anger is nothing, and the holder
+  lost the health.
+- **R17-51** With a stride begun (step 2.1) and the probe calling the holder's crouch off, the holder's game says it
+  crouches: the server does not have them crouching, their step is 0.6, and 2.1 again when their game stands up.
+- **R17-52** A wolf that is after nobody, struck with `on_strike tell target.do-stride-2-10` where the game lets
+  creatures turn on players: 1.8 seconds on the wolf is after the holder, steps 0.6, was hurt, and the item rests
+  (the stride was given and paid for, and taken back when the wolf turned).
+
+**R17-52 was rewritten once before it had a result that counted.** As first written it asked that the wolf be
+refused the stride outright, because the first fix refused every creature the game gives a measure of the harm it
+does. The first run on that build (`play-yaml-r17-sixth-41-of-42-cow-refused-the-stride-by-the-attack-measure-this-server-gives-cows`)
+passed it and failed R17-5: the struck cow stepped 0.6. Purpur gives a cow that measure. That was a fault of the
+fix, found by a check that was already there; the fix was replaced (a striding creature that takes a player for its
+mark strides no more) and R17-52 with it, with a dated comment in the script.
+
+**The controls.** On the build from before the third review's fixes, first with R17-52 as first written
+(`play-yaml-r17-control-5-third-review-checks-on-the-build-before-those-fixes`) and again with it as it is now
+(`play-yaml-r17-control-7-changed-wolf-check-on-the-build-before-the-third-review-fixes`): 21 of 23 both times.
+R17-45 fails (the loom is open over the sitting wolf and the item rests) and R17-52 fails (the wolf is after the
+holder and steps 2.1); R17-49, R17-50 and R17-51 pass there, as they must, since that build has the fixes they are
+for. On the build from before the second review
+(`play-yaml-r17-control-6-third-review-checks-on-the-build-before-the-second-review`): R17-50 fails (the small
+warden's anger is 34 and nothing was called off) and R17-51 fails (the step stays 2.1); R17-49, the test of the
+test, passes; the four checks of the second review fail there again as they did.
+
+**On the fixed build** (`play-yaml-r17-seventh-after-third-review-fixes`): 42 of 42 and 8 of 8 after a restart.
+
+### 2026-12-28: after a fourth review (R17-53 and R17-54, two checks, added before their first run)
+
+One reviewer read the fixes of the third review and found three things. The probe gained two: a creature can be
+made on the player's lead (`led` on `mob`), and each creature's row says what holds its lead (`leash`).
+
+- **R17-53** A cow, shown wheat in the holder's other hand, is given a stride of twenty seconds by a click: two and
+  a half seconds on it still steps 1.1 and the item rests. The game announces a tempted cow the way it announces a
+  wolf that turns on somebody, and the fix of the third review ended the cow's stride on that.
+- **R17-54** The holder's cow is on their lead. Crouching, with the bench item in one hand and a lead in the other,
+  they click a fence post: the cow is tied to the post, no bench is open, and the item does not rest. This is the
+  check the reviewer found missing: the fix that sees a lead being tied could have been taken out with every other
+  check passing.
+
+**On the fixed build** (`play-yaml-r17-eighth-reviewed-checks-after-fourth-review-fixes`, the reviewed checks only):
+25 of 25 and 8 of 8 after a restart.
+
+**The controls.** On the build from before the fourth review's fixes
+(`play-yaml-r17-control-8-fourth-review-checks-on-the-build-before-those-fixes`): 24 of 25. R17-53 fails (the cow
+steps 0.6 again); R17-54 passes there, as it must, since that build has the fix it is for. On the build from before
+the third review's fixes (`play-yaml-r17-control-9-lead-check-on-the-build-before-the-third-review-fixes`): R17-54
+fails (the cow is tied, the loom is open and the item rests); R17-53 passes there (that build never ended a
+creature's stride early); R17-45 and R17-52 fail there as they did.
+
+**A slip of the script, found by that last control run and corrected the same day.** R17-48 was counted as failed
+there with evidence that is a pass: the sound offered to the warden and called off, its anger nothing, the holder
+hurt. The four warden checks (R17-47 to R17-50) asked that the sound be offered in the very block the warden was
+made in (`at 10,66,0`), and that once the warden had taken a step first (`at 9,66,0`). Where it stands is not what
+those checks ask. They now accept the block beside. The plugin is unchanged; on every other run so far the warden
+had not moved.

@@ -770,10 +770,12 @@ keeps out what would hurt whoever lives behind it, and no guard of a place is as
 afterwards. A blow is the usual occasion for it, and a wolf, a bee or an iron golem turns on whoever struck it only
 after the blow, when the stride is already its own. So a creature that takes a player for its mark while it strides
 strides no more from that moment: the step eases back and is sounded as at its end, and what the item rested for is
-spent. (What kind of creature may turn on somebody cannot be asked of the game beforehand. The first try at this
+spent. A cow that follows the wheat in somebody's hand is after nobody and keeps its stride, though the game
+announces that the same way. (What kind of creature may turn on somebody cannot be asked of the game beforehand. The first try at this
 refused every creature the game gives a measure of the harm it does, and the first run on a server showed a cow
-refused: Purpur gives cows that measure, and a chicken the same goal to strike back as a wolf.) A goat is not
-covered: it rams whoever stands still near it, by a way of its own that the game tells nobody of.
+refused: Purpur gives cows that measure, and a chicken the same goal to strike back as a wolf.) A goat that picks
+a player to ram while it strides loses the stride too. One that had already picked when it was given the stride
+keeps it: the goat keeps its mark where the plugin cannot ask.
 
 And it is done to no player but its holder. Whoever is given a higher step by somebody else did not ask for it, and
 may be the one crouching at a ledge. The holder is never refused their own, whatever they carry or ride.
@@ -865,7 +867,7 @@ the child becomes a plain reading where it stood, as it always did.
 Each has a permission of its own (`obtuseloot.verb.stride`, `obtuseloot.verb.hush`, `obtuseloot.verb.bench`), which
 everybody has unless it is taken away, and a rest that a server may set (`verb_stride`, `verb_hush`, `verb_bench`).
 
-All three were reviewed three times before they were merged, each review reading the fixes of the one before, and
+All three were reviewed four times before they were merged, each review reading the fixes of the one before, and
 changed where the reviews were right. After the first review
 (eleven things): a bench opened over a lever that was thrown and a torch that was placed; a screen another plugin
 refused was shown and sounded as opened; a grindstone carried anywhere gave its experience there; two benches in one
@@ -889,21 +891,28 @@ down. The last is written down above and not changed; the rest is changed. After
 there yet a tick later; the turn outward had been put into every birth and so changed what every act that cannot
 stand in a child becomes, and what every later draw of such a birth gives, though no bench was in it; a lead tied to
 a fence post or to another creature, taken off a boat, or a knot taken down was not seen; a wolf, a bee or a golem
-that was after nobody when struck was given the stride and kept it when it turned on whoever struck it; the holder was refused
-their own stride while carrying or riding an enemy; a worn reach that came back after a world change was no longer
+that was after nobody when struck was given the stride and kept it when it turned on whoever struck it; the
+holder was refused their own stride while carrying or riding an enemy; a worn reach that came back after a world change was no longer
 shown; an answer to the crouch "in the moment the game tells of it" had been added that reaches the holder's game
 no sooner than the look every tick does, and was described as if it did; and several of the fixes were held by no
-check. All of it is changed; the added answer is taken out again.
+check. All of it is changed; the added answer is taken out again. After the fourth, one reviewer reading those
+fixes (three things): the new end of a stride when its creature turns on a player also took it from a cow that only
+follows the wheat in somebody's hand, which the game announces the same way; nothing held the fix for leads to the
+click, so it could have been taken out with every check passing; and the design said the game tells nobody of a
+goat's ram, which it does. The first is changed, the second has a check on a server now, the third is corrected
+above.
 
-Seen on a server (R17-1 to R17-5, R17-10 to R17-16, R17-20 to R17-26, R17-30 to R17-44, R17-47 and R17-48,
-thirty-six checks; each one added after a review was first run on the build from before its fixes, and each check
-of a fix failed there: ten after the first review, four after the second). The stride: after a sneak the holder's
+Seen on a server (R17-1 to R17-5, R17-10 to R17-16, R17-20 to R17-26, R17-30 to R17-45 and R17-47 to R17-54,
+forty-three checks; each one added after a review was first run on the build from before its fixes, and each check
+of a fix failed there: ten after the first review, four after the second, four after the third, two after the
+fourth). The stride: after a sneak the holder's
 step was 2.1 blocks where it was 0.6, their own game was told of it on the way and never downward, it was said ahead
 as a change of moving, and the other player's step was what it was; six seconds on it was 0.6 again with nothing of
 the plugin's left on it; after leaving and coming back the step was the holder's own; a struck cow stepped 1.1 and
 then 0.6 again; crouching, the holder stepped 0.6 at the next look and a second and a half later, and 2.1 standing
-again; a struck zombie and a struck player stepped 0.6, were hurt, and the item did not rest; through three crouches
-the other player's game was sent no sound of the stride.
+again; with the crouch called off by another plugin, the same; a struck zombie and a struck player stepped 0.6,
+were hurt, and the item did not rest; a struck wolf that then turned on the holder stepped 0.6 again within two
+seconds, and a cow given the stride while it was shown wheat still stepped higher two and a half seconds on; through three crouches the other player's game was sent no sound of the stride.
 
 The hush: a sensor three blocks off was active when the holder was hurt, and stayed at rest when they were hurt
 while hushed; both players' games were sent the sound of its beginning; the other player being hurt, and the holder
@@ -911,14 +920,17 @@ after it had run out, were heard; a sensor in the floor stayed at rest under a h
 the time its dial names and ended with the boots taken off; a stick the holder dropped was heard, and one dropped
 while hushed was not and lay on the ground; while a hushed holder was hurt nobody called off any of the game's own
 tellings; a warden ten blocks off was offered the sound of the holder's hurt at its head and was angry at them, and
-with a hush begun the same sound was offered, called off, and its anger was nothing.
+with a hush begun the same sound was offered, called off, and its anger was nothing; the same two for a warden at
+half its size, which hears from above its own head.
 
 The bench: a click on a block opened a loom before the holder and nothing before the other player; a workbench went
 ten blocks with the holder with three sticks on it, which were in their pockets when it was closed and none on the
 ground; the same act on a sneak opened nothing and cost nothing; a chest that was clicked opened and no bench did;
 crouching, the same click opened the bench and left the chest shut; with the permission denied nothing opened; a
 lever was thrown and no bench opened; a torch from the other hand was placed and none opened, and where no torch
-could go one did; a rod in the other hand was cast and none opened; with every screen refused none was shown or
+could go one did; a rod in the other hand was cast and none opened; a clicked cow opened one, and the holder's own
+wolf, clicked, sat down and none opened; a crouched click on a fence post with a lead in the other hand tied the
+holder's cow to the post and none opened; with every screen refused none was shown or
 sounded and the item rested; a grindstone was open five blocks on and closed ten blocks on; an ability naming two
 benches opened the first and rested as one that names one.
 

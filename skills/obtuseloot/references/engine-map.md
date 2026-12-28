@@ -446,7 +446,8 @@ Round 17 (stride, hush, bench) added four things that later verbs can use:
   opened, and `Bonds.stop` closes those still open. A stride is refused in `MoreVerbs.Stride.refused` (what hunts
   players, whatever it rides, what is after a player now, and every player but the holder; never the holder), and
   taken back in `Stage.onHunted` when its creature takes a player for its mark (`Measures.end`): a struck creature
-  turns on whoever struck it only after the blow. Do not ask the game what kind of creature may turn on somebody:
+  turns on whoever struck it only after the blow. `Stride.turned` leaves out the reason `TEMPT`: the game fires
+  the same event for a cow that follows wheat. Do not ask the game what kind of creature may turn on somebody:
   on Purpur a cow has the attack-damage attribute and a target goal, and a chicken the goal to strike back.
 
 Two rules that hold for all three. A player whose movement the plugin changes is marked through

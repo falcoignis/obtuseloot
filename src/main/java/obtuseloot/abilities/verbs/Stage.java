@@ -1264,7 +1264,7 @@ public final class Stage implements Listener {
      */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onHunted(org.bukkit.event.entity.EntityTargetLivingEntityEvent event) {
-        if (event.getTarget() instanceof Player && event.getEntity() instanceof LivingEntity body) measures.end(body, Measures.Kind.STRIDE);
+        if (MoreVerbs.Stride.turned(event.getReason(), event.getTarget()) && event.getEntity() instanceof LivingEntity body) measures.end(body, Measures.Kind.STRIDE);
     }
     /** Sculk that feels a step on itself is told by another way than what it hears; a hushed step is not felt either. */
     @EventHandler
