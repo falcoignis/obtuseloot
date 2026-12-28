@@ -1,5 +1,34 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: the eleventh registered evolution run: every row passes; not behind the kit in any world; finding in the changing world is nearer the kit again
+
+No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.
+
+- **What was run:** fixed in writing and pushed first (`4f20738`), then made once on the classes of `0dbed35`
+  (round 16 on `main`): seeds 1401 to 1412 at 24,000 turns, three worlds, all eight arms (36 jobs), and seeds 1401
+  to 1406 at 72,000 turns for row 7 (18 jobs). All 54 jobs ended cleanly. Rows and the rule against the kit are
+  those of the seventh to tenth runs. Recorded in `docs/open-ended-evolution.md` ("The eleventh registered run"),
+  data and the code's own verdict in `docs/data/open-ended-evolution/registered-2026-12-28-eleventh/`.
+- **Why:** two things changed since the tenth run, and this run measures both at once: the test world is nearer to
+  the plugin (round 15: three acts have their worth there and two old faults are gone), and evolution has two more
+  acts (round 16; one of them, the dot on the locator bar, leads a holder in the test world as words do).
+- **Result by the criteria fixed beforehand:** rows 1 to 6 pass in all three worlds, with the aids and without; row
+  7 passes in the long run in all three (new working shapes still rising in the last third: 120, 112 and 149 for
+  each 1,000 turns against 34, 32 and 44 with random parents). Against the kit with the aids: changing world "not
+  behind" (finding 20 percent behind, health lost 30 percent ahead), living world "not behind" (43 behind, 28
+  ahead), steady world "ahead" (finding level at +17 percent, 22 ahead). Players of the plugin die about half as
+  often as the kit's.
+- **Against what I wrote down first:** the three words and all rows as expected. Finding in the changing world is at
+  the edge of the range I gave. Safety there I had wrong: I expected it ahead by 12 to 25 percent and it is 30.
+- **Beside the tenth run (decides nothing; seeds and test world differ):** finding against the kit in the changing
+  world was 4, 18 and 29 percent behind in the eighth, ninth and tenth runs and is 20 now; in the living world 48
+  then and 43 now. In the changing world kinds of want served, ways of doing and new working shapes are up by more
+  than twice their error. Health lost is a little better in one world and a little worse in two, none past twice
+  its error.
+- **What stays as it was:** finding in the living world is far behind the kit's, as in every run since the seventh.
+  This is a model; no player's game is in it.
+- **Seeds used up:** 1401 to 1412. The next registered run starts at 1501.
+
 ## 2026-12-28: round 16: a dot on one's own locator bar, and walls one sees through; two reviews, both changed the design
 
 No tag. Nothing here was asked of the owner and nothing waits on them.
