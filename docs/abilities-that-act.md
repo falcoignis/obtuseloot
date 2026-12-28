@@ -739,6 +739,90 @@ window opened in 29 and left that one alone; after the holder's death their game
 Not seen: how either looks on a real screen (no graphical client was used), and anything beside an anticheat or a
 server that hides ore; the reasoning for both is from the game's and Paper's own code.
 
+## A higher step, a hush, and a bench wherever one stands (2026-12-28)
+
+Three more plain acts, each done with something the game itself has: its measure for how high a body steps, its
+question to each thing that listens whether it may hear, and its own screens for the benches. Nothing has to be
+downloaded.
+
+**stride** (Goat Path, boots, on a jump). The body walks up ledges one to three blocks high for 5 to 60 seconds, as
+anybody walks up a slab. It is the game's own measure for the height of a step, raised by the ledge less half a
+block, eased in and out as the other measures are, and only the plugin's own change to it is ever taken away. It is
+timed only. A body that strides already is not given another and nothing is spent. It is over at the body's death,
+when a player leaves, and when the plugin stops.
+
+While its holder crouches, their step is their own, at once and for as long as they crouch, and the stride eases back
+in when they stand. The game holds a crouching player back from an edge only as far down as they could step up
+again, so a stride of three blocks would let somebody who crouches to be safe walk off a ledge three blocks high.
+For about a tick after the crouch begins the holder's own game still has the old step; the server does not.
+
+A stride may go to a creature the holder meets (a struck cow steps higher for a while), with the leave of whoever
+guards the creature. It is refused, and costs nothing, for whatever the game itself counts among the enemies of
+players (zombies, skeletons, creepers and the rest): a wall keeps out what would hurt whoever lives behind it, and no
+guard of a place is asked where a creature walks afterwards.
+
+**hush** (Held Breath, boots or leggings, on a sneak). For 5 to 120 seconds, or for as long as it is worn, sculk
+sensors, calibrated sensors, shriekers and wardens do not hear what the holder does. The holder's steps, falls,
+blows taken, doors and chests are not heard; nor is what they shoot, what they let fall, what falls out of a block
+they break, or the mount they ride; nor does a sensor or a shrieker feel them, their mount or what they dropped step
+on it, which the game tells sculk of by another way than hearing.
+
+How it is done: for each thing that could hear a sound the game asks, after it has decided that it could, whether it
+may (`BlockReceiveGameEvent`). The plugin answers no when whoever made the sound is hushed and the listener is one of
+the three blocks of sculk or a warden, which hears from its head. Nothing else is touched: the sound happens, other
+players hear it, other plugins are told of it as always, an allay still hears its note block, a sculk catalyst still
+feeds on a death, and the game's own advancements count what they count. (The first build called the game's telling
+off before anybody had it. That is the same to sculk and wrong to everything else; it was changed after the first
+review.)
+
+What it is not: a warden also smells and feels, and a hushed player who walks into one is found. Other players hear
+the holder as always. The holder's own sculk doors and traps do not hear them either while it lasts, and a warden
+cannot be led away with a snowball by somebody it cannot hear, because the snowball is theirs. A thing the holder
+dropped is heard again when the hush is over, if it still moves.
+
+A timed hush runs on when the holder changes world, and when a death is called off by another plugin (a totem of
+some plugin's own, an arena). It is over at a real death and when the holder leaves. A worn one is there again after
+the holder comes back to life. Both its beginning and its end are sounded and shown, so the holder knows when they
+can be heard again. One at a time: a second hush while one runs, or while a worn item keeps one up, is not begun and
+costs nothing.
+
+**bench** (Journeyman's Bench, tools, on a click on a block). One of the game's benches opens before the holder
+wherever they stand: a workbench, a stonecutter, a loom, a cartography table, a grindstone or a smithing table.
+Which one runs in the family. It is the game's own screen, so everything about it is the game's: what is laid on it
+comes back to the holder's pockets when it is closed, and it goes along with the holder while they walk. The anvil,
+the enchanting table and the ender chest are left out: an anvil wears out and an enchanting table wants its
+bookshelves, so a free one of either is a plain bonus, and an ender chest is storage.
+
+A grindstone gives back experience where it was opened, not where the holder stands. So a grindstone opened this way
+stays there: when the holder is more than six blocks from that place, or in another world, it closes.
+
+Only on a click. A screen that opens by itself in a fight covers what its holder needs to see, so this act is the
+first with a reach of its own, `Reach.ASKED`: it is done when its holder asked for it with a click on a block or a
+creature, and on no other occasion. Evolution may put it in any ability; on a sneak, a jump, a blow or a wearing it
+reads as nothing and is taken out when the ability settles. And only on a click the game had no use for. The click
+that opens a door, throws a lever, tills, strips a log, places a torch from the other hand, eats or draws a bow did
+what its holder meant by it, and asks the item for nothing. The plugin looks a tick after the click: a block that has
+a use of its own never opens a bench; nor does a click after which the block, or the block before the face that was
+clicked, is another than it was; nor one after which either hand holds something else, fewer or more worn than
+before, or is being used.
+
+Whether the bench opened is decided by what is open afterwards, because the game opens the holder's own pockets in
+its place when another plugin refuses the screen (a plugin that tags fighters, for one). Then nothing is shown or
+sounded as if it had opened. The item rests all the same: whether a screen will be let open cannot be asked without
+opening it.
+
+One ability does one of these three at a time. A body has one step, a player one hush and one screen, so a second
+`stride`, `hush` or `bench` in the same ability, for the same body, is left undone and costs nothing
+(`Verb.once`). The first build paid for both and did one.
+
+A founder's first ability is never a bare reading of its holder. When the act drawn for it cannot stand on the
+occasion drawn for it (a bench on a jump), what is left is turned to something the ability can read outside its
+holder, as every other first ability is. Before, about one first ability in 150 for a pickaxe told its holder
+nothing they did not know.
+
+Each has a permission of its own (`obtuseloot.verb.stride`, `obtuseloot.verb.hush`, `obtuseloot.verb.bench`), which
+everybody has unless it is taken away, and a rest that a server may set (`verb_stride`, `verb_hush`, `verb_bench`).
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,
