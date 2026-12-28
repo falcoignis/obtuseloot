@@ -153,7 +153,7 @@ public final class SenseMutation {
         var heard = input;
         var origins = origins(input, tell);
         when.replaceAll(condition -> new Condition(plain(from(condition.of(), origins)), condition.test(), condition.value()));
-        tell.replaceAll(reading -> stood(from(reading, origins), heard));
+        tell.replaceAll(reading -> settled(from(reading, origins), heard));
         return new Sense(input, pace, distinct(when), distinct(tell));
     }
     private Skill skill(String name) { return skills.stream().filter(known -> known.name().equals(name)).findFirst().orElse(null); }

@@ -2448,3 +2448,35 @@ done, not because the warden heard).
   and the stick of R17-38, dropped by a player who was heard then, was still there. The hushed drop has a ground of
   its own now, and the check also asks that the sensor is at rest before the drop. Dated comment in the script.
 - Fourth run (`play-yaml-r17-fourth-33-of-33-after-review-fixes`): 33 of 33 and 8 of 8 after a restart.
+
+### 2026-12-28: after a second review (R17-41 to R17-44, four checks, added before their first run; R17-33 changed)
+
+Two reviewers read the fixed build and found fifteen things, listed with what was changed in
+`docs/abilities-that-act.md`. Most are covered by unit tests alone. Four can be seen on a server. The probe gained
+one fact for them: whether a player has a fishing rod cast (`hook`).
+
+- **R17-41** A chest stands where the holder clicks, and the holder crouches with a bench item in hand: the loom is
+  what is open, not the chest, and the item rests. (R17-25, the same click standing, still opens the chest.)
+- **R17-42** A fishing rod in the other hand, and for each hand what a player's game sends: the click on the block
+  and, since the block did nothing with it, the use of what the hand holds. The rod is cast, no bench is open, the
+  holder's game was shown no screen, and the item does not rest.
+- **R17-43** The other player is struck with `on_strike tell target.do-stride-2-10`: their step is 0.6, they were
+  hurt, and the item does not rest.
+- **R17-44** With a stride begun on a sneak, the other player's game was sent the sound of its beginning once and
+  the holder's step is 2.1. Through three crouches after that, the other player's game was sent neither the sound of
+  its end nor of its beginning, and the step is 2.1 afterwards.
+- **R17-33, changed before its next run:** it now also asks that the item rests after a screen another plugin
+  refused. Every run so far recorded that it does; the check now holds the plugin to it, because the document says
+  so and a later change should not undo it unnoticed.
+
+**The control**, on the build from between the two reviews
+(`play-yaml-r17-control-4-second-review-checks-on-the-build-before-those-fixes`): 14 of 18. All four new checks fail
+there: nothing open over the chest and the item not resting; a workbench open beside the cast rod; the other player
+stepping 2.1; three sounds of an end and three of a beginning for three crouches. The changed R17-33 passes there,
+as it should, since nothing about it was changed in the plugin. A first try at this control
+(`play-yaml-r17-control-3-stopped-by-the-script-closing-a-screen-that-was-not-open`) stopped at R17-41 with an error
+of the script's: on that build no screen opens there, and the script closed one all the same. It now closes one only
+when one is open. That is a mistake of the script, corrected before the checks had a result on either build.
+
+**On the fixed build** (`play-yaml-r17-fifth-37-of-37-after-second-review-fixes`): 37 of 37 and 8 of 8 after a
+restart.

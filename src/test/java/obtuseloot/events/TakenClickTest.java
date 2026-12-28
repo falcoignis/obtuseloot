@@ -75,18 +75,56 @@ class TakenClickTest {
         assertTrue(new NonCombatAbilityListener.Hands(none, torches, false).holds(), "either hand");
     }
 
-    /** A pet told to sit, a lead taken off and a frame turned used nothing up, and the click was for them all the same. */
-    @Test void aClickOnACreatureIsTheGamesWhenItSatDownOrCameOffItsLeadOrIsAFrame() {
-        var sitting = new java.util.HashMap<String, Object>(java.util.Map.of("isSitting", false, "isLeashed", false));
-        var wolf = fake(org.bukkit.entity.Wolf.class, sitting);
-        var before = NonCombatAbilityListener.Met.of(wolf);
-        assertEquals(before, NonCombatAbilityListener.Met.of(wolf), "nothing happened");
-        sitting.put("isSitting", true);
-        assertNotEquals(before, NonCombatAbilityListener.Met.of(wolf), "it sat down");
-        sitting.put("isSitting", false); sitting.put("isLeashed", true);
-        assertNotEquals(before, NonCombatAbilityListener.Met.of(wolf), "or was put on a lead");
-        assertFalse(before.frame());
-        assertTrue(NonCombatAbilityListener.Met.of(fake(org.bukkit.entity.ItemFrame.class, java.util.Map.of())).frame(), "a frame turns what hangs in it at every click");
-        assertFalse(NonCombatAbilityListener.Met.of(fake(org.bukkit.entity.Cow.class, java.util.Map.of("isLeashed", false))).sitting(), "what cannot sit does not");
+    /**
+     * A third review found that the pose of a pet told to sit is not there a tick later (the pet takes it up when it
+     * next thinks), so comparing the pose saw nothing. A click on one's own wolf, cat or parrot is the game's
+     * whatever it shows: there is nothing else such a click does.
+     */
+    @Test void aClickOnOnesOwnPetOnALeadOrOnAFrameIsTheGames() {
+        var me = java.util.UUID.randomUUID();
+        var player = fake(Player.class, java.util.Map.of("getUniqueId", me));
+        var state = new java.util.HashMap<String, Object>(java.util.Map.of("isTamed", true, "getOwnerUniqueId", me, "isLeashed", false, "isSitting", false));
+        var wolf = fake(org.bukkit.entity.Wolf.class, state);
+        var mine = NonCombatAbilityListener.Met.of(wolf, player);
+        assertTrue(mine.own() && mine.taken(NonCombatAbilityListener.Met.of(wolf, player), true), "one's own wolf, which shows nothing of it a tick later");
+        state.put("getOwnerUniqueId", java.util.UUID.randomUUID());
+        var theirs = NonCombatAbilityListener.Met.of(wolf, player);
+        assertFalse(theirs.own() || theirs.taken(NonCombatAbilityListener.Met.of(wolf, player), true), "somebody else's wolf does nothing for the click");
+        state.put("isTamed", false); state.put("getOwnerUniqueId", me);
+        assertFalse(NonCombatAbilityListener.Met.of(wolf, player).own(), "nor does a wild one");
+
+        var cow = new java.util.HashMap<String, Object>(java.util.Map.of("isLeashed", false));
+        var before = NonCombatAbilityListener.Met.of(fake(org.bukkit.entity.Cow.class, cow), player);
+        assertFalse(before.taken(NonCombatAbilityListener.Met.of(fake(org.bukkit.entity.Cow.class, cow), player), true), "a cow as it was");
+        assertTrue(before.taken(before, false), "what is no longer there a tick later was taken down by the click, as a knot on a fence is");
+        cow.put("isLeashed", true);
+        assertTrue(before.taken(NonCombatAbilityListener.Met.of(fake(org.bukkit.entity.Cow.class, cow), player), true), "it was put on a lead");
+        // A boat can be on a lead too, and is no creature.
+        var boat = new java.util.HashMap<String, Object>(java.util.Map.of("isLeashed", true));
+        var tied = NonCombatAbilityListener.Met.of(fake(org.bukkit.entity.Boat.class, boat), player);
+        boat.put("isLeashed", false);
+        assertTrue(tied.leashed() && tied.taken(NonCombatAbilityListener.Met.of(fake(org.bukkit.entity.Boat.class, boat), player), true), "a boat came off its lead");
+        assertTrue(NonCombatAbilityListener.Met.of(fake(org.bukkit.entity.ItemFrame.class, java.util.Map.of()), player).taken(null, true), "a frame turns what hangs in it at every click");
+    }
+
+    /**
+     * A led animal tied to a fence post, or to another creature, leaves the lead in no hand and the clicked thing as
+     * it was. The game says so itself when a lead is tied or untied, and the plugin keeps who and in which tick.
+     */
+    @Test void whoeverTiedOrUntiedALeadSinceTheClickUsedTheClickForThat() {
+        int[] tick = {100};
+        var leads = new NonCombatAbilityListener.Leads(() -> tick[0]);
+        var me = java.util.UUID.randomUUID(); var other = java.util.UUID.randomUUID();
+        int at = leads.now();
+        assertFalse(leads.since(me, at), "nothing was tied");
+        leads.tied(other);
+        assertFalse(leads.since(me, at), "somebody else tied theirs");
+        leads.tied(me);
+        assertTrue(leads.since(me, at), "tied in the tick of the click");
+        tick[0] = 101;
+        assertTrue(leads.since(me, at), "and still known a tick later, when it is asked");
+        assertFalse(leads.since(me, leads.now()), "a click in a later tick is another click");
+        leads.forget(me);
+        assertFalse(leads.since(me, at));
     }
 }

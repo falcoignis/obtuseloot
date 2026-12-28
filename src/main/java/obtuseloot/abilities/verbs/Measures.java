@@ -122,15 +122,12 @@ public final class Measures {
         held.timed = value; held.until = now + ticks;
     }
     /**
-     * A player has begun to crouch: a stride of theirs is their own step now, and not only at the next tick. Their own
-     * game holds them at an edge by the step it was last told of, so every tick that it is told sooner counts.
+     * What was lent for a time is over now, and goes as it would have gone when its time was up: eased back, shown
+     * and sounded. For a creature that turned on a player while it strode.
      */
-    public void crouch(LivingEntity body) {
-        var held = lent.get(new Key(body.getUniqueId(), Kind.STRIDE));
-        if (held == null || held.shown == held.kind.own) return;
-        held.from = held.shown = held.goal = held.kind.own; held.began = now - EASE;
-        server.set(body, held.kind, held.shown);
-        server.moved(body, CHANGE);
+    public void end(LivingEntity body, Kind kind) {
+        var held = lent.get(new Key(body.getUniqueId(), kind));
+        if (held != null && held.until >= 0) { held.until = -1; held.timed = kind.own; }
     }
     /** For as long as an item is worn. Of two that want one, whoever calls has chosen; each takes back only its own. */
     public Runnable keep(Player player, Kind kind, double value) {
@@ -243,6 +240,7 @@ public final class Measures {
         if (held.shown != held.kind.own) server.set(held.body, held.kind, held.kind.own);
         if (held.soft) { server.unhurt(held.body, false); if (falling) server.anew(held.body); }
         if (falling && held.kind.moves && held.shown != held.kind.own) server.moved(held.body, AHEAD);
-        held.shown = held.goal = held.kind.own; held.soft = false;
+        // Nothing is said of an end like this one, and what comes back afterwards (a worn reach in the next world) is said as a beginning.
+        held.shown = held.goal = held.said = held.kind.own; held.soft = false;
     }
 }

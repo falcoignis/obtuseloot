@@ -1258,10 +1258,13 @@ public final class Stage implements Listener {
                 near -> near instanceof org.bukkit.entity.Warden).isEmpty())
             event.setCancelled(true);
     }
-    /** A crouch is answered when it begins, not a tick later: the step of whoever strides is their own from then. */
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onCrouch(org.bukkit.event.player.PlayerInputEvent event) {
-        if (event.getInput().isSneak()) measures.crouch(event.getPlayer());
+    /**
+     * A creature that takes a player for its mark while it strides does not stride any more: nothing that is after a
+     * player is helped over a wall, also when it was after nobody when it was given the step (a wolf struck with it).
+     */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onHunted(org.bukkit.event.entity.EntityTargetLivingEntityEvent event) {
+        if (event.getTarget() instanceof Player && event.getEntity() instanceof LivingEntity body) measures.end(body, Measures.Kind.STRIDE);
     }
     /** Sculk that feels a step on itself is told by another way than what it hears; a hushed step is not felt either. */
     @EventHandler

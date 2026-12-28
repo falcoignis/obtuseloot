@@ -190,6 +190,22 @@ class OpenEndedEvolutionTest {
     }
 
     /**
+     * One ability opens one bench and pays for one, in the test world as in the plugin (2026-12-28). The first mirror
+     * of that rule asked by the act's name, which is another here than on a server, and so never held; nothing drove
+     * the test world with such an ability, so nothing noticed.
+     */
+    @Test void oneAbilityDoesOneBenchAndPaysForOneInTheTestWorldToo() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+            world.run(1);
+            long one = world.restsAfterClick("on_block_inspect tell holder.do-bench-loom");
+            assertTrue(one > 0, "a bench is done on a click, and paid for");
+            assertEquals(one, world.restsAfterClick("on_block_inspect tell holder.do-bench-stonecutter + holder.do-bench-loom"), "a second in the same ability is left undone and unpaid");
+            long push = world.restsAfterClick("on_block_inspect tell holder.do-push-up-3");
+            assertTrue(world.restsAfterClick("on_block_inspect tell holder.do-push-up-3 + holder.do-push-up-3") > push, "which is not so for an act a body can have two of");
+        }
+    }
+
+    /**
      * A dot on the holder's own locator bar shows the way as words do (2026-12-28): the holder sets out for what they
      * want when their item puts it on the bar, as when it says where the thing is, and not when it only strews flowers
      * about it or lets them see through what is behind it.

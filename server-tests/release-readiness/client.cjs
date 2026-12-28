@@ -2000,6 +2000,46 @@ async function play() {
     const before = (await request('snapshot')).mobs.warden.anger; await request('hurt', { type: 'generic', amount: 1 }); await sleep(2000); s = await request('snapshot');
     expect('R17-48:a-warden-does-not-hear-a-hushed-holder-being-hurt', before === 0 && s.mobs.warden.anger === 0 && me(s).health < 20 && s.offered.some(o => /^entity_damage by OLAlpha at 10,6\d,0 .*called off$/.test(o)),
       { before, after: s.mobs.warden.anger, health: me(s).health, offered: s.offered });
+    // R17-45 and R17-49 to R17-52: after the third review (2026-12-28), written before their first run. R17-45 and R17-52 are for what
+    // that review found and are first run on the build from before its fixes, where they have to fail. R17-50 and R17-51 are for two
+    // fixes of the second review that no check held (a warden smaller than usual, a crouch another plugin calls off); the build from
+    // before those fixes is the one from before the second review, and they have to fail there.
+    // R17-49 and R17-50: a warden at half its size. It hears from where its head was when it was made, which is now above it, so nothing
+    // of it stands in the block the game names. First the test: unhushed, it hears. The hush of R17-48 is waited out as above.
+    await request('case', { role: 'r17-hush-small-warden' }); await place(.5, 30.5); await request('state', { health: 20 }); await sleep(7000); await request('mob', { type: 'WARDEN', name: 'warden', x: 10.5, aware: true, scale: .5 }); await sleep(1500);
+    const smallCalm = (await request('snapshot')).mobs.warden.anger; await request('hurt', { type: 'generic', amount: 1 }); await sleep(2000); s = await request('snapshot');
+    expect('R17-49:a-warden-at-half-its-size-hears-a-player-being-hurt', smallCalm === 0 && s.mobs.warden.anger > 0 && s.offered.some(o => /^entity_damage by OLAlpha at 10,6\d,0 /.test(o) && !/called off$/.test(o)),
+      { calm: smallCalm, roused: s.mobs.warden.anger, offered: s.offered });
+    await request('case', { role: 'r17-hush-small-warden-2' }); await place(.5, 30.5); await request('state', { health: 20 }); await feat('tiptoe2', 'on_sneak tell holder.do-hush-10'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(500); await request('mob', { type: 'WARDEN', name: 'warden', x: 10.5, aware: true, scale: .5 }); await sleep(1500);
+    const smallBefore = (await request('snapshot')).mobs.warden.anger; await request('hurt', { type: 'generic', amount: 1 }); await sleep(2000); s = await request('snapshot');
+    expect('R17-50:a-warden-at-half-its-size-does-not-hear-a-hushed-holder', smallBefore === 0 && s.mobs.warden.anger === 0 && me(s).health < 20 && s.offered.some(o => /^entity_damage by OLAlpha at 10,6\d,0 .*called off$/.test(o)),
+      { before: smallBefore, after: s.mobs.warden.anger, health: me(s).health, offered: s.offered });
+    // R17-45: a click on one's own wolf tells it to sit, and that is all the click is for. First the test: a clicked cow opens the bench.
+    await request('case', { role: 'r17-bench-cow' }); await place(.5, 30.5); const calf = await cowAt({ x: 2.5 }); await feat('petter', 'on_entity_inspect tell holder.do-bench-loom'); await sleep(900);
+    A.window = null; await A.touch(calf); await sleep(700); const overCow = me(await request('snapshot')).open; if (A.window) await A.close(); await sleep(300);
+    await request('case', { role: 'r17-bench-pet' }); await place(.5, 30.5); const pet = (await request('mob', { type: 'WOLF', name: 'pet', owned: true, aware: true, x: 2.5 })).notes['mob:pet'];
+    await feat('petter2', 'on_entity_inspect tell holder.do-bench-loom'); await sleep(900); const stood = (await request('snapshot')).mobs.pet.sitting;
+    A.window = null; await A.touch(pet); await sleep(900); s = await request('snapshot');
+    expect('R17-45:a-click-that-seats-ones-own-wolf-opens-no-bench', overCow === 'LOOM' && stood === false && s.mobs.pet.sitting === true && me(s).open === 'CRAFTING' && A.window === null && !rests(s, 'petter2'),
+      { overCow, stood, sitting: s.mobs.pet.sitting, open: me(s).open, rests: rests(s, 'petter2') });
+    if (A.window) await A.close();
+    // R17-52: a wolf that is after nobody is struck. It turns on whoever struck it only after the blow, when the stride is already its
+    // own; from the moment it takes a player for its mark it strides no more. (Written before its first run. As first written, the same
+    // day, it asked that the wolf be refused the stride outright, for being a creature the game gives a measure of harm. That rule was
+    // dropped before this check ever passed or failed for the right reason: the first run on the new build showed that this server
+    // gives a cow the same measure (R17-5 failed), so the plugin now ends the stride when the creature turns, and the check asks that.)
+    await request('case', { role: 'r17-stride-wolf' }); await place(.5, 4.5); const wild = (await request('mob', { type: 'WOLF', name: 'wild', x: 2.5, health: 100, aware: true, difficulty: 'easy' })).notes['mob:wild'];
+    await feat('houndsman', 'on_strike tell target.do-stride-2-10'); await sleep(900); await A.attack(wild); await sleep(1800); s = await request('snapshot');
+    expect('R17-52:a-struck-wolf-that-turns-on-the-holder-strides-no-more', near(s.mobs.wild.step, .6) && s.mobs.wild.target === 'OLAlpha' && s.mobs.wild.health < 100 && rests(s, 'houndsman'),
+      { step: s.mobs.wild.step, target: s.mobs.wild.target, health: s.mobs.wild.health, rests: rests(s, 'houndsman') });
+    // R17-51: another plugin calls the crouch off (the probe does, as a lobby plugin would). The holder's own game crouches all the same
+    // and holds them at an edge by the step it knows, so the step is their own for as long as their game says they crouch.
+    await request('case', { role: 'r17-stride-crouch-called-off' }); await place(.5, 4.5); await feat('edge2', 'on_sneak tell holder.do-stride-2-20'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1200); const strode2 = me(await request('snapshot')).attributes.step_height;
+    await request('upright', { on: true }); await A.sneak(true); await sleep(400); s = await request('snapshot'); const calledOff = { strode: strode2, sneaking: me(s).sneaking, step: me(s).attributes.step_height };
+    await A.sneak(false); await request('upright', { on: false }); await sleep(1200); calledOff.standing = me(await request('snapshot')).attributes.step_height;
+    expect('R17-51:a-crouch-another-plugin-calls-off-still-gives-the-holder-their-own-step', near(calledOff.strode, 2.1) && calledOff.sneaking === false && near(calledOff.step, .6) && near(calledOff.standing, 2.1), calledOff);
     await request('case', { role: 'r17-done' });
   });
   await scenario('before-restart', async () => {

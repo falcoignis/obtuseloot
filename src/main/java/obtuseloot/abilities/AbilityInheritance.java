@@ -72,7 +72,7 @@ public final class AbilityInheritance {
     /** That many more abilities, each drawn evenly from what the item can use and does not have. */
     List<StoredAbilities.Entry> draw(Artifact item, List<StoredAbilities.Entry> held, int more, RandomGenerator random) {
         var entries = new ArrayList<>(held);
-        var change = new SenseMutation(random, 0, experience(item), inputs(item), skills(item, new StoredAbilities("", held)));
+        var change = fresh(item, held, random);
         for (int i = 0; i < more; i++) {
             var added = draw(item, entries, change, random);
             if (added != null) add(entries, added);
@@ -84,7 +84,12 @@ public final class AbilityInheritance {
     AbilityDefinition begin(AbilityDefinition chosen, Artifact item, RandomGenerator random) {
         if (!chosen.id().equals(SenseEffect.ID)) return chosen;
         // A founder's first part is drawn like any new part: from what its place has, the plain verbs among it.
-        return StoredAbilities.definition(sense(new SenseMutation(random, 0, experience(item), inputs(item), skills(item, new StoredAbilities("", List.of()))).begin()), registry);
+        return StoredAbilities.definition(sense(fresh(item, List.of(), random).begin()), registry);
+    }
+
+    /** What begins a new part for this item: on the occasions it can answer, with what it has seen and what it can do. */
+    SenseMutation fresh(Artifact item, List<StoredAbilities.Entry> held, RandomGenerator random) {
+        return new SenseMutation(random, 0, experience(item), inputs(item), skills(item, new StoredAbilities("", held)));
     }
 
     /** Null when the child cannot use it: a sense then listens to something else, any other ability is lost. */

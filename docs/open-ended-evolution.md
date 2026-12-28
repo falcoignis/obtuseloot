@@ -2593,11 +2593,39 @@ would not do. Neither adds worth to anything.
   in the plugin a click the game had a use for (a door, a lever, a torch placed) asks for nothing. The test world
   has no such clicks.
 - **One at a time (`Verb.once`).** Of `stride`, `hush` and `bench`, one ability does one for one body and a second
-  is left undone and unpaid (`Sense.sense`, which both worlds share; the test world answers `once` as the plugin
-  does).
+  is left undone and unpaid (`Sense.sense`, which both worlds share). Both worlds answer what an act is one of from
+  the same line (`ServerSurroundings.single`). Corrected the same day after a second review: as first written, the
+  test world's answer was never true, because it asked by the act's name and acts are named `verb:Noun` there. No
+  registered run was made on that build.
 
-One change is in what is born, in both worlds. A founder's first ability was, about one time in 150 for a pickaxe,
-a bare reading of its holder (the act drawn for it could not stand on the occasion drawn for it, and what was left
-told the holder only about themselves). It is now turned to something outside the holder, as every other first
-ability is (`SenseMutation.begin`). The draws made for every case that existed before are the same and in the same
-order.
+Two changes are in what is born, in both worlds.
+
+A new part of an ability was, about one time in 150 for a pickaxe's first ability, a bare reading of its holder (the
+act drawn for it could not stand on the occasion drawn for it, and what was left told the holder only about
+themselves). Such a reading is now turned to something around the holder and settled again
+(`SenseMutation.stood`), for a founder's first ability and for every part an item gains later. A birth is as it
+was. Corrected twice the same day, after a second and a third review. As first written, the turn was made for
+every reading that had lost its act, also one beside the holder that had always been left as it was, and the result
+was not settled, so that an item holding an ability whose act is done to a found thing could begin one that names
+that act where it can never be done. The correction of that then put the turn into every birth as well, which
+changed what any act becomes that cannot stand in a child (a creature carried, on an item that answers no click on
+a creature), and with it every later draw of such a birth, with no bench in it at all.
+
+Measured with the reviewers' two programs against the build before round 17's first review (`c551cfa`), and with
+the same result against `main` as the eleventh registered run had it (`38f147c`; the class that makes births and
+new parts was not changed between those two). A new part,
+200,000 seeds: with no bench among what can be drawn, the same part and the same state of the draw afterwards for
+every seed, with and without an ability that is done to a found thing (on the build between the first two reviews
+2,233 differed with such an ability held); with a bench among them the parts that drew a bench differ, as they
+must; no act that cannot stand and no bare reading of the holder in any case. Three births in a row, 240,000 lines
+(320,000 with a bench): the same sense and the same state of the draw afterwards on every line, with and without a
+bench, an ability done to a found thing, and an ability that has left the catalog (on the build between the second
+and third reviews 7,798, 7,951, 35,537 and 37,371 lines differed). So the births of every ability that existed
+before round 17 are drawn as they were in the eleven registered runs, apart from what a larger list of acts to draw
+from changes by itself.
+
+An act that can only be asked for with a click is not offered to an item whose every click the game takes: bows,
+crossbows, tridents, spears and shields (`AbilityActivationPolicy.asks`, `AbilityInheritance.skills`). They neither
+begin with a bench nor inherit one; in a child of that kind the reading that held it is a plain reading of the
+holder, as that of any act is which cannot stand where a child has it. The test world has no bows, so nothing
+changes there.

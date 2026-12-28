@@ -227,6 +227,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     // Added 2026-12-28 after the review of round 17: whom this probe, standing in for another plugin, lets open no screen; and how many of
     // the game's tellings of what happened (to anything that listens, other plugins included) were called off by anybody since the last case.
     private final Set<UUID> refused = new HashSet<>();
+    // Added 2026-12-28 after the third review of round 17: whose crouch this probe calls off, as a plugin that holds players in a lobby does.
+    private final Set<UUID> upright = new HashSet<>();
+    @EventHandler(priority = EventPriority.HIGHEST) public void upright(org.bukkit.event.player.PlayerToggleSneakEvent event) { if (event.isSneaking() && upright.contains(event.getPlayer().getUniqueId())) event.setCancelled(true); }
     private int silenced;
     @EventHandler(priority = EventPriority.HIGHEST) public void refuse(org.bukkit.event.inventory.InventoryOpenEvent event) { if (refused.contains(event.getPlayer().getUniqueId())) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR) public void told(org.bukkit.event.world.GenericGameEvent event) { if (event.isCancelled()) silenced++; }
@@ -348,7 +351,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var world = Bukkit.getWorlds().getFirst();
         switch (action) {
             case "case" -> { // clean slate: both players empty-handed in chunk 0, survival, visible, not OP
-                role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000); refused.clear(); silenced = 0; offered.clear();
+                role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000); refused.clear(); upright.clear(); silenced = 0; offered.clear();
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
@@ -390,6 +393,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 var mob = (Mob) world.spawnEntity(at, type); mob.setAware(Boolean.parseBoolean(request.getProperty("aware", "false"))); mob.setRemoveWhenFarAway(false);
                 if (request.getProperty("health") != null) { mob.getAttribute(Attribute.MAX_HEALTH).setBaseValue(Double.parseDouble(request.getProperty("health"))); mob.setHealth(Double.parseDouble(request.getProperty("health"))); }
                 if (Boolean.parseBoolean(request.getProperty("owned")) && mob instanceof Tameable pet) pet.setOwner(player);
+                if (request.getProperty("scale") != null) mob.getAttribute(Attribute.SCALE).setBaseValue(Double.parseDouble(request.getProperty("scale"))); // added 2026-12-28, third review of round 17
                 if (Boolean.parseBoolean(request.getProperty("angry")) && mob instanceof Wolf wolf) wolf.setAngry(true);
                 if (request.getProperty("target") != null) mob.setTarget(Bukkit.getPlayerExact(request.getProperty("target")));
                 mobs.put(name, mob); notes.put("mob:" + name, mob.getEntityId());
@@ -449,6 +453,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "time" -> world.setTime(Long.parseLong(request.getProperty("at")));
             // Added 2026-12-28 after the review of round 17. "refuse": another plugin that lets that player open no screen, as one
             // that tags fighters does. "drop": the player lets something fall, as by their own key. "offhand": something in the other hand.
+            case "upright" -> { if (Boolean.parseBoolean(request.getProperty("on", "true"))) upright.add(player.getUniqueId()); else upright.remove(player.getUniqueId()); }
             case "refuse" -> { if (Boolean.parseBoolean(request.getProperty("on", "true"))) refused.add(player.getUniqueId()); else refused.remove(player.getUniqueId()); }
             case "drop" -> player.dropItem(new ItemStack(Material.valueOf(request.getProperty("type")), Integer.parseInt(request.getProperty("amount", "1"))));
             case "offhand" -> player.getInventory().setItemInOffHand(new ItemStack(Material.valueOf(request.getProperty("type")), Integer.parseInt(request.getProperty("amount", "1"))));

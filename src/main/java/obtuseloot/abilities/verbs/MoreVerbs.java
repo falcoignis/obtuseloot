@@ -387,15 +387,19 @@ final class MoreVerbs {
          */
         static double more(int high) { return high - 0.5; }
         /**
-         * Whether the body is, carries or is ridden by one of what the game counts among the enemies of players, or
-         * is after a player now. A mount goes where its rider steers it, so a jockey's chicken is the zombie's legs.
+         * Whom a stride is never done to, whoever would allow it: every player but the holder, and what hunts
+         * players. A player's own game holds them at an edge by the step it was last told of, so for a moment after
+         * they crouch a higher step lets them walk off one, and somebody struck with it did not ask for it. The
+         * holder is always let have their own, whatever they carry or ride.
          */
+        static boolean refused(LivingEntity body, Player holder) { return !body.equals(holder) && (body instanceof Player || hunts(body)); }
         /**
-         * Whom a stride is never done to, whoever would allow it: what hunts players, and any player but the holder.
-         * A player's own game holds them at an edge by the step it was last told of, so for a moment after they
-         * crouch a higher step lets them walk off one, and somebody struck with it did not ask for it.
+         * Whether the body is, carries or is ridden by one of what the game counts among the enemies of players (a
+         * mount goes where its rider steers it, so a jockey's chicken is the zombie's legs), or is after a player
+         * now. A wolf that is after nobody is not refused, and turns on whoever struck it only after the blow: then
+         * its stride is taken back ({@code Stage.onHunted}). What kind of creature may turn on somebody cannot be
+         * asked of the game beforehand: some servers give a cow the same marks of it as a wolf.
          */
-        static boolean refused(LivingEntity body, Player holder) { return hunts(body) || body instanceof Player && !body.equals(holder); }
         static boolean hunts(LivingEntity body) {
             if (body instanceof org.bukkit.entity.Enemy || body.getVehicle() instanceof org.bukkit.entity.Enemy) return true;
             for (var rider : body.getPassengers()) if (rider instanceof org.bukkit.entity.Enemy) return true;

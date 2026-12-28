@@ -890,6 +890,15 @@ final class ModeledWorld implements AutoCloseable {
         player.goal = null; player.leader = null; player.form = null; player.need = null;
         return led;
     }
+    /** For tests: for how long the first player's pickaxe rests after one click on a block with exactly this ability. */
+    long restsAfterClick(String program) {
+        var player = players.getFirst();
+        wears(0, program);
+        for (var worn : player.worn) for (String rested : List.copyOf(worn.item.abilityRecoverySnapshot().keySet())) worn.item.setAbilityReadyAt(rested, 0);
+        later = 0;
+        input(player, AbilityTrigger.ON_BLOCK_INSPECT, null);
+        return Math.max(0, player.worn[0].item.abilitiesReadyAt() - ecosystem.pool().gameTick());
+    }
     /**
      * For tests: what the first player wears in that slot has exactly this ability from now on, a base one by its id or
      * an evolved one by its program, and no occasion is let pass unanswered for a trial.
