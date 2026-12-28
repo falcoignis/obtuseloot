@@ -43,7 +43,7 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -90,6 +90,44 @@ public final class Bonds {
         boolean tintTaken(Player player);
         /** Whether the border of the world the player is in has grown, shrunk or shifted a moment ago. */
         boolean borderMoves(Player player);
+        /** Whether the player has a locator bar that could show anything: the world lets it, and their own reach for it is not nothing. */
+        boolean bar(Player player);
+        /**
+         * A thing there that nobody sees, hears or can touch, that no stopped server keeps, and that only the viewer's
+         * game is told of; null when there can be none. It shows nowhere yet, and in that color once it does.
+         */
+        LivingEntity dot(Player viewer, Location at, String color);
+        /** From now on it shows on the locator bar of whoever's game is told of it, from that many blocks off. */
+        void shine(LivingEntity dot, double far);
+        /** It is there now, if it could be brought there. */
+        boolean move(LivingEntity dot, Location to);
+        /** It is out of the world, wherever it was and whether or not the world there is awake. */
+        void undot(LivingEntity dot);
+        /** Whether that is dead and not merely out of sight: killed, or a player who left. One the world put away with its ground is not. */
+        boolean slain(Entity thing);
+        /** The same creature as the world has it now, when the world put it away and took it out again meanwhile; null while it is put away. */
+        Entity again(Entity thing);
+        /** Whether the world there is awake: things that stand there live from tick to tick. */
+        boolean lively(Location at);
+        /**
+         * Whether the viewer is to learn nothing of where that is: they may not see it, it is unseen, or it is a
+         * player the game itself would show on no bar from where the viewer stands (crouching, unseen, under a head,
+         * looking on, or farther off than they are let show).
+         */
+        boolean hidden(Player viewer, Entity thing);
+        /**
+         * Whether that block is a wall to see through: a whole block that lets no light by, keeps nothing inside,
+         * stands and carries a walker exactly as the game's unseen block does, and has something other than a wall on
+         * at least one side. One walled in on every side is one a server may have told no game the truth of (ore is
+         * hidden so), and taking a window back would tell it.
+         */
+        boolean wall(Location at);
+        /** Shows the viewer nothing in those blocks, which stand as they stood. Nothing in the world changes. */
+        void unseen(Player viewer, Collection<Location> at);
+        /** Shows the viewer what is really in those blocks. */
+        void real(Player viewer, Collection<Location> at);
+        /** The block the player is breaking now, or null. */
+        Location digs(Player player);
     }
 
     private static Bonds live;
@@ -108,7 +146,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -122,6 +160,8 @@ public final class Bonds {
         for (var patch : strewn) wilt(patch);
         for (var sky : skies.values()) if (sky.shown >= 0 && sky.player.isOnline()) server.sky(sky.player, null);
         for (var tint : tints.values()) if (tint.ours && tint.player.isOnline()) server.tint(tint.player, null);
+        for (var mark : List.copyOf(marks.values())) unmark(mark, false);
+        for (var pane : List.copyOf(panes.values())) shut(pane, false);
         lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear();
         if (live == this) live = null;
     }
@@ -138,6 +178,8 @@ public final class Bonds {
         var light = lights.get(id);
         if (light != null) { dark(light); light.until = -1; light.timed = 0; if (light.keeps.isEmpty()) lights.remove(id); }
         strewn.removeIf(patch -> { if (!patch.player.equals(player)) return false; wilt(patch); return true; });
+        var mark = marks.get(id); if (mark != null) unmark(mark, false);
+        var pane = panes.get(id); if (pane != null) shut(pane, false);
         // Another world has another sky: the one that runs out is over, the one an item keeps comes again there.
         var sky = skies.get(id);
         if (sky != null) { sky.until = -1; sky.timed = -1; if (sky.shown >= 0 && player.isOnline()) server.sky(player, null); sky.shown = -1; if (sky.keeps.isEmpty()) skies.remove(id); }
@@ -755,5 +797,215 @@ public final class Bonds {
             for (Location plant : patch.plants) server.real(viewer, plant);
         }
         if (patch.player.isOnline()) server.cue(patch.player, patch.plants.getFirst(), Cue.WILT, 1);
+    }
+
+    // ------------------------------------------------------------------ a dot on the holder's own locator bar
+
+    /** A thing nobody sees stands for something its holder's locator bar shows, and for nobody else's. */
+    private static final class Mark {
+        final Player player; final String color; final long began, until;
+        /** The creature it goes with, or null for a place; and where the thing is, or was last known to be. */
+        Entity follows; Location at;
+        /** What stands for it (null while none could be made), where that stands, when it begins to show, and whether it does. */
+        LivingEntity dot; Location stands; long shines; boolean shone;
+        Mark(Player player, Entity follows, String color, Location at, long began, long until) {
+            this.player = player; this.follows = follows; this.color = color; this.at = at; this.began = began; this.until = until;
+        }
+    }
+    private final Map<UUID, Mark> marks = new HashMap<>();
+    /**
+     * From how far off the dot shows; how near its holder a thing must be for the dot to stand in the thing itself
+     * (well within the first, so that it never stands where it shows nothing); how near a second mark is the same
+     * mark; and how far from its holder the dot is kept otherwise: one chunk at most, where the world is awake
+     * wherever anybody is.
+     */
+    static final double SEEN_FROM = 512, IN_ITSELF = 384, SAME = 2, HELD = 16;
+    private static final int FOLLOWS_EVERY = 5, SHINES_AFTER = 2;
+    /** Whether a dot could show on the player's locator bar at all. */
+    public boolean mayMark(Player player) { return player.isOnline() && !player.isDead() && server.bar(player); }
+    /** Whether the player is to learn nothing of where that is ({@link Server#hidden}). */
+    public boolean hides(Player player, Entity thing) { return server.hidden(player, thing); }
+    /** Whether the player's bar shows that place, or that creature, already: then a second mark has nothing to add. */
+    public boolean marked(Player player, Location at, Entity follows) {
+        var mark = marks.get(player.getUniqueId());
+        if (mark == null) return false;
+        if (follows != null || mark.follows != null) return follows != null && follows.equals(mark.follows);
+        return Objects.equals(mark.at.getWorld(), at.getWorld()) && mark.at.distanceSquared(at) <= SAME * SAME;
+    }
+    /**
+     * That place, or that creature wherever it goes, is on the player's locator bar for so long, and on nobody else's.
+     * One at a time: a new mark takes the place of the one before.
+     */
+    public void mark(Player player, Location at, Entity follows, String color, long ticks) {
+        if (!mayMark(player) || ticks <= 0 || !Objects.equals(player.getWorld(), at.getWorld())) return;
+        var before = marks.get(player.getUniqueId());
+        if (before != null) unmark(before, true);
+        var mark = new Mark(player, follows, color, at.clone(), now, now + ticks);
+        if (!stand(mark)) return;
+        marks.put(player.getUniqueId(), mark);
+        server.cue(player, player.getLocation(), Cue.MARKED, 1);
+    }
+    /**
+     * Where the dot stands for a thing there, or null when there is nowhere better than where it stands. In the thing,
+     * while the world is awake there and the holder is near enough for a dot there to show. A thing only lives where
+     * the world is awake, one that does not live is on nobody's bar, and no dot shows from farther than
+     * {@link #SEEN_FROM}; so for a thing farther off the dot stands on the straight way to it, a chunk from its
+     * holder, and goes along with them. The bar shows the way all the same. Never in the holder's own place: a dot
+     * there points nowhere.
+     */
+    private Location spot(Player player, Location at) {
+        var here = player.getLocation();
+        var way = at.toVector().subtract(here.toVector());
+        double far = way.length();
+        if (far < IN_ITSELF && server.lively(at)) return at;
+        for (double step : new double[] {HELD, HELD / 4}) {
+            if (far <= step) continue;
+            var near = here.clone().add(way.clone().multiply(step / far));
+            if (server.lively(near)) return near;
+        }
+        return null;
+    }
+    /** Makes what stands for it, anew if there was one. False when none can be made now. */
+    private boolean stand(Mark mark) {
+        if (mark.dot != null) server.undot(mark.dot);
+        var spot = spot(mark.player, mark.at);
+        mark.stands = spot != null ? spot : mark.player.getLocation();
+        mark.dot = server.dot(mark.player, mark.stands, mark.color);
+        mark.shines = now + SHINES_AFTER; mark.shone = false;
+        return mark.dot != null;
+    }
+    private void marks() {
+        for (var mark : List.copyOf(marks.values())) {
+            Player player = mark.player;
+            // A creature that died is followed no further. One the world put away, because nobody is near it, stays on the bar where it
+            // was last known, and is followed again when the world takes it out again.
+            if (!player.isOnline() || now >= mark.until || mark.follows != null && server.slain(mark.follows) || !Objects.equals(player.getWorld(), mark.at.getWorld())) { unmark(mark, false); continue; }
+            if (mark.follows != null && !mark.follows.isValid() && (now - mark.began) % FOLLOWS_EVERY == 0) {
+                var again = server.again(mark.follows);
+                if (again != null) mark.follows = again;
+            }
+            boolean there = mark.follows != null && mark.follows.isValid();
+            // Whoever hid meanwhile is on no bar, as the game has it for its own.
+            if (there && (!Objects.equals(mark.follows.getWorld(), player.getWorld()) || server.hidden(player, mark.follows))) { unmark(mark, false); continue; }
+            // A thing that was only just made shows nowhere: the game joins it to nobody's bar before it has lived a tick.
+            if (mark.dot != null && !mark.shone && now >= mark.shines && mark.dot.isValid()) { server.shine(mark.dot, SEEN_FROM); mark.shone = true; }
+            if ((now - mark.began) % FOLLOWS_EVERY != 0) continue;
+            if (there) mark.at = mark.follows.getLocation();
+            // The world went to sleep about it (its holder is far off now): it is made anew where the world is awake. Where none
+            // can be made at this moment (the ground about its holder is not there yet), the mark is kept and it is tried again.
+            if (mark.dot == null || !mark.dot.isValid()) { stand(mark); continue; }
+            var spot = spot(player, mark.at);
+            if (spot != null && spot.distanceSquared(mark.stands) > 1e-4 && server.move(mark.dot, spot)) mark.stands = spot;
+        }
+    }
+    /** {@code quiet}: another takes its place at once, so its going is not shown. */
+    private void unmark(Mark mark, boolean quiet) {
+        marks.remove(mark.player.getUniqueId(), mark);
+        // Whether or not the world is awake about it: one that is only asleep would wake with it.
+        if (mark.dot != null) server.undot(mark.dot);
+        if (!quiet && mark.player.isOnline()) server.cue(mark.player, mark.player.getLocation(), Cue.MARK_OVER, 1);
+    }
+
+    // ------------------------------------------------------------------ walls that are not seen, by one pair of eyes
+
+    /** A block, by where it is. */
+    private record At(int x, int y, int z) {
+        static At of(Location at) { return new At(at.getBlockX(), at.getBlockY(), at.getBlockZ()); }
+    }
+    /** The walls along a line away from one player are not seen by them, block by block outward, and seen again block by block inward. */
+    private static final class Pane {
+        final Player player; final Location from; final List<List<Location>> rings; final Set<At> blocks = new HashSet<>(); final long began, until;
+        /** How many rings are unseen now, from the near end outward. */
+        int shown;
+        Pane(Player player, Location from, List<List<Location>> rings, long began, long until) {
+            this.player = player; this.from = from; this.rings = rings; this.began = began; this.until = until;
+            for (var ring : rings) for (Location block : ring) blocks.add(At.of(block));
+        }
+    }
+    private final Map<UUID, Pane> panes = new HashMap<>();
+    /** How deep a window reaches at most. */
+    public static final int DEEPEST = 12;
+    public boolean windowed(Player player) { return panes.containsKey(player.getUniqueId()); }
+    /**
+     * The walls about a line from there along that way, so many blocks deep, by how far along the line they are:
+     * the line's own blocks, or with {@code wide} also one block to every side of it. {@code spare}: a block that
+     * stays what it is whatever it is, or null. The block the player is breaking stays what it is too: their game
+     * would stop breaking what it no longer sees.
+     */
+    private List<List<Location>> shaft(Player player, Location from, Vector along, int deep, boolean wide, Location spare) {
+        var rings = new ArrayList<List<Location>>();
+        if (along.lengthSquared() < 1e-9) return rings;
+        var step = along.clone().normalize();
+        var spared = new HashSet<At>();
+        if (spare != null) spared.add(At.of(spare));
+        var dug = server.digs(player);
+        if (dug != null && Objects.equals(dug.getWorld(), from.getWorld())) spared.add(At.of(dug));
+        var seen = new HashSet<At>();
+        int side = wide ? 1 : 0;
+        for (int ahead = 1; ahead <= Math.clamp(deep, 0, DEEPEST); ahead++) {
+            var ring = new ArrayList<Location>();
+            var middle = from.clone().add(step.clone().multiply(ahead));
+            for (int x = -side; x <= side; x++) for (int y = -side; y <= side; y++) for (int z = -side; z <= side; z++) {
+                var block = new Location(from.getWorld(), middle.getBlockX() + x, middle.getBlockY() + y, middle.getBlockZ() + z);
+                var at = At.of(block);
+                if (!spared.contains(at) && seen.add(at) && server.wall(block)) ring.add(block);
+            }
+            rings.add(ring);
+        }
+        return rings;
+    }
+    /** Whether there is any wall along that line to see through. */
+    public boolean walled(Player player, Location from, Vector along, int deep, boolean wide, Location spare) {
+        return shaft(player, from, along, deep, wide, spare).stream().anyMatch(ring -> !ring.isEmpty());
+    }
+    /**
+     * The walls along that line are not seen by the player, and by nobody else, for so long. Nothing in the world
+     * changes: the blocks are what they were, for everyone and for every purpose but the look of them. One at a time.
+     */
+    public void window(Player player, Location from, Vector along, int deep, boolean wide, Location spare, long ticks) {
+        if (!player.isOnline() || player.isDead() || windowed(player) || ticks <= 0) return;
+        var rings = shaft(player, from, along, deep, wide, spare);
+        if (rings.stream().allMatch(List::isEmpty)) return;
+        var pane = new Pane(player, from.clone(), rings, now, now + ticks);
+        panes.put(player.getUniqueId(), pane);
+        server.cue(player, player.getLocation(), Cue.WINDOW, 1);
+        panes(pane);
+    }
+    private void panes() { for (var pane : List.copyOf(panes.values())) panes(pane); }
+    private void panes(Pane pane) {
+        Player player = pane.player;
+        if (!player.isOnline() || !Objects.equals(player.getWorld(), pane.from.getWorld())) { panes.remove(player.getUniqueId(), pane); return; }
+        if (now < pane.until) {
+            // Opening: one block deeper every tick, away from the holder.
+            while (pane.shown < pane.rings.size() && now >= pane.began + pane.shown) {
+                var ring = pane.rings.get(pane.shown++);
+                // What was a wall when the window began may be none now: something blew it open, or it fell.
+                ring.removeIf(block -> !server.wall(block));
+                if (!ring.isEmpty()) server.unseen(player, ring);
+            }
+            return;
+        }
+        // Closing: the farthest first.
+        int left = (int) Math.max(0, pane.rings.size() - 1 - (now - pane.until));
+        while (pane.shown > left) {
+            var ring = pane.rings.get(--pane.shown);
+            if (!ring.isEmpty()) server.real(player, ring);
+        }
+        if (pane.shown == 0) { panes.remove(player.getUniqueId(), pane); server.cue(player, player.getLocation(), Cue.WINDOW_OVER, 1); }
+    }
+    /** Everything is seen again at once. {@code shown}: whether its going is shown. */
+    private void shut(Pane pane, boolean shown) {
+        panes.remove(pane.player.getUniqueId(), pane);
+        if (!pane.player.isOnline() || !Objects.equals(pane.player.getWorld(), pane.from.getWorld())) return;
+        for (int ring = 0; ring < pane.shown; ring++) if (!pane.rings.get(ring).isEmpty()) server.real(pane.player, pane.rings.get(ring));
+        if (shown) server.cue(pane.player, pane.player.getLocation(), Cue.WINDOW_OVER, 1);
+    }
+    /**
+     * The player began to break a block. If it is one of their window, the window is over at once: their game
+     * cannot break what it does not see, and the server would wait for it.
+     */
+    public void touched(Player player, Location block) {
+        var pane = panes.get(player.getUniqueId());
+        if (pane != null && Objects.equals(block.getWorld(), pane.from.getWorld()) && pane.blocks.contains(At.of(block))) shut(pane, true);
     }
 }

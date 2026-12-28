@@ -293,10 +293,10 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
 - **Any line can come by any verb** (`AbilityRegistry.skills`, since the first server run): the verbs are offered to
   every `SenseMutation` beside what the line's own base abilities do. `withoutVerbs()` leaves them out for a world that
   cannot bring about what they do; `ModeledWorld` uses it until it models them.
-- **What the test world lets the verbs do** (`ModeledWorld.verb`, test code; 2026-12-28): twelve of the 31 earn
+- **What the test world lets the verbs do** (`ModeledWorld.verb`, test code; 2026-12-28): thirteen of the 33 earn
   something there (push, toss, put, recall, lure, tether, carry, hold, give in a fight or by an effect; soar, bounce
-  and a lighter weight at a hard landing, `ModeledWorld.falls`). The other nineteen are places on an item that do
-  nothing it counts. A new verb is given what it physically does there when it is added, wherever the test world has
+  and a lighter weight at a hard landing, `ModeledWorld.falls`; beacon shows the way to a wanted thing as words do,
+  `ModeledWorld.shows`). The other twenty are places on an item that do nothing it counts. A new verb is given what it physically does there when it is added, wherever the test world has
   the means, and that is written into `docs/open-ended-evolution.md` before the next registered run. A hard landing
   goes in the server's order there: what spares it first, then a waiting spring, then a ward, which if it takes the
   landing whole leaves nothing for anyone else to answer, and whatever an evolved ability does in answer comes too
@@ -389,15 +389,18 @@ highest block; `LocalInheritancePool.prune` runs once a tick.
 
 ## 3d. Where the later verbs keep what they do (rounds 9 to 14, 2026-12-27)
 
-Section 3b describes round 6 and its counts are history. As of round 14 `Verbs` registers 31 verbs and
-`AbilityRegistry.starters()` has 39 programs; the status file has each round. Most verbs added after round 6 are in
+Section 3b describes round 6 and its counts are history. As of round 16 `Verbs` registers 33 verbs and
+`AbilityRegistry.starters()` has 41 programs; the status file has each round. Most verbs added after round 6 are in
 `abilities/verbs/MoreVerbs`. What they begin is kept by three classes, each written against a small `Server`
 interface of its own so that it is tested without a server, and each implemented by `Stage`, which is still the
 only class that touches the server for a verb:
 
 - **`Bonds`**: what joins two things for a while (a carried creature, a ride, a line, a likeness, a shot and its
   holder's eyes) and what only one player is shown (light, flowers, an hour of the sky, and since round 14 the red
-  edge of sight, which is a world border of the player's own lying where the world's does).
+  edge of sight, which is a world border of the player's own lying where the world's does). Since round 16 also a
+  dot on the player's own locator bar (`Bonds.Mark`: an armor stand only their game is told of, kept within reach of
+  the bar by `Bonds.spot`) and walls they do not see (`Bonds.Pane`: block changes sent to one game, of blocks that
+  are open on some side only, `Stage.wall`; the block a player is breaking is in `Stage.digging`).
 - **`Aloft`** (round 13): a glide without wings and landings that throw back up. Also the fall that is spared to
   whoever leaves in the air: `Stage` writes it on the player (`obtuseloot:spared_fall`) and spares it when they are
   back (`Stage.seenAgain`).

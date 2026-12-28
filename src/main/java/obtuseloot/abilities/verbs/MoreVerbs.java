@@ -6,6 +6,7 @@ import obtuseloot.abilities.sense.Sense.Reach;
 import obtuseloot.protection.Ask;
 import org.bukkit.Location;
 import org.bukkit.entity.Animals;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -432,6 +433,76 @@ final class MoreVerbs {
             double depth = depth(value("how", args));
             // Of two items that want it, the deeper has its way.
             return new Sense.Kept(name(), "tint", depth, () -> { var bonds = Bonds.live(); return bonds == null ? () -> { } : bonds.keepTint(player, depth); });
+        }
+    }
+
+    // ------------------------------------------------------------------ shown to the holder alone (2026-12-28), kept by Bonds
+
+    /** The colors a dot can have, each a dye of the game's. Kin have the same. */
+    static final List<String> HUES = List.of("white", "yellow", "orange", "red", "purple", "blue", "cyan", "green");
+
+    /**
+     * A thing the item found, or a creature its holder met, is on the holder's own locator bar for a while: the game's
+     * own bar above the hotbar points the way to it, and goes with a creature wherever it goes. Nobody else's bar shows
+     * it, and nothing is done to the thing or the creature, so nobody is asked. A player is on it only for as long as
+     * the game itself would show them on a bar: whoever crouches, is unseen or wears a head is on none.
+     */
+    static final class Beacon extends Verb {
+        Beacon() { super(new Sense.Skill("beacon", Set.of(Reach.TOWARD, Reach.MET), List.of(Dial.of("color", HUES), Dial.count("lasts", 10, 120)), false, false, false), 40, 1, "lasts"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "puts it on your locator bar in " + value("color", args) + " for " + seconds(count("lasts", args)); }
+        @Override public String noun(List<String> args) { return title(value("color", args)) + " Bearing"; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || !bonds.mayMark(player)) return null;
+            var follows = doing.subject() instanceof Entity entity && entity != player ? entity : null;
+            if (follows != null && (!follows.isValid() || follows.isDead() || !follows.getWorld().equals(player.getWorld()) || bonds.hides(player, follows))) return null;
+            var at = follows != null ? follows.getLocation() : place(doing);
+            // What the bar shows already is not put on it again.
+            if (bonds.marked(player, at, follows)) return null;
+            return doing(doing, args, () -> bonds.mark(player, at, follows, value("color", args), count("lasts", args) * 20L));
+        }
+    }
+
+    /**
+     * The walls before the holder, or behind a thing their item found, are not seen by them for a while: they look
+     * through them, and nobody else sees any difference. Shown only: every block is what it was, for everyone and for
+     * every purpose but the look of it, so nobody is asked. Only whole blocks that keep nothing inside and are open on
+     * some side are seen through, and the thing found stays itself. It opens away from the holder and closes back
+     * toward them, and it is over at once when the holder begins to break a block of it.
+     *
+     * <p>What the holder's game is shown in their place is the game's own unseen block, which stands as any wall and
+     * which no game can break: so a holder's game never breaks sooner than the server lets it. (Glass was the first
+     * thought. A game that believes in glass breaks it in half a second, whatever is really there.)
+     *
+     * <p>Behind the thing and not before it: an item finds only what its holder could see, so nothing stands between
+     * the two (seen on a server, 2026-12-28: a thing inside a wall was not found at all).
+     */
+    static final class Window extends Verb {
+        Window() {
+            super(new Sense.Skill("window", Set.of(Reach.HOLDER, Reach.TOWARD), List.of(Dial.count("deep", 3, Bonds.DEEPEST), Dial.of("size", List.of("narrow", "wide")), Dial.count("lasts", 3, 20)), false, false, false), 60, 4, "lasts");
+        }
+        private static boolean wide(List<String> args, Verb verb) { return verb.value("size", args).equals("wide"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return (wide(args, this) ? "lets you see through the walls " : "opens a peephole through the walls ") + (self ? "before you, " : "behind it, ") + count("deep", args) + " blocks deep, for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) { return wide(args, this) ? "Window" : "Peephole"; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || player.isDead() || bonds.windowed(player)) return null;
+            var eyes = player.getEyeLocation();
+            // The middle of the thing, as the holder sees it: of the block, or of the creature's body.
+            Location to = doing.self() ? null : doing.subject() instanceof Entity entity ? entity.getLocation().add(0, entity.getHeight() / 2, 0) : place(doing).add(0, 0.5, 0);
+            if (to != null && !to.getWorld().equals(eyes.getWorld())) return null;
+            // From their eyes the way they look, or from the thing onward the way they see it; the thing stays what it is.
+            var from = to == null ? eyes : to;
+            var along = to == null ? eyes.getDirection() : to.toVector().subtract(eyes.toVector());
+            int deep = count("deep", args);
+            boolean wide = wide(args, this);
+            // Where there is no wall, there is nothing to see through.
+            if (!bonds.walled(player, from, along, deep, wide, to)) return null;
+            return doing(doing, args, () -> bonds.window(player, from, along, deep, wide, to, count("lasts", args) * 20L));
         }
     }
 }

@@ -189,6 +189,23 @@ class OpenEndedEvolutionTest {
         assertEquals(0, ModeledWorld.springsFor(0.5, 5), "what takes less than a point is no hard landing");
     }
 
+    /**
+     * A dot on the holder's own locator bar shows the way as words do (2026-12-28): the holder sets out for what they
+     * want when their item puts it on the bar, as when it says where the thing is, and not when it only strews flowers
+     * about it or lets them see through what is behind it.
+     */
+    @Test void aDotOnTheLocatorBarShowsTheWayAsWordsDo() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+            world.run(1);
+            for (int slot = 0; slot < 6; slot++) world.wears(slot, "on_hurt tell holder.do-show-flame-spiral");
+            assertTrue(world.led("on_world_scan tell holder/near:KIND[]:8.where"), "told where it is");
+            assertTrue(world.led("on_world_scan tell holder/near:KIND[]:8.do-beacon-red-30"), "shown on the bar");
+            assertFalse(world.led("on_world_scan tell holder/near:KIND[]:8.do-strew-poppy"), "flowers about it are no way to it");
+            assertFalse(world.led("on_world_scan tell holder/near:KIND[]:8.do-window-6-wide-5"), "nor is seeing through what is behind it, here");
+            assertFalse(world.led("on_world_scan tell holder/near:KIND[]:2.do-beacon-red-30"), "what the item does not find is not on the bar");
+        }
+    }
+
     /** The owner's rule of 2026-12-26: against items made by hand, finding and safety both count. */
     @Test void againstTheKitFindingAndSafetyBothCount() {
         // Trips led and health lost in the last third, for four seeds.

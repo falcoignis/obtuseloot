@@ -1,5 +1,64 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: round 16: a dot on one's own locator bar, and walls one sees through; two reviews, both changed the design
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **What:** two more plain acts, both shown to the holder alone and changing nothing in the world. `beacon`
+  (starter "Hunter's Bearing", on striking a creature): a found thing, or a creature the holder met, is on the
+  holder's own locator bar for 10 to 120 seconds, in one of eight colors, and goes with a creature. `window`
+  (starter "Thin Walls", a helmet, on crouching): the holder does not see the walls before them, or behind a found
+  thing, 3 to 12 blocks deep for 3 to 20 seconds, wide or narrow. The grammar has 33 acts and 41 starters; the
+  hand-made base abilities are still 57. Written up in `docs/abilities-that-act.md` ("A dot on one's own locator
+  bar, and walls one sees through").
+- **How, in a line each:** the dot is an armor stand nobody sees, of which only the holder's game is told, so the
+  game puts it on that one bar. The walls are shown to the holder's game as the game's unseen block (the barrier)
+  and as themselves again afterwards; no block changes.
+- **Changed before merge, by what a server and two reviews showed.** First run on a server: a thing inside a wall is
+  never found (an item finds what its holder could see), so a window toward a found thing opens the walls behind it,
+  not before it. My own reading: a game that believes a wall is glass breaks it in half a second, which is what an
+  anticheat's fast-break check looks for; a game cannot break a barrier at all, so walls are shown as that and the
+  color dial became a size dial. First review (two reviewers, eleven findings, all checked against the code and the
+  server's jar): a marker left standing where the world only slept; a mark ending a few chunks from its thing; a
+  hidden player (crouching, unseen, under a head, vanished) staying on the bar; taking a window back telling the
+  holder's game what a server's ore hiding had kept from it; a block already being broken turning under the holder;
+  a line aimed at a thing's foot; glass over what had become air. Second review of the fixes (seven findings): a
+  thing farther than a dot shows from, while the world is awake there, showed nothing; a double slab counted as an
+  open side beside a hidden block; three narrow races. All fixed, each with a unit test, and with a server check
+  where a server can show it.
+- **What a window does not do, on purpose:** a block with wall on every side is left alone, so a wall more than two
+  blocks thick stays solid in its middle. That is the price of not undoing Paper's ore hiding: such blocks are the
+  ones a server tells no game the truth of.
+- **For whoever runs the server (in the document, and worth knowing):** with Paper's anti-xray engine mode 2 or 3
+  the holder sees the server's false ore through a window (nothing true is told); a plugin that hides ore by line of
+  sight is undone for the blocks of one window. The plugin cannot know of either setting. The remedy is the one that
+  exists for every act: deny `obtuseloot.verb.window`, in one world if only one is so set.
+- **Test world:** `beacon` toward a found thing leads a holder as words do (`ModeledWorld.shows`); `window` has no
+  case there (no walls). Thirteen of the 33 acts earn something there. Nothing in selection changed. Written up in
+  `docs/open-ended-evolution.md` before the next registered run.
+- **Development seeds 221 to 226** (not a registered result; 12 of 12 jobs clean): in the changing world with the
+  aids, trips led 3.72 before and 6.41 now (kit 5.75), wants met up, and health lost up from 74 to 87 (kit 112); six
+  of 28 cells past twice their error. It reads like a second way to lead: more finding, and more harm because two
+  more acts that protect nobody share the items. Not established; the eleventh registered run says.
+- **Checks:** quick tier 1,278 tests, 0 failures, 0 errors, 5 skipped, on the final state. On a Purpur 26.2 server
+  with files: 31 of 31 play checks (30 of them new, R16-1 to R16-16 and R16-20 to R16-32) and 8 of 8 after a
+  restart, on the final jar. Every check that was new or changed after a review was first run on the build before
+  its fix and failed there (12 after the first review, 2 after the second). One failure on the way was the script's
+  (it expected six equipment slots; the game has eight) and is recorded with a dated note. The whole kit on the final jar: play 341 of 341 on files, SQLite and MySQL, storage runs passed on all three,
+  42 of 42 beside WorldGuard and 44 of 44 beside GriefPrevention, 8 of 8 after a restart every time. Its first
+  whole run on files gave 339 of 341: one more script mistake (a check that looks "where no wall is" met a block an
+  earlier scenario leaves behind), corrected with a dated note. Slow tier 56 tests, 0 failures, 8 skipped. The
+  fixes after the second review were checked by their tests and on a server, not by a third reviewer.
+- **Not verified here:** how either looks on a real screen (no graphical client); anything beside Vulcan or any
+  anticheat; anything on a server that hides ore. The reasoning for the last two is from the game's and Paper's own
+  code, read by the reviewers and by me.
+- **My decisions, the owner's to overturn:** a window asks no claims plugin, because it changes nothing (it does let
+  its holder look into a room behind a wall, another player's included, for a few seconds); the unseen block in
+  place of glass, so no colored windows; thick walls stay solid in their middle; a dot never shows a player the game
+  itself would not show; the dot's shape is the game's second one ("bowtie") so it is not taken for a player; costs
+  40 and 60 ticks, set by hand like the others; the next registered run is the eleventh, on seeds 1401 to 1412,
+  fixed in writing first.
+
 ## 2026-12-28: round 15: the test world is given what three acts do about falls, and two faults in it since round 6 are corrected
 
 No tag. Nothing here was asked of the owner and nothing waits on them. Test code and documents only: nothing the

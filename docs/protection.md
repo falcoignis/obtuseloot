@@ -122,6 +122,7 @@ The plain acts of evolved abilities:
 | flare | nothing: a burst shown in players' games that never takes place on the server | none |
 | weight, slide | the holder, or a creature the holder met | harm for a creature, unless a blow between the two set the ability off; none for the holder |
 | reach, tint | the holder: how far their hands reach, and what their own game draws at the edges of their sight | none for the act: every click a longer reach makes possible is asked about as any click is |
+| beacon, window | nothing in the world: a marker of which only the holder's game is told, on their own locator bar; walls the holder alone does not see, which stay what they are | none: nothing is done to the thing, the creature or the blocks, and a block of a window is broken, or not, as the block it is |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is
