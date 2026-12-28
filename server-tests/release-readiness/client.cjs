@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], borders: [], x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     // Corrected 2026-12-27: a new connection looks through the player's own eyes. The view the last connection ended with named that connection's entity number, so a player who came back after any view said nothing more of where they were (R13-15 in the whole run).
     this.camera = undefined;
@@ -35,6 +35,11 @@ class Player {
     c.on('window_items', p => { if (this.window && p.windowId === this.window.id) Object.assign(this.window, { items: p.items.map(slotText), stateId: p.stateId }); });
     c.on('set_slot', p => { if (this.window && p.windowId === this.window.id) { this.window.items[p.slot] = slotText(p.item); this.window.stateId = p.stateId; } });
     c.on('entity_update_attributes', p => { if (p.entityId === this.entityId) for (const a of p.properties) this.attributes[a.key] = a; });
+    // Round 14 (2026-12-27): what this game is told of the plugin's own changes to a body's weight, hold on the ground, reach and harm from falls, for any creature it sees; and everything it is told of the world's border.
+    c.on('entity_update_attributes', p => { for (const a of p.properties) { const ours = (a.modifiers || []).map(m => [JSON.stringify(m, (k, v) => typeof v === 'bigint' ? String(v) : v), m.amount]).filter(([id]) => id.includes('obtuseloot:'));
+      for (const kind of ['weight', 'grip', 'reach', 'light_fall']) { const mine = ours.find(([id]) => id.includes('obtuseloot:' + kind + '"')); if (mine) this.measured.push({ at: Date.now(), entityId: p.entityId, kind, amount: mine[1], base: a.value }); } } });
+    for (const name of ['initialize_world_border', 'world_border_center', 'world_border_lerp_size', 'world_border_size', 'world_border_warning_delay', 'world_border_warning_reach'])
+      c.on(name, p => this.borders.push({ at: Date.now(), name, ...JSON.parse(JSON.stringify(p, (k, v) => typeof v === 'bigint' ? String(v) : v)) }));
     c.on('damage_event', p => { this.struck.add(p.entityId); });
     // N7: the blocks the player is shown one by one, and who sits on whom.
     c.on('block_change', p => this.blocks.push({ at: Date.now(), x: p.location.x, y: p.location.y, z: p.location.z, type: p.type }));
@@ -716,6 +721,19 @@ async function play() {
     // 2026-12-27: a level shot is down within a second and the helper that looses it waits that long itself, so one sighting on the arrow is all there is time for; the first run asked for two (script mistake).
     if (gp) expect('G9:a-ride-into-a-claim-ends-where-they-got-on-with-no-pearl', ride.on >= 1 && far > 28 && Math.abs(ride.x - 14.5) < .1 && near(ride.y, 64) && ride.health === 20 && ride.pearls === 0, ride);
     else expect('G9:a-ride-ends-where-pearls-are-let-in', ride.on >= 1 && ride.x > 28 && near(ride.y, 64) && ride.health === 20 && ride.pearls === 0, ride);
+  });
+  // G10, added 2026-12-27 before its first run (round 14): another weight and slick ground are things done to a creature, and are asked about as harm is. In guarded ground the creature keeps its own
+  // weight and its own hold on the ground, nothing is spent and the holder is told once; outside, it is done.
+  await guards('guards-measures', async (g, at) => {
+    for (const [verb, key, own] of [['weight-quarter-5', 'weight', .08], ['slide-ice-5', 'grip', 1]]) for (const [where, x] of [['in', at.in.harm], ['out', at.out.harm]]) {
+      await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300);
+      await request('goto', { player: A.name, x: x + .5 }); await feat('guard-measure', `on_entity_inspect tell target.do-${verb}`, { player: A.name });
+      const id = (await request('mob', { type: at.tossed, name: 'tossed', health: 100, x: x + 2.5 })).notes['mob:tossed']; await sleep(900);
+      const bar = A.bar.length, chat = A.chat.length; A.client.write('use_entity', { target: id, hand: 'main_hand', location: { x: 0, y: .7, z: 0 }, sneaking: false }); await sleep(1500);
+      const s = await request('snapshot'), now = s.mobs.tossed[key], said = heard(A, bar, chat), cost = rests(s, 'guard-measure');
+      if (where === 'in') expect(`G10:refused-${key}`, near(now, own) && !cost && said.line.length === 1, { now, own, cost, ...said });
+      else expect(`G10:outside-${key}`, !near(now, own) && cost && said.line.length === 0, { now, own, cost, ...said });
+    }
   });
   // ---- announced: every movement an ability causes reaches the client as something the server said. P1 to P7, added 2026-12-26 before their first run (README). ----
   await scenario('announced', async () => {
@@ -1464,6 +1482,173 @@ async function play() {
     await A.fall(64); s = await request('snapshot');
     expect('R13-40:hanging-silent-a-little-above-a-ledge-is-not-standing-on-it', near(over.y, 76) && over.health === 20 && near(me(s).y, 64) && me(s).health === 20, { over, y: me(s).y, health: me(s).health, hurtBy: me(s).hurtBy });
     await request('case', { role: 'r13-leave' });
+  });
+  // Round 14 (2026-12-27): another weight, ground that is slick underfoot, a longer reach for blocks, and sight that reddens at its edges. Every check from here to the restart was added before its first run.
+  // What a game was told of one of the plugin's own changes to a creature's measures: the amounts, in the order they came.
+  // 2026-12-28: this was named told, as the helper at the top that reads chat is, and so hid that one from every scenario in this function: in the first whole run the scenarios before this line
+  // stopped with "Cannot access 'told' before initialization" (script mistake; the runs of round 14 alone never reached them). Renamed.
+  const measuredAs = (p, id, kind, from) => p.measured.slice(from).filter(m => m.entityId === id && m.kind === kind).map(m => m.amount), falls = list => list.every((a, i) => i === 0 || a <= list[i - 1]), rises = list => list.every((a, i) => i === 0 || a >= list[i - 1]);
+  await scenario('r14-weight', async () => {
+    // Straight up and straight down, half a block a tick, saying it is in the air as a player's game would; sink does not land.
+    const climb = async blocks => { A.jumping = true; for (let i = 0; i < blocks * 2; i++) { A.y += .5; await sleep(50); } }, sink = async blocks => { A.jumping = true; for (let i = 0; i < blocks * 2; i++) { A.y -= .5; await sleep(50); } };
+    await request('case', { role: 'r14-weight' }); await place(.5, 4.5); await request('state', { health: 20 }); await feat('moon', 'on_sneak tell holder.do-weight-quarter-12'); await sleep(900);
+    let s = await request('snapshot'); const own = { weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier };
+    const fromA = A.measured.length, fromB = B.measured.length, began = Date.now(); await A.sneak(true); await A.sneak(false); await sleep(1200); s = await request('snapshot');
+    const light = { weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier, other: s.players.OLBeta.attributes.gravity, marked: me(s).markedFor, paid: rests(s, 'moon') }, heard = measuredAs(A, A.entityId, 'weight', fromA), seen = measuredAs(B, A.entityId, 'weight', fromB);
+    expect('R14-1:a-quarter-of-their-weight-for-them-alone-and-no-fall-hurts', near(own.weight, .08) && near(own.harm, 1) && near(light.weight, .02) && near(light.harm, 0) && near(light.other, .08) && light.paid && light.marked > 0, { own, light });
+    expect('R14-1:it-eases-there-and-their-own-game-and-whoever-sees-them-is-told', new Set(heard).size >= 5 && falls(heard) && near(heard.at(-1), -.75) && new Set(seen).size >= 5 && falls(seen) && near(seen.at(-1), -.75), { heard, seen });
+    // Ten blocks up and down again while light: a fall that would cost seven costs nothing.
+    await climb(10); await A.fall(64); s = await request('snapshot');
+    expect('R14-2:a-fall-while-light-does-not-hurt', near(me(s).y, 64) && me(s).health === 20 && near(me(s).attributes.gravity, .02), { y: me(s).y, health: me(s).health, hurtBy: me(s).hurtBy, weight: me(s).attributes.gravity, ms: Date.now() - began });
+    // Twenty up, ten down, and there they hang until the weight is back: what was fallen while light no longer counts, and the ten blocks still below them count as any fall does.
+    await climb(20); await sink(10); s = await request('snapshot'); const hanging = { y: me(s).y, fall: me(s).fall, weight: me(s).attributes.gravity, ms: Date.now() - began };
+    while (Date.now() - began < 13800) await sleep(100); s = await request('snapshot'); const back = { fall: me(s).fall, weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier, health: me(s).health };
+    await A.fall(64); s = await request('snapshot');
+    expect('R14-3:when-the-weight-is-back-the-fall-begins-anew', near(hanging.y, 74) && hanging.fall >= 9 && near(hanging.weight, .02) && near(back.weight, .08) && near(back.harm, 1) && back.fall === 0 && back.health === 20 && near(me(s).y, 64) && me(s).health === 13,
+      { hanging, back, y: me(s).y, health: me(s).health, hurtBy: me(s).hurtBy });
+    // A creature that is struck: light for five seconds, for whoever sees it too, and its own weight again afterwards. The holder's own weight is untouched.
+    await request('case', { role: 'r14-weight-cow' }); await place(.5, 4.5); await request('state', { health: 20 }); const cow = await cowAt({ x: 2.5 }); await feat('lift', 'on_strike tell target.do-weight-quarter-5', { type: 'iron_sword' }); await sleep(900);
+    const fromCow = B.measured.length; await hit(A, cow); await sleep(1500); s = await request('snapshot'); const lifted = { weight: s.mobs.cow.weight, harm: s.mobs.cow.fallHarm, paid: rests(s, 'lift'), mine: me(s).attributes.gravity }, shown = measuredAs(B, cow, 'weight', fromCow);
+    await sleep(5500); s = await request('snapshot');
+    expect('R14-4:a-struck-creature-is-light-for-a-while-and-then-its-own-weight-again', near(lifted.weight, .02) && near(lifted.harm, 0) && lifted.paid && near(lifted.mine, .08) && new Set(shown).size >= 3 && falls(shown) && near(shown.at(-1), -.75) && near(s.mobs.cow.weight, .08) && near(s.mobs.cow.fallHarm, 1),
+      { lifted, shown, after: { weight: s.mobs.cow.weight, harm: s.mobs.cow.fallHarm } });
+    // Whoever leaves the server lighter is their own weight when they are back, and falls hurt them as they did.
+    await request('case', { role: 'r14-weight-leaves' }); await place(.5, 4.5); await request('state', { health: 20 }); await feat('half', 'on_sneak tell holder.do-weight-half-20'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1200); s = await request('snapshot'); const before = { weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier };
+    await A.leave(); await sleep(400); await A.join(); await sleep(900); s = await request('snapshot');
+    expect('R14-5:whoever-leaves-lighter-comes-back-their-own-weight', near(before.weight, .04) && near(before.harm, 0) && near(me(s).attributes.gravity, .08) && near(me(s).attributes.fall_damage_multiplier, 1), { before, back: { weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier } });
+    // R14-18, added 2026-12-27 before its first run on the build with the fix (a review): twelve blocks up and a quarter of their weight for twenty seconds, of which a second and a half are gone, the holder
+    // leaves. Had they stayed they would have come down unhurt. They are back at their own weight, twelve blocks up, and the fall still costs nothing: what the lightness had left is kept as a spared fall.
+    await request('case', { role: 'r14-leaves-light' }); await place(.5, 4.5); await request('state', { health: 20 }); await feat('moon2', 'on_sneak tell holder.do-weight-quarter-20'); await sleep(900);
+    await climb(12); await A.sneak(true); await A.sneak(false); await sleep(1200); s = await request('snapshot'); const aloft = { y: me(s).y, weight: me(s).attributes.gravity };
+    await A.leave(); await sleep(400); await A.join(); A.jumping = true; await sleep(900); s = await request('snapshot'); const returned = { y: me(s).y, weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier };
+    await A.fall(64); s = await request('snapshot');
+    expect('R14-18:whoever-leaves-lighter-in-the-air-comes-down-unhurt-as-they-would-have', near(aloft.y, 76) && near(aloft.weight, .02) && near(returned.y, 76) && near(returned.weight, .08) && near(returned.harm, 1) && near(me(s).y, 64) && me(s).health === 20,
+      { aloft, returned, y: me(s).y, health: me(s).health, hurtBy: me(s).hurtBy });
+    // R14-21, added 2026-12-27 before its first run on the build with the fix (a review): a ridden creature is moved by its rider's own game, with the creature's weight. The other player rides a pig; the
+    // holder strikes the pig lighter. The rider is marked as moved, as they would be had it been done to them.
+    await request('case', { role: 'r14-rider' }); await place(.5, 4.5); await request('state', { health: 20 }); const steed = (await request('mob', { type: 'PIG', name: 'steed', health: 100, x: 2.5 })).notes['mob:steed'];
+    await request('mount', { player: B.name, name: 'steed' }); await feat('lift2', 'on_strike tell target.do-weight-quarter-5', { type: 'iron_sword' }); await sleep(900);
+    s = await request('snapshot'); const unmarked = s.players.OLBeta.markedFor; await hit(A, steed); await sleep(1500); s = await request('snapshot');
+    expect('R14-21:whoever-rides-a-creature-made-lighter-is-marked-as-moved', unmarked === 0 && s.players.OLBeta.vehicle === 'PIG' && near(s.mobs.steed.weight, .02) && s.players.OLBeta.markedFor > 30,
+      { unmarked, vehicle: s.players.OLBeta.vehicle, weight: s.mobs.steed.weight, marked: s.players.OLBeta.markedFor, paid: rests(s, 'lift2') });
+    // R14-24, added 2026-12-27 before its first run on the build with the fix (a second review): what a leaver is owed is as far as they would have come down had they stayed, and no further. Fifty-five blocks
+    // up, a quarter of their weight for five seconds, of which about four are left when they go: from standing, such a body comes down some forty blocks in that time, not fifty-five. Back at their own weight
+    // they fall the fifty-five, two blocks a tick so that it is over well inside those four seconds, and it costs what fifty-five blocks cost anybody: fifty-two. They are given a hundred health for it.
+    await request('case', { role: 'r14-owed-no-further' }); await place(.5, 4.5); await request('console', { command: 'attribute ' + A.name + ' minecraft:max_health base set 100' }); await request('state', { health: 100 });
+    await feat('moon3', 'on_sneak tell holder.do-weight-quarter-5'); await sleep(900); await climb(55); await A.sneak(true); await A.sneak(false); await sleep(300); s = await request('snapshot');
+    const high = { y: me(s).y, weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier, health: me(s).health };
+    await A.leave(); await sleep(400); await A.join(); A.jumping = true; await sleep(300); while (A.y - 2 > 64) { A.y -= 2; await sleep(50); } A.y = 64; A.jumping = false; await sleep(500); s = await request('snapshot');
+    const landed = { y: me(s).y, health: me(s).health, hurtBy: me(s).hurtBy };
+    await request('console', { command: 'attribute ' + A.name + ' minecraft:max_health base set 20' }); await request('state', { health: 20 });
+    expect('R14-24:whoever-leaves-lighter-is-owed-no-further-than-they-would-have-come-down', near(high.y, 119) && high.harm < .01 && high.health === 100 && near(landed.y, 64) && landed.health === 48, { high, landed });
+    await request('case', { role: 'r14-weight' });
+  });
+  await scenario('r14-slide', async () => {
+    // Corrected 2026-12-27 after the first run (a mistake in these two checks, not in the plugin; the first run is kept): they asked that the two games be told of the new grip as they are of a new weight. The test
+    // games speak the version of the game before this one, through ViaBackwards, and that version has no such measure: the bridge leaves it out, so they are never told. What they asked of the server stands. In
+    // place of what a game is told, R14-6 now measures the thing itself: a cow struck with a plain sword against one struck with the sword that makes the ground slick, and how far each slides from the blow.
+    // Corrected again the same day after the second run (kept too): the other player stood four blocks off in the cow's way, both cows were pushed back by them, and the slick one slid further back. They now
+    // stand thirty blocks off, and "further" is by half a block or more: by the game's own arithmetic the blow carries a cow about three blocks over ordinary ground and about a block more over ice.
+    await request('case', { role: 'r14-slide' }); await place(.5, 30.5); await request('state', { health: 20 }); const plain = await cowAt({ x: 2.5 }); await request('stock', { type: 'IRON_SWORD' }); await sleep(900);
+    let s = await request('snapshot'); const from = s.mobs.cow.x; await hit(A, plain); await sleep(3000); s = await request('snapshot'); const slid = s.mobs.cow.x - from;
+    await request('case', { role: 'r14-slide-ice' }); await place(.5, 30.5); await request('state', { health: 20 }); const cow = await cowAt({ x: 2.5 }); await feat('ice', 'on_strike tell target.do-slide-ice-6', { type: 'iron_sword' }); await sleep(900);
+    s = await request('snapshot'); const own = s.mobs.cow.grip, start = s.mobs.cow.x; await hit(A, cow); await sleep(1500); s = await request('snapshot');
+    const slick = { grip: s.mobs.cow.grip, harm: s.mobs.cow.fallHarm, weight: s.mobs.cow.weight, paid: rests(s, 'ice'), mine: me(s).attributes.friction_modifier }; await sleep(1500); s = await request('snapshot'); const skid = s.mobs.cow.x - start; await sleep(5000); s = await request('snapshot');
+    expect('R14-6:any-ground-is-ice-under-a-struck-creature-for-a-while', near(own, 1) && near(slick.grip, .05) && near(slick.harm, 1) && near(slick.weight, .08) && slick.paid && near(slick.mine, 1) && near(s.mobs.cow.grip, 1), { own, slick, after: s.mobs.cow.grip });
+    expect('R14-6:and-it-slides-further-from-the-same-blow', slid > 1 && skid > slid + .5, { slid, skid });
+    // Under the holder themselves, as slime: for them alone, marked for as long as it lasts, and over when its time is up.
+    await request('case', { role: 'r14-slide-self' }); await place(.5, 4.5); await feat('slime', 'on_sneak tell holder.do-slide-slime-5'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1200); s = await request('snapshot');
+    const during = { grip: me(s).attributes.friction_modifier, marked: me(s).markedFor, paid: rests(s, 'slime'), other: s.players.OLBeta.attributes.friction_modifier, harm: me(s).attributes.fall_damage_multiplier };
+    await sleep(2000); s = await request('snapshot'); const later = me(s).markedFor; await sleep(3500); s = await request('snapshot');
+    expect('R14-7:slick-under-the-holder-alone-marked-while-it-lasts-and-over-when-its-time-is-up', near(during.grip, .5) && during.marked > 0 && later > 0 && during.paid && near(during.other, 1) && near(during.harm, 1)
+      && near(me(s).attributes.friction_modifier, 1), { during, later, after: me(s).attributes.friction_modifier });
+    await request('case', { role: 'r14-slide' });
+  });
+  await scenario('r14-reach', async () => {
+    // Two levers on the floor in front of the holder, whose eyes are at 0.5, 65.62: the nearer is 7.5 blocks from them, the further 9.5. A player's own reach is 4.5, and the server allows a block more than that.
+    const lever = async x => (await request('look', { x, y: 64, z: 0 })).notes.look, set = async () => { for (const x of [8, 10]) await request('at', { x, y: 64, z: 0, data: 'minecraft:lever[face=floor,facing=north,powered=false]' }); };
+    await request('case', { role: 'r14-reach' }); await place(.5, 30.5); await set(); let s = await request('snapshot'); const own = me(s).attributes.block_interaction_range; await A.click(8, 64, 0); const untouched = await lever(8);
+    const fromA = A.measured.length; await feat('arms', 'on_worn tell holder.do-reach-3-60', { slot: 'CHEST' }); await sleep(1500); s = await request('snapshot');
+    const worn = { reach: me(s).attributes.block_interaction_range, other: s.players.OLBeta.attributes.block_interaction_range, weight: me(s).attributes.gravity }, heard = measuredAs(A, A.entityId, 'reach', fromA);
+    expect('R14-8:worn-their-hands-reach-three-blocks-further-and-theirs-alone', near(own, 4.5) && near(worn.reach, 7.5) && near(worn.other, 4.5) && near(worn.weight, .08) && new Set(heard).size >= 5 && rises(heard) && near(heard.at(-1), 3), { own, worn, heard });
+    await A.click(8, 64, 0); const reached = await lever(8); await A.click(10, 64, 0); const beyond = await lever(10);
+    expect('R14-9:the-server-lets-them-use-a-block-that-far-off-and-none-further', /powered=false/.test(untouched) && /powered=true/.test(reached) && /powered=false/.test(beyond), { untouched, reached, beyond });
+    await request('clear', { slot: 'CHEST' }); await sleep(1500); s = await request('snapshot'); await A.click(8, 64, 0); const after = await lever(8);
+    expect('R14-10:taken-off-their-reach-is-their-own-again', near(me(s).attributes.block_interaction_range, 4.5) && /powered=true/.test(after), { reach: me(s).attributes.block_interaction_range, after });
+    // One that runs out and is longer has its way for its time, and what is worn is still there afterwards. A shorter one is not begun and costs nothing.
+    await feat('arms', 'on_worn tell holder.do-reach-3-60', { slot: 'CHEST' }); await feat('stretch', 'on_sneak tell holder.do-reach-6-5'); await sleep(1500);
+    await A.sneak(true); await A.sneak(false); await sleep(1200); s = await request('snapshot'); const long = { reach: me(s).attributes.block_interaction_range, paid: rests(s, 'stretch'), marked: me(s).markedFor }; await sleep(6200); s = await request('snapshot'); const then = me(s).attributes.block_interaction_range;
+    await feat('short', 'on_sneak tell holder.do-reach-2-5'); await sleep(900); await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot');
+    expect('R14-11:the-longer-of-worn-and-lent-has-its-way-and-a-shorter-one-is-not-begun', near(long.reach, 10.5) && long.paid && long.marked > 0 && near(then, 7.5) && near(me(s).attributes.block_interaction_range, 7.5) && !rests(s, 'short'),
+      { long, then, now: me(s).attributes.block_interaction_range, readyAt: s.items.short.readyAt, tick: s.tick });
+    for (const x of [8, 10]) await request('at', { x, y: 64, z: 0, data: 'minecraft:air' });
+    // R14-20, added 2026-12-27 before its first run on the build with the fix (a review): another plugin calls a death off, as an arena does, and the holder lives on with ten health. What they wear and what
+    // they had begun is still theirs: the worn reach, a quarter of their weight with no harm from falls, and the reddened sight.
+    await request('case', { role: 'r14-undying' }); await place(.5, 30.5); await request('state', { health: 20 }); await feat('arms2', 'on_worn tell holder.do-reach-3-60', { slot: 'CHEST' });
+    await feat('both2', 'on_sneak tell holder.do-weight-quarter-6 + holder.do-tint-deep-6'); await sleep(1500); await A.sneak(true); await A.sneak(false); await sleep(1200);
+    await request('undying', { value: true }); await request('hurt', { type: 'generic', amount: 1000 }); await sleep(1500); s = await request('snapshot'); await request('undying', { value: false });
+    const lives = { health: me(s).health, reach: me(s).attributes.block_interaction_range, weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier, border: me(s).border };
+    expect('R14-20:a-death-that-is-called-off-takes-nothing-away', lives.health === 10 && near(lives.reach, 7.5) && near(lives.weight, .02) && near(lives.harm, 0) && lives.border !== null && !lives.border.foreign, lives);
+    // 2026-12-27, after its first run on the build with the fix: what lives on here ran for twenty seconds and so into the checks after it, which begin with a holder who is shown no border (script mistake:
+    // three of them failed on it). It now lasts six seconds and is waited out.
+    await sleep(5000); await request('case', { role: 'r14-reach' });
+  });
+  await scenario('r14-tint', async () => {
+    // What a game shows of a border: one less the share of its warning distance that somebody still has to go to it. Worked out here from where the holder stands and where the world's border is.
+    const depth = (warning, s) => { const b = s.worldBorder, p = me(s); return 1 - (b.size / 2 - Math.max(Math.abs(p.x - b.x), Math.abs(p.z - b.z))) / warning; };
+    const warned = (p, from) => p.borders.slice(from).filter(b => b.name === 'world_border_warning_reach').map(b => b.warningBlocks);
+    const was = (await request('snapshot')).worldTime; await request('case', { role: 'r14-tint' }); await place(.5, 4.5); await request('time', { at: 6000 });
+    await feat('wary', 'on_worn when holder.time is night tell holder.do-tint-faint-10', { slot: 'HEAD' }); await sleep(2000); let s = await request('snapshot'); const day = me(s).border;
+    let fromA = A.borders.length, fromB = B.borders.length; await request('time', { at: 18000 }); await sleep(3000); s = await request('snapshot');
+    const night = me(s).border, rising = warned(A, fromA), others = B.borders.length - fromB, world = s.worldBorder, red = night && depth(night.warning, s);
+    expect('R14-12:worn-at-night-the-edges-of-their-own-sight-redden-and-the-border-stays-where-it-is', day === null && night !== null && !night.foreign && night.size === world.size && night.x === world.x && night.z === world.z && red >= .3 && red <= .312
+      && s.players.OLBeta.border === null && others === 0 && world.warning === 5, { day, night, red, world, other: s.players.OLBeta.border, others });
+    expect('R14-12:it-comes-gently', new Set(rising).size >= 6 && rises(rising) && night !== null && rising.at(-1) === night.warning, { rising });
+    fromA = A.borders.length; await request('time', { at: 6000 }); await sleep(3000); s = await request('snapshot'); const falling = warned(A, fromA);
+    expect('R14-13:by-day-it-goes-as-it-came-and-the-worlds-own-border-is-theirs-again', me(s).border === null && new Set(falling).size >= 6 && falls(falling) && falling.at(-1) === 5, { border: me(s).border, falling });
+    // One that runs out, deeper, asked for by sneaking.
+    await request('case', { role: 'r14-tint-timed' }); await place(.5, 4.5); await feat('dread', 'on_sneak tell holder.do-tint-deep-3'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1500); s = await request('snapshot'); const deep = me(s).border, deepness = deep && depth(deep.warning, s), paid = rests(s, 'dread'); await sleep(3200); s = await request('snapshot');
+    expect('R14-14:a-tint-that-runs-out', deep !== null && deepness >= .8 && deepness <= .81 && paid && me(s).border === null, { deep, deepness, paid, after: me(s).border });
+    // Over a border some other plugin shows them, nothing is begun and nothing is paid.
+    await request('border', { value: true }); await sleep(400); fromA = A.borders.length; await A.sneak(true); await A.sneak(false); await sleep(1500); s = await request('snapshot'); const theirs = me(s).border, unpaid = !rests(s, 'dread'), heardNothing = A.borders.length - fromA;
+    await request('border', { value: false }); await sleep(400);
+    expect('R14-15:a-border-that-is-not-ours-is-left-alone', theirs !== null && theirs.foreign && theirs.warning === 7 && theirs.size === 2000 && unpaid && heardNothing === 0, { theirs, unpaid, heardNothing });
+    // And one that comes while ours is shown stays: ours is over, and it is not taken back over theirs.
+    await A.sneak(true); await A.sneak(false); await sleep(1000); s = await request('snapshot'); const ours = me(s).border; await request('border', { value: true }); await sleep(1000); s = await request('snapshot'); const taken = me(s).border;
+    await sleep(3500); s = await request('snapshot'); const still = me(s).border; await request('border', { value: false }); await sleep(400); s = await request('snapshot');
+    expect('R14-16:a-border-given-them-while-ours-is-shown-stays-theirs', ours !== null && !ours.foreign && taken !== null && taken.foreign && still !== null && still.foreign && still.warning === 7 && me(s).border === null, { ours, taken, still, after: me(s).border });
+    // Whoever dies lighter and with reddened sight comes back their own weight, hurt by falls as anyone, and with their sight clear.
+    await request('case', { role: 'r14-dies' }); await place(.5, 4.5); await request('state', { health: 20 }); await feat('both', 'on_sneak tell holder.do-weight-quarter-20 + holder.do-tint-deep-20'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1200); s = await request('snapshot'); const alive = { weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier, border: me(s).border };
+    const deaths = A.deaths; await request('hurt', { type: 'generic', amount: 1000 }); await sleep(2500); s = await request('snapshot');
+    expect('R14-17:whoever-dies-comes-back-their-own-weight-and-with-clear-sight', near(alive.weight, .02) && near(alive.harm, 0) && alive.border !== null && A.deaths === deaths + 1 && near(me(s).attributes.gravity, .08)
+      && near(me(s).attributes.fall_damage_multiplier, 1) && me(s).border === null && me(s).health === 20, { alive, deaths: A.deaths - deaths, weight: me(s).attributes.gravity, harm: me(s).attributes.fall_damage_multiplier, border: me(s).border, health: me(s).health });
+    // R14-19, added 2026-12-27 before its first run on the build with the fix (a review): a helmet keeps the sight deeply red, and a sneak asks for a faint red for thirty seconds. That would change nothing:
+    // it is not begun, and the item does not rest.
+    await request('case', { role: 'r14-tint-worn-deeper' }); await place(.5, 4.5); await feat('deep', 'on_worn tell holder.do-tint-deep-10', { slot: 'HEAD' }); await feat('faint', 'on_sneak tell holder.do-tint-faint-30'); await sleep(2000);
+    await A.sneak(true); await A.sneak(false); await sleep(1000); s = await request('snapshot'); const kept = me(s).border, keptDepth = kept && depth(kept.warning, s);
+    expect('R14-19:a-tint-no-deeper-than-what-is-worn-is-not-begun-and-costs-nothing', kept !== null && keptDepth >= .8 && keptDepth <= .81 && !rests(s, 'faint'), { kept, keptDepth, readyAt: s.items.faint.readyAt, tick: s.tick });
+    // R14-22, added 2026-12-27 before its first run on the build with the fix (a review): a world's border on the move is the game's to show, and it tells how fast it comes only to players who have no border
+    // of their own. While the world's border shrinks, the holder is shown the world's; two seconds after it stands still again, the red is back.
+    await request('case', { role: 'r14-border-moves' }); await place(.5, 4.5); await feat('long', 'on_sneak tell holder.do-tint-deep-12'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1500); s = await request('snapshot'); const standing = me(s).border, full = s.worldBorder.size;
+    await request('console', { command: 'worldborder add -1000 600' }); await sleep(1500); s = await request('snapshot'); const moving = { mine: me(s).border, world: s.worldBorder.size };
+    await request('console', { command: 'worldborder set ' + full }); await sleep(3500); s = await request('snapshot'); const again = { mine: me(s).border, world: s.worldBorder.size };
+    expect('R14-22:while-the-worlds-border-moves-it-is-the-worlds-they-are-shown', standing !== null && moving.mine === null && moving.world < full && again.world === full && again.mine !== null && !again.mine.foreign && again.mine.size === full,
+      { standing, moving, again, full });
+    await sleep(6000); // the twelve seconds are waited out, as above
+    // R14-23, added 2026-12-27 before its first run on the build with the fix (a second review): a world's border that is on the move, and stays on the move, shows no tint of ours. One asked for meanwhile
+    // is not begun and the item does not rest; once the world's border stands again, the same sneak begins it.
+    await request('case', { role: 'r14-border-keeps-moving' }); await place(.5, 4.5); await feat('late', 'on_sneak tell holder.do-tint-deep-4'); await sleep(900);
+    await request('console', { command: 'worldborder add -1000 600' }); await sleep(600); await A.sneak(true); await A.sneak(false); await sleep(800); s = await request('snapshot');
+    const meanwhile = { mine: me(s).border, rests: rests(s, 'late'), world: s.worldBorder.size };
+    await request('console', { command: 'worldborder set ' + full }); await sleep(2600); await A.sneak(true); await A.sneak(false); await sleep(1200); s = await request('snapshot');
+    const then = { mine: me(s).border, rests: rests(s, 'late'), world: s.worldBorder.size };
+    expect('R14-23:under-a-border-that-keeps-moving-a-tint-is-not-begun-and-costs-nothing', meanwhile.mine === null && !meanwhile.rests && meanwhile.world < full && then.world === full && then.mine !== null && !then.mine.foreign && then.rests, { meanwhile, then, full });
+    await sleep(4000); await request('time', { at: was }); await request('case', { role: 'r14-tint' });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

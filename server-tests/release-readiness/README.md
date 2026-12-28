@@ -2016,3 +2016,164 @@ A play run took about 1,650 seconds of the 2,100 it is given. Evidence: `play-*-
 The whole kit was begun four times on this round's later jars and stopped or cut off three times, each noted above:
 cut off by its own time limit (274 passed, none failed), then stopped by me twice when a review's finding changed
 the code under test (280 passed, none failed, each time). No run of it on any of these jars had a failed check.
+
+## Round 14 (R14-1 to R14-24, twenty-seven checks, and G10, four checks; added 2026-12-27, before their first run)
+
+Four new plain acts, each done through one of the game's own measures of a body and not by moving anybody: `weight`
+(a quarter to three times one's own weight for a time, for the holder or a creature they met), `slide` (any ground as
+slick as ice or slime under them), `reach` (the holder's hands reach blocks further off, for a time or while worn) and
+`tint` (the edges of the holder's own sight redden, for a time or while worn). They do not exist on the jar from
+before, so there is no control run on it. The probe now reads three more measures of every player (weight, hold on
+the ground, harm from falls), says for how many ticks more the plugin has a player marked as moved by it, which
+border a player alone is shown and where the world's own is, and the same measures of every creature it made; on
+request it shows a player a border of its own, standing in for another plugin's. The client writes down every change
+of those measures it is told of, for any creature, and everything it is told of a border.
+
+- **R14-1** (two checks) An item with `on_sneak tell holder.do-weight-quarter-12`. After a sneak the server has the
+  holder at a quarter of their weight and falls cost them nothing, the other player is unchanged, the item rests and
+  the holder is marked as moved. Their own game and the other player's are told of the new weight in five or more
+  steps, each lighter than the last.
+- **R14-2** Ten blocks up and down again while light: no health lost.
+- **R14-3** Twenty up, ten down, and there they hang until the twelve seconds are over. The server has counted ten
+  blocks of fall; when the weight is back it counts none, and the ten blocks still under them cost what ten blocks
+  cost anyone (seven).
+- **R14-4** A sword with `on_strike tell target.do-weight-quarter-5`: the struck cow is a quarter of its weight and
+  unhurt by falls, the other player's game is told in steps, the holder's own weight is untouched, and six seconds
+  later the cow is as it was.
+- **R14-5** The holder leaves the server at half their weight and comes back at their own, hurt by falls as anyone.
+- **R14-6** (two checks) A sword with `on_strike tell target.do-slide-ice-6`: the struck cow's hold on the ground is
+  a twentieth of its own, nothing else of it has changed, and it is its own again afterwards. And the thing itself:
+  from the same blow it slides half a block or more further than a cow struck with a plain sword.
+- **R14-7** `on_sneak tell holder.do-slide-slime-5`: the holder's hold is half their own, theirs alone, they are
+  marked as moved a second in and three seconds in, and it is over when the five seconds are.
+- **R14-8** A chestplate with `on_worn tell holder.do-reach-3-60`: the holder's reach for blocks is 7.5 where it was
+  4.5, the other player's is 4.5, and their own game is told in steps.
+- **R14-9** A lever 7.5 blocks from the holder's eyes cannot be thrown before, and can while the chestplate is worn;
+  one 9.5 blocks off cannot.
+- **R14-10** Taken off: 4.5 again, and the nearer lever no longer answers.
+- **R14-11** Worn three and a sneak that lends six for five seconds: 10.5, then 7.5 again. A sneak that would lend
+  two is not begun and the item does not rest.
+- **R14-12** (two checks) A helmet with `on_worn when holder.time is night tell holder.do-tint-faint-10`. By day the
+  holder is shown no border of their own. At night they are: of the world's own size and at its place, with a warning
+  distance that makes three tenths of red where they stand; the other player is shown none and told nothing, and the
+  world's own border is as it was. The holder's game is told six or more warning distances, each larger than the last.
+- **R14-13** By day again: six or more, each smaller, the last the world's own five; the border they are shown is the
+  world's again.
+- **R14-14** `on_sneak tell holder.do-tint-deep-3`: eight tenths, the item rests, and three seconds later it is gone.
+- **R14-15** The probe shows the holder a border of its own. A sneak: that border is still theirs, untouched, the
+  item does not rest, and their game was told nothing.
+- **R14-16** A sneak first, then the probe's border: the probe's is shown, and stays when ours would have ended; when
+  the probe takes it away they are shown the world's.
+- **R14-17** `on_sneak tell holder.do-weight-quarter-20 + holder.do-tint-deep-20`, and the holder is killed: they
+  come back at their own weight, hurt by falls as anyone, and shown no border.
+- **G10** (four checks, in the guards runs only) An item whose holder clicks a creature to make it a quarter of its
+  weight, and one that makes the ground slick under it. In guarded ground: the creature keeps its own measure,
+  nothing rests and the holder is told once. Outside: done and paid for.
+
+Not checked here, because nothing here can: what the reddened edges look like in a real game, and whether a game on
+its fastest graphics draws them; how a lighter body or slick ground feels to the player whose own game moves them.
+
+### 2026-12-27: first runs on files, and two mistakes in one check
+
+- **First run** (`play-yaml-r14-first-grip-not-heard`): 17 of 19. R14-6 and R14-7 failed on the one thing they
+  asked that was wrong: that the two games be told of the new hold on the ground, as they are of a new weight. The
+  test games speak the version of the game before this one, through ViaBackwards, and that version has no such
+  measure; the bridge leaves it out of what it passes on (the raw packets are in
+  `play-yaml-r14-debug-2`: none names it). Everything they asked of the server was as expected. **Script mistake,
+  corrected the same day** with a dated comment in the script: the two checks no longer ask what a game is told, and
+  R14-6 gained the check of the slide itself. That a game of the server's own version is told is read from the
+  server (the measure is one it sends to games) and not seen here.
+- **Second run** (`play-yaml-r14-second-slick-cow-slides-less`): 19 of 20. The new check failed: the slick cow had
+  moved 0.28 blocks and the plain one 0.93. A trace of both cows (`play-yaml-r14-debug-3-trace-cow-bounces-off-other-player`)
+  showed why: the other player stood four blocks off in the way, both cows were knocked into them and pushed back, and
+  the slick one slid further back. **Script mistake, corrected the same day**: the other player stands thirty blocks
+  off, and "further" is half a block or more.
+- **Third and fourth runs** (`play-yaml-r14-third-slide`, and the tint checks with R14-17 added): all passed. The
+  plain cow slid 1.99 blocks and the slick one 2.60.
+- **G10, first runs**: 4 of 4 beside WorldGuard and 4 of 4 beside GriefPrevention
+  (`play-yaml-companions-r14-g10-first-*`). In guarded ground the creature kept its weight (0.08) and its hold (1),
+  nothing rested and the holder read "may not do that here" once; outside, a quarter of its weight and a twentieth of
+  its hold, paid for.
+
+What this means for players on an older game through such a bridge: slick ground under themselves does nothing they
+can feel, since their own game moves them and was never told; under a creature it works as for anyone, since the
+server moves creatures.
+
+### 2026-12-27: a review of round 14, and five checks for what it found (R14-18 to R14-22)
+
+Two independent reviewers read the round's change. Seven of what they reported was real and is changed in the plugin;
+each of the five that can be seen on a server got a check, added before its first run on the build with the fix and
+run first on the build before it (the jar of the first runs above), where it has to fail.
+
+- **R14-18** Twelve blocks up, a quarter of their weight for twenty seconds, the holder leaves a second and a half in
+  and comes back: at their own weight, twelve blocks up, and the fall costs nothing.
+- **R14-19** A helmet keeps the sight deeply red; a sneak asks for a faint red for thirty seconds. Not begun, and the
+  item does not rest.
+- **R14-20** The probe calls the holder's death off, as an arena plugin does, and they live on with ten health: the
+  worn reach is still 7.5, they are still a quarter of their weight and unhurt by falls, and still shown the border
+  that reddens their sight.
+- **R14-21** The other player rides a pig; the holder strikes the pig lighter. The rider is marked as moved.
+- **R14-22** A deep tint, and the world's border is set to shrink: within a second and a half the holder is shown the
+  world's own border; three and a half seconds after it is set back and stands, ours again.
+
+The probe gained two requests for them: one calls a player's deaths off, one seats a player on a creature it made.
+
+- **Control on the build before** (`play-yaml-r14-control-review-checks-on-the-first-jar`): 21 of 26, the five new
+  checks failing as meant. R14-18: nine health lost to the fall. R14-19: the item rested. R14-20: their own weight
+  again and no border (the worn reach was still 7.5: that part of the finding did not show on a server). R14-21: the
+  rider marked for 0 ticks. R14-22: shown a border of ours while the world's moved.
+- **The build with the fixes, first run** (`play-yaml-r14-fixed-first-five-pass-three-fail-on-a-leftover-tint`): 22
+  of 26. The five new checks passed. R14-12 (both), R14-13 and R14-14 failed, and not on the plugin: R14-20 had left
+  a holder whose red sight, begun for twenty seconds and now outliving the death that was called off, ran on into
+  them, and they begin with a holder who is shown no border. **Script mistake, corrected the same day** with a dated
+  comment: what R14-20 begins lasts six seconds and is waited out, and so is what R14-22 begins.
+- **Second run** (`play-yaml-r14-fixed-second-all-26-pass`): 26 of 26.
+
+Not given a check: that a weight and slick ground rest longer than they last (their cost, in unit tests), and the
+name of a heavier weight (unit test).
+
+### 2026-12-27: a second review, of those fixes, and two more checks (R14-23, R14-24)
+
+One more independent reviewer read only what was changed in answer to the first two. Three things reported, all real,
+all changed in the plugin: under a world's border that never stands still a tint was paid for and never shown; a
+leaver was owed as far as the fastest fall of their weight would take them in the time left, which is up to some
+forty-eight blocks further than a body that light comes down from standing; and the record of a world's border, kept
+for each player, could go stale under another plugin's border and hold a later tint back for two seconds. The border
+is now watched once a tick for each world, asked before anything is begun; what a leaver is owed is the game's own
+arithmetic from how fast they were coming down.
+
+- **R14-23** The world's border is set to shrink for ten minutes; a sneak asks for a deep tint: not begun, the item
+  does not rest, and the holder is shown the world's border. The border is set back; two and a half seconds later
+  the same sneak begins it.
+- **R14-24** Fifty-five blocks up with a hundred health, a quarter of their weight for five seconds, the holder
+  leaves with about four of them left and comes back. They fall the fifty-five at two blocks a tick: it costs
+  fifty-two, as for anybody. (Had they stayed they would have come down some forty unhurt and paid for the rest.)
+
+- **Control on the build before** (the build with the first fixes, `play-yaml-r14-control-second-review-checks-on-the-second-jar`,
+  only the weight and tint checks): 18 of 20, the two new checks failing as meant. R14-23: the item rested and no
+  border of ours was shown. R14-24: a hundred health after fifty-five blocks.
+- **The build with these fixes** (`play-yaml-r14-fixed-third-all-28-pass`): 28 of 28, all of round 14.
+
+The stale record got no check of its own (it needs another plugin's border, a world change and a second world with
+another border); the record it was is gone. There is one for each world now, looked at every tick, and R14-22 and
+R14-23 run through it.
+
+### 2026-12-28: the first whole run with round 14 stopped: a helper's name (script mistake)
+
+The first whole play run on files with round 14 in it was stopped by hand after its first ten scenarios had all
+ended with "Cannot access 'told' before initialization" (`play-yaml-r14-whole-kit-first-stopped-helper-name-clash`).
+Not the plugin: round 14's scenarios brought a helper named `told` that reads what a game was told of a measure, and
+the script already had one of that name, which reads chat. The new one hid the old one from every scenario before
+it. The runs of round 14 alone never reached those. Renamed to `measuredAs`, with a dated comment; no other name in
+the script is declared at both places. Nothing of that run is counted.
+
+### 2026-12-28: the whole kit on the final build of round 14
+
+One run of each on the build with every fix above, nothing failed:
+
+- Play: 311 of 311, and 8 of 8 after a restart, on files, on SQLite and on MySQL (`play-yaml-r14-final-…`,
+  `play-sqlite-r14-final-…`, `play-mysql-r14-final-…`).
+- Storage: passed on files, SQLite and MySQL.
+- Beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44, each with 8 of 8 after a restart.
+
+A whole play run now takes just under 1,800 of the 2,400 seconds it is given (1,776 on files, 1,738 on MySQL).

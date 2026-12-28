@@ -544,6 +544,13 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "flat" -> { if (Boolean.parseBoolean(request.getProperty("value"))) flattened.add(player.getName()); else flattened.remove(player.getName()); }
             // Added 2026-12-27 for R13-43: the server's own push by another thing, 0.2 upward, once a tick for some ticks, as a perched dragon's wing gives whoever is near. Nobody tells the pushed player's game.
             case "wing" -> wing(player, mobs.get(request.getProperty("by")), Integer.parseInt(request.getProperty("ticks", "6")));
+            case "undying" -> { if (Boolean.parseBoolean(request.getProperty("value"))) undying.add(player.getName()); else undying.remove(player.getName()); } // added 2026-12-27 for round 14
+            case "mount" -> mobs.get(request.getProperty("name")).addPassenger(player); // added 2026-12-27 for round 14: the player rides that creature
+            case "border" -> { // added 2026-12-27 for round 14: a border of some other plugin's, shown to this player alone, or taken away again
+                if (Boolean.parseBoolean(request.getProperty("value"))) { var theirs = Bukkit.createWorldBorder(); theirs.setCenter(player.getLocation()); theirs.setSize(2000); theirs.setWarningDistance(7);
+                    foreign.put(player.getUniqueId(), theirs); player.setWorldBorder(theirs); }
+                else { foreign.remove(player.getUniqueId()); player.setWorldBorder(null); }
+            }
             case "nofall" -> { if (Boolean.parseBoolean(request.getProperty("value"))) unhurtByFalls.add(player.getName()); else unhurtByFalls.remove(player.getName()); }
             case "trial" -> { core().getLocalEcosystem().passOneIn(Integer.parseInt(request.getProperty("one-in"))); notes.put("trial", core().getLocalEcosystem().passOneIn()); }
             case "claim" -> notes.put("claim", claim(world, request));
@@ -622,9 +629,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         core().getArtifactManager().registerItem(item); items.put(request.getProperty("item", role), item); return item;
     }
     private final Map<String, Mob> mobs = new LinkedHashMap<>();
+    /** The border this probe gave a player, standing in for some other plugin's. */
+    private final Map<java.util.UUID, org.bukkit.WorldBorder> foreign = new java.util.HashMap<>();
     private final Map<String, org.bukkit.entity.ArmorStand> stands = new LinkedHashMap<>();
     private static final List<String> READ = List.of("step_height", "water_movement_efficiency", "block_interaction_range", "sneaking_speed", "oxygen_bonus",
-            "submerged_mining_speed", "movement_efficiency");
+            "submerged_mining_speed", "movement_efficiency", "gravity", "friction_modifier", "fall_damage_multiplier"); // the last three added 2026-12-27 for round 14
     private Artifact sensing(Player player, String name, EquipmentSlot slot, String type, String... programs) throws Exception {
         var item = new Artifact(player.getUniqueId(), type != null ? EquipmentArchetype.fromId(type) : slot == EquipmentSlot.HAND ? EquipmentArchetype.IRON_PICKAXE : EquipmentArchetype.fromId(GEAR.get(slot).getKey().getKey()));
         item.setArtifactStorageKey(ArtifactStorageKeys.create()); new ArtifactSeedFactory().applySeedProfile(item, seed--);
@@ -746,6 +755,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     /** Another plugin that refuses a fall, late, as guards do. */
     @EventHandler(priority = EventPriority.HIGH) public void fallRefused(org.bukkit.event.entity.EntityDamageEvent event) {
         if (event.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.FALL && event.getEntity() instanceof Player fell && unhurtByFalls.contains(fell.getName())) event.setCancelled(true);
+    }
+    /** Added 2026-12-27 for round 14: whose death this plugin calls off, as an arena plugin does, leaving them alive with ten health. */
+    private final Set<String> undying = new HashSet<>();
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGH) public void calledOff(org.bukkit.event.entity.PlayerDeathEvent event) {
+        if (undying.contains(event.getEntity().getName())) { event.setCancelled(true); event.setReviveHealth(10); }
     }
     private final Set<String> vetoed = new HashSet<>();
     @EventHandler public void gateVetoed(obtuseloot.protection.ArtifactActEvent event) { if (vetoed.contains(event.getActor().getName())) event.setCancelled(true); }
@@ -897,12 +911,18 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             var hurt = player.getLastDamageCause(); // what last hurt them, and by what kind of thing, if by a thing
             row.put("hurtBy", hurt == null ? null : hurt.getCause().name() + (hurt instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by ? ":" + by.getDamager().getType().name() : "") + ":" + hurt.getFinalDamage());
             var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);
+            // Added 2026-12-27 for round 14: for how many ticks more the plugin has the player marked as moved by it, and the border they alone are shown, if any.
+            var marked = obtuseloot.movement.Moved.marked(player); row.put("markedFor", marked == null ? 0 : Math.max(0, marked - obtuseloot.movement.Moved.now()));
+            var shown = player.getWorldBorder();
+            row.put("border", shown == null ? null : Map.of("warning", shown.getWarningDistance(), "size", shown.getSize(), "x", shown.getCenter().getX(), "z", shown.getCenter().getZ(), "foreign", shown == foreign.get(player.getUniqueId())));
             players.put(player.getName(), row);
         }
         var result = new LinkedHashMap<String, Object>(); result.put("id", id); result.put("role", role); result.put("tick", core().getLocalEcosystem().pool().gameTick());
         var visible = new ArrayList<Map<String, Object>>(); for (var item : world.getEntitiesByClass(Item.class)) visible.add(shown("ground", item.getItemStack()));
         for (var player : Bukkit.getOnlinePlayers()) for (var item : player.getInventory().getContents()) if (item != null) visible.add(shown(player.getName(), item)); result.put("visible", visible); result.put("dispensed", dispensed);
         result.put("players", players); result.put("loot", loot); result.put("notes", notes);
+        var edge = world.getWorldBorder(); // added 2026-12-27 for round 14: the world's own border
+        result.put("worldBorder", Map.of("warning", edge.getWarningDistance(), "size", edge.getSize(), "x", edge.getCenter().getX(), "z", edge.getCenter().getZ()));
         var standing = new LinkedHashMap<String, Object>(); for (var entry : stands.entrySet()) standing.put(entry.getKey(), entry.getValue().isValid()); result.put("stands", standing);
         var seen = new LinkedHashMap<String, Object>();
         for (var entry : mobs.entrySet()) { var mob = entry.getValue(); var row = new LinkedHashMap<String, Object>(); row.put("valid", mob.isValid()); row.put("x", mob.getLocation().getX()); row.put("z", mob.getLocation().getZ());
@@ -910,6 +930,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("glowing", mob.isGlowing()); row.put("effects", mob.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             row.put("target", mob.getTarget() == null ? null : mob.getTarget().getName()); row.put("sitting", mob instanceof Sittable sits && sits.isSitting());
             row.put("angry", mob instanceof Wolf wolf && wolf.isAngry());
+            // Added 2026-12-27 for round 14: the game's own measures of the creature, and how far it has fallen so far.
+            row.put("weight", mob.getAttribute(Attribute.GRAVITY).getValue()); row.put("grip", mob.getAttribute(Attribute.FRICTION_MODIFIER).getValue());
+            row.put("fallHarm", mob.getAttribute(Attribute.FALL_DAMAGE_MULTIPLIER).getValue()); row.put("fall", mob.getFallDistance());
             row.put("vehicle", mob.getVehicle() == null ? null : mob.getVehicle().getType().name()); row.put("passengers", mob.getPassengers().stream().map(e -> e.getType().name()).toList());
             row.put("targetType", mob.getTarget() == null ? null : mob.getTarget().getType().name());
             var path = mob.getPathfinder().getCurrentPath(); var to = path == null ? null : path.getFinalPoint();
