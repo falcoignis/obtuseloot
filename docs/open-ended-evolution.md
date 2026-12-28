@@ -2077,3 +2077,56 @@ seeds could say more, and none was made.
 - A model is not a server with players, and the selection aids were on in what decides.
 
 Seeds 1201 to 1212 are used up.
+
+### The tenth registered run: fixed before it starts (2026-12-28)
+
+**Why another run.** The ninth measured `2f6072d`. Since then evolution has seven more acts to draw from (`soar`,
+`bounce`, `flare` from round 13; `weight`, `slide`, `reach`, `tint` from round 14: 24 acts then, 31 now) and seven
+more starting abilities (32 then, 39 now). Nothing else that evolution reads or does has changed. **The test world
+gives none of the seven acts any worth**: its model of what an act does (`ModeledWorld`) has no case for them, so
+there they are places on an item that do nothing it counts, as the five acts of rounds 9 to 12 already are. This is
+a larger addition than the one the ninth run measured, and twelve of the 31 acts are now of that kind. So this run
+asks the same one thing again: whether a grammar grown further by acts the model cannot reward has thinned out what
+the earlier runs measured. Nothing in the measures, the rows or the rule against the kit has changed since the ninth
+run, and nothing changes after this section is committed.
+
+**Two runs on seeds nobody has used,** on the classes of `0cf0724` (the commit that put round 14 on `main`). Each
+seed once, nothing repeated, nothing tuned.
+
+1. **The run as before:** 24,000 turns, seeds 1301 to 1312, `changing-doing`, `living-doing` and `steady-doing`, all
+   eight arms.
+2. **The long run, for row 7:** 72,000 turns, seeds 1301 to 1306, the same three worlds, the plugin and random
+   parents only. The ninth run's long run measured a grammar without these seven acts; this one decides row 7 for
+   this state. The same row in the short run is printed and decides nothing.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh, eighth and
+ninth runs, word for word and by the same code. Without the aids everything is reported and the comparison with the
+kit decides nothing, as before.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the ninth run showed in a model still holds with
+the larger grammar. A failed row or a "behind" is reported as it is. It would mean that acts the model cannot reward
+cost evolution something the model can measure. It would not by itself say those acts are bad for players, because
+the model was never able to say they are good: that limit is the model's and is fixed here, before any number is
+seen, so that it cannot be reached for afterwards as an excuse. What to do about a failure (give the acts a worth in
+the model where they have a physical one, change how a new ability is drawn, or leave it) would be put to the owner
+with the numbers.
+
+**What will be set beside the ninth run afterwards,** and decides nothing because the seeds differ: the same nine
+measures in three worlds, with the aids and without. The ninth run named the changing world with the aids as the
+place to watch (kinds of want served there were 17 percent lower than before). I will say what that cell does.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes; it is still the row most at
+risk, because every act that does nothing in the model is one more way for a birth to turn an ability that helps
+unasked into one that does not, and there are seven more of them. Row 7 passes in the long run in all three worlds,
+with the last third no lower than the middle third: more to draw from has so far meant more new shapes. Against the
+kit with the aids I expect the same three words as in the ninth run: "not behind" in the changing world (finding
+behind by something between 4 and 20 percent, safety ahead), "not behind" in the living world (finding behind by
+about 40 percent, safety ahead), and "ahead" or "not behind" in the steady world (finding about level). If any world
+turns "behind", the likeliest is the changing one, and through finding. In the comparison with the ninth run I
+expect kinds of want served in the changing world with the aids to be at or a little below the ninth's 29.8, not
+back at the 35.9 of the runs before it.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1301, then 1307
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1301 to 1306
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
