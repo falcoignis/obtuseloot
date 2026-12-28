@@ -2306,3 +2306,82 @@ rounds 13 and 14 buy nothing the model can count.
   in a changing world for seven acts. If finding is to be held nearer the kit, the choices that would do it are
   theirs: how many abilities an item may hold (more places, less crowding out), or fewer acts.
 
+### The test world is given what three acts do about falls (2026-12-28, fixed before the next registered run)
+
+Until now the test world had a case for ten of the 31 acts and a payoff for nine. From this commit on it also has
+three of the seven acts of rounds 13 and 14, each as the plugin has it and refused where the plugin refuses it
+(`ModeledWorld.verb`, `ModeledWorld.falls`):
+
+- **A glide (`soar`)** begins at a jump, or while the holder floats (from the tick after they were made to), because
+  nobody in the test world is in the air otherwise. Whoever hangs in the air or looks from elsewhere is refused it,
+  and a glider is not hung in the air or taken to look from elsewhere. It ends at the ground, so it takes the harm
+  out of a hard landing in the turn it began in and no other. That a glider comes down unhurt is the game's own, as
+  on wings; the plugin adds nothing to it.
+- **A lighter body (`weight` as a quarter, a third or half, on the holder)** comes down unhurt while it lasts and for
+  the twelve ticks its weight takes to come back, or to get heavier if a heavier weight follows at once. A weight
+  that is changed is not changed again until it has run out. Heavier, or on a creature, it changes nothing that is
+  counted.
+- **A spring (`bounce`)** waits a minute, not counting what its holder spends looking from elsewhere, and ten seconds
+  more after a landing that left it some. At each landing that hurts it throws the holder back up by six tenths of
+  the fall, and its last throw comes down unhurt, so a holder with a spring takes nothing from a hard landing. The
+  game takes a fall's whole blocks over three (`LivingEntity.calculateFallDamage` rounds down; read from the
+  server's own code), so the test world's hard landing (six points, a fall of nine blocks) spends two landings of a
+  spring: the comedown from 5.4 blocks takes two points and the one from 3.24 takes none. A spring that is there and
+  no emptier is not wound again.
+
+**A hard landing now goes in the order a server has it.** A fall that a glide, slow falling or a lighter body spares
+hurts nobody, so no item is asked about it. A fall that a spring waits for is the spring's before any ward is asked
+(server check R13-21), and is no hurt to answer either. Any other is a hurt and is looked at twice. A ward is asked
+first, and if it takes the landing whole nothing else hears of it: no other item answers and no charge is paid back
+for it. Otherwise the rest answer once the hurt is settled, so what an evolved ability does can spare a later
+landing and never the one that set it off. A view also takes its holder away for thirty ticks more than it lasts
+(the eyes' way out and back), as on a server.
+
+**This corrects the test world as it has been since round 6**, not only the three new acts. Until today every hard
+landing was one occasion for every item at once. Slow falling given in answer to one spared that very landing, and
+an item answered a landing that a ward on another item had already taken whole; the plugin does neither. Every
+registered run so far was made with those two faults. They can only have touched the plugin's side: the kit has
+nothing that answers a hurt. The first flattered it in health lost, by at most what hard landings take (about 24
+points in 1,000 turns of the kit's 112); the second let an answer be done and paid for where the plugin would not
+have asked. On development seeds nothing clearly changes with the corrections (the table below). The earlier runs
+stand as what that test world gave.
+
+**How it was checked.** The first version of this change was read against the plugin's code by one independent
+reviewer before anything was committed. It found six disagreements, all real: an answer to a fall spared that same
+fall; a ward was spent ahead of a waiting spring; the three acts ignored who hangs in the air or looks from
+elsewhere; a weight was refused one tick too long and spared twelve ticks too short; a landing of six points spent
+three landings of a spring where the game's rounding makes it two; and one check in the test could not fail. A
+second reviewer read the corrections and found five more, smaller: the ward that takes a landing whole (above); a
+weight made heavier while still light; a glide begun in the very tick its holder was made to float; the thirty
+ticks of a view; and checks that could not fail. All eleven are corrected. Then each of twelve corrections was
+undone in turn and the test run: it fails every time
+(`OpenEndedEvolutionTest.aGlideALighterBodyAndASpringTakeTheHarmOutOfAHardLanding`). The corrections after the
+second review were not reviewed a third time.
+
+Nothing else is changed: not what the plugin does, not how often anything happens in the test world, not a measure,
+a row or the rule against the kit. The other four acts of those rounds (`flare`, `slide`, `reach`, `tint`) and the
+five of rounds 9 to 12 still earn nothing there, because the test world has nothing they could change: 19 of 31 acts
+earn nothing in it, and twelve earn something.
+
+**What it changes, on development seeds 221 to 226** (today's code with and without this, 24,000 turns, the changing
+and the living world, last third; not a registered result). The kit's numbers are the same to the last digit both
+ways, as they must be: the kit has none of the three acts and nothing that answers a hurt. For the plugin's side
+the same seed is not the same world any more, because one act that goes differently changes every draw after it, so
+each difference is between two sets of six worlds.
+
+| Without, then with; the difference seed by seed ± its error | Changing, with the aids | Changing, unaided | Living, with the aids | Living, unaided |
+|---|---|---|---|---|
+| Trips led | 3.62, 3.72; +0.10 ± 0.86 | 3.52, 4.26; +0.74 ± 0.73 | 0.82, 1.23; +0.42 ± 0.25 | 0.71, 0.94; **+0.22 ± 0.10** |
+| Health lost | 80.9, 73.8; -7.1 ± 4.6 | 82.6, 80.1; -2.5 ± 11.3 | 69.9, 75.4; +5.4 ± 10.0 | 72.0, 76.5; +4.5 ± 6.6 |
+| Against the kit: trips led, health lost | -35%, -28%, then -33%, -35% | | -47%, -38%, then -20%, -33% | |
+
+**Nothing here is established, and nothing is worse.** Of 28 cells looked at (seven measures, two worlds, with and
+without the aids), two are past twice their error, both in the living world without the aids (trips led
++0.22 ± 0.10, new shapes +12.3 ± 5.9), which with six seeds is no more than chance gives. How far these six seeds
+can be trusted showed on the way: the version after the first review gave trips led in the changing world with the
+aids as 4.65 (+1.03 ± 0.39), and this one, which differs from it only in rare corners, gives 3.72. A hard landing is
+one turn in 250, so an act that only spares landings is seldom tried and seldom earns anything. The change makes the
+model less wrong and less blind; what it does to finding and to safety is for the next registered run to say, on
+seeds nobody has seen.
+
+The next registered run is made with this in the test world, and says so where it is fixed beforehand.
