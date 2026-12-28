@@ -1,5 +1,52 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: the tenth registered evolution run: every row passes; finding is down, and that comes before more acts
+
+No tag. Round 14 is on `main` since PR #460 (`0cf0724`). Nothing here was asked of the owner and nothing waits on
+them. The owner's last word on the alpha stands ("Don't worry about alpha, just keep going", 2026-12-26).
+
+- **Why the run:** rounds 13 and 14 put seven more acts into the grammar that births draw from (soar, bounce, flare,
+  weight, slide, reach, tint: 31 acts, 39 starting abilities), and no run had measured evolution with them. The test
+  world gives none of the seven any worth; 12 of the 31 acts are now of that kind.
+- **How:** question, seeds, rows, the rule against the kit and what I expected were fixed in writing and committed
+  (`b094cd6`) before it started. Seeds 1301 to 1312, 24,000 turns, three worlds, all eight arms; seeds 1301 to 1306,
+  72,000 turns, the plugin and random parents. On the classes of `0cf0724`. Made once: 54 jobs, every one ended
+  cleanly. Nothing tuned, nothing repeated.
+- **By what was fixed beforehand it passes.** Rows 1 to 6 in all three worlds, with the selection aids and without.
+  Row 7 (new kinds of ability keep coming) in the long run in all three worlds: new working shapes for each 1,000
+  turns by thirds, changing 71.0, 107.3, 116.4; living 71.7, 87.7, 83.2; steady 76.0, 103.7, 120.7. Against the
+  hand-made kit, by the owner's rule (finding and safety both count): **not behind** in the changing world, **not
+  behind** in the living world, **ahead** in the steady world.
+- **Beyond the criteria it shows a cost, and this is the finding of the round.** Read after the run, so it decides
+  nothing, and the seeds differ from the ninth run's:
+  - Finding against the kit, with the aids: changing world -4 percent in the eighth run, -18 in the ninth, **-29**
+    now; living world -41, -42, **-48**. "Not behind" in both rests wholly on health spared (27 and 33 percent less
+    lost than the kit's players; less than half as many deaths). The kit found what it did before, so it is the
+    plugin's finding that fell (4.04 trips led against 4.83, 1.8 times the error of the difference).
+  - Without the aids, six of 27 measures are worse than in the ninth run by more than twice the error, five of them
+    in the changing world (variety worn, kinds of want served, worn items that help unasked, health lost, wants
+    met). With the aids none is, but the same ones lean the same way.
+  - New working shapes are up (steady world +26 percent with the aids, +18 without).
+  - Where I was wrong beforehand: I put finding in the changing world 4 to 20 percent behind (it is 29) and about 40
+    in the living world (it is 48), and said the long run's last third would be no lower than its middle third (in
+    the living world it is 5 percent lower).
+- **My reading:** every act the test world cannot reward is one more way for a birth to turn a place on an item into
+  something that neither finds nor spares, and with twelve such acts of 31 that now shows in what the model
+  measures, most where conditions change. It is a price in the model's two currencies (finding, health) for variety
+  the model cannot value; it is not evidence that the acts are bad for players. But it is the third run in which
+  finding against the kit went down, and one more step like it would turn a world "behind".
+- **My decision, the owner's to overturn:** no further batch of acts until this is measured properly. Next: give
+  the test world what the acts of rounds 9 to 14 physically do wherever it already has the means (three of the
+  newest seven are about falls, which the model has), fixed in writing before it is run; then both grammars on the
+  same seeds, which no run has done, to separate what the acts cost from what the model is blind to. Nothing in the
+  plugin's selection is changed for it and no quota or floor is added (`SKILL.md`: no top-down control, no tuning
+  the engine to pass a test).
+- **Seeds 1301 to 1312 are used up.** Next free: 1401.
+- **Where it is written:** `docs/open-ended-evolution.md`, "The tenth registered run"; data, both verdicts as the
+  code printed them and the comparison in `docs/data/open-ended-evolution/registered-2026-12-28-tenth/`.
+- **Not verified, as before:** a model is not a server with players; the aids were on in what decides; "growth"
+  (ever larger abilities) fails in every world and is not asked for.
+
 ## 2026-12-28: round 14: another weight, slick ground, longer arms, sight that reddens at its edges; two rounds of review
 
 No tag. Round 13 is on `main` (`7276fd0`, PR #459); this round is three commits over that (the code is `db4f235`).
