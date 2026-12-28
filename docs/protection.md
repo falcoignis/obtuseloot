@@ -123,6 +123,8 @@ The plain acts of evolved abilities:
 | weight, slide | the holder, or a creature the holder met | harm for a creature, unless a blow between the two set the ability off; none for the holder |
 | reach, tint | the holder: how far their hands reach, and what their own game draws at the edges of their sight | none for the act: every click a longer reach makes possible is asked about as any click is |
 | beacon, window | nothing in the world: a marker of which only the holder's game is told, on their own locator bar; walls the holder alone does not see, which stay what they are | none: nothing is done to the thing, the creature or the blocks, and a block of a window is broken, or not, as the block it is |
+| stride | the holder, or a creature the holder met: how high it steps for a while | harm for a creature, unless a blow between the two set the ability off; none for the holder. Never done to what the game counts among the enemies of players, to what such a one rides or carries, to a creature that is after a player, or to any player but the holder, whoever would allow it; taken back from a creature that turns on a player while it lasts |
+| hush, bench | nothing in the world: the game is answered no when it asks whether sculk or a warden may hear the holder; one of the game's own bench screens opens before the holder | none. A hush stops nothing of anybody else's but their sculk from hearing the holder. A bench is asked of every plugin as the game asks of any screen (`InventoryOpenEvent`), and one that is refused is not shown |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is
@@ -290,6 +292,9 @@ An anticheat follows what the server tells a player's game. The plugin keeps to 
 - **Size and effects** are the game's own attribute and potion effects.
 - **Weight, hold on the ground and reach** (weight, slide, reach) are the game's own attributes too, which a player's
   game is told of as it is told of a potion.
+- **A higher step** (stride) is the game's own attribute for it, as the worn kind is, and is not marked: a player's
+  game is told of it before it counts, and the game itself moves the player up the ledge. While they crouch it is
+  their own step, by what their own game asked for, also where another plugin calls the crouch off.
 
 Each of these marks the player as moved by the plugin for a while: a throw until they should be down again and two
 seconds more, a teleport for one second, a hold or a view for its length and a little more, a change of size for two

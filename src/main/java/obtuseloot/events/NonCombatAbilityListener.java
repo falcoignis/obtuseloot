@@ -173,11 +173,22 @@ public class NonCombatAbilityListener implements Listener {
         // Vanilla applies the click (lever toggle, repeater delay) after this event; dispatch runs a tick later.
         Block block = event.getClickedBlock();
         var clickedState = block.getBlockData().clone();
+        Block beside = block.getRelative(event.getBlockFace());
+        var besideState = beside.getBlockData().clone();
+        var hands = Hands.of(player);
+        boolean crouched = player.isSneaking();
+        int at = leads.now();
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!player.isOnline() || event.useInteractedBlock() == org.bukkit.event.Event.Result.DENY
                     || event.useItemInHand() == org.bukkit.event.Event.Result.DENY) return;
+            // Whether the game had a use of its own for the click: the block is one that answers a click (a door, a
+            // sign, a bell), it or the one before its clicked face is no longer what it was (tilled, stripped, something
+            // placed), or a hand used what it held.
+            boolean taken = taken(clickedState.getMaterial().isInteractable(), crouched, hands.holds(),
+                    !block.getBlockData().equals(clickedState) || !beside.getBlockData().equals(besideState),
+                    hands.used(Hands.of(player), player.hasActiveItem()) || leads.since(player.getUniqueId(), at));
             var runtime = AbilityRuntimeContext.intentional(AbilitySource.BLOCK_INSPECT, player.getWorld().getName(),
-                    player.getWorld().getEnvironment().name(), clickedState);
+                    player.getWorld().getEnvironment().name(), clickedState).taken(taken);
             boolean socialBlock = Tag.DOORS.isTagged(block.getType()) || Tag.TRAPDOORS.isTagged(block.getType()) || Tag.FENCE_GATES.isTagged(block.getType());
             var click = new ArrayList<AbilityDispatchResult>();
             if (socialBlock) {
@@ -198,9 +209,17 @@ public class NonCombatAbilityListener implements Listener {
         obtuseloot.abilities.effects.Gestures.clicked(event.getRightClicked());
         var plugin = ObtuseLoot.get(); var service = plugin.getEquipmentAbilities(); var player = event.getPlayer();
         var token = service.capture(player, obtuseloot.abilities.AbilityInput.secondary(event.getHand(), null));
+        var hands = Hands.of(player);
+        var met = Met.of(event.getRightClicked(), player);
+        int at = leads.now();
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (event.isCancelled() || !player.isOnline()) return;
-            var runtime = AbilityRuntimeContext.intentional(AbilitySource.ENTITY_INSPECT, player.getWorld().getName(), player.getWorld().getEnvironment().name());
+            // A hand that fed, sheared, leashed or named the creature used the click for that; so did a click on
+            // one's own pet, which sits or stands for it, one that tied or untied a lead, one that turned what hangs
+            // in a frame, and one after which the thing is no longer there (a knot on a fence).
+            var runtime = AbilityRuntimeContext.intentional(AbilitySource.ENTITY_INSPECT, player.getWorld().getName(), player.getWorld().getEnvironment().name())
+                    .taken(hands.used(Hands.of(player), player.hasActiveItem()) || met.taken(Met.of(event.getRightClicked(), player), event.getRightClicked().isValid())
+                            || leads.since(player.getUniqueId(), at));
             if (!taken(player, event.getRightClicked())) {
                 var click = List.of(service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event));
                 if (!service.explainRefusal(player, click)) service.explainRecovery(player, click);
@@ -221,6 +240,79 @@ public class NonCombatAbilityListener implements Listener {
         // With no window open, what a player has "open" is their own pockets, and those are theirs.
         return !player.equals(player.getOpenInventory().getTopInventory().getHolder(false));
     }
+
+    /**
+     * Whether the game had a use of its own for a click on a block. {@code answers}: the block is of a kind that
+     * answers a click at all. To whoever crouches with something in a hand the game lets no block answer: that click
+     * is for what they hold, as when a block is set against a chest. {@code changed}: the block, or the one before
+     * its clicked face, is another than it was. {@code used}: a hand used what it held.
+     */
+    static boolean taken(boolean answers, boolean crouched, boolean holds, boolean changed, boolean used) {
+        return answers && !(crouched && holds) || changed || used;
+    }
+
+    /**
+     * What a player held in both hands at a click, to see a tick later whether the game used either: a stack that is
+     * less, more worn or something else was used, so was an item now held up (a shield raised, food being eaten,
+     * a bow drawn), and so was a rod that has been cast or pulled in. What a click throws in creative mode, where
+     * nothing is used up, is not seen this way, nor is a book that was opened.
+     */
+    record Hands(Held main, Held off, boolean cast) {
+        /**
+         * What of a stack the game changes by using it. Its name and text are not looked at: those the plugin itself
+         * rewrites. The wear is read as the one number it is, not by building all that the stack says of itself:
+         * this is done for both hands at every right click of every player.
+         */
+        record Held(Material type, int amount, int wear) {
+            static Held of(org.bukkit.inventory.ItemStack stack) {
+                return new Held(stack.getType(), stack.getAmount(), stack.isEmpty() ? 0 : stack.getDataOrDefault(io.papermc.paper.datacomponent.DataComponentTypes.DAMAGE, 0));
+            }
+        }
+        static Hands of(Player player) {
+            var held = player.getInventory();
+            return new Hands(Held.of(held.getItemInMainHand()), Held.of(held.getItemInOffHand()), player.getFishHook() != null);
+        }
+        /** Whether either hand holds anything. */
+        boolean holds() { return main.type() != Material.AIR || off.type() != Material.AIR; }
+        /** {@code now}: the same hands a tick later. {@code active}: whether something is being held up or used then. */
+        boolean used(Hands now, boolean active) { return active || !equals(now); }
+    }
+
+    /**
+     * What a clicked creature was at the click, to see a tick later whether the game used the click on it. A click on
+     * one's own wolf, cat or parrot is always the game's: it feeds, dyes or dresses the pet or tells it to sit or
+     * stand, and the pose that shows the last is not there yet a tick later. A frame takes or turns an item.
+     */
+    record Met(boolean own, boolean leashed, boolean frame) {
+        static Met of(Entity clicked, Player player) {
+            return new Met(clicked instanceof org.bukkit.entity.Sittable && clicked instanceof org.bukkit.entity.Tameable pet && pet.isTamed()
+                            && player.getUniqueId().equals(pet.getOwnerUniqueId()),
+                    clicked instanceof io.papermc.paper.entity.Leashable led && led.isLeashed(), clicked instanceof org.bukkit.entity.ItemFrame);
+        }
+        boolean taken(Met after, boolean there) { return own || frame || !there || !equals(after); }
+    }
+
+    /**
+     * Who tied or untied a lead, and in which tick. Nothing else shows some of those clicks a tick later: a led
+     * animal tied to a fence post or to another creature leaves the lead in no hand and the clicked thing as it was.
+     */
+    static final class Leads {
+        private final Map<java.util.UUID, Integer> last = new java.util.HashMap<>();
+        private final java.util.function.IntSupplier clock;
+        Leads(java.util.function.IntSupplier clock) { this.clock = clock; }
+        int now() { return clock.getAsInt(); }
+        void tied(java.util.UUID player) { last.put(player, now()); }
+        /** Whether the player tied or untied one in the tick {@code at} or later. */
+        boolean since(java.util.UUID player, int at) { var tick = last.get(player); return tick != null && tick >= at; }
+        void forget(java.util.UUID player) { last.remove(player); }
+    }
+    private final Leads leads = new Leads(Bukkit::getCurrentTick);
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onTied(org.bukkit.event.entity.PlayerLeashEntityEvent event) { leads.tied(event.getPlayer().getUniqueId()); }
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onUntied(org.bukkit.event.player.PlayerUnleashEntityEvent event) { leads.tied(event.getPlayer().getUniqueId()); }
+    @EventHandler
+    public void onGone(org.bukkit.event.player.PlayerQuitEvent event) { leads.forget(event.getPlayer().getUniqueId()); }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onHarvest(BlockDropItemEvent event) {

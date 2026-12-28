@@ -2574,3 +2574,58 @@ not judged (growth in the size of an ability) fails as in every run; the owner w
 abilities, which rows 5 and 7 measure. And this is a model: a player's game is not in it.
 
 Seeds 1401 to 1412 are used up. The next registered run starts at 1501.
+
+### The test world is given a reach that is asked for (2026-12-28, fixed before the next registered run)
+
+Round 17 adds three acts, `stride`, `hush` and `bench`, so the grammar has 36 acts and 44 starters. None has a case
+in the test world (`ModeledWorld.verb`): it has no ledges to walk up, nothing that listens, and nothing to craft.
+They are carried, inherited and paid for there like any act that earns nothing. Thirteen of the 36 acts earn
+something there, twenty-three nothing.
+
+Two rules of the plugin that came with them are mirrored, so that the test world does not count what the plugin
+would not do. Neither adds worth to anything.
+
+- **A reach that is asked for (`Reach.ASKED`).** `bench` is done only when its holder asked with a click. The test
+  world gives an act its reach as the plugin does (`ModeledWorld.Around.act`, the same line as
+  `ServerSurroundings.act`): on a click it is done and counts as a deed of its holder's, on any other occasion it
+  cannot be built and is not done. The first build of round 17 never gave this reach in the test world, so a bench
+  would have been carried there and never once done, which is not what the plugin does. One part is not mirrored:
+  in the plugin a click the game had a use for (a door, a lever, a torch placed) asks for nothing. The test world
+  has no such clicks.
+- **One at a time (`Verb.once`).** Of `stride`, `hush` and `bench`, one ability does one for one body and a second
+  is left undone and unpaid (`Sense.sense`, which both worlds share). Both worlds answer what an act is one of from
+  the same line (`ServerSurroundings.single`). Corrected the same day after a second review: as first written, the
+  test world's answer was never true, because it asked by the act's name and acts are named `verb:Noun` there. No
+  registered run was made on that build.
+
+Two changes are in what is born, in both worlds.
+
+A new part of an ability was, about one time in 150 for a pickaxe's first ability, a bare reading of its holder (the
+act drawn for it could not stand on the occasion drawn for it, and what was left told the holder only about
+themselves). Such a reading is now turned to something around the holder and settled again
+(`SenseMutation.stood`), for a founder's first ability and for every part an item gains later. A birth is as it
+was. Corrected twice the same day, after a second and a third review. As first written, the turn was made for
+every reading that had lost its act, also one beside the holder that had always been left as it was, and the result
+was not settled, so that an item holding an ability whose act is done to a found thing could begin one that names
+that act where it can never be done. The correction of that then put the turn into every birth as well, which
+changed what any act becomes that cannot stand in a child (a creature carried, on an item that answers no click on
+a creature), and with it every later draw of such a birth, with no bench in it at all.
+
+Measured with the reviewers' two programs against the build before round 17's first review (`c551cfa`), and with
+the same result against `main` as the eleventh registered run had it (`38f147c`; the class that makes births and
+new parts was not changed between those two). A new part,
+200,000 seeds: with no bench among what can be drawn, the same part and the same state of the draw afterwards for
+every seed, with and without an ability that is done to a found thing (on the build between the first two reviews
+2,233 differed with such an ability held); with a bench among them the parts that drew a bench differ, as they
+must; no act that cannot stand and no bare reading of the holder in any case. Three births in a row, 240,000 lines
+(320,000 with a bench): the same sense and the same state of the draw afterwards on every line, with and without a
+bench, an ability done to a found thing, and an ability that has left the catalog (on the build between the second
+and third reviews 7,798, 7,951, 35,537 and 37,371 lines differed). So the births of every ability that existed
+before round 17 are drawn as they were in the eleven registered runs, apart from what a larger list of acts to draw
+from changes by itself.
+
+An act that can only be asked for with a click is not offered to an item whose every click the game takes: bows,
+crossbows, tridents, spears and shields (`AbilityActivationPolicy.asks`, `AbilityInheritance.skills`). They neither
+begin with a bench nor inherit one; in a child of that kind the reading that held it is a plain reading of the
+holder, as that of any act is which cannot stand where a child has it. The test world has no bows, so nothing
+changes there.

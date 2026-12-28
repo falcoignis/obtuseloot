@@ -373,6 +373,112 @@ final class MoreVerbs {
      * The holder's hands reach a block further away than they did, for a while or for as long as the item is worn. Only
      * the reach for blocks: a blow lands no further off than before. Every click still asks whoever guards the block.
      */
+    /**
+     * Ledges are walked up without a jump, as a horse walks up a block. The game's own measure of how high a body
+     * steps, so the player's own game knows it and moves them so itself; nothing is pushed.
+     */
+    static final class Stride extends Verb {
+        Stride() {
+            super(new Sense.Skill("stride", Set.of(Reach.HOLDER, Reach.MET), List.of(Dial.count("high", 1, 3), Dial.count("lasts", 5, 60)), false, false, false), 80, 4, "lasts");
+        }
+        /**
+         * How many blocks more than its own the body steps, to walk up ledges that high. A player steps up a little
+         * over half a block by themselves, so half a block less than the ledge is enough and leaves a little over.
+         */
+        static double more(int high) { return high - 0.5; }
+        /**
+         * Whom a stride is never done to, whoever would allow it: every player but the holder, and what hunts
+         * players. A player's own game holds them at an edge by the step it was last told of, so for a moment after
+         * they crouch a higher step lets them walk off one, and somebody struck with it did not ask for it. The
+         * holder is always let have their own, whatever they carry or ride.
+         */
+        static boolean refused(LivingEntity body, Player holder) { return !body.equals(holder) && (body instanceof Player || hunts(body)); }
+        /**
+         * Whether the body is, carries or is ridden by one of what the game counts among the enemies of players (a
+         * mount goes where its rider steers it, so a jockey's chicken is the zombie's legs), or is after a player
+         * now. A wolf that is after nobody is not refused, and turns on whoever struck it only after the blow: then
+         * its stride is taken back ({@code Stage.onHunted}). What kind of creature may turn on somebody cannot be
+         * asked of the game beforehand: some servers give a cow the same marks of it as a wolf.
+         */
+        static boolean hunts(LivingEntity body) {
+            if (body instanceof org.bukkit.entity.Enemy || body.getVehicle() instanceof org.bukkit.entity.Enemy) return true;
+            for (var rider : body.getPassengers()) if (rider instanceof org.bukkit.entity.Enemy) return true;
+            return body instanceof org.bukkit.entity.Mob mob && mob.getTarget() instanceof Player;
+        }
+        /**
+         * Whether a creature that the game says has taken this for its mark has turned on a player. The game says
+         * the same of a cow that follows the wheat in a player's hand, which is after nobody.
+         */
+        static boolean turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason reason, org.bukkit.entity.Entity mark) {
+            return mark instanceof Player && reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.TEMPT;
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return "lets " + (self ? "you" : "it") + " walk up ledges " + blocks(count("high", args)) + " high for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) { return "Stride"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            if (stage == null || !(doing.subject() instanceof LivingEntity body)) return null;
+            // A wall keeps out what would hurt whoever lives behind it. Nothing that hunts players is helped over one,
+            // whoever struck it and wherever: no guard of a place is asked where a creature walks afterwards.
+            if (refused(body, doing.player())) return null;
+            var measures = stage.measures();
+            if (!measures.has(body, Measures.Kind.STRIDE) || measures.changed(body, Measures.Kind.STRIDE) || !may(doing, body, true)) return null;
+            double more = more(count("high", args));
+            return doing(doing, args, () -> measures.lend(body, Measures.Kind.STRIDE, more, count("lasts", args) * 20L));
+        }
+    }
+    /**
+     * Nothing hears what the holder does: no sculk stirs at their steps and no warden turns its head. The holder is
+     * heard by other players as always; this is about what the game itself lets listen.
+     */
+    static final class Hush extends Verb {
+        Hush() {
+            super(new Sense.Skill("hush", Set.of(Reach.HOLDER), List.of(Dial.count("lasts", 5, 120)), false, false, true), 100, 2, "lasts");
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return kept ? "keeps sculk and wardens from hearing what you do" : "keeps sculk and wardens from hearing what you do for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) { return "Hush"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            // One at a time, and nothing while a worn item keeps it up: that would be paid for and change nothing.
+            if (bonds == null || player.isDead() || bonds.hushing(player)) return null;
+            return doing(doing, args, () -> bonds.hush(player, count("lasts", args) * 20L));
+        }
+        @Override public Sense.Kept keep(Stage stage, Player player, List<String> args) {
+            return new Sense.Kept(name(), "hush", 1, () -> { var bonds = Bonds.live(); return bonds == null ? () -> { } : bonds.keepHush(player); });
+        }
+    }
+    /**
+     * One of the game's benches opens wherever the holder stands. Only when they ask for it by a click: a screen
+     * that opened by itself, in answer to a blow or a step, would be in the way. The anvil, the enchanting table and
+     * the ender chest are left out, being what a server most often keeps for its own ranks.
+     */
+    static final class Bench extends Verb {
+        static final List<String> KINDS = List.of("workbench", "stonecutter", "loom", "cartography", "grindstone", "smithing");
+        Bench() {
+            super(new Sense.Skill("bench", Set.of(Reach.ASKED), List.of(Dial.of("kind", KINDS)), false, false, false), 100, 0, null);
+        }
+        private static String named(String kind) {
+            return switch (kind) { case "stonecutter" -> "a stonecutter"; case "loom" -> "a loom"; case "cartography" -> "a cartography table";
+                case "grindstone" -> "a grindstone"; case "smithing" -> "a smithing table"; default -> "a workbench"; };
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "opens " + named(value("kind", args)) + " wherever you stand"; }
+        @Override public String noun(List<String> args) {
+            return switch (value("kind", args)) { case "stonecutter" -> "Field Stonecutter"; case "loom" -> "Field Loom"; case "cartography" -> "Field Chart Table";
+                case "grindstone" -> "Field Grindstone"; case "smithing" -> "Field Smithy"; default -> "Field Workbench"; };
+        }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || doing.reach() != Reach.ASKED || !bonds.mayBench(player)) return null;
+            return doing(doing, args, () -> bonds.bench(player, value("kind", args)));
+        }
+    }
     static final class Longer extends Verb {
         Longer() {
             super(new Sense.Skill("reach", Set.of(Reach.HOLDER), List.of(Dial.count("far", 1, 8), Dial.count("lasts", 5, 120)), false, false, true), 60, 2, "lasts");

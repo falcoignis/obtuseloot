@@ -14,6 +14,12 @@ public interface Surroundings {
     default Sense.Act act(String name, Thing at) { return null; }
     /** The same for an act that takes arguments, such as how far or how long. */
     default Sense.Act act(String name, java.util.List<String> args, Thing at) { return args.isEmpty() ? act(name, at) : null; }
+    /**
+     * What an act is one of, when one body has one of those at a time, so that naming it twice for the same thing is
+     * doing it once; null for every other act. It is a name of its own and not the act's, because a world may name
+     * its acts as it likes: two benches of different kinds are still one screen.
+     */
+    default String single(String act) { return null; }
     /** What that act would keep up on the holder for as long as the item is worn; null when it cannot, or nobody may. */
     default Sense.Kept keep(String name, java.util.List<String> args) { return null; }
     /**

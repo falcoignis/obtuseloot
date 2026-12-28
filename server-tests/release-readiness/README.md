@@ -2328,3 +2328,229 @@ block under the slab nor the slab.
 - The whole kit again, on the same jar: play 341 of 341 and 8 of 8 after a restart on files, on SQLite and on MySQL;
   the storage runs passed on all three; beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44, each with 8
   of 8 after a restart.
+
+## Round 17 (R17-1 to R17-5, R17-10 to R17-16 and R17-20 to R17-26, nineteen checks; added 2026-12-28, before their first run)
+
+Three new acts: `stride` (whoever it is done to walks up ledges one to three blocks high for a while), `hush` (sculk
+and wardens do not hear what the holder does) and `bench` (one of the game's benches opens before the holder wherever
+they stand, and only when they asked by a click). They do not exist on the jar from before, so there is no control
+run on it. The probe now says which screen the server has open before each player and how high a creature steps, and
+on request lays something on the bench that is open before a player. The client keeps which of the game's screens it
+was shown, and the game's own number for a measure the plugin changed.
+
+- **R17-1** With `on_sneak tell holder.do-stride-2-6`, a sneak: the holder's step is 2.1 blocks where it was 0.6, their
+  own game was told of the change more than twice on the way there, never downward, the last time at 1.5 more, the
+  change in their game is the plugin's own, and the item rests.
+- **R17-2** It is said ahead as a change of moving (the mark other plugins can read), and the other player's step is
+  what it was and they are not marked.
+- **R17-3** Six seconds on the step is 0.6 again and nothing of the plugin's is on it in the holder's game.
+- **R17-4** With thirty seconds of it begun, the holder leaves and comes back: the step is their own.
+- **R17-5** A struck cow, with `on_strike tell target.do-stride-1-6`: the cow steps 1.1 where it stepped 0.6, the
+  holder's step is unchanged, and six seconds on the cow's is 0.6 again.
+- **R17-10** The test of the test: a sculk sensor three blocks from the holder is at rest, the holder is hurt for one
+  point through the server's own path, and the sensor is active. Without this the next checks would show nothing.
+- **R17-11** With `on_sneak tell holder.do-hush-6`, a sneak, and the same hurt: the holder lost the health as always,
+  the sensor stayed at rest for the three quarters of a second it was watched, and the item rests.
+- **R17-12** Both players' games were sent the sound of its beginning (wool being placed, at the pitch the plugin
+  gives it).
+- **R17-13** The other player, three blocks further off, is hurt the same way while the holder is hushed: the sensor
+  is active.
+- **R17-14** More than seven seconds after the sneak the holder is hurt again: the sensor is active.
+- **R17-15** A sensor lies in the floor and the holder walks across it: it is active. With a hush begun they walk
+  back across it: it stayed at rest through the walk and after, and the item rests. This is the game's other way of
+  telling sculk of a player, a step on it, which is not something it hears.
+- **R17-16** Worn (`on_worn tell holder.do-hush-5` on boots): the sensor stays at rest when the holder is hurt, and
+  again seven seconds later, which is past the time the dial names; with the boots taken off it is active.
+- **R17-20** With `on_block_inspect tell holder.do-bench-loom`, a click on a block with the item: the server has a
+  loom open before the holder and their game was shown a screen; the other player has none and was shown none; the
+  item rests.
+- **R17-21** Closed by the holder, none is open.
+- **R17-22** A workbench opened the same way; three sticks are laid on it; the holder walks ten blocks: it is still
+  open before them and the sticks are not in their pockets.
+- **R17-23** Closed, the three sticks are in the holder's pockets and none lies on the ground.
+- **R17-24** The same act written for a sneak (`on_sneak tell holder.do-bench-loom`), which evolution cannot build
+  and the probe can: a sneak opens nothing, shows the holder's game nothing, and the item does not rest.
+- **R17-25** A chest stands where the holder clicks: the chest is what is open, and the item does not rest.
+- **R17-26** With `obtuseloot.verb.bench` denied to the holder: nothing opens and the item does not rest.
+
+### 2026-12-28: the first runs
+
+- First run (`play-yaml-r17-first-17-of-20-script-looked-for-names-where-the-game-sends-numbers`): 17 of 20 play
+  checks (the nineteen and the check for warnings before a restart) and 8 of 8 after a restart. R17-1, R17-3 and R17-12 failed, and the
+  mistake was the script's in all three. This client is told of a measure and of a sound by the game's number for
+  it, not by its name; the script searched for the words "step_height" and "wool" and so found nothing to look at.
+  What those checks are about had happened, by the rest of their own evidence: the server's step was 2.1 and 0.6
+  again, the plugin's change was seen eight times on the way, and the bench's sound arrived. Corrected with dated
+  comments in the script: the measure is the one the plugin's own change was seen on, and the sound is the number
+  this client's data has for it, less one (the offset the bench's sound showed in that run). Nothing in the plugin
+  was changed for it.
+- Second run (`play-yaml-r17-second-20-of-20-before-review`): 20 of 20 and 8 of 8 after a restart, on the same
+  build of the plugin.
+
+### 2026-12-28: after the first review (R17-30 to R17-40, R17-47 and R17-48; thirteen checks, added before their first run)
+
+Two reviewers read the three acts and found eleven faults, which are listed with what was changed in
+`docs/abilities-that-act.md`. The probe gained what the checks need and nothing else: a request that makes it refuse
+a player every screen (`refuse`, as a plugin that tags fighters does), one that lets a player drop something as
+their own key does (`drop`), one that puts something in the other hand (`offhand`), a count of the game's tellings
+that anybody called off since the last case (`silenced`), a list of what something that is no block of sculk was
+offered to hear and whether that was called off (`offered`), and a warden's anger at the first player.
+
+- **R17-30** A lever stands where the holder clicks with a bench item: the lever is thrown, no bench is open, the
+  holder's game was shown no screen, and the item does not rest.
+- **R17-31** A torch in the other hand, and the two clicks a player's game sends back to back: the torch stands, one
+  is gone from the stack, no bench is open, and the item does not rest.
+- **R17-32** The test of that test: the same two clicks again, where no torch can go any more, open the bench.
+- **R17-33** The probe refuses the holder every screen: none is open, the holder's game was shown none, and the
+  sound of a bench opening was not sent. The item rests all the same; that is said in the document.
+- **R17-34** A grindstone opened the same way is still open five blocks on and has closed ten blocks on.
+- **R17-35** An ability that names two benches (`holder.do-bench-stonecutter + holder.do-bench-loom`) opens the
+  first and rests within thirty ticks of what one that names one rests.
+- **R17-36** With a stride of two blocks begun, the holder's step is 2.1; crouching, it is 0.6 at the next look and
+  a second and a half later; standing again, 2.1.
+- **R17-37** A struck zombie, with `on_strike tell target.do-stride-2-10`: it steps 0.6, it was hurt, and the item
+  does not rest.
+- **R17-38** The test of the next: a stick the holder drops is heard by a sensor three blocks off.
+- **R17-39** With a hush begun, the same: the sensor stays at rest, and the stick lies on the ground.
+- **R17-40** While a hushed holder is hurt beside a sensor, which stays at rest, nobody called off any of the game's
+  own tellings (`silenced` is 0): another plugin that listens for them is told as always.
+- **R17-47** The test of the next: a warden ten blocks off, which is further than one smells. The holder is hurt
+  for one point; the warden was offered the sound at its head (the block at 10, 66, 0), nobody called it off, and it
+  is angry at the holder.
+- **R17-48** With a hush begun, the same: the sound was offered to the warden and called off, its anger at the
+  holder is nothing, and the holder lost the health.
+
+**The control.** Each of these was run on the build from before the fixes
+(`play-yaml-r17-control-new-checks-on-the-build-before-the-review-fixes`, and again once the checks below were
+corrected, `play-yaml-r17-control-2-corrected-checks-on-the-build-before-the-review-fixes`). In the second, 4 of 14:
+the three tests of the test pass (R17-32, R17-38, R17-47), and every check of a fix fails: a loom open over the
+thrown lever, a workbench open over the placed torch, the opening sound sent for a refused screen, the grindstone
+open ten blocks on, a rest of 237 ticks for two benches against 117 for one, a step of 2.1 while crouching, a zombie
+that steps 2.1, the hushed stick heard, one telling called off for everybody, and nothing offered to the warden at
+all (that build called the game's telling off before any listener had it, so R17-48 fails there for the way it was
+done, not because the warden heard).
+
+**The runs on the fixed build, and three mistakes of the script.**
+
+- Third run (`play-yaml-r17-third-32-of-33-after-review-fixes-warden-check-of-mine-shows-nothing`): 32 of 33 and 8
+  of 8 after a restart; every check from R17-1 to R17-40 passed. R17-47 failed: the warden was not angry even
+  without the ability, so R17-48 showed nothing.
+- Why, found in four short runs of these checks alone (`play-yaml-r17-diagnosis-1` to `-4`), with the probe made to
+  show what the warden was offered and to ask the game's own classes about it: the sound was offered to the warden
+  and called off, though the game would have let it hear (it may notice the player, it is not digging, it has no
+  rest from hearing). The one who called it off was the plugin, rightly: the check before had begun a hush of ten
+  seconds, a new case does not end a hush, and the holder was still hushed. The mistake was the script's. The hush
+  before is five seconds now and the warden check waits it out; R17-47 and R17-48 now also ask what the warden was
+  offered. Dated comment in the script.
+- In the second of those four runs R17-39 failed once: the sensor was active a moment after the hushed drop, with
+  timing that puts its start at about the moment the holder began to crouch. The run did not record where the
+  sticks lay. The likely cause, from the game's code: a thing lying on a sensor steps on it again every fourth tick,
+  and the stick of R17-38, dropped by a player who was heard then, was still there. The hushed drop has a ground of
+  its own now, and the check also asks that the sensor is at rest before the drop. Dated comment in the script.
+- Fourth run (`play-yaml-r17-fourth-33-of-33-after-review-fixes`): 33 of 33 and 8 of 8 after a restart.
+
+### 2026-12-28: after a second review (R17-41 to R17-44, four checks, added before their first run; R17-33 changed)
+
+Two reviewers read the fixed build and found fifteen things, listed with what was changed in
+`docs/abilities-that-act.md`. Most are covered by unit tests alone. Four can be seen on a server. The probe gained
+one fact for them: whether a player has a fishing rod cast (`hook`).
+
+- **R17-41** A chest stands where the holder clicks, and the holder crouches with a bench item in hand: the loom is
+  what is open, not the chest, and the item rests. (R17-25, the same click standing, still opens the chest.)
+- **R17-42** A fishing rod in the other hand, and for each hand what a player's game sends: the click on the block
+  and, since the block did nothing with it, the use of what the hand holds. The rod is cast, no bench is open, the
+  holder's game was shown no screen, and the item does not rest.
+- **R17-43** The other player is struck with `on_strike tell target.do-stride-2-10`: their step is 0.6, they were
+  hurt, and the item does not rest.
+- **R17-44** With a stride begun on a sneak, the other player's game was sent the sound of its beginning once and
+  the holder's step is 2.1. Through three crouches after that, the other player's game was sent neither the sound of
+  its end nor of its beginning, and the step is 2.1 afterwards.
+- **R17-33, changed before its next run:** it now also asks that the item rests after a screen another plugin
+  refused. Every run so far recorded that it does; the check now holds the plugin to it, because the document says
+  so and a later change should not undo it unnoticed.
+
+**The control**, on the build from between the two reviews
+(`play-yaml-r17-control-4-second-review-checks-on-the-build-before-those-fixes`): 14 of 18. All four new checks fail
+there: nothing open over the chest and the item not resting; a workbench open beside the cast rod; the other player
+stepping 2.1; three sounds of an end and three of a beginning for three crouches. The changed R17-33 passes there,
+as it should, since nothing about it was changed in the plugin. A first try at this control
+(`play-yaml-r17-control-3-stopped-by-the-script-closing-a-screen-that-was-not-open`) stopped at R17-41 with an error
+of the script's: on that build no screen opens there, and the script closed one all the same. It now closes one only
+when one is open. That is a mistake of the script, corrected before the checks had a result on either build.
+
+**On the fixed build** (`play-yaml-r17-fifth-37-of-37-after-second-review-fixes`): 37 of 37 and 8 of 8 after a
+restart.
+
+### 2026-12-28: after a third review (R17-45 and R17-49 to R17-52, five checks, added before their first run)
+
+Two reviewers read the fixes of the second review and found ten things, listed with what was changed in
+`docs/abilities-that-act.md`. Two of the five checks are for what they found. Three are for fixes of the second
+review that no check held, which was one of the ten. The probe gained two things: a creature can be made at
+another size (`scale` on `mob`), and the probe can call a player's crouch off as a plugin that holds players in a
+lobby does (`upright`).
+
+- **R17-45** First the test: a clicked cow, with `on_entity_inspect tell holder.do-bench-loom`, opens the loom. Then
+  the holder's own wolf, standing: clicked, it sits, no bench is open, the holder's game was shown no screen, and the
+  item does not rest.
+- **R17-49** The test of the next: a warden at half its size, ten blocks off, is offered the sound of the holder's
+  hurt at the block where its head was when it was made, nobody calls it off, and it is angry at the holder.
+- **R17-50** With a hush begun, the same: the sound is offered and called off, its anger is nothing, and the holder
+  lost the health.
+- **R17-51** With a stride begun (step 2.1) and the probe calling the holder's crouch off, the holder's game says it
+  crouches: the server does not have them crouching, their step is 0.6, and 2.1 again when their game stands up.
+- **R17-52** A wolf that is after nobody, struck with `on_strike tell target.do-stride-2-10` where the game lets
+  creatures turn on players: 1.8 seconds on the wolf is after the holder, steps 0.6, was hurt, and the item rests
+  (the stride was given and paid for, and taken back when the wolf turned).
+
+**R17-52 was rewritten once before it had a result that counted.** As first written it asked that the wolf be
+refused the stride outright, because the first fix refused every creature the game gives a measure of the harm it
+does. The first run on that build (`play-yaml-r17-sixth-41-of-42-cow-refused-the-stride-by-the-attack-measure-this-server-gives-cows`)
+passed it and failed R17-5: the struck cow stepped 0.6. Purpur gives a cow that measure. That was a fault of the
+fix, found by a check that was already there; the fix was replaced (a striding creature that takes a player for its
+mark strides no more) and R17-52 with it, with a dated comment in the script.
+
+**The controls.** On the build from before the third review's fixes, first with R17-52 as first written
+(`play-yaml-r17-control-5-third-review-checks-on-the-build-before-those-fixes`) and again with it as it is now
+(`play-yaml-r17-control-7-changed-wolf-check-on-the-build-before-the-third-review-fixes`): 21 of 23 both times.
+R17-45 fails (the loom is open over the sitting wolf and the item rests) and R17-52 fails (the wolf is after the
+holder and steps 2.1); R17-49, R17-50 and R17-51 pass there, as they must, since that build has the fixes they are
+for. On the build from before the second review
+(`play-yaml-r17-control-6-third-review-checks-on-the-build-before-the-second-review`): R17-50 fails (the small
+warden's anger is 34 and nothing was called off) and R17-51 fails (the step stays 2.1); R17-49, the test of the
+test, passes; the four checks of the second review fail there again as they did.
+
+**On the fixed build** (`play-yaml-r17-seventh-after-third-review-fixes`): 42 of 42 and 8 of 8 after a restart.
+
+### 2026-12-28: after a fourth review (R17-53 and R17-54, two checks, added before their first run)
+
+One reviewer read the fixes of the third review and found three things. The probe gained two: a creature can be
+made on the player's lead (`led` on `mob`), and each creature's row says what holds its lead (`leash`).
+
+- **R17-53** A cow, shown wheat in the holder's other hand, is given a stride of twenty seconds by a click: two and
+  a half seconds on it still steps 1.1 and the item rests. The game announces a tempted cow the way it announces a
+  wolf that turns on somebody, and the fix of the third review ended the cow's stride on that.
+- **R17-54** The holder's cow is on their lead. Crouching, with the bench item in one hand and a lead in the other,
+  they click a fence post: the cow is tied to the post, no bench is open, and the item does not rest. This is the
+  check the reviewer found missing: the fix that sees a lead being tied could have been taken out with every other
+  check passing.
+
+**On the fixed build** (`play-yaml-r17-eighth-reviewed-checks-after-fourth-review-fixes`, the reviewed checks only):
+25 of 25 and 8 of 8 after a restart.
+
+**The controls.** On the build from before the fourth review's fixes
+(`play-yaml-r17-control-8-fourth-review-checks-on-the-build-before-those-fixes`): 24 of 25. R17-53 fails (the cow
+steps 0.6 again); R17-54 passes there, as it must, since that build has the fix it is for. On the build from before
+the third review's fixes (`play-yaml-r17-control-9-lead-check-on-the-build-before-the-third-review-fixes`): R17-54
+fails (the cow is tied, the loom is open and the item rests); R17-53 passes there (that build never ended a
+creature's stride early); R17-45 and R17-52 fail there as they did.
+
+**A slip of the script, found by that last control run and corrected the same day.** R17-48 was counted as failed
+there with evidence that is a pass: the sound offered to the warden and called off, its anger nothing, the holder
+hurt. The four warden checks (R17-47 to R17-50) asked that the sound be offered in the very block the warden was
+made in (`at 10,66,0`), and that once the warden had taken a step first (`at 9,66,0`). Where it stands is not what
+those checks ask. They now accept the block beside. The plugin is unchanged; on every other run so far the warden
+had not moved.
+
+**The whole kit on the final build of round 17** (after the fourth review's fixes, with the warden checks as
+corrected above): play 384 of 384 and 8 of 8 after a restart on files, on SQLite and on MySQL; storage passed on
+all three; beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44, each with 8 of 8 after a restart.

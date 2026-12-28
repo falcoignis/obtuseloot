@@ -37,6 +37,18 @@ public record AbilityActivationPolicy(Mode mode, Set<EquipmentSlot> slots) {
             default -> evolved(occasion).usableOn(item);
         };
     }
+    /**
+     * Whether a click with this item in hand can ask the item for anything the game has no use for. With a bow, a
+     * crossbow, a trident, a spear or a shield it cannot: the game takes every such click to draw, load, aim or
+     * raise it. An act that is done only when asked that way ({@code Sense.Reach.ASKED}) could never happen on one of
+     * those, so it is not offered to them, as an occasion that cannot arise for an item is not.
+     */
+    public static boolean asks(Artifact item) {
+        if (!obtuseloot.artifacts.EquipmentArchetype.isEquipment(item.getItemCategory())) return true;
+        var kind = obtuseloot.artifacts.EquipmentArchetype.fromId(item.getItemCategory());
+        return !kind.hasRole(obtuseloot.artifacts.EquipmentRole.RANGED_WEAPON) && !kind.hasRole(obtuseloot.artifacts.EquipmentRole.SPEAR)
+                && !kind.hasRole(obtuseloot.artifacts.EquipmentRole.SHIELD);
+    }
     /** Where an evolved ability has to be to answer: a blow belongs to the hand that struck, a shot or a block to either hand. */
     public static AbilityActivationPolicy evolved(AbilityTrigger trigger) {
         return switch (trigger) {

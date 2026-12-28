@@ -43,12 +43,20 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
         /** Shown and sounded for whoever is near and may know the player is there. */
         void cue(Player source, Location at, Cue cue, double tall);
+        /** Whether nothing is open before the player's eyes and they are up and about: something of ours may open. */
+        boolean free(Player player);
+        /** One of the game's own benches opens before the player, as if they stood at one; false when it did not. */
+        boolean bench(Player player, String kind);
+        /** Whether that bench is what is open before the player now. */
+        boolean benched(Player player, String kind);
+        /** What is open before the player closes, as if they had closed it. */
+        void shut(Player player);
         /** A line of particles from one place to another. */
         void line(Player source, Location from, Location to, Cue as);
         /** One particle, as of a trail. */
@@ -146,7 +154,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -162,7 +170,9 @@ public final class Bonds {
         for (var tint : tints.values()) if (tint.ours && tint.player.isOnline()) server.tint(tint.player, null);
         for (var mark : List.copyOf(marks.values())) unmark(mark, false);
         for (var pane : List.copyOf(panes.values())) shut(pane, false);
-        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear();
+        // A grindstone opened here would stay open wherever its holder went, with nobody left to close it.
+        for (var grind : List.copyOf(grinding.values())) if (grind.player().isOnline() && server.benched(grind.player(), GRINDSTONE)) server.shut(grind.player());
+        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear();
         if (live == this) live = null;
     }
     /** The player died or went to another world: what was going on about them is over; what their item keeps up is not. */
@@ -198,6 +208,16 @@ public final class Bonds {
         tint.ours = false; tint.shown = tint.goal = 0;
         if (tint.keeps.isEmpty()) tints.remove(id);
     }
+    /**
+     * The player died, and the death took place. A hush that runs out is over, and needs no word to somebody who is
+     * dead; what an item keeps goes on when they are back. It is not over in another world, where nothing about it is
+     * different, nor by a death another plugin called off: whoever lives on and thinks they are unheard, is.
+     */
+    public void died(Player player) {
+        UUID id = player.getUniqueId();
+        var hush = hushes.get(id);
+        if (hush != null) { hush.until = -1; hush.on = false; if (hush.keeps == 0) hushes.remove(id); }
+    }
     /** The player left the server. */
     public void gone(Player player) {
         ended(player);
@@ -207,6 +227,7 @@ public final class Bonds {
         for (var other : lights.values()) other.saw.remove(player);
         skies.remove(player.getUniqueId());
         tints.remove(player.getUniqueId());
+        hushes.remove(player.getUniqueId()); grinding.remove(player.getUniqueId());
     }
     /** Something hurt the player: nobody fights with a sheep on their shoulders. */
     public void hurt(Player player) {
@@ -904,6 +925,96 @@ public final class Bonds {
         // Whether or not the world is awake about it: one that is only asleep would wake with it.
         if (mark.dot != null) server.undot(mark.dot);
         if (!quiet && mark.player.isOnline()) server.cue(mark.player, mark.player.getLocation(), Cue.MARK_OVER, 1);
+    }
+
+    // ------------------------------------------------------------------ unheard
+
+    private static final class Hush {
+        final Player player;
+        long until = -1;
+        /** How many worn items keep it up. */
+        int keeps;
+        /** Whether its beginning was shown, so that its end is. */
+        boolean on;
+        Hush(Player player) { this.player = player; }
+    }
+    private final Map<UUID, Hush> hushes = new HashMap<>();
+    /**
+     * Whether nothing hears what that player does now. The game tells whatever listens of every step, landing, opened
+     * chest and broken block; for whoever is hushed it is not told, so no sculk stirs and no warden turns its head.
+     * Whoever sneaks is as quiet without this; it is for running, digging and eating in a place that listens.
+     */
+    public boolean hushed(UUID id) {
+        var hush = hushes.get(id);
+        return hush != null && (hush.keeps > 0 || hush.until >= 0 && now < hush.until) && !hush.player.isDead();
+    }
+    /** Whether anybody at all is hushed: the game tells its listeners of thousands of things a second, and nearly always nobody is. */
+    public boolean hush() { return !hushes.isEmpty(); }
+    /** Whether a hush that runs out is on the player now, or one is kept up: a second has nothing to add. */
+    public boolean hushing(Player player) {
+        var hush = hushes.get(player.getUniqueId());
+        return hush != null && (hush.keeps > 0 || hush.until >= 0);
+    }
+    public void hush(Player player, long ticks) {
+        if (!player.isOnline() || player.isDead() || ticks <= 0) return;
+        hushes.computeIfAbsent(player.getUniqueId(), first -> new Hush(player)).until = now + ticks;
+    }
+    /** For as long as an item is worn; each takes back only its own. */
+    public Runnable keepHush(Player player) {
+        UUID id = player.getUniqueId();
+        hushes.computeIfAbsent(id, first -> new Hush(player)).keeps++;
+        var taken = new boolean[1];
+        return () -> { var held = hushes.get(id); if (held != null && !taken[0]) { taken[0] = true; held.keeps--; } };
+    }
+    private void hushes() {
+        for (var each = hushes.values().iterator(); each.hasNext();) {
+            var hush = each.next();
+            Player player = hush.player;
+            if (!player.isOnline()) { each.remove(); continue; }
+            if (hush.until >= 0 && now >= hush.until) hush.until = -1;
+            boolean wanted = (hush.keeps > 0 || hush.until >= 0) && !player.isDead();
+            if (wanted != hush.on) {
+                hush.on = wanted;
+                server.cue(player, player.getLocation(), wanted ? Cue.HUSHED : Cue.HUSH_OVER, player.getHeight());
+            }
+            if (hush.keeps <= 0 && hush.until < 0) each.remove();
+        }
+    }
+
+    // ------------------------------------------------------------------ a bench wherever one stands
+
+    /** Whether a bench could open before the player now. */
+    public boolean mayBench(Player player) { return player.isOnline() && !player.isDead() && server.free(player); }
+    /**
+     * One of the game's own benches opens as if the player stood at one. It is the game's own screen and the game's own
+     * rules: what is left on it comes back to them when it closes, as at any bench.
+     */
+    public void bench(Player player, String kind) {
+        if (!mayBench(player)) return;
+        if (!server.bench(player, kind)) return;
+        server.cue(player, player.getLocation(), Cue.BENCH, player.getHeight());
+        if (kind.equals(GRINDSTONE)) grinding.put(player.getUniqueId(), new Grind(player, player.getLocation()));
+    }
+    private static final String GRINDSTONE = "grindstone";
+    /** How far a holder may go from where a grindstone opened before it closes: nearer than experience comes to a player by itself. */
+    public static final double GRINDS = 6;
+    /**
+     * Where each open grindstone of ours was opened. The game drops the experience a grindstone gives where the
+     * grindstone is, and ours is where its holder stood when it opened: carried on by a boat or a cart they would
+     * leave it behind. So this one bench stays where it was opened; the others give nothing but what is in the hand.
+     */
+    private final Map<UUID, Grind> grinding = new HashMap<>();
+    private record Grind(Player player, Location opened) { }
+    private void grinds() {
+        for (var each = grinding.values().iterator(); each.hasNext();) {
+            var grind = each.next();
+            Player player = grind.player();
+            if (!player.isOnline() || !server.benched(player, GRINDSTONE)) { each.remove(); continue; }
+            Location now = player.getLocation(), opened = grind.opened();
+            if (now.getWorld() != null && now.getWorld().equals(opened.getWorld()) && now.distanceSquared(opened) <= GRINDS * GRINDS) continue;
+            each.remove();
+            server.shut(player);
+        }
     }
 
     // ------------------------------------------------------------------ walls that are not seen, by one pair of eyes

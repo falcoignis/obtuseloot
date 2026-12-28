@@ -106,11 +106,16 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         /** The holder's own shot, on an occasion about it. */
         OWN,
         /** The holder, with regard to a thing that stays as it is: a leap over it, a look from it. Any thing, any occasion. */
-        TOWARD;
+        TOWARD,
+        /**
+         * The holder, and only when they asked by a click. For what would be in the way if it came by itself, such as
+         * a bench that opens before their eyes: nobody wants that in answer to a blow.
+         */
+        ASKED;
         public boolean at(Place place) {
             boolean bare = place.steps().isEmpty();
             return switch (this) {
-                case HOLDER -> bare && place.origin() == Origin.HOLDER;
+                case HOLDER, ASKED -> bare && place.origin() == Origin.HOLDER;
                 case CLICKED, MET, OWN -> bare && place.origin() == Origin.TARGET;
                 // A mark or a remembered place is nothing one can do something to, nor is what is found from one.
                 case FOUND -> !(bare && place.origin() == Origin.HOLDER) && place.origin() != Origin.MARK
@@ -122,7 +127,7 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             return switch (this) {
                 case HOLDER, TOWARD -> true;
                 case CLICKED -> input == AbilityTrigger.ON_ENTITY_INSPECT;
-                case FOUND -> click(input);
+                case FOUND, ASKED -> click(input);
                 case MET -> input == AbilityTrigger.ON_ENTITY_INSPECT || input == AbilityTrigger.ON_STRIKE || input == AbilityTrigger.ON_HURT || input == AbilityTrigger.ON_BLOCKED
                         || input == AbilityTrigger.ON_PROJECTILE_HIT;
                 case OWN -> input == AbilityTrigger.ON_SHOOT || input == AbilityTrigger.ON_PROJECTILE_APEX || input == AbilityTrigger.ON_PROJECTILE_LAND;
@@ -288,6 +293,10 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             // or food twice. What draws on nothing may come with it.
             Act act = reading.act() == null ? null : around.act(reading.act(), reading.args(), thing);
             if (reading.act() != null && (act == null || act.spends() && acts.stream().anyMatch(Act::spends))) continue;
+            // Of what one body has one of at a time, an ability that names it twice does it once and pays for it once:
+            // the first is not begun yet when the second is weighed, so the second would look as if it could be done.
+            String single = act == null ? null : around.single(act.name());
+            if (single != null && acts.stream().anyMatch(done -> single.equals(around.single(done.name())) && done.at().id().equals(act.at().id()))) continue;
             // A show is seen, not told: it takes no room on the line and is no part of what the ability costs.
             if (act != null && act.show()) { any = true; acts.add(act); continue; }
             // So is anything else that says nothing of itself: it is done, it costs its part, and no word stands for it.

@@ -19,7 +19,7 @@ import java.util.List;
 public abstract class Verb {
     /** Whom it is about to be done by, on what occasion, to what: the thing as the ability sees it and as the server has it. */
     public record Doing(Player player, AbilityTrigger occasion, Thing at, Object subject, Sense.Reach reach) {
-        public boolean self() { return reach == Sense.Reach.HOLDER; }
+        public boolean self() { return reach == Sense.Reach.HOLDER || reach == Sense.Reach.ASKED; }
     }
 
     private final Sense.Skill skill;
@@ -48,6 +48,11 @@ public abstract class Verb {
     public abstract String noun(List<String> args);
     /** What it would do now, or null when there is nothing it could do. Nothing changes before the act is committed. */
     public abstract Sense.Act act(Stage stage, Doing doing, List<String> args);
+    /**
+     * Whether one body has one of these at a time, so that a second in the same ability could never do anything: the
+     * first is not begun yet when the second is weighed, and both would be paid for.
+     */
+    public boolean once() { return false; }
     /** What it keeps up on a holder for as long as the item is worn; null for a verb that keeps nothing up. */
     public Sense.Kept keep(Stage stage, Player player, List<String> args) { return null; }
 

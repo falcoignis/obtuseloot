@@ -389,8 +389,8 @@ highest block; `LocalInheritancePool.prune` runs once a tick.
 
 ## 3d. Where the later verbs keep what they do (rounds 9 to 14, 2026-12-27)
 
-Section 3b describes round 6 and its counts are history. As of round 16 `Verbs` registers 33 verbs and
-`AbilityRegistry.starters()` has 41 programs; the status file has each round. Most verbs added after round 6 are in
+Section 3b describes round 6 and its counts are history. As of round 17 `Verbs` registers 36 verbs and
+`AbilityRegistry.starters()` has 44 programs; the status file has each round. Most verbs added after round 6 are in
 `abilities/verbs/MoreVerbs`. What they begin is kept by three classes, each written against a small `Server`
 interface of its own so that it is tested without a server, and each implemented by `Stage`, which is still the
 only class that touches the server for a verb:
@@ -405,7 +405,50 @@ only class that touches the server for a verb:
   whoever leaves in the air: `Stage` writes it on the player (`obtuseloot:spared_fall`) and spares it when they are
   back (`Stage.seenAgain`).
 - **`Measures`** (round 14): weight, hold on the ground and reach, as transient modifiers on the game's own
-  attributes (`obtuseloot:weight`, `grip`, `reach`, `light_fall`). Nothing of it is saved with a body.
+  attributes (`obtuseloot:weight`, `grip`, `reach`, `light_fall`). Nothing of it is saved with a body. Since round
+  17 also how high a body steps (`Kind.STRIDE`, `obtuseloot:stride`), which is the body's own while a player
+  crouches (`Measures.Server.crouched`, which reads what the player's game asked for, so that a crouch another plugin
+  calls off counts). `Measures.tick` runs every tick, and what it changes leaves for the player's game in that tick;
+  an extra answer on `PlayerInputEvent` was tried and taken out, because it reaches nobody sooner. A measure cues its
+  beginning and its end only (`Lent.said`), never a crouch between them; an end without a cue (`own`, at a death or
+  a world change) forgets what was said, so that what a worn item brings back is cued as a beginning.
+
+Round 17 (stride, hush, bench) added four things that later verbs can use:
+
+- **`Sense.Reach.ASKED`**: an act that is done only when its holder asked with a click on a block or a creature.
+  `ServerSurroundings.act` gives it only then, and only when the click was not one the game had a use for
+  (`AbilityRuntimeContext.taken`, set in `NonCombatAbilityListener` a tick after the click from the block, the block
+  before the clicked face and both hands). `SenseMutation.settled` turns it to a plain reading on any other
+  occasion. Both worlds choose the reach with the same line (`ServerSurroundings.own`). `taken` is worked out by
+  `NonCombatAbilityListener.taken` from five facts (the block answers clicks, the player crouched with something in
+  hand, something changed, a hand was used); `Hands` and `Met` hold what is compared across the tick, and `Leads`
+  who tied or untied a lead since the click (from the game's own two events). Do not compare a pet's sitting pose
+  across the tick: the game sets it when the pet next thinks, which is later. A click on one's own pet is the game's. An item whose
+  every click the game takes (`AbilityActivationPolicy.asks` is false: bows, crossbows, tridents, spears, shields)
+  is never offered an act that can only be asked for (`AbilityInheritance.skills`).
+- **`Verb.once`** (asked in `Sense.sense` through `Surroundings.single`, which gives the name of what an act is one
+  of): of such a verb one ability does one for one body at a time; a second is left undone and unpaid. Both worlds
+  answer from `ServerSurroundings.single`. Acts are named `verb:Noun` in the test world, so ask by that helper and
+  never by the act's name.
+- **`SenseMutation.stood`**: for a new part only (`begin`). After an act is taken out because it cannot stand, a
+  reading left as the bare holder is turned outward and settled again; `outward` alone can leave an act where it
+  cannot be done. A birth (`change`) uses `settled` as it always did. Putting `stood` there changes what every act
+  that cannot stand in a child becomes and every later draw of that birth, which a review caught; births are
+  compared with an earlier build by the program noted in `docs/open-ended-evolution.md`. What begins a new part for
+  an item is made in one place, `AbilityInheritance.fresh`.
+- **A hush** is kept in `Bonds` (`hush`, `hushed`, `keepHush`, `died`) and applied in `Stage` by three listeners:
+  `onHeard` (`BlockReceiveGameEvent`, for sculk and wardens only), `onTrodden` and `onTroddenBy` (a step on sculk).
+  `Stage.unheard` says whose noise something is. Sounds the game puts down to nobody (a button springing back, TNT)
+  cannot be told apart there and are heard. Do not cancel `GenericGameEvent` for it: that takes the telling
+  from every other plugin and from allays, catalysts and advancements.
+- **A bench** is opened by `Stage.bench`, which says whether it opened by what is open afterwards.
+  `Bonds.grinds` closes a grindstone that was opened this way once its holder is `Bonds.GRINDS` blocks from where it
+  opened, and `Bonds.stop` closes those still open. A stride is refused in `MoreVerbs.Stride.refused` (what hunts
+  players, whatever it rides, what is after a player now, and every player but the holder; never the holder), and
+  taken back in `Stage.onHunted` when its creature takes a player for its mark (`Measures.end`): a struck creature
+  turns on whoever struck it only after the blow. `Stride.turned` leaves out the reason `TEMPT`: the game fires
+  the same event for a cow that follows wheat. Do not ask the game what kind of creature may turn on somebody:
+  on Purpur a cow has the attack-damage attribute and a target goal, and a chicken the goal to strike back.
 
 Two rules that hold for all three. A player whose movement the plugin changes is marked through
 `movement/Moved.mark` for as long as it lasts, and that is all an anticheat is ever told (`docs/protection.md`).

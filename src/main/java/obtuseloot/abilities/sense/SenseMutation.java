@@ -64,7 +64,7 @@ public final class SenseMutation {
             if (others.isEmpty()) throw new IllegalStateException("Nothing to begin with");
             input = pick(others);
         }
-        return new Sense(input, List.of(), List.of(settled(reading(origins(input, false)), input)));
+        return new Sense(input, List.of(), List.of(stood(reading(origins(input, false)), input)));
     }
     private static final Place SELF = new Place(Origin.HOLDER, List.of());
 
@@ -214,6 +214,17 @@ public final class SenseMutation {
         if (skill == null || !skill.can(reading.of(), input) || input == Sense.WORN && !skill.keeps()) return plain(reading);
         return new Reading(reading.of(), skill.property(reading.args()));
     }
+    /**
+     * A reading as it can stand on that occasion. An act that cannot leaves a plain reading in its place; of the
+     * holder alone that would tell nothing, so it then looks around them, as a plain reading of the holder does from
+     * the start, and what it comes to is settled like anything else. Only a reading of the holder alone is turned:
+     * what an act beside them leaves behind reads the block there, as it always did.
+     */
+    private Reading stood(Reading reading, AbilityTrigger input) {
+        var settled = settled(reading, input);
+        boolean bare = settled.of().origin() == Origin.HOLDER && settled.of().steps().isEmpty();
+        return reading.act() != null && settled.act() == null && bare && input != Sense.WORN ? settled(outward(settled), input) : settled;
+    }
     /** An act as a line first has it: every dial anywhere it can stand. */
     private String fresh(Skill skill) {
         var args = new ArrayList<String>();
@@ -299,8 +310,11 @@ public final class SenseMutation {
         var steps = new ArrayList<Step>();
         if (random.nextBoolean()) steps.add(step());
         var place = new Place(pick(origins), steps);
-        var reading = new Reading(place, property(place));
-        // Nobody can act on how they themselves are doing, or needs to be told what is right beside them. A condition can ask it.
+        return outward(new Reading(place, property(place)));
+    }
+    /** Nobody can act on how they themselves are doing, or needs to be told what is right beside them. A condition can ask it. */
+    private Reading outward(Reading reading) {
+        var place = reading.of(); var steps = place.steps();
         if (place.origin() != Origin.HOLDER || !steps.isEmpty() && steps.getFirst() instanceof Nearest || reading.property().equals(Sense.REMEMBER) || reading.act() != null) return reading;
         place = new Place(Origin.HOLDER, List.of(outside().isEmpty() ? step() : nearest(range())));
         return new Reading(place, property(place));

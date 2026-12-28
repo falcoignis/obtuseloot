@@ -22,6 +22,8 @@ class MeasuresTest {
         boolean there = true, weighs = true, reaches = true;
         /** Whether a player rides it. */
         boolean ridden;
+        /** Whether it is a player who crouches. */
+        boolean crouches;
         double high = 100;
         final UUID id = UUID.randomUUID();
         final LivingEntity entity;
@@ -63,6 +65,7 @@ class MeasuresTest {
         }
         @Override public void spare(Player player, double fall, long ticks) { did.add("spare " + Math.round(fall) + " " + ticks); }
         @Override public double height(LivingEntity body) { return bodies.get(body).high; }
+        @Override public boolean crouched(LivingEntity body) { return bodies.get(body).crouches; }
     }
 
     @Test void aLighterBodyEasesThereComesDownUnhurtWhileItLastsAndItsFallBeginsAnewWhenTheWeightIsBack() {
@@ -208,6 +211,223 @@ class MeasuresTest {
         assertFalse(done.stream().anyMatch(line -> line.startsWith("unhurt") || line.equals("anew")), "a reach has nothing to do with falls");
         world.ticks(40);
         assertEquals(List.of(), world.done());
+    }
+
+    @Test void aHigherStepEasesThereIsMarkedAsAChangeOfMovingIsAndIsTheBodysOwnAgainWhenItRunsOut() {
+        var world = new World();
+        var body = world.player();
+        Player player = (Player) body.entity;
+        assertEquals(0.5, MoreVerbs.Stride.more(1), "a player steps a little over half a block by themselves: half a block more walks up one");
+        assertEquals(2.5, MoreVerbs.Stride.more(3));
+        world.measures.lend(player, Measures.Kind.STRIDE, MoreVerbs.Stride.more(2), 100);
+        assertTrue(world.measures.changed(player, Measures.Kind.STRIDE));
+        world.ticks(1 + Measures.EASE);
+        var done = world.done();
+        assertEquals(List.of("cue STRIDING", "moved " + Measures.AHEAD), done.subList(0, 2), "said for the anticheat as every change of moving is");
+        assertEquals("set STRIDE 1500", done.getLast());
+        assertFalse(done.stream().anyMatch(line -> line.startsWith("unhurt") || line.equals("anew")), "a step has nothing to do with falls");
+        world.ticks(100 - 1 - Measures.EASE - 1);
+        done = world.done();
+        assertFalse(done.isEmpty());
+        assertTrue(done.stream().allMatch(line -> line.equals("moved " + Measures.AHEAD)), "marked again every second while it lasts, and nothing else is said");
+        world.ticks(2 + Measures.EASE);
+        done = world.done();
+        assertEquals("cue STRIDE_BACK", done.getFirst());
+        assertEquals("set STRIDE 0", done.getLast());
+        assertFalse(world.measures.changed(player, Measures.Kind.STRIDE));
+        world.ticks(100);
+        assertEquals(List.of(), world.done(), "and nothing is left of it");
+
+        // A creature strides too, and whoever dies has their own step back at once.
+        var sheep = world.creature();
+        world.measures.lend(sheep.entity, Measures.Kind.STRIDE, 0.5, 100);
+        world.measures.lend(player, Measures.Kind.STRIDE, 0.5, 100);
+        world.ticks(1 + Measures.EASE);
+        world.done();
+        world.measures.ended(player);
+        assertTrue(world.done().contains("set STRIDE 0"));
+        assertFalse(world.measures.changed(player, Measures.Kind.STRIDE));
+        assertTrue(world.measures.changed(sheep.entity, Measures.Kind.STRIDE));
+
+        // A review found that the game holds a crouching player back only from drops higher than their step: with a
+        // higher step they walked off ledges it kept them on. Whoever crouches steps as they always did, at once and
+        // not eased, and strides again when they stand up; what runs out while they crouch is over without another word.
+        world.measures.ended(sheep.entity);
+        world.done();
+        world.measures.lend(player, Measures.Kind.STRIDE, 1.5, 200);
+        world.ticks(1 + Measures.EASE);
+        world.done();
+        body.crouches = true;
+        world.ticks(1);
+        done = world.done();
+        // A second review: a crouch is no end of it and is shown and sounded to nobody, or whoever taps the key
+        // sounds it to everybody near twenty times a second. It is still marked as a change of how they move.
+        assertFalse(done.stream().anyMatch(line -> line.startsWith("cue ")), done.toString());
+        assertTrue(done.contains("moved 60"));
+        assertEquals(List.of("set STRIDE 0"), done.stream().filter(line -> line.startsWith("set ")).toList(), "in the tick it is seen, in one step");
+        assertTrue(world.measures.changed(player, Measures.Kind.STRIDE), "it still lasts, so a second is not begun");
+        world.ticks(40);
+        assertFalse(world.done().stream().anyMatch(line -> line.startsWith("set ") || line.startsWith("cue ")), "and stays so for as long as they crouch");
+        body.crouches = false;
+        world.ticks(1 + Measures.EASE);
+        done = world.done();
+        assertFalse(done.stream().anyMatch(line -> line.startsWith("cue ")), done.toString());
+        assertEquals("set STRIDE 1500", done.getLast());
+        assertTrue(done.stream().filter(line -> line.startsWith("set ")).count() > 3, "standing up it eases back, as it began");
+        body.crouches = true;
+        world.ticks(200);
+        assertEquals(List.of("cue STRIDE_BACK"), world.done().stream().filter(line -> line.startsWith("cue ")).toList(), "its end is said when it ends, crouching or not");
+        assertFalse(world.measures.changed(player, Measures.Kind.STRIDE), "what ran out while they crouched is over");
+        body.crouches = false;
+        world.ticks(20);
+        assertEquals(List.of(), world.done(), "and nothing comes back when they stand up");
+        // Begun while crouching, as an ability that answers a crouch begins it: nothing until they stand.
+        body.crouches = true;
+        world.measures.lend(player, Measures.Kind.STRIDE, 0.5, 100);
+        world.ticks(5);
+        done = world.done();
+        assertFalse(done.stream().anyMatch(line -> line.startsWith("set ")));
+        assertEquals(List.of("cue STRIDING"), done.stream().filter(line -> line.startsWith("cue ")).toList(), "its beginning is said when it begins");
+        body.crouches = false;
+        world.ticks(1 + Measures.EASE);
+        assertEquals("set STRIDE 500", world.done().getLast());
+        world.measures.ended(player);
+        world.done();
+
+        // A second review: whoever crouches while a stride that ran out still eases away has their own step at once
+        // too. Before, the easing went on for up to eleven ticks more, and a crouch at a ledge held nobody.
+        world.measures.lend(player, Measures.Kind.STRIDE, 2.5, 40);
+        world.ticks(38);
+        world.done();
+        for (int tick = 0; tick < 5 && !world.did.contains("cue STRIDE_BACK"); tick++) world.ticks(1);
+        assertTrue(world.done().contains("cue STRIDE_BACK"));
+        world.ticks(2);
+        var easing = world.done().stream().filter(line -> line.startsWith("set STRIDE ")).mapToInt(line -> Integer.parseInt(line.substring(11))).toArray();
+        assertTrue(easing.length == 2 && easing[1] > 0 && easing[1] < 2500, "on its way down: " + java.util.Arrays.toString(easing));
+        body.crouches = true;
+        world.ticks(1);
+        assertEquals(List.of("set STRIDE 0"), world.done().stream().filter(line -> line.startsWith("set ")).toList(), "their own in the tick the crouch is seen");
+        body.crouches = false;
+        world.ticks(20);
+        assertEquals(List.of(), world.done(), "and it is over");
+
+        // Tapping the key: twenty crouches in twenty ticks, and nobody near is shown or sounded one of them.
+        world.measures.lend(player, Measures.Kind.STRIDE, 1.5, 200);
+        world.ticks(1 + Measures.EASE);
+        world.done();
+        for (int tap = 0; tap < 20; tap++) { body.crouches = tap % 2 == 0; world.ticks(1); }
+        assertFalse(world.done().stream().anyMatch(line -> line.startsWith("cue ")));
+        body.crouches = false;
+        world.ticks(1 + Measures.EASE);
+        world.done();
+
+        var stride = new MoreVerbs.Stride();
+        assertEquals("lets you walk up ledges 2 blocks high for 20 s", stride.says(stride.skill().settled(List.of("2", "20")), true, false));
+        assertEquals("lets it walk up ledges 1 block high for 5 s", stride.says(stride.skill().settled(List.of("9", "x")), false, false), "what cannot be read is the first of its dial");
+        assertEquals(80 + 4 * 20, stride.ticks(stride.skill().settled(List.of("2", "20"))));
+    }
+
+    /** Something of which only what a stride asks before it is done is there. */
+    private static <T> T being(Class<T> as, Map<String, Object> answers) {
+        return as.cast(Proxy.newProxyInstance(as.getClassLoader(), new Class<?>[]{as}, (proxy, method, args) -> switch (method.getName()) {
+            case "equals" -> proxy == args[0];
+            case "hashCode" -> System.identityHashCode(proxy);
+            case "getPassengers" -> answers.getOrDefault("getPassengers", List.of());
+            default -> answers.get(method.getName());
+        }));
+    }
+
+    /**
+     * A wall keeps out what would hurt whoever lives behind it, so nothing that hunts players is helped over one. A
+     * second review found that looking at the struck body alone is not enough: a jockey's chicken is the zombie's
+     * legs. And no player but the holder is given a step they did not ask for.
+     */
+    @Test void aStrideIsRefusedForWhatHuntsPlayersWhateverItRidesAndForEveryPlayerButTheHolder() {
+        var holder = being(Player.class, Map.of());
+        var zombie = being(org.bukkit.entity.Zombie.class, Map.of());
+        assertTrue(MoreVerbs.Stride.refused(zombie, holder));
+        var cow = being(org.bukkit.entity.Cow.class, Map.of());
+        assertFalse(MoreVerbs.Stride.refused(cow, holder), "a cow is nobody's enemy");
+        assertFalse(MoreVerbs.Stride.refused(holder, holder), "nor is the holder");
+        assertTrue(MoreVerbs.Stride.refused(being(org.bukkit.entity.Chicken.class, Map.of("getPassengers", List.of(zombie))), holder), "a jockey's mount");
+        assertTrue(MoreVerbs.Stride.refused(being(org.bukkit.entity.Cow.class, Map.of("getVehicle", zombie)), holder), "and what rides an enemy");
+        assertFalse(MoreVerbs.Stride.refused(being(org.bukkit.entity.Horse.class, Map.of("getPassengers", List.of(holder))), holder), "the holder's own horse is theirs to help");
+        assertTrue(MoreVerbs.Stride.refused(being(org.bukkit.entity.Wolf.class, Map.of("getTarget", holder)), holder), "what is after a player now, whatever it is");
+        assertFalse(MoreVerbs.Stride.refused(being(org.bukkit.entity.Wolf.class, Map.of("getTarget", cow)), holder), "a wolf after a cow is not");
+        assertTrue(MoreVerbs.Stride.refused(being(Player.class, Map.of()), holder), "another player did not ask for it");
+        // A wolf that is after nobody is not refused. It turns on whoever struck it only after the blow, and then its
+        // stride is taken back (below, and R17-52 on a server).
+        assertFalse(MoreVerbs.Stride.refused(being(org.bukkit.entity.Wolf.class, Map.of()), holder));
+        // And the holder has their own, whatever they carry or ride: the plugin's own acts put a zombie on their shoulders.
+        var carrier = new Player[1];
+        carrier[0] = (Player) Proxy.newProxyInstance(Player.class.getClassLoader(), new Class<?>[]{Player.class}, (proxy, method, args) -> switch (method.getName()) {
+            case "equals" -> proxy == args[0];
+            case "hashCode" -> System.identityHashCode(proxy);
+            case "getPassengers" -> List.of(zombie);
+            case "getVehicle" -> zombie;
+            default -> null;
+        });
+        assertFalse(MoreVerbs.Stride.refused(carrier[0], carrier[0]), "the holder who carries or rides an enemy is still the holder");
+    }
+
+    /**
+     * A third review: a wolf, a bee or a golem turns on whoever struck it only after the blow, which is after the
+     * stride was given. What a creature may do later cannot be asked of the game beforehand (on some servers a cow
+     * carries the same marks of it as a wolf), so a stride is ended when its creature takes a player for its mark:
+     * as it would have ended by itself, eased back and sounded.
+     */
+    @Test void aStrideIsOverWhenItIsEndedEarlyAndGoesAsItWouldHaveGone() {
+        var world = new World();
+        var body = world.player();
+        world.measures.lend(body.entity, Measures.Kind.STRIDE, 1.5, 600);
+        world.ticks(1 + Measures.EASE);
+        assertTrue(world.measures.changed(body.entity, Measures.Kind.STRIDE));
+        world.done();
+        world.measures.end(body.entity, Measures.Kind.STRIDE);
+        assertFalse(world.measures.changed(body.entity, Measures.Kind.STRIDE), "another may be given at once, to whoever may have one");
+        world.ticks(1);
+        var first = world.done();
+        assertTrue(first.contains("cue STRIDE_BACK") && first.stream().anyMatch(line -> line.startsWith("moved ")), first.toString());
+        world.ticks(Measures.EASE);
+        assertEquals("set STRIDE 0", world.done().getLast());
+        world.measures.end(body.entity, Measures.Kind.STRIDE);
+        world.ticks(2);
+        assertEquals(List.of(), world.done(), "ended twice, over once");
+        // When that is: the game says a creature has taken a player for its mark. It says the same of a cow that
+        // follows the wheat in a player's hand, which a fourth review found took the cow's stride away.
+        var reasons = org.bukkit.event.entity.EntityTargetEvent.TargetReason.class;
+        var someone = being(Player.class, Map.of());
+        assertTrue(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY, someone));
+        assertTrue(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER, someone), "a goat that picks a player to ram");
+        assertFalse(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TEMPT, someone), "tempted is not after anybody");
+        assertFalse(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.TARGET_ATTACKED_ENTITY, being(org.bukkit.entity.Cow.class, Map.of())), "nor is what is after a cow");
+        assertFalse(MoreVerbs.Stride.turned(org.bukkit.event.entity.EntityTargetEvent.TargetReason.FORGOT_TARGET, null));
+        for (var reason : reasons.getEnumConstants()) assertEquals(reason != org.bukkit.event.entity.EntityTargetEvent.TargetReason.TEMPT, MoreVerbs.Stride.turned(reason, someone), reason.name());
+        // What an item keeps up is not what this ends.
+        Player player = (Player) body.entity;
+        world.measures.keep(player, Measures.Kind.REACH, 3);
+        world.ticks(1 + Measures.EASE);
+        world.done();
+        world.measures.end(player, Measures.Kind.REACH);
+        world.ticks(2);
+        assertEquals(List.of(), world.done());
+    }
+
+    /**
+     * What a worn item keeps up comes back after a world change, and that is shown and sounded as its beginning, with
+     * or without a timed one beside it. A third review found the second fix had made it depend on that.
+     */
+    @Test void aWornReachThatComesBackAfterAWorldChangeIsShownAsABeginning() {
+        var world = new World();
+        Player player = (Player) world.player().entity;
+        world.measures.keep(player, Measures.Kind.REACH, 3);
+        world.ticks(2 + Measures.EASE);
+        world.done();
+        world.measures.ended(player);
+        world.ticks(1);
+        var after = world.done();
+        assertTrue(after.contains("cue REACHING"), after.toString());
+        assertEquals(1, after.stream().filter(line -> line.startsWith("cue ")).count(), after.toString());
     }
 
     @Test void whoeverDiesHasTheirOwnMeasuresBackAtOnceAndWhoeverGoesOnAliveFallsAnew() {

@@ -739,6 +739,205 @@ window opened in 29 and left that one alone; after the holder's death their game
 Not seen: how either looks on a real screen (no graphical client was used), and anything beside an anticheat or a
 server that hides ore; the reasoning for both is from the game's and Paper's own code.
 
+## A higher step, a hush, and a bench wherever one stands (2026-12-28)
+
+Three more plain acts, each done with something the game itself has: its measure for how high a body steps, its
+question to each thing that listens whether it may hear, and its own screens for the benches. Nothing has to be
+downloaded.
+
+**stride** (Goat Path, boots, on a jump). The body walks up ledges one to three blocks high for 5 to 60 seconds, as
+anybody walks up a slab. It is the game's own measure for the height of a step, raised by the ledge less half a
+block, eased in and out as the other measures are, and only the plugin's own change to it is ever taken away. It is
+timed only. A body that strides already is not given another and nothing is spent. It is over at the body's death,
+when a player leaves, and when the plugin stops.
+
+While its holder crouches, their step is their own, at once and for as long as they crouch, and the stride eases back
+in when they stand. The game holds a crouching player back from an edge only as far down as they could step up
+again, so a stride of three blocks would let somebody who crouches to be safe walk off a ledge three blocks high.
+The plugin looks every tick and goes by what the player's game asked for, so a plugin that calls the crouch off does
+not leave the high step. What is left is the way there and back: the holder's own game moves them before the server
+has heard of the crouch and before the answer has come, which on a slow connection is a good part of a second. In
+that time a crouching holder at a ledge can still walk off it. Nothing on the server's side closes that: the answer
+leaves in the tick in which the crouch arrives, and a stride that is never there while crouching would need the
+holder's game to do it. A crouch during a stride is not its end and is sounded and shown to nobody: only its
+beginning and its end are.
+
+A stride may go to a creature the holder meets (a struck cow steps higher for a while), with the leave of whoever
+guards the creature. It is refused, and costs nothing, for whatever the game itself counts among the enemies of
+players (zombies, skeletons, creepers and the rest), for what such a one rides or carries (the horse under a
+skeleton, the chicken under a small zombie), and for any creature that is after a player at that moment. A wall
+keeps out what would hurt whoever lives behind it, and no guard of a place is asked where a creature walks
+afterwards. A blow is the usual occasion for it, and a wolf, a bee or an iron golem turns on whoever struck it only
+after the blow, when the stride is already its own. So a creature that takes a player for its mark while it strides
+strides no more from that moment: the step eases back and is sounded as at its end, and what the item rested for is
+spent. A cow that follows the wheat in somebody's hand is after nobody and keeps its stride, though the game
+announces that the same way. (What kind of creature may turn on somebody cannot be asked of the game beforehand. The first try at this
+refused every creature the game gives a measure of the harm it does, and the first run on a server showed a cow
+refused: Purpur gives cows that measure, and a chicken the same goal to strike back as a wolf.) A goat that picks
+a player to ram while it strides loses the stride too. One that had already picked when it was given the stride
+keeps it: the goat keeps its mark where the plugin cannot ask.
+
+And it is done to no player but its holder. Whoever is given a higher step by somebody else did not ask for it, and
+may be the one crouching at a ledge. The holder is never refused their own, whatever they carry or ride.
+
+**hush** (Held Breath, boots or leggings, on a sneak). For 5 to 120 seconds, or for as long as it is worn, sculk
+sensors, calibrated sensors, shriekers and wardens do not hear what the holder does. The holder's steps, falls,
+blows taken, doors and chests are not heard; nor is what they shoot, what they let fall, what falls out of a block
+they break, or the mount they ride; nor does a sensor or a shrieker feel them, their mount or what they dropped step
+on it, which the game tells sculk of by another way than hearing.
+
+How it is done: for each thing that could hear a sound the game asks, after it has decided that it could, whether it
+may (`BlockReceiveGameEvent`). The plugin answers no when whoever made the sound is hushed and the listener is one of
+the three blocks of sculk or a warden, which hears from its head. Nothing else is touched: the sound happens, other
+players hear it, other plugins are told of it as always, an allay still hears its note block, a sculk catalyst still
+feeds on a death, and the game's own advancements count what they count. (The first build called the game's telling
+off before anybody had it. That is the same to sculk and wrong to everything else; it was changed after the first
+review.)
+
+What it is not: a warden also smells and feels, and a hushed player who walks into one is found. Other players hear
+the holder as always. And sculk still hears what the game does not put down to anybody: a button the holder pressed
+springing back, a pressure plate coming up after they stepped off it, a chest falling shut when the last one looking
+into it has gone, the hurt of a creature they struck (which the game puts down to the creature), and TNT they lit
+going off. The game's question names the listener and whoever made the sound, and for these it names nobody. The
+plugin does not guess from how near the holder stands. The holder's own sculk doors and traps do not hear them either while it lasts, and a warden
+cannot be led away with a snowball by somebody it cannot hear, because the snowball is theirs. A thing the holder
+dropped is heard again when the hush is over, if it still moves.
+
+A timed hush runs on when the holder changes world, and when a death is called off by another plugin (a totem of
+some plugin's own, an arena). It is over at a real death and when the holder leaves. A worn one is there again after
+the holder comes back to life. Both its beginning and its end are sounded and shown, so the holder knows when they
+can be heard again. One at a time: a second hush while one runs, or while a worn item keeps one up, is not begun and
+costs nothing.
+
+**bench** (Journeyman's Bench, tools, on a click on a block). One of the game's benches opens before the holder
+wherever they stand: a workbench, a stonecutter, a loom, a cartography table, a grindstone or a smithing table.
+Which one runs in the family. It is the game's own screen, so everything about it is the game's: what is laid on it
+comes back to the holder's pockets when it is closed, and it goes along with the holder while they walk. The anvil,
+the enchanting table and the ender chest are left out: an anvil wears out and an enchanting table wants its
+bookshelves, so a free one of either is a plain bonus, and an ender chest is storage.
+
+A grindstone gives back experience where it was opened, not where the holder stands. So a grindstone opened this way
+stays there: when the holder is more than six blocks from that place, or in another world, it closes.
+
+Only on a click. A screen that opens by itself in a fight covers what its holder needs to see, so this act is the
+first with a reach of its own, `Reach.ASKED`: it is done when its holder asked for it with a click on a block or a
+creature, and on no other occasion. Evolution may put it in any ability; on a sneak, a jump, a blow or a wearing it
+reads as nothing and is taken out when the ability settles. And only on a click the game had no use for. The click
+that opens a door, throws a lever, tills, strips a log, places a torch from the other hand, eats or draws a bow did
+what its holder meant by it, and asks the item for nothing. The plugin looks a tick after the click. No bench opens
+when the block has a use of its own; nor after a click after which the block, or the block before the face that was
+clicked, is another than it was; nor after one after which either hand holds something else, fewer or more worn than
+before, is being used, or has cast a fishing rod; nor after a click on one's own wolf, cat or parrot, which sits or
+stands for it; nor after one that tied or untied a lead, on a creature, a boat or a fence post, which the game says
+itself; nor after one on an item frame, which turns what it holds, or after which the clicked thing is gone.
+
+"A use of its own" is the game's own list, and that list is wide: beside doors, levers and chests it has fences,
+iron doors, cauldrons, composters, bells, signs, campfires, pumpkins and TNT, which answer only some clicks. A click
+on any of them opens no bench. The game's own way round a block that answers is the plugin's too: whoever crouches
+with something in a hand clicks with what they hold and not on the block, so a crouching click on a chest opens the
+bench and leaves the chest shut.
+
+Bows, crossbows, tridents, spears and shields are not offered a bench, neither as a first ability nor by
+inheritance, because the game takes every one of their clicks to draw, load, aim or raise them. What a parent of
+another kind had of it is, in such a child, a plain reading of the holder, as that of any act is which cannot stand
+where a child has it. A shield raised in the other hand takes the click as well: no bench opens while it is up.
+
+What the look a tick later cannot tell, and so opens a bench beside what the click did: a book and quill or a
+written book opened, a bundle emptied, anything used up in creative mode (where nothing is used up), a bow, a
+spyglass or a horn let go within the same tick, and a click sent in the last moment of a tick whose look comes
+before the game has acted on it. None of them loses anything; a screen opens that was not meant.
+
+Whether the bench opened is decided by what is open afterwards, because the game opens the holder's own pockets in
+its place when another plugin refuses the screen (a plugin that tags fighters, for one). Then nothing is shown or
+sounded as if it had opened. The item rests all the same: whether a screen will be let open cannot be asked without
+opening it. A grindstone that is still open when the plugin stops is closed, since nothing would close it afterwards.
+
+One ability does one of these three at a time. A body has one step, a player one hush and one screen, so a second
+`stride`, `hush` or `bench` in the same ability, for the same body, is left undone and costs nothing
+(`Surroundings.single`, which both the server and the test world answer from the same line of code). The first
+build paid for both and did one.
+
+A new part of an ability is never a bare reading of its holder. When the act drawn for it cannot stand on the
+occasion drawn for it (a bench on a jump) and what is left reads nothing but the holder, it is turned to something
+the ability can read around them, and settled again, so that no act is named where it cannot be done. That holds
+for a founder's first ability and for every part an item gains later. Before, about one first ability in 150 for a
+pickaxe told its holder nothing they did not know. A birth is left as it was: an inherited act that cannot stand in
+the child becomes a plain reading where it stood, as it always did.
+
+Each has a permission of its own (`obtuseloot.verb.stride`, `obtuseloot.verb.hush`, `obtuseloot.verb.bench`), which
+everybody has unless it is taken away, and a rest that a server may set (`verb_stride`, `verb_hush`, `verb_bench`).
+
+All three were reviewed four times before they were merged, each review reading the fixes of the one before, and
+changed where the reviews were right. After the first review
+(eleven things): a bench opened over a lever that was thrown and a torch that was placed; a screen another plugin
+refused was shown and sounded as opened; a grindstone carried anywhere gave its experience there; two benches in one
+ability cost two and opened one; a stride let a crouching holder walk off a ledge; a stride could be given to what
+hunts players; a hush called the game's telling off for every plugin and every listener, and not only for sculk;
+what the holder let fall, and their mount on a sensor, were heard; a timed hush ended at a death another plugin
+called off; a founder's first ability could tell its holder nothing; and the test world never did the new reach.
+After the second (fifteen things): the test world's "one at a time" was never true there; the turn outward of a
+first ability could leave an act where it cannot be done, and changed what items with a found-thing ability begin
+with; bows, crossbows, tridents, spears and shields were offered a bench no click of theirs could open; a rod cast,
+a creature seated or leashed and an item frame turned were not seen as uses of the click; every block the game
+lists as answering clicks closed the bench off, with no way round; the tests would have passed with the rule taken
+out; each click copied an item's data four times; a grindstone stayed open over a stopped plugin; a crouch while a
+stride eased out kept a raised step until it had eased out, up to twelve ticks; the time in which a crouching
+holder's own game still has the high step was given as a tick and is the way to the server and back, and a crouch
+another plugin called off kept the high step; a stride could be put on another player; every crouch
+during a stride was sounded as its end and its beginning; the mount under a hostile rider, and a creature after a
+player, could be given one; a warden smaller than usual was not found; and what sculk still hears was not written
+down. The last is written down above and not changed; the rest is changed. After the third, which read those fixes
+(ten things): the click that seats one's own pet still opened a bench, because the pose that was compared is not
+there yet a tick later; the turn outward had been put into every birth and so changed what every act that cannot
+stand in a child becomes, and what every later draw of such a birth gives, though no bench was in it; a lead tied to
+a fence post or to another creature, taken off a boat, or a knot taken down was not seen; a wolf, a bee or a golem
+that was after nobody when struck was given the stride and kept it when it turned on whoever struck it; the
+holder was refused their own stride while carrying or riding an enemy; a worn reach that came back after a world change was no longer
+shown; an answer to the crouch "in the moment the game tells of it" had been added that reaches the holder's game
+no sooner than the look every tick does, and was described as if it did; and several of the fixes were held by no
+check. All of it is changed; the added answer is taken out again. After the fourth, one reviewer reading those
+fixes (three things): the new end of a stride when its creature turns on a player also took it from a cow that only
+follows the wheat in somebody's hand, which the game announces the same way; nothing held the fix for leads to the
+click, so it could have been taken out with every check passing; and the design said the game tells nobody of a
+goat's ram, which it does. The first is changed, the second has a check on a server now, the third is corrected
+above.
+
+Seen on a server (R17-1 to R17-5, R17-10 to R17-16, R17-20 to R17-26, R17-30 to R17-45 and R17-47 to R17-54,
+forty-three checks; each one added after a review was first run on the build from before its fixes, and each check
+of a fix failed there: ten after the first review, four after the second, four after the third, two after the
+fourth). The stride: after a sneak the holder's
+step was 2.1 blocks where it was 0.6, their own game was told of it on the way and never downward, it was said ahead
+as a change of moving, and the other player's step was what it was; six seconds on it was 0.6 again with nothing of
+the plugin's left on it; after leaving and coming back the step was the holder's own; a struck cow stepped 1.1 and
+then 0.6 again; crouching, the holder stepped 0.6 at the next look and a second and a half later, and 2.1 standing
+again; with the crouch called off by another plugin, the same; a struck zombie and a struck player stepped 0.6,
+were hurt, and the item did not rest; a struck wolf that then turned on the holder stepped 0.6 again within two
+seconds, and a cow given the stride while it was shown wheat still stepped higher two and a half seconds on; through three crouches the other player's game was sent no sound of the stride.
+
+The hush: a sensor three blocks off was active when the holder was hurt, and stayed at rest when they were hurt
+while hushed; both players' games were sent the sound of its beginning; the other player being hurt, and the holder
+after it had run out, were heard; a sensor in the floor stayed at rest under a hushed walk; a worn hush lasted past
+the time its dial names and ended with the boots taken off; a stick the holder dropped was heard, and one dropped
+while hushed was not and lay on the ground; while a hushed holder was hurt nobody called off any of the game's own
+tellings; a warden ten blocks off was offered the sound of the holder's hurt at its head and was angry at them, and
+with a hush begun the same sound was offered, called off, and its anger was nothing; the same two for a warden at
+half its size, which hears from above its own head.
+
+The bench: a click on a block opened a loom before the holder and nothing before the other player; a workbench went
+ten blocks with the holder with three sticks on it, which were in their pockets when it was closed and none on the
+ground; the same act on a sneak opened nothing and cost nothing; a chest that was clicked opened and no bench did;
+crouching, the same click opened the bench and left the chest shut; with the permission denied nothing opened; a
+lever was thrown and no bench opened; a torch from the other hand was placed and none opened, and where no torch
+could go one did; a rod in the other hand was cast and none opened; a clicked cow opened one, and the holder's own
+wolf, clicked, sat down and none opened; a crouched click on a fence post with a lead in the other hand tied the
+holder's cow to the post and none opened; with every screen refused none was shown or
+sounded and the item rested; a grindstone was open five blocks on and closed ten blocks on; an ability naming two
+benches opened the first and rested as one that names one.
+
+Not seen: how any of it looks or sounds on a real screen (no graphical client was used), and anything beside an
+anticheat. What is said above about the moment between a crouch and the server's answer, and about the clicks the
+look a tick later cannot tell apart, is from the game's own code and was not measured.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

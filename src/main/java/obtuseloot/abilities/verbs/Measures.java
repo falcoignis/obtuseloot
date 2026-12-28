@@ -31,14 +31,16 @@ public final class Measures {
         /** How many blocks further than its own its hands reach a block. */
         REACH(0, false),
         /** How much of its hold on the ground the body has: at a twentieth every block is as ice to it. */
-        GRIP(1, true);
+        GRIP(1, true),
+        /** How many blocks higher than by itself the body steps up without a jump. */
+        STRIDE(0, true);
         final double own;
         /** Whether a change of it changes how the body moves, for as long as it lasts. */
         final boolean moves;
         Kind(double own, boolean moves) { this.own = own; this.moves = moves; }
     }
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIGHT, HEAVY, WEIGHT_BACK, REACHING, REACH_BACK, SLICK, GRIP_BACK }
+    public enum Cue { LIGHT, HEAVY, WEIGHT_BACK, REACHING, REACH_BACK, SLICK, GRIP_BACK, STRIDING, STRIDE_BACK }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -66,6 +68,8 @@ public final class Measures {
         void spare(Player player, double fall, long ticks);
         /** How high the body is, in blocks. */
         double height(LivingEntity body);
+        /** Whether the body is a player who crouches now. */
+        boolean crouched(LivingEntity body);
     }
 
     /** A change takes this many ticks, so that it is seen and felt to happen. */
@@ -84,12 +88,14 @@ public final class Measures {
         final LivingEntity body;
         final Kind kind;
         double timed, kept, from, goal, shown;
+        /** What was wanted when its beginning or end was last shown: a crouch between the two is shown to nobody. */
+        double said;
         long until = -1, began;
         /** Whether falls do not hurt the body on this one's account. */
         boolean soft;
         /** For a lighter player: how high they were a tick ago, and how far they came down in that tick (less than nothing while they rise). */
         double at = Double.NaN, fell;
-        Lent(LivingEntity body, Kind kind) { this.body = body; this.kind = kind; timed = kept = from = goal = shown = kind.own; }
+        Lent(LivingEntity body, Kind kind) { this.body = body; this.kind = kind; timed = kept = from = goal = shown = said = kind.own; }
         /** What is wanted now. A reach that runs out and one that is worn do not add up: the longer has its way. */
         double wanted() {
             if (until < 0) return kept;
@@ -115,6 +121,14 @@ public final class Measures {
         var held = lent.computeIfAbsent(new Key(body.getUniqueId(), kind), first -> new Lent(body, kind));
         held.timed = value; held.until = now + ticks;
     }
+    /**
+     * What was lent for a time is over now, and goes as it would have gone when its time was up: eased back, shown
+     * and sounded. For a creature that turned on a player while it strode.
+     */
+    public void end(LivingEntity body, Kind kind) {
+        var held = lent.get(new Key(body.getUniqueId(), kind));
+        if (held != null && held.until >= 0) { held.until = -1; held.timed = kind.own; }
+    }
     /** For as long as an item is worn. Of two that want one, whoever calls has chosen; each takes back only its own. */
     public Runnable keep(Player player, Kind kind, double value) {
         var key = new Key(player.getUniqueId(), kind);
@@ -134,18 +148,29 @@ public final class Measures {
                 held.fell = Double.isNaN(held.at) ? 0 : Math.clamp(held.at - high, -FALLS, FALLS);
                 held.at = high;
             } else held.at = Double.NaN;
-            double want = held.wanted();
-            if (want != held.goal) {
-                held.from = held.shown; held.goal = want; held.began = now;
+            // The game holds a crouching player back from every drop higher than their step. A higher step would have
+            // them walk off the ledges it kept them on, so whoever crouches steps as they always did, and at once.
+            boolean crouched = held.kind == Kind.STRIDE && server.crouched(body);
+            double want = crouched ? held.kind.own : held.wanted();
+            boolean turns = want != held.goal;
+            if (turns) {
+                held.from = held.shown; held.goal = want; held.began = crouched ? now - EASE : now;
                 // Lighter: no fall hurts from the moment it begins. Heavier, or its own again: falls are what they were.
                 if (held.kind == Kind.WEIGHT && want < 1 && !held.soft) { held.soft = true; server.unhurt(body, true); }
+            } else if (crouched && held.shown != held.goal) held.began = now - EASE;   // crouching while it eases out: their own at once all the same
+            // Its beginning and its end are shown and sounded. A crouch in between is neither: whoever taps the key
+            // would otherwise sound it to everybody near, twenty times a second and for nothing.
+            double wanted = held.wanted();
+            if (wanted != held.said) {
+                held.said = wanted;
                 server.cue(body, switch (held.kind) {
-                    case WEIGHT -> want == 1 ? Cue.WEIGHT_BACK : want < 1 ? Cue.LIGHT : Cue.HEAVY;
-                    case REACH -> want == 0 ? Cue.REACH_BACK : Cue.REACHING;
-                    case GRIP -> want == 1 ? Cue.GRIP_BACK : Cue.SLICK;
+                    case WEIGHT -> wanted == 1 ? Cue.WEIGHT_BACK : wanted < 1 ? Cue.LIGHT : Cue.HEAVY;
+                    case REACH -> wanted == 0 ? Cue.REACH_BACK : Cue.REACHING;
+                    case GRIP -> wanted == 1 ? Cue.GRIP_BACK : Cue.SLICK;
+                    case STRIDE -> wanted == 0 ? Cue.STRIDE_BACK : Cue.STRIDING;
                 });
-                server.moved(body, held.kind.moves ? AHEAD : CHANGE);
             }
+            if (turns) server.moved(body, held.kind.moves ? AHEAD : CHANGE);
             if (held.shown != held.goal) {
                 double done = Math.min(1, (now - held.began) / (double) EASE);
                 held.shown = done >= 1 ? held.goal : held.from + (held.goal - held.from) * done * done * (3 - 2 * done);
@@ -215,6 +240,7 @@ public final class Measures {
         if (held.shown != held.kind.own) server.set(held.body, held.kind, held.kind.own);
         if (held.soft) { server.unhurt(held.body, false); if (falling) server.anew(held.body); }
         if (falling && held.kind.moves && held.shown != held.kind.own) server.moved(held.body, AHEAD);
-        held.shown = held.goal = held.kind.own; held.soft = false;
+        // Nothing is said of an end like this one, and what comes back afterwards (a worn reach in the next world) is said as a beginning.
+        held.shown = held.goal = held.said = held.kind.own; held.soft = false;
     }
 }

@@ -1,5 +1,44 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: round 17: a higher step, a hush, and a bench wherever one stands; reviewed four times
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **What:** three more plain acts. `stride` (starter "Goat Path", boots, on a jump): the body walks up ledges one to
+  three blocks high for 5 to 60 seconds. `hush` (starter "Held Breath", boots or leggings, on a sneak): sculk
+  sensors, shriekers and wardens do not hear what the holder does, for 5 to 120 seconds or for as long as it is
+  worn. `bench` (starter "Journeyman's Bench", tools, on a click on a block): one of six of the game's benches opens
+  before the holder wherever they stand. The grammar has 36 acts and 44 starters. Design, limits and what each
+  review found: `docs/abilities-that-act.md` ("A higher step, a hush, and a bench wherever one stands").
+- **New in the grammar:** a reach that has to be asked for (`Reach.ASKED`: done only on a click the game had no use
+  for), and "one at a time" for acts a body can have only one of (`Surroundings.single`). Both are mirrored in the
+  test world, from the same lines of code.
+- **Set by me, the owner can change any of it:** the bench leaves out the anvil, the enchanting table and the ender
+  chest; a grindstone opened this way closes six blocks from where it was opened; a bench is not offered to bows,
+  crossbows, tridents, spears and shields; crouching, a click is the item's and not the block's, as the game has it;
+  a hush can be worn; a stride is timed only, is the holder's own step while they crouch, is refused for every
+  player but the holder, for what the game counts among the enemies of players and their mounts, and for a creature
+  that is after a player, and is taken back from a creature that turns on one; a click on one's own pet never opens
+  a bench.
+- **Known limits, written down and not closed:** between a crouch and the server's answer the holder's own game
+  still has the high step (a round trip); sculk still hears what the game puts down to nobody (a button springing
+  back, TNT); a bench opens beside a few uses the look a tick later cannot tell (a book opened, a bundle emptied,
+  creative mode); a goat that had already picked a player to ram when it is given a stride keeps it.
+- **Reviews:** four, each reading the fixes of the one before: eleven findings, then fifteen, then ten, then three.
+  All are listed with what was done in the design document. One fix of mine was wrong and was caught by a check
+  that was already there: refusing a stride to every creature with the game's attack measure refused the cow of
+  R17-5, because Purpur gives cows that measure. Do not ask the game what kind of creature may turn on somebody.
+- **Evolution:** births and new parts are drawn exactly as on `main` wherever no bench is drawn (0 of 240,000 and 0
+  of 200,000 differ, measured with the reviewers' programs). No registered run was made on this state; the next one
+  starts at seed 1501 and is to be fixed in writing first.
+- **Checked:** quick tier 1,294 tests and slow tier 56, none failing. Forty-three live checks for the three acts
+  (R17-1 to R17-54 with gaps), each check of a fix first run on the build before the fix, where it failed. The whole
+  kit on the final build: 384 of 384 and 8 of 8 after a restart on files, SQLite and MySQL; storage on all three;
+  beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44. One slip of the test script was found by a
+  control run and corrected (the warden checks asked for the very block the warden was made in).
+- **Not checked:** how any of it looks or sounds on a real screen (no graphical client), and anything beside an
+  anticheat. No Vulcan test bed exists here.
+
 ## 2026-12-28: the eleventh registered evolution run: every row passes; not behind the kit in any world; finding in the changing world is nearer the kit again
 
 No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.

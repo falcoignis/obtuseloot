@@ -140,6 +140,20 @@ class VerbsTest {
             }
         }
         assertTrue(gained.size() >= 6, "most verbs turn up in a line that began with none: " + gained);
+        // What only a click may ask for is found by lines too, and never stays in an ability that answers anything else.
+        int benches = 0;
+        for (int line = 0; line < 40; line++) {
+            change = new obtuseloot.abilities.sense.SenseMutation(new Random(100 + line), 0.5, List.of(), obtuseloot.abilities.sense.SenseMutation.INPUTS, catalog.skills(plain.getAbilities()));
+            sense = plain.getAbilities().entries().getFirst().sense();
+            for (int birth = 0; birth < 400; birth++) {
+                sense = change.mutate(sense);
+                for (var reading : sense.tell()) if ("bench".equals(reading.act())) {
+                    benches++;
+                    assertTrue(Sense.click(sense.input()) && Sense.self(reading.of()), sense.encode());
+                }
+            }
+        }
+        assertTrue(benches > 0, "a bench turns up");
         // A world that cannot bring about what they do can leave them out.
         var without = new AbilityRegistry().withoutVerbs().implementedOnly();
         change = new obtuseloot.abilities.sense.SenseMutation(new Random(4), 0.5, List.of(), obtuseloot.abilities.sense.SenseMutation.INPUTS, without.skills(plain.getAbilities()));
@@ -162,7 +176,128 @@ class VerbsTest {
         }
         assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
         assertTrue(telling > 60, "and many still find and tell: " + telling);
-        assertEquals(Set.of("give", "lantern", "reach", "show", "size", "sky", "tint"), helmet, "what is worn keeps up what can be kept");
+        assertEquals(Set.of("give", "hush", "lantern", "reach", "show", "size", "sky", "tint"), helmet, "what is worn keeps up what can be kept");
+        // A review of round 17 found that an act which is done only on a click (a bench), drawn for another occasion, left
+        // a plain reading of the holder alone in its place: an item whose first ability told its holder where they stand,
+        // which is never told. Such a reading looks around the holder, as every plain reading of the holder does.
+        int benches = 0;
+        for (int birth = 0; birth < 6000; birth++) {
+            var held = inheritance.begin(sense, item(EquipmentArchetype.IRON_PICKAXE), random).sense();
+            var first = held.tell().getFirst();
+            if ("bench".equals(first.act())) { benches++; assertTrue(Sense.click(held.input()), held.encode()); }
+            assertFalse(bare(first), "a first ability that reads the holder alone tells nothing: " + held.encode());
+            assertTrue(stands(held), "and whatever it does can be done on its occasion: " + held.encode());
+        }
+        assertTrue(benches > 0, "and a bench is among what a pickaxe may begin with");
+    }
+    private static boolean bare(Sense.Reading reading) {
+        return reading.act() == null && reading.of().origin() == Sense.Origin.HOLDER && reading.of().steps().isEmpty() && !reading.property().equals(Sense.REMEMBER);
+    }
+    /** Whether every act of the sense can happen where it stands and on the occasion the sense answers. */
+    private boolean stands(Sense sense) {
+        for (var reading : sense.tell()) {
+            if (reading.act() == null) continue;
+            var skill = catalog.verbs().get(reading.act()) != null ? catalog.verbs().get(reading.act()).skill() : catalog.lender(reading.act()) == null ? null : catalog.lender(reading.act()).skill();
+            if (skill == null || !skill.can(reading.of(), sense.input())) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A second review of round 17: the turn outward that the first review asked for was done after the act had been
+     * settled and never settled again, so an item that held an ability whose act is done to a found thing (a
+     * campfire lit) could begin a sense that names that act on a blow, where it can never be done. And it turned
+     * readings beside the holder that had always been left where they were.
+     */
+    @Test void aNewPartNamesNoActThatCannotHappenAndABowIsOfferedNoBench() {
+        var inheritance = new AbilityInheritance(catalog);
+        var kindle = StoredAbilities.entry(catalog.templateById(catalog.lender("kindle").own().id()));
+        assertEquals(Sense.Reach.FOUND, catalog.lender("kindle").effect().reach());
+        int senses = 0, benches = 0, lit = 0;
+        for (int seed = 0; seed < 2000; seed++) for (var entry : inheritance.draw(item(EquipmentArchetype.IRON_PICKAXE), List.of(kindle), 2, new Random(seed))) {
+            if (entry.sense() == null) continue;
+            senses++;
+            assertTrue(stands(entry.sense()), entry.sense().encode());
+        }
+        assertTrue(senses > 30, senses + " senses");
+        // The same beginning as that draw makes, many more times: the fault was in one new part of sixteen hundred.
+        var pick = item(EquipmentArchetype.IRON_PICKAXE);
+        var occasions = obtuseloot.abilities.sense.SenseMutation.INPUTS.stream().filter(input -> catalog.occasions().contains(input) && AbilityActivationPolicy.fits(input, pick)).toList();
+        var begins = new obtuseloot.abilities.sense.SenseMutation(new Random(11), 0, List.of(), occasions, catalog.skills(new StoredAbilities("", List.of(kindle))));
+        for (int birth = 0; birth < 60_000; birth++) {
+            var begun = begins.begin();
+            assertTrue(stands(begun), begun.encode());
+            assertFalse(begun.tell().stream().anyMatch(VerbsTest::bare), begun.encode());
+            if ("bench".equals(begun.tell().getFirst().act())) benches++;
+            if ("kindle".equals(begun.tell().getFirst().act())) lit++;
+        }
+        assertTrue(benches > 0 && lit > 0, benches + " with a bench, " + lit + " that light a fire");
+
+        // The game takes every right click with a bow, a crossbow, a trident, a spear or a shield to draw, load, aim
+        // or raise it, so a bench could never open from one. It is not offered to them, and what a parent of another
+        // kind had of it is no act of theirs: the reading that held it looks at something else.
+        for (var kind : List.of(EquipmentArchetype.BOW, EquipmentArchetype.CROSSBOW, EquipmentArchetype.TRIDENT, EquipmentArchetype.IRON_SPEAR, EquipmentArchetype.SHIELD))
+            assertFalse(AbilityActivationPolicy.asks(item(kind)), kind.toString());
+        for (var kind : List.of(EquipmentArchetype.IRON_PICKAXE, EquipmentArchetype.IRON_SWORD, EquipmentArchetype.IRON_HELMET))
+            assertTrue(AbilityActivationPolicy.asks(item(kind)), kind.toString());
+        var bench = StoredAbilities.entry(catalog.templateById(obtuseloot.abilities.effects.SenseEffect.ID), Sense.parse("on_block_inspect tell holder.do-bench-loom"));
+        java.util.function.Supplier<StoredAbilities> held = () -> new StoredAbilities("test", List.of(bench));
+        int kept = 0;
+        for (int seed = 0; seed < 600; seed++) {
+            var parent = item(EquipmentArchetype.IRON_PICKAXE);
+            parent.setAbilities(new StoredAbilities("test", List.of(bench)));
+            for (var kind : List.of(EquipmentArchetype.BOW, EquipmentArchetype.SHIELD, EquipmentArchetype.IRON_SPEAR)) {
+                var child = inheritance.inherit(parent, item(kind), new Random(seed));
+                for (var entry : child.entries()) if (entry.sense() != null)
+                    assertFalse(entry.sense().tell().stream().anyMatch(reading -> "bench".equals(reading.act())), kind + ": " + entry.sense().encode());
+                // With no change drawn at all, which is most births: the reading that held the bench is a plain one, as
+                // that of any act is which cannot stand where a child has it (a third review found the second fix had
+                // changed that for every such act, and with it what every later draw of the birth gives).
+                var settles = new obtuseloot.abilities.sense.SenseMutation(new Random(seed), 0, List.of(), List.of(AbilityTrigger.ON_BLOCK_INSPECT),
+                        inheritance.skills(item(kind), parent.getAbilities()));
+                var settled = settles.mutate(bench.sense());
+                assertEquals("on_block_inspect", settled.encode().split(" ")[0]);
+                assertTrue(stands(settled) && settled.tell().stream().noneMatch(reading -> reading.act() != null), kind + ": " + settled.encode());
+                var left = settled.tell().getFirst().of();
+                assertTrue(left.origin() == Sense.Origin.HOLDER && left.steps().isEmpty(), "and it stays where it was: only a new part is turned outward, " + settled.encode());
+                for (var entry : inheritance.draw(item(kind), List.of(), 2, new Random(seed))) if (entry.sense() != null)
+                    assertFalse(entry.sense().tell().stream().anyMatch(reading -> "bench".equals(reading.act())), kind + " drew " + entry.sense().encode());
+                assertTrue(inheritance.skills(item(kind), parent.getAbilities()).stream().noneMatch(skill -> skill.name().equals("bench")), kind.toString());
+            }
+            var same = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed));
+            if (same.entries().stream().anyMatch(entry -> entry.sense() != null && entry.sense().tell().stream().anyMatch(reading -> "bench".equals(reading.act())))) kept++;
+        }
+        assertTrue(kept > 300, "a pickaxe's child keeps it: " + kept + " of 600");
+        // A bow draws a bench about once in ten thousand new parts when it is offered one, so the draws above would
+        // not notice. What begins a new part for an item is made in one place, and that is asked often enough.
+        assertTrue(inheritance.skills(item(EquipmentArchetype.IRON_PICKAXE), held.get()).stream().anyMatch(skill -> skill.name().equals("bench")));
+        int offered = 0;
+        var forPick = inheritance.fresh(item(EquipmentArchetype.IRON_PICKAXE), List.of(), new Random(3));
+        var forBow = inheritance.fresh(item(EquipmentArchetype.BOW), List.of(), new Random(3));
+        var forShield = inheritance.fresh(item(EquipmentArchetype.SHIELD), List.of(), new Random(3));
+        for (int birth = 0; birth < 150_000; birth++) {
+            if ("bench".equals(forPick.begin().tell().getFirst().act())) offered++;
+            assertNotEquals("bench", forBow.begin().tell().getFirst().act());
+            assertNotEquals("bench", forShield.begin().tell().getFirst().act());
+        }
+        assertTrue(offered > 100, "a pickaxe begins with one often enough to show that the others would: " + offered);
+
+        // And a sense whose occasion is no longer a click (here: the child cannot answer one): the bench goes.
+        // Whatever else a birth changes, no act is left where it cannot happen.
+        var moves = new obtuseloot.abilities.sense.SenseMutation(new Random(7), 0, List.of(), List.of(AbilityTrigger.ON_JUMP), catalog.skills(new StoredAbilities("test", List.of(bench))));
+        for (int birth = 0; birth < 300; birth++) {
+            var next = moves.mutate(bench.sense());
+            assertEquals(AbilityTrigger.ON_JUMP, next.input());
+            assertTrue(stands(next) && next.tell().stream().noneMatch(reading -> "bench".equals(reading.act())), next.encode());
+        }
+        var change = new obtuseloot.abilities.sense.SenseMutation(new Random(7), 0.5, List.of(), obtuseloot.abilities.sense.SenseMutation.INPUTS, catalog.skills(new StoredAbilities("test", List.of(bench))));
+        int moved = 0;
+        for (int birth = 0; birth < 3000; birth++) {
+            var next = change.mutate(bench.sense());
+            assertTrue(stands(next), next.encode());
+            if (!Sense.click(next.input())) moved++;
+        }
+        assertTrue(moved > 50, "the occasion did change: " + moved);
     }
 
     /** A bow's commonest deed is an occasion of its own, about the creature and not about the shot. */

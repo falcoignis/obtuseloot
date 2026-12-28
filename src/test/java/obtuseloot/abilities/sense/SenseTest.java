@@ -601,6 +601,31 @@ class SenseTest {
         assertEquals("cow hold 3", Sense.parse("on_strike tell target.do-toss-up-2 + target.do-hold-3").sense(world).text());
     }
 
+    /**
+     * A review of round 17 found that an ability which names a bench twice paid for two and opened one: each act is
+     * weighed before any is done, so the second looked as if it could be. Of what one body has one of at a time, the
+     * same thing is done once. Two shows or two pushes are two things and both are done, as they were.
+     */
+    @Test void whatOneBodyHasOneOfAtATimeIsDoneOnceInOneAbility() {
+        var world = new Field(Map.of());
+        world.does("bench", Thing.HOLDER, 100); world.free.add("bench"); world.silent.add("bench");
+        var twice = Sense.parse("on_block_inspect tell holder.do-bench-stonecutter + holder.do-bench-loom");
+        var both = twice.sense(world);
+        assertEquals(2, both.acts().size(), "as long as nothing says it is done once, both are done");
+        assertEquals(3, both.parts());
+        world.single.add("bench");
+        var one = twice.sense(world);
+        assertEquals(1, one.acts().size());
+        assertEquals(2, one.parts(), "and only the one is paid for");
+        one.acts().getFirst().commit().run();
+        assertEquals(List.of("bench[stonecutter] holder"), world.done, "the first that is named");
+        // To two different things it is two things.
+        world.target = new Thing("c1", "cow", new TreeMap<>(), 2, 64, 0);
+        world.does("stride", "cow", 80); world.does("stride", Thing.HOLDER, 80); world.free.add("stride"); world.silent.add("stride"); world.single.add("stride");
+        assertEquals(2, Sense.parse("on_strike tell target.do-stride-1-10 + holder.do-stride-1-10").sense(world).acts().size());
+        assertEquals(1, Sense.parse("on_strike tell target.do-stride-1-10 + target.do-stride-2-10").sense(world).acts().size());
+    }
+
     @Test void anAbilityMayHoldChargesAndSaysWhatBringsOneBack() {
         var vault = Sense.parse("on_strike holds 3 by on_slay if target.kind is zombie & holder.time is night tell target.do-push-over-3");
         assertEquals(vault, Sense.parse(vault.encode()));
@@ -670,6 +695,9 @@ class SenseTest {
             return ticks == null ? null : new Sense.Act(name, at, shows.contains(name) || silent.contains(name) ? "" : name + (args.isEmpty() ? "" : " " + String.join(" ", args)), ticks,
                     () -> done.add(name + args + " " + at.id()), !free.contains(name) && !shows.contains(name), shows.contains(name));
         }
+        /** Acts of which one body has one at a time. */
+        final Set<String> single = new TreeSet<>();
+        @Override public String single(String act) { return single.contains(act) ? act : null; }
         /** What is being kept up right now. */
         final Set<String> up = new TreeSet<>();
         @Override public Sense.Kept keep(String name, List<String> args) {
