@@ -541,6 +541,86 @@ their own game only. Not seen: how it looks and sounds; that a player's own game
 told of and told to burst in the same moment (the game's code reads as if it does; no graphical client was used);
 and the 64 blocks (read from the server's code, not tried).
 
+## Another weight, slick ground, longer arms and sight that reddens (2026-12-27)
+
+Four more plain acts. The first three change one of the game's own measures of a body, which the game keeps for every
+creature and tells every game that sees it; nobody is moved by the plugin, and whoever is changed moves and clicks as
+their own game expects. They are kept by a class of their own (`Measures`), tested without a server. A change does not
+jump: it eases there and back in a little over half a second. It is over at once when its body dies, leaves or changes
+world and when the plugin stops, and nothing of it is saved with a body. A death that another plugin calls off, as an
+arena does, ends nothing: whoever lives on keeps what they had. A player who rides a creature whose weight or hold on
+the ground is changed is marked as moved as if it were done to them, since a ridden creature is moved by its rider's
+own game.
+
+**weight** (Moonstep, leggings, on crouching). The holder, or a creature they met, weighs a quarter, a third, half,
+twice or three times what it did, for 3 to 20 seconds. Lighter, they jump higher and come down slowly; heavier, they
+barely leave the ground. Whoever weighs less comes down unhurt for as long as that lasts, as under the game's own slow
+falling. When the weight is back the fall begins anew: how far they fell while light no longer counts, and what is
+still below them counts as any fall does. One change of weight at a time for one body; a second is not begun and costs
+nothing. It is never worn, and it rests longer than it lasts however long it is made to last (five seconds and a
+second for every second): a weight that never ends would be a plain bonus to jumping. A player is marked as moved for
+as long as it lasts and three seconds more. Whoever leaves the server lighter, or is lighter when the plugin stops,
+would have come down unhurt for as long as that had left: so much is kept for them as a spared fall, the way a
+glider's is. It is as far as they would have come down in that time had they stayed, by the game's own arithmetic from
+how fast they were coming down when they went, and no further: leaving makes no fall harmless that staying would not
+have. Seen on a server (R14-1 to R14-5, R14-17): a quarter of their weight on the server and in both players' games,
+in steps; a ten-block fall while light cost nothing; hanging ten blocks up when the weight came back, the server's
+count of their fall went from ten to none and the ten blocks below cost the seven that ten blocks cost anybody; a
+struck cow was light for its five seconds and itself again; whoever left the server or died lighter came back their
+own weight; one who left twelve blocks up with most of twenty seconds left came back twelve blocks up and fell them
+unhurt, where the build before took nine health (R14-18); the rider of a pig struck lighter was marked, where the
+build before marked nobody (R14-21); one whose death the test's own plugin called off was still a quarter of their
+weight (R14-20); and one who left fifty-five blocks up with four seconds of lightness left, in which a body that light
+comes down some forty, fell the fifty-five for what they cost anybody, where the build before spared all of it
+(R14-24). Not seen: how it feels (the test client has no body).
+
+**slide** (Black Ice, a weapon, on a blow). Any ground is as slick as ice, slime or blue ice under the holder or a
+creature they met, for 3 to 20 seconds. A creature that is knocked back keeps sliding; a player has to steer as on a
+frozen lake. One at a time for one body, never worn, resting longer than it lasts as a weight does (three seconds and
+a second for every second), and a player is marked as for a weight. The measure is new in this version of the game. A
+player whose older game reaches the server through a bridge such as ViaBackwards is never told of it, and since a
+player's own game moves them, slick ground under themselves does nothing they can feel; under a creature it works for
+everybody, because the server moves creatures. Seen on a server (R14-6, R14-7): a struck cow's hold on the ground a
+twentieth of its own and its own again after six seconds, and from the same blow it slid 0.6 blocks further than a cow
+struck with a plain sword; the holder's own hold at half for its five seconds, theirs alone. Not seen: that a game of
+this version is told (read from the server, which sends that measure to games; the test games are of the version
+before), and how it feels.
+
+**reach** (Longarm, a chestplate, while worn). The holder's hands reach blocks 1 to 8 blocks further off, for 5 to 120
+seconds or for as long as the item is worn. It is for blocks only: nothing can be struck from further away. A reach
+that runs out and one that is worn do not add up; the longer has its way, and one that would be no longer than what is
+worn is not begun. This is the same measure the hand-made Long Reach adds one block to, and the two do add up: Long
+Reach is a fixed ability, this one is inherited, and an heir can differ in how far and how long. The player is marked
+for two seconds at each change, as for a change of size, and not while it is simply worn: the game's own rule for what
+a player may click reads the same measure. Seen on a server (R14-8 to R14-11): 7.5 where it was 4.5, for the holder
+alone; a lever 7.5 blocks from their eyes answered only while the chestplate was worn and one 9.5 blocks off never; a
+sneak that lent six over a worn three gave 10.5 for its five seconds and 7.5 after, and one that would have lent two
+was not begun.
+
+**tint** (Wary Eye, a helmet, while worn in the dark). The edges of the holder's own sight redden, faintly, clearly or
+deeply, for 3 to 60 seconds or while the item is worn. It does nothing else, which is the point: with a condition it
+is a sense. Wary Eye reddens where no light falls; an heir may redden at low health, at night, in a certain biome or
+when hungry. It is the red the game itself draws near the world's border. The holder alone is shown a border that lies
+exactly where the world's own lies, with a warning distance large enough to reach them, so nothing about where the
+world ends changes for them. If another plugin shows that player a border of its own, nothing is begun and nothing is
+spent, and one that comes meanwhile is left alone: ours is over and is not put back over it. A world's border on the
+move is the game's to show: how fast it comes, and the red that warns of it, is told only to players who have no
+border of their own. So while the world's border grows, shrinks or shifts, and for two seconds after, the holder is
+shown the world's own and no tint; then the tint is back, coming as it first came. One asked for meanwhile is not
+begun and costs nothing, however long the border moves. One that runs out and is no deeper than what a worn item keeps
+already is not begun and costs nothing either. It comes and goes over a little more than half a second. Seen on a
+server (R14-12 to R14-17): by night a border for the holder alone, of the world's size and at its place, giving three
+tenths of red where they stood, in twelve rising steps and back in twelve; eight tenths for the deep one; a border the
+test's own plugin showed them was left alone both before and during; a faint one asked for under a worn deep one was
+not begun and the item did not rest (R14-19); while the world's border shrank the holder was shown the world's, and
+ours again once it stood (R14-22); one asked for under a border that kept moving was not begun and the item did not
+rest, where the build before took its cost and showed nothing (R14-23). Not seen: how it looks, and whether a game on
+its fastest graphics draws it (no graphical client was used).
+
+Rain for one's own eyes was built as a sky is and left out. A game that believes it rains lets a trident with Riptide
+launch its holder where the server sees no rain: free flight wherever they stand, and a movement no anticheat was told
+of.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

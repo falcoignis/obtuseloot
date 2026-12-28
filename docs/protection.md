@@ -120,6 +120,8 @@ The plain acts of evolved abilities:
 | mimic, tune | the holder, who takes after a creature that is left as it was; notes anybody near hears | none |
 | soar, bounce | the holder, who glides by their own steering or is thrown back up where they landed | none: whoever guards a place stops a glider at its edge as they stop anybody walking, and a fall a guard refuses is no landing for a spring and spends none |
 | flare | nothing: a burst shown in players' games that never takes place on the server | none |
+| weight, slide | the holder, or a creature the holder met | harm for a creature, unless a blow between the two set the ability off; none for the holder |
+| reach, tint | the holder: how far their hands reach, and what their own game draws at the edges of their sight | none for the act: every click a longer reach makes possible is asked about as any click is |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is
@@ -285,11 +287,16 @@ An anticheat follows what the server tells a player's game. The plugin keeps to 
   it is given back when they next join. Creatures and shots are held as before, by taking their weight away.
 - **A view** from somewhere else uses spectator mode, as before.
 - **Size and effects** are the game's own attribute and potion effects.
+- **Weight, hold on the ground and reach** (weight, slide, reach) are the game's own attributes too, which a player's
+  game is told of as it is told of a potion.
 
 Each of these marks the player as moved by the plugin for a while: a throw until they should be down again and two
 seconds more, a teleport for one second, a hold or a view for its length and a little more, a change of size for two
-seconds. Speed and step height that an ability gives for as long as its item is worn are attributes and are not
-marked: they never end, and an anticheat that knows the game's attributes reads them as it reads a potion.
+seconds, another weight or slick ground for its length and three seconds more (and with them whoever rides a
+creature it is done to), a change of reach for two seconds.
+Speed, step height and reach that an ability gives for as long as its item is worn are attributes and are not marked
+while they are simply worn: they never end, and an anticheat that knows the game's attributes reads them as it reads
+a potion.
 
 ### Anticheats
 
@@ -303,6 +310,13 @@ arrive from a thread of the anticheat's own; the plugin reads nothing but its ow
 An anticheat that punishes without announcing, or announces in a way of its own, cannot be told anything this way.
 For those, the remaining tools are the anticheat's own exemptions and turning off the abilities that move players, by
 denying `obtuseloot.verb.<name>` or `obtuseloot.ability.<id>` (see [commands and permissions](../commands%20and%20permissions.md)).
+
+A longer reach is the one change here that an anticheat may complain about long after it began: a click at a block
+eight blocks off, a minute after the item was put on. The plugin does not keep such a player marked. A mark takes
+back every complaint about a player, and one that lasts for as long as an item is worn would be a standing excuse for
+whoever wears it. An anticheat that reads the game's own reach for a player has nothing to complain about. For one
+that does not, deny `obtuseloot.verb.reach` (and `obtuseloot.ability.engineering.long_reach` for Long Reach, which
+adds to the same measure), or exempt block reach in the anticheat. Not tried beside any anticheat.
 
 ## If you run Vulcan
 

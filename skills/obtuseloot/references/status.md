@@ -1,5 +1,77 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: round 14: another weight, slick ground, longer arms, sight that reddens at its edges; two rounds of review
+
+No tag. Round 13 is on `main` (`7276fd0`, PR #459); this round is three commits over that (the code is `db4f235`).
+Nothing here was asked of the owner and nothing waits on them. The owner's last word on the alpha stands ("Don't worry
+about alpha, just keep going", 2026-12-26).
+
+- **Why:** the owner asked for more unusual abilities (2026-12-25, `references/decisions.md`). 31 acts and 39 starting
+  abilities now; base abilities are unchanged at 57.
+- **What the four have in common:** each changes one of the numbers the game itself keeps for a body and tells every
+  game that sees it (how much it weighs, how well its feet hold, how far its hands reach), or one thing a single
+  player is shown. Nothing here moves anybody: whoever is changed moves and clicks as their own game expects. Changes
+  ease in and out over a little more than half a second. Nothing is saved with a body.
+- **weight** (starting ability Moonstep, leggings, on crouching): a quarter, a third, half, double or triple the
+  weight for 3 to 20 seconds, for the holder or a creature met. Lighter, no fall hurts while it lasts, and the fall
+  begins anew when the weight is back.
+- **slide** (Black Ice, on a blow, for whoever is struck): a body's feet hold the ground as on ice, slime or blue ice
+  for 3 to 20 seconds.
+- **reach** (Longarm, a chestplate, while worn): hands reach blocks 1 to 8 further, for 5 to 120 seconds or for as
+  long as it is worn. It is the inheritable form of the hand-made Long Reach, and the two add up.
+- **tint** (Wary Eye, a helmet, while worn where there is no light at all): the edges of the holder's own sight
+  redden, faintly, clearly or deeply. It is the game's own warning of a world border near, shown through a border of
+  the player's own that lies exactly where the world's does, so nothing stops them anywhere it did not.
+- **Two rounds of independent review.** Two reviewers read the round: 11 findings, 9 different ones, of which 7 were
+  real faults and are fixed and 2 are kept as design and written down (below). One more reviewer read only those
+  fixes: 3 findings, all real, all fixed. What was fixed:
+  1. A death that another plugin calls off (an arena) took a worn reach away for good and ended a lightness in
+     mid-air. Now only a death that takes place ends anything.
+  2. Whoever left the server, or was online when the plugin stopped, while lighter came back into a fall at full
+     weight that nothing spared. Now what the lightness had left is kept as a spared fall, as round 13 does for a
+     glider: as far as they would have come down in that time by the game's own arithmetic, from how fast they were
+     coming down, and no further (the first form of this fix owed too much, up to some ninety blocks for a body at
+     half its weight; the second review caught it).
+  3. Weight and slick ground recovered faster than they lasted, which made one crouch every twenty seconds a standing
+     excuse before an anticheat and a standing freedom from falls. They now cost 100 and 60 ticks and 20 more for
+     every second, so the rest is always longer than the effect.
+  4. A player riding a creature whose weight or hold is changed was not marked for anticheats, though it is their game
+     that moves the creature. They are now.
+  5. A tint that could change nothing was paid for: one no deeper than what a worn item keeps already, and one under a
+     world border that is on the move. Both are refused before anything is spent.
+  6. Our border hid a moving world border's own warning. While the world's border grows, shrinks or shifts, and for
+     two seconds after, the holder is shown the world's and no tint. Each world's border is looked at once a tick.
+  7. A heavier weight was called "Burden", which carrying a creature already is. It is "Ballast".
+- **Verified on the final state:** both test tiers (1,272 tests with 0 failures and 5 skipped; the slow tier 56 with 0
+  failures and 8 skipped). The whole server kit on the jar of that code, one run of each, nothing failed: play 311 of
+  311 with 8 of 8 after a restart on files, on SQLite and on MySQL; the storage run on each; beside WorldGuard 42 of
+  42 and beside GriefPrevention 44 of 44. Round 14 has 27 numbered checks (R14-1 to R14-24) and 4 beside each claims
+  plugin (G10). Every check added after a review was first run on the build before its fix and failed there as meant.
+  Script mistakes of mine are noted with their corrections (the test client speaks an older game through a bridge that
+  drops the new measure of grip, so what a game is told of it is read from the server only; a cow that was to slide
+  was knocked into the other test player; one check let its effects run into the next; and a new helper had the name
+  of an old one, which stopped the first whole run). Runs, controls and corrections are in the kit's README.
+- **Not verified:** how any of the four feels or looks in a player's own game (the test client has no body and no
+  graphics): how a light body jumps, how slick ground slides under a player, whether the red edge shows on the fastest
+  graphics setting. That a 26.2 game is told of the changed grip (read from the server; the bridge the test client
+  uses drops it, and so slick ground does nothing for a player on an older game through such a bridge). Anything
+  beside Vulcan or any other anticheat (no test bed). A rider on a creature made lighter (marked, on the server; how
+  it rides is unseen). A real arena plugin (the test's own plugin calls the death off). A world border moved by
+  another plugin (the console's command was used). Real players. The test world gives the four acts no worth.
+  Selection aids remain on. No registered run measures the state with rounds 13 and 14 yet; seeds 1301 and up are
+  free.
+- **Known and left, written in `docs/protection.md`:** a worn reach is marked for an anticheat for two seconds at each
+  change and not for as long as it is worn, since a mark takes back every complaint about a player and would be a
+  standing excuse. An anticheat that does not read the game's own reach may complain about a far click; the remedy is
+  to deny `obtuseloot.verb.reach` or exempt block reach there.
+- **My decisions, the owner's to overturn:** the costs (weight 100 and 20 a second, slide 60 and 20 a second, reach 60
+  and 2 a second, tint 40 and 1 a second) are set by hand; weight and slick ground are never worn; one change of each
+  measure at a time for one body; reach adds to Long Reach; the three depths of the tint (three, five and a half,
+  eight tenths); Wary Eye warns only where there is no light at all; a leaver's owed fall; a death that is called off
+  ends nothing; the tint gives way to a moving world border; rain for one's own eyes was left out (the game lets a
+  trident's Riptide launch on what the player's game believes about rain, and the server would disagree); a play run
+  of the server kit is given 2,400 seconds (it takes just under 1,800).
+
 ## 2026-12-27 (round 13): a glide without wings, landings that throw back up, a burst in family colours; ten reviews, and a leaver's fall is kept as a number, not as an effect
 
 No tag. Round 12 and the ninth run are on `main` (`c66a374`); this round is four commits over that (`ec0091f`).
