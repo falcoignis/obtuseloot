@@ -127,6 +127,22 @@ final class ModeledWorld implements AutoCloseable {
      * the air. A holder in the air, or whose creature is out of reach, cannot strike it either, unless they hold a bow;
      * a creature that is held can be struck. Slow falling takes the harm out of a landing, as the soft landing does.
      * Nothing else an item does changes a fight here: not a change of size, not a view from elsewhere, not a glow.
+     *
+     * <p>Since 2026-12-28 three more acts take the harm out of a hard landing, each as the plugin has it. A glide
+     * begins at a jump, or while the holder floats, and ends at the ground, so it spares the landing of the turn it
+     * began in and no other; that a glider comes down unhurt is the game's own, as on wings. A body made lighter comes
+     * down unhurt while that lasts and for the twelve ticks its weight takes to come back, or to get heavier. A spring throws its holder
+     * back up by six tenths of the fall at each landing that hurts, and its last throw comes down unhurt too, so a
+     * holder with a spring takes nothing from a hard landing. The game takes a fall's whole blocks over three, so a
+     * landing that takes six points is one of nine blocks and spends two landings of a spring: the comedown from 5.4
+     * blocks takes two points, and the one from 3.24 takes none.
+     *
+     * <p>From the same day a hard landing goes as on a server ({@link #falls}). A fall that something spares hurts
+     * nobody, so no item is asked about it; one that a spring waits for is the spring's, and no ward is spent on it.
+     * Any other is looked at twice: a ward is asked first, and if it takes the landing whole nothing else hears of it;
+     * what an evolved ability does in answer comes after the hurt is settled, so it can spare a later landing and
+     * never the one that set it off. Until then every hard landing was an occasion for every item at once, and slow
+     * falling given in answer to one spared that one.
      */
     record Doing(double jump, double sneak, double fight, int exchanges, double hit, double hurt, double fall, double eat, double craft, double breed, double played,
                  double blow, double landing, double mend, int away) {
@@ -221,6 +237,8 @@ final class ModeledWorld implements AutoCloseable {
         double health = 20; int away; boolean resting;
         /** Until which tick the creature they fight cannot reach them, and until which it is held where it is. */
         long safeUntil, foeHeldUntil;
+        /** A glide begun at this turn's jump; a weight of the holder's own that is changed until then, and whether to less; a spring's landings left, and until when it waits. */
+        boolean gliding; long weighedUntil, softUntil, springUntil, floatsFrom; int springs;
         /** Whether something took the harm out of the landing at hand. */
         boolean landedSoftly;
         Player(UUID id, Site site, int number) { this.id = id; this.site = site; this.number = number; }
@@ -243,6 +261,10 @@ final class ModeledWorld implements AutoCloseable {
     final List<Done> done = new ArrayList<>();
     /** The kind of doing the occasion at hand is filed under, and how many ticks into the turn it comes about. */
     private String filing; private int later;
+    /** A hurt that is looked at twice, as on a server: true while what may change it is asked, false while the rest is, null otherwise. */
+    private Boolean amending;
+    /** For tests: the acts of the last {@link #landings} that found nothing to do. */
+    final List<String> refused = new ArrayList<>();
     private int nextFoe;
     private final Store store = new Store();
     private final ArtifactManager artifacts = new ArtifactManager(store);
@@ -729,13 +751,10 @@ final class ModeledWorld implements AutoCloseable {
         later = 0;
         player.health = Math.min(20, player.health + doing.mend);
         if (player.health < 10) player.resting = true; else if (player.health >= 14) player.resting = false;
+        player.gliding = false;
         if (chance.nextDouble() < doing.jump) deed(player, AbilityTrigger.ON_JUMP, null, "jump");
         if (chance.nextDouble() < doing.sneak) deed(player, AbilityTrigger.ON_SNEAK, null, "sneak");
-        if (chance.nextDouble() < doing.fall) {
-            player.landedSoftly = false;
-            deed(player, AbilityTrigger.ON_HURT, null, "fall");
-            if (!player.landedSoftly && now() > player.effects.getOrDefault("slow_falling", 0L) && harm(player, doing.landing)) return;
-        }
+        if (chance.nextDouble() < doing.fall && falls(player, () -> deed(player, AbilityTrigger.ON_HURT, null, "fall"))) return;
         if (chance.nextDouble() < doing.eat) { String food = pick(player.site.foods); deed(player, AbilityTrigger.ON_EAT, made(food), food); }
         if (chance.nextDouble() < doing.craft) {
             String thing = pick(player.site.made);
@@ -792,7 +811,82 @@ final class ModeledWorld implements AutoCloseable {
         ecosystem.died(player.id);
         player.away = terms.doing.away; player.health = 20; player.resting = false; player.foe = null; player.need = null; player.goal = null;
         player.effects.clear(); player.heldUntil = player.viewUntil = player.safeUntil = player.foeHeldUntil = 0;
+        player.gliding = false; player.weighedUntil = player.softUntil = player.springUntil = player.floatsFrom = 0; player.springs = 0;
         return true;
+    }
+    /**
+     * A hard landing; true when it was the end of the player. In the order a server has it: a fall that a glide, slow
+     * falling or a lighter body spares hurts nobody and is no occasion; one that a spring waits for is taken by the
+     * spring before any ward is asked, and is no occasion either; any other is a hurt. {@code hurt} raises that
+     * occasion ({@link #input(Player, AbilityTrigger, Thing)} looks at it twice): a ward answers it before it is settled
+     * and may take the harm out, and then nothing else hears of it; whatever else answers comes after, too late for this
+     * landing.
+     */
+    private boolean falls(Player player, Runnable hurt) {
+        player.landedSoftly = false;
+        if (player.gliding || now() <= player.effects.getOrDefault("slow_falling", 0L) || now() <= player.softUntil) return false;
+        if (player.springs > 0 && now() <= player.springUntil) {
+            player.springs -= springsFor(terms.doing.landing, player.springs);
+            if (player.springs > 0) player.springUntil = Math.max(player.springUntil, now() + 200);
+            return false;
+        }
+        hurt.run();
+        return !player.landedSoftly && harm(player, terms.doing.landing);
+    }
+    /**
+     * For tests of what the acts about falls do here. The first player, whole and with nothing in effect, goes through
+     * {@code steps} in turn: {@code wait-40} lets that many ticks pass, {@code land} is a hard landing, and anything
+     * else is an act done at that occasion, to themselves or, after {@code there:}, toward a place beside them. A landing
+     * that is a hurt is an occasion for what they wear ({@link #wears}), and after that {@code answers} are done, as by an
+     * item that answers a hurt once it is settled. Returns the health each landing took; {@link #refused} has the acts
+     * that found nothing to do.
+     */
+    List<Double> landings(AbilityTrigger on, List<String> steps, List<String> answers) {
+        var player = players.getFirst();
+        player.health = 20; player.effects.clear(); player.landedSoftly = player.gliding = false;
+        player.heldUntil = player.viewUntil = player.weighedUntil = player.softUntil = player.springUntil = player.floatsFrom = 0; player.springs = 0;
+        later = 0; refused.clear();
+        for (var worn : player.worn) for (String rested : List.copyOf(worn.item.abilityRecoverySnapshot().keySet())) worn.item.setAbilityReadyAt(rested, 0);
+        var taken = new ArrayList<Double>();
+        for (String step : steps) {
+            if (step.startsWith("wait-")) { later += Integer.parseInt(step.substring(5)); player.gliding = false; continue; }
+            if (!step.equals("land")) { does(player, on, step); continue; }
+            double before = player.health;
+            falls(player, () -> { deed(player, AbilityTrigger.ON_HURT, null, "fall"); if (!player.landedSoftly) answers.forEach(answer -> does(player, AbilityTrigger.ON_HURT, answer)); });
+            taken.add(before - player.health);
+            player.gliding = false; // the ground ends a glide, as the next turn does in a run
+        }
+        later = 0;
+        return taken;
+    }
+    private void does(Player player, AbilityTrigger on, String step) {
+        boolean there = step.startsWith("there:");
+        var words = List.of((there ? step.substring(6) : step).split("-"));
+        var around = new Around(player, null, null, false, on);
+        var done = around.act(words.getFirst(), words.subList(1, words.size()), there ? around.at(player.x + 1, 65, player.z) : holder(player));
+        if (done == null) refused.add(step); else done.commit().run();
+    }
+    /**
+     * For tests: what the first player wears in that slot has exactly this ability from now on, a base one by its id or
+     * an evolved one by its program, and no occasion is let pass unanswered for a trial.
+     */
+    void wears(int slot, String ability) {
+        var player = players.getFirst();
+        var item = player.worn[slot].item;
+        item.setAbilities(ability.contains(" ") ? obtuseloot.abilities.AbilityChoiceFixture.sense(catalog, Sense.parse(ability)) : obtuseloot.abilities.AbilityChoiceFixture.base(catalog, ability));
+        player.worn[slot] = new Worn(item, player.worn[slot].number, resolver.resolve(item, item.getItemReputation()).abilities(), new HashMap<>());
+        ecosystem.passOneIn(0);
+    }
+    /**
+     * How many landings of a spring a hard landing spends, by the plugin's arithmetic ({@code Aloft.lands}) and the
+     * game's: each landing that hurts spends one and throws the holder back up by six tenths of the fall, twelve blocks
+     * at most, and a fall takes its whole blocks over three ({@code LivingEntity.calculateFallDamage} rounds down). The
+     * last throw comes down unhurt, so what is spent is never more than what there is.
+     */
+    static int springsFor(double harm, int springs) {
+        int spent = 0;
+        for (double fell = harm + 3; spent < springs && Math.floor(fell + 1e-6 - 3) >= 1; fell = Math.min(12, fell * 0.6)) spent++;
+        return spent;
     }
     /** A blow or a shot that strikes is a use of the creature, as the server has it: whatever told of it is thanked, and items come to know its kind. */
     private void dealtWith(Player player, Thing foe) {
@@ -860,7 +954,7 @@ final class ModeledWorld implements AutoCloseable {
      * to it brings the holder there, and what is done to the holder lasts as long as it says. What it changes in a fight
      * is said at {@link Doing}.
      */
-    private Sense.Act verb(Player player, obtuseloot.abilities.verbs.Verb verb, List<String> args, Sense.Reach reach, Thing at) {
+    private Sense.Act verb(Player player, obtuseloot.abilities.verbs.Verb verb, List<String> args, Sense.Reach reach, Thing at, AbilityTrigger on) {
         long tick = ecosystem.pool().gameTick() + later;
         boolean self = reach == Sense.Reach.HOLDER;
         double far = Math.hypot(at.x() - player.x, at.z() - player.z);
@@ -898,13 +992,16 @@ final class ModeledWorld implements AutoCloseable {
             case "hold" -> {
                 long until = tick + skill.count("lasts", args) * 20L;
                 if (!self) { if (foe(at)) commit = () -> player.foeHeldUntil = Math.max(player.foeHeldUntil, until); break; }
-                if (tick < player.heldUntil) return null;
+                // Whoever glides by an item is not hung in the air out of that glide (2026-12-28, as the plugin refuses it).
+                if (tick < player.heldUntil || player.gliding) return null;
                 commit = () -> player.heldUntil = until;
             }
             case "view" -> {
-                if (tick < player.viewUntil || far > 96) return null;
-                long until = tick + skill.count("lasts", args) * 20L;
-                commit = () -> player.viewUntil = until;
+                // Nor taken out of a glide to look from elsewhere. A spring's minute does not run while its holder does.
+                if (tick < player.viewUntil || far > 96 || player.gliding) return null;
+                // The eyes' way out and back is thirty ticks on top of what the view lasts, as on a server (2026-12-28).
+                long until = tick + skill.count("lasts", args) * 20L + 30;
+                commit = () -> { player.viewUntil = until; if (tick <= player.springUntil) player.springUntil += until - tick; };
             }
             case "give" -> {
                 String what = skill.value("what", args);
@@ -913,7 +1010,34 @@ final class ModeledWorld implements AutoCloseable {
                 if (!self) { if (foe(at) && what.equals("levitation")) commit = () -> player.safeUntil = Math.max(player.safeUntil, until); break; }
                 // As the game has it: an effect that would not last longer than the one already there is not given.
                 if (player.effects.getOrDefault(what, 0L) >= until) return null;
-                commit = () -> player.effects.put(what, until);
+                // Whoever is made to float stands on the ground for that tick still.
+                commit = () -> { if (what.equals("levitation") && tick > player.effects.getOrDefault(what, 0L)) player.floatsFrom = tick; player.effects.put(what, until); };
+            }
+            // Three acts about falls (2026-12-28), each refused where the plugin refuses it. A glide begins at a jump
+            // or in the air, and nobody here is in the air but one who floats, from the tick after they were made to;
+            // whoever glides already has nothing to gain, and whoever hangs in the air or looks from elsewhere is not
+            // theirs to move.
+            case "soar" -> {
+                boolean floats = tick > player.floatsFrom && tick <= player.effects.getOrDefault("levitation", 0L);
+                if (on != AbilityTrigger.ON_JUMP && !floats || player.gliding || tick <= player.heldUntil || tick < player.viewUntil) return null;
+                commit = () -> player.gliding = true;
+            }
+            // A spring waits a minute for a landing, not counting what its holder spends looking from elsewhere, and one
+            // that is there and no emptier has nothing to gain.
+            case "bounce" -> {
+                int times = (int) skill.count("times", args);
+                if (tick <= player.springUntil && player.springs >= times) return null;
+                commit = () -> { player.springs = times; player.springUntil = tick + 1200 + Math.max(0, player.viewUntil - tick); };
+            }
+            // A weight that is changed is not changed again until it has run out. Lighter, the holder comes down unhurt
+            // until the weight is back, twelve ticks after it ran out. Heavier, falls hurt again once the weight has got
+            // there: twelve ticks on, if the holder was light still. On a creature it changes nothing that is counted here.
+            case "weight" -> {
+                if (!self) break;
+                if (tick < player.weighedUntil) return null;
+                long until = tick + skill.count("lasts", args) * 20L;
+                boolean less = Set.of("quarter", "third", "half").contains(skill.value("as", args));
+                commit = () -> { player.weighedUntil = until; player.softUntil = less ? until + 12 : tick <= player.softUntil ? tick + 12 : 0; };
             }
             default -> { }
         }
@@ -930,8 +1054,17 @@ final class ModeledWorld implements AutoCloseable {
      */
     private void input(Player player, AbilityTrigger trigger, Thing target) {
         boolean click = trigger == AbilityTrigger.ON_BLOCK_INSPECT || trigger == AbilityTrigger.ON_ENTITY_INSPECT;
-        if (terms.doing != null) watch(player, trigger, target);
         var claimed = new HashSet<String>();
+        // A hard landing is looked at twice, as on a server (2026-12-28). What may take the harm out is asked first, and
+        // if it takes the landing whole nothing else hears of it: no charge is paid back for it and no other item answers.
+        amending = null;
+        if (terms.doing != null && trigger == AbilityTrigger.ON_HURT && "fall".equals(filing)) {
+            amending = true;
+            for (int slot = 0; slot < SLOTS.size(); slot++) { looking = slot; input(player, player.worn[slot], slot, trigger, target, claimed); }
+            amending = player.landedSoftly ? null : false;
+            if (player.landedSoftly) return;
+        }
+        if (terms.doing != null) watch(player, trigger, target);
         // One moment, one line above the hotbar: what the worn items tell now shares it.
         player.line = 0;
         int answers = trigger == AbilityTrigger.ON_WORLD_SCAN ? 2 : Integer.MAX_VALUE;
@@ -958,6 +1091,12 @@ final class ModeledWorld implements AutoCloseable {
         }
         for (int slot = 0; slot < SLOTS.size() && answers > 0; slot++) { looking = slot; if ((!click || slot == 0) && input(player, player.worn[slot], slot, trigger, target, claimed)) { answers--; look("answered " + trigger + " slot " + slot); } }
         if (wanting && player.goal != null) look("scan while wanting: led");
+        amending = null;
+    }
+    /** As the plugin has it ({@code LiveAbilityEffect.amends}): what may change a hurt before it is settled. Here those are the wards. */
+    private boolean amends(AbilityDefinition ability) {
+        var base = ability.sense() != null ? null : catalog.registrationById(ability.id());
+        return base != null && base.liveEffect() != null && base.liveEffect().amends();
     }
 
     /** As the plugin's dispatcher does: the ability used longest ago goes first, and any use makes the whole item recover. */
@@ -966,7 +1105,7 @@ final class ModeledWorld implements AutoCloseable {
         long tick = ecosystem.pool().gameTick() + later;
         var item = worn.item;
         long window = obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks();
-        for (var ability : worn.abilities.stream().filter(ability -> ability.trigger() == trigger && !claimed.contains(ability.id()))
+        for (var ability : worn.abilities.stream().filter(ability -> ability.trigger() == trigger && !claimed.contains(ability.id()) && (amending == null || amends(ability) == amending))
                 .sorted(Comparator.comparingLong(ability -> item.abilityReadyAt(ability.id()))).toList()) {
             boolean harvest = ability.id().equals("survival.gentle_harvest");
             if (terms.doing != null && !click(trigger) && !hears(ability, trigger, slot)) continue;
@@ -1252,7 +1391,7 @@ final class ModeledWorld implements AutoCloseable {
             Sense.Reach reach = self ? Sense.Reach.HOLDER
                     : about && shot(at) && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(on) ? Sense.Reach.OWN
                     : about && (foe(at) || creature(player, at)) && reaches.contains(Sense.Reach.MET) && Sense.Reach.MET.on(on) ? Sense.Reach.MET : Sense.Reach.TOWARD;
-            return reaches.contains(reach) ? verb(player, verb, verb.skill().settled(args), reach, at) : null;
+            return reaches.contains(reach) ? verb(player, verb, verb.skill().settled(args), reach, at, on) : null;
         }
         @Override public Thing nearest(Thing from, Sense.Nearest near) {
             var wanted = near.kind();

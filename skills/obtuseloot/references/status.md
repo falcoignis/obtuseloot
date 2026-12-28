@@ -1,5 +1,37 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: round 15: the test world is given what three acts do about falls, and two faults in it since round 6 are corrected
+
+No tag. Nothing here was asked of the owner and nothing waits on them. Test code and documents only: nothing the
+plugin does is changed, and nothing in selection.
+
+- **What:** the test world (`ModeledWorld`) now lets a glide, a lighter body and a spring take the harm out of a
+  hard landing, each as the plugin has it and refused where the plugin refuses it. Twelve of the 31 acts earn
+  something there now, nineteen nothing. Written up in `docs/open-ended-evolution.md` ("The test world is given what
+  three acts do about falls") before the next registered run, which is made with it.
+- **Two faults found on the way, older than this round:** since round 6 every hard landing in the test world was one
+  occasion for every item at once. So slow falling given in answer to a fall spared that very fall, and an item
+  answered a landing that a ward on another item had already taken whole. The plugin does neither: an evolved
+  ability answers a hurt after it is settled, and not at all if a ward cancelled it (`ReactionAbilityListener.hurt`,
+  `LiveAbilityEffect.amends`). Every registered run so far was made with both. They touched only the plugin's side
+  (the kit has nothing that answers a hurt); the first flattered it in health lost by at most what hard landings
+  take (about 24 points in 1,000 turns of the kit's 112). On development seeds nothing clearly changes with the
+  corrections. The earlier runs stand as what that test world gave; the next one is made without the faults.
+- **Reviewed before commit, twice:** one independent reviewer read the first version against the plugin's code and
+  found six disagreements; a second read the corrections and found five more, smaller. I checked each against the
+  code (and the game's fall damage against the server's jar: it rounds down, so a six-point landing spends two
+  landings of a spring, not three); all eleven were real and are corrected. Both reviewers also found checks in the
+  test that could not fail. So each of twelve corrections was undone in turn and the test run: it fails every time.
+  The corrections after the second review were not reviewed a third time.
+- **Checks:** quick tier 1,273 tests, 0 failures, 0 errors, 5 skipped, on the final state.
+- **Development seeds 221 to 226** (not a registered result; 12 of 12 jobs clean; the kit identical to the last
+  digit): nothing established and nothing worse; two of 28 cells past twice their error, no more than six seeds give
+  by chance. How little six seeds say showed on the way: the version between the two reviews gave trips led in the
+  changing world with the aids as 4.65, this one 3.72, and before the round it was 3.62.
+- **My decisions, the owner's to overturn:** the next registered run comes with the next batch of acts, not now
+  (seeds 1401 to 1412, fixed in writing first); earlier registered runs are not repeated on the corrected test world
+  (their seeds are used up, and the rule is one run per seed).
+
 ## 2026-12-28: the tenth registered evolution run: every row passes; finding in a changing world is down by a fifth
 
 No tag. Round 14 is on `main` since PR #460 (`0cf0724`). Nothing here was asked of the owner and nothing waits on

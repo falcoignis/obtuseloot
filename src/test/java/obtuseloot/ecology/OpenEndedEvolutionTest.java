@@ -99,6 +99,96 @@ class OpenEndedEvolutionTest {
      * Writes every number and the computed verdict to target/open-ended-evolution; it asserts nothing about them. With
      * {@code obtuseloot.rows} it runs nothing and judges the numbers that earlier runs wrote below that directory.
      */
+    /**
+     * What the test world lets three acts do about a hard landing (2026-12-28), each as the plugin has it: a glide
+     * begins only at a jump or afloat, a lighter body comes down unhurt and a heavier one does not, a spring spares a
+     * landing whole and is spent by the plugin's arithmetic and the game's, a landing goes in the order a server has
+     * it, and whatever answers a hurt is too late for the landing that set it off. Each line fails if what it names is
+     * undone.
+     */
+    @Test void aGlideALighterBodyAndASpringTakeTheHarmOutOfAHardLanding() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+            var jump = obtuseloot.abilities.AbilityTrigger.ON_JUMP; var sneak = obtuseloot.abilities.AbilityTrigger.ON_SNEAK; var hurt = obtuseloot.abilities.AbilityTrigger.ON_HURT;
+            var none = List.<String>of();
+            world.run(1); // so that the clock is past the moment at which nothing has begun yet
+            // What the player wears answers no hurt, so that only what is named below does.
+            for (int slot = 0; slot < 6; slot++) world.wears(slot, "on_world_scan when holder.time is day tell holder/near:wheat[age=7]:8.where");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("land"), none), "nothing done, a hard landing takes what it takes");
+
+            assertEquals(List.of(0.0), world.landings(jump, List.of("soar-5", "land"), none), "a glide begun at a jump spares the landing");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("soar-5", "land"), none), "on the ground there is nothing to glide from");
+            assertEquals(List.of("soar-5"), world.refused);
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("give-levitation-10", "wait-1", "soar-5", "land"), none), "whoever floats is in the air");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("give-levitation-10", "soar-5", "land"), none), "but stands on the ground still in the tick they were made to");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("give-levitation-10", "wait-1", "land"), none), "and floating alone spares nothing");
+            assertEquals(List.of(6.0), world.landings(jump, List.of("hold-10", "soar-5", "land"), none), "whoever hangs in the air is not theirs to move");
+            assertEquals(List.of(6.0), world.landings(jump, List.of("there:view-10", "soar-5", "land"), none), "nor whoever looks from elsewhere");
+            assertEquals(List.of("soar-5"), world.refused);
+            assertEquals(List.of(0.0), world.landings(jump, List.of("soar-5", "hold-10", "there:view-10", "land"), none));
+            assertEquals(List.of("hold-10", "there:view-10"), world.refused, "a glider is not hung in the air or taken to look from elsewhere");
+            assertEquals(List.of(0.0, 6.0), world.landings(jump, List.of("soar-5", "land", "land"), none), "the ground ends a glide");
+
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("weight-quarter-10", "land"), none), "lighter, they come down unhurt");
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("weight-half-3", "land"), none));
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("weight-triple-10", "land"), none), "heavier spares nothing");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("weight-double-10", "weight-quarter-10", "land"), none), "a weight that is changed is not changed again");
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("weight-double-3", "wait-60", "weight-quarter-10", "land"), none), "until it has run out, to the tick");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("weight-double-3", "wait-59", "weight-quarter-10", "land"), none));
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("weight-quarter-3", "wait-72", "land"), none), "unhurt for the twelve ticks the weight takes to come back");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("weight-quarter-3", "wait-73", "land"), none));
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("weight-quarter-3", "wait-60", "weight-double-10", "wait-12", "land"), none), "made heavier while light still, light for the twelve ticks that takes");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("weight-quarter-3", "wait-60", "weight-double-10", "wait-13", "land"), none));
+
+            // A landing of six points is a fall of nine blocks. The comedown from 5.4 takes two points and the one from 3.24 none, so it spends two.
+            assertEquals(List.of(0.0, 6.0), world.landings(sneak, List.of("bounce-1", "land", "land"), none), "the last throw comes down unhurt, and then the spring is spent");
+            assertEquals(List.of(0.0, 6.0), world.landings(sneak, List.of("bounce-2", "land", "land"), none));
+            assertEquals(List.of(0.0, 0.0, 6.0), world.landings(sneak, List.of("bounce-3", "land", "land", "land"), none), "two for the first fall, the last for the second");
+            assertEquals(List.of(0.0, 0.0, 0.0, 6.0), world.landings(sneak, List.of("bounce-5", "land", "land", "land", "land"), none));
+            assertEquals(List.of(0.0, 0.0, 0.0, 6.0), world.landings(sneak, List.of("bounce-5", "bounce-1", "land", "land", "land", "land"), none), "a spring that is there and no emptier is not wound again");
+            assertEquals(List.of("bounce-1"), world.refused);
+            assertEquals(List.of(0.0, 0.0, 0.0, 6.0), world.landings(sneak, List.of("bounce-1", "bounce-5", "land", "land", "land", "land"), none), "a fuller one replaces it");
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("bounce-1", "wait-1200", "land"), none), "a spring waits a minute");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("bounce-1", "wait-1201", "land"), none));
+            assertEquals(List.of(0.0, 0.0), world.landings(sneak, List.of("bounce-3", "wait-1150", "land", "wait-150", "land"), none), "and ten seconds more after a landing that left it some");
+            assertEquals(List.of(0.0, 0.0, 6.0), world.landings(jump, List.of("bounce-1", "soar-5", "land", "land", "land"), none), "a spring is not spent on a landing that a glide spares");
+            // A view of ten seconds takes the holder away for 230 ticks, and the spring's minute does not run meanwhile.
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("bounce-1", "there:view-10", "wait-1430", "land"), none), "a spring's minute does not run on one who looks from elsewhere");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("bounce-1", "there:view-10", "wait-1431", "land"), none));
+            assertEquals(List.of(0.0), world.landings(sneak, List.of("there:view-10", "wait-100", "bounce-1", "wait-1330", "land"), none), "nor for what is left of a view it was wound in");
+            assertEquals(List.of(6.0), world.landings(sneak, List.of("there:view-10", "wait-100", "bounce-1", "wait-1331", "land"), none));
+
+            // Whatever answers a hurt comes after the hurt is settled: it spares a later landing, never the one that set it off.
+            assertEquals(List.of(6.0, 0.0, 6.0), world.landings(sneak, List.of("land", "land", "land"), List.of("bounce-1")), "and a landing the spring takes is no hurt to answer");
+            assertEquals(List.of(6.0, 0.0, 0.0), world.landings(sneak, List.of("land", "land", "land"), List.of("weight-quarter-10")));
+            assertEquals(List.of(6.0, 0.0, 0.0), world.landings(sneak, List.of("land", "land", "land"), List.of("give-slow_falling-10")));
+            assertEquals(List.of(0.0, 6.0, 0.0), world.landings(jump, List.of("soar-5", "land", "land", "land"), List.of("bounce-1")), "a landing that a glide spares is no hurt to answer either");
+
+            // A landing that something spares, or that a spring takes, is no occasion at all.
+            int occasions = world.occasions.getOrDefault(hurt, 0);
+            world.landings(jump, List.of("soar-5", "land"), none); world.landings(sneak, List.of("weight-quarter-10", "land"), none); world.landings(sneak, List.of("bounce-1", "land"), none);
+            assertEquals(occasions, world.occasions.getOrDefault(hurt, 0));
+            world.landings(sneak, List.of("land"), none);
+            assertEquals(occasions + 1, world.occasions.getOrDefault(hurt, 0));
+
+            // A ward (boots with Feather Landing) takes a landing whole and rests. A waiting spring has the landing before it.
+            world.wears(5, "survival.feather_landing");
+            assertEquals(List.of(0.0, 6.0), world.landings(sneak, List.of("land", "land"), none), "a ward takes a landing whole, and rests");
+            occasions = world.occasions.getOrDefault(hurt, 0);
+            assertEquals(List.of(0.0, 0.0, 6.0), world.landings(sneak, List.of("bounce-1", "land", "land", "land"), none));
+            assertEquals(occasions + 2, world.occasions.getOrDefault(hurt, 0), "the spring had the first landing, and no ward was asked about it");
+            // The ward rests 200 ticks from when it is spent. The spring had the first landing, so the ward was spent at the second and still rests at the third.
+            assertEquals(List.of(0.0, 0.0, 6.0), world.landings(sneak, List.of("bounce-1", "land", "wait-150", "land", "wait-100", "land"), none), "a waiting spring has the landing before a ward does");
+            // What a ward takes whole, nothing else hears of: the chestplate's answer winds its spring at the second landing, not the first.
+            world.wears(3, "on_hurt tell holder.do-bounce-3");
+            assertEquals(List.of(0.0, 6.0, 0.0), world.landings(sneak, List.of("land", "land", "land"), none), "what a ward takes whole, no other item answers");
+        }
+        assertEquals(2, ModeledWorld.springsFor(6, 5));
+        assertEquals(1, ModeledWorld.springsFor(6, 1));
+        assertEquals(1, ModeledWorld.springsFor(2, 5), "a fall of five blocks is thrown back to three, which hurts nobody");
+        assertEquals(3, ModeledWorld.springsFor(10, 5), "thirteen blocks: thrown back to 7.8 and to 4.68, which both hurt, and then to 2.8");
+        assertEquals(0, ModeledWorld.springsFor(0.5, 5), "what takes less than a point is no hard landing");
+    }
+
     /** The owner's rule of 2026-12-26: against items made by hand, finding and safety both count. */
     @Test void againstTheKitFindingAndSafetyBothCount() {
         // Trips led and health lost in the last third, for four seeds.

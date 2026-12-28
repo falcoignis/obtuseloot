@@ -293,6 +293,16 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
 - **Any line can come by any verb** (`AbilityRegistry.skills`, since the first server run): the verbs are offered to
   every `SenseMutation` beside what the line's own base abilities do. `withoutVerbs()` leaves them out for a world that
   cannot bring about what they do; `ModeledWorld` uses it until it models them.
+- **What the test world lets the verbs do** (`ModeledWorld.verb`, test code; 2026-12-28): twelve of the 31 earn
+  something there (push, toss, put, recall, lure, tether, carry, hold, give in a fight or by an effect; soar, bounce
+  and a lighter weight at a hard landing, `ModeledWorld.falls`). The other nineteen are places on an item that do
+  nothing it counts. A new verb is given what it physically does there when it is added, wherever the test world has
+  the means, and that is written into `docs/open-ended-evolution.md` before the next registered run. A hard landing
+  goes in the server's order there: what spares it first, then a waiting spring, then a ward, which if it takes the
+  landing whole leaves nothing for anyone else to answer, and whatever an evolved ability does in answer comes too
+  late for that landing (`ReactionAbilityListener.hurt`, `Stage.onSpring`, `ModeledWorld.input`). Have a new model
+  read against the plugin's code before it is used, and undo each of its rules once to see its test fail: two
+  readings of this one found eleven disagreements, and three checks that could not fail.
 - **`AbilityRegistry.starters()`**: eighteen programs in the same grammar, the owner's four examples first.
   `AbilityInheritance.draw` draws from them as from any open template, for the kinds they fit (`Starter.fits`); a
   catalog without the sense template has none.
