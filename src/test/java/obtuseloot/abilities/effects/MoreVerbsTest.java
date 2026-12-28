@@ -96,7 +96,11 @@ class MoreVerbsTest {
         @Override public Location digs(Player player) { return digs; }
         boolean free = true, opens = true;
         @Override public boolean free(Player player) { return free; }
-        @Override public boolean bench(Player player, String kind) { if (opens) f.did.add("bench " + player + " " + kind); return opens; }
+        /** The bench that is open before the bearer. */
+        String bench;
+        @Override public boolean bench(Player player, String kind) { if (opens) { f.did.add("bench " + player + " " + kind); bench = kind; } return opens; }
+        @Override public boolean benched(Player player, String kind) { return kind.equals(bench); }
+        @Override public void shut(Player player) { f.did.add("shut " + bench); bench = null; }
     }
 
     /** A player who can move about, sneak, carry and ride. */
@@ -998,17 +1002,36 @@ class MoreVerbsTest {
             shown.ticks(1);
             assertEquals(List.of("cue HUSH_OVER"), f.did);
 
-            // Whoever dies is heard no less than anybody: what runs out is over, and nothing is shown for it.
+            // Another world changes nothing about it, and neither does a death another plugin called off (a review found
+            // that both ended it without a word, with its holder alive and thinking themselves unheard).
             act(f, "hush", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "60").commit().run();
             shown.ticks(1);
             f.did.clear();
+            shown.bonds.ended(body.player);
+            shown.ticks(1);
+            assertTrue(shown.bonds.hushed(id), "what ends at another world's edge or at a death that may be called off does not end a hush");
+            assertEquals(List.of(), f.did);
+            // Whoever dies is heard no less than anybody: what runs out is over, and nothing is shown for it.
             body.dead = true;
             assertFalse(shown.bonds.hushed(id), "not while they are dead");
-            shown.bonds.ended(body.player);
+            shown.bonds.died(body.player);
             body.dead = false;
             shown.ticks(1);
             assertFalse(shown.bonds.hushed(id), "and not after");
-            assertFalse(f.did.contains("cue HUSHED"));
+            assertEquals(List.of(), f.did, "nothing is said to the dead");
+            assertNotNull(act(f, "hush", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "10"), "and it can be begun again");
+            // What an item keeps is there again when they are back.
+            Runnable kept = worn.begin().get();
+            shown.ticks(1);
+            f.did.clear();
+            body.dead = true;
+            shown.bonds.died(body.player);
+            shown.ticks(1);
+            body.dead = false;
+            shown.ticks(1);
+            assertTrue(shown.bonds.hushed(id));
+            assertEquals(List.of("cue HUSHED"), f.did, "said again when they are back, and not said to be over while they were dead");
+            kept.run();
         }
     }
 
@@ -1047,6 +1070,38 @@ class MoreVerbsTest {
             assertEquals(List.of(), f.did, "a bench the server did not open is not shown to have opened");
             body.dead = true; shown.opens = true;
             assertNull(act(f, "bench", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "workbench"));
+            body.dead = false;
+            assertTrue(bench.once() && f.registry.verbs().get("hush").once() && f.registry.verbs().get("stride").once(), "one at a time for one body");
+            assertFalse(f.registry.verbs().get("show").once());
+
+            // A grindstone gives experience where it is, and ours is where it was opened: it stays there. (A review
+            // found that a holder carried on by a boat left the experience behind.) Every other bench goes along.
+            act(f, "bench", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "grindstone").commit().run();
+            assertEquals(List.of("bench Bearer grindstone", "cue BENCH"), f.did);
+            f.did.clear();
+            body.x = Bonds.GRINDS;
+            shown.ticks(3);
+            assertEquals(List.of(), f.did, "as far as experience still comes to them");
+            body.x = Bonds.GRINDS + 0.5;
+            shown.ticks(1);
+            assertEquals(List.of("shut grindstone"), f.did, "closed as if they had closed it");
+            f.did.clear();
+            shown.ticks(3);
+            assertEquals(List.of(), f.did, "once");
+            body.x = 0;
+            act(f, "bench", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "grindstone").commit().run();
+            shown.bench = null; // they closed it themselves
+            shown.ticks(1);
+            f.did.clear();
+            body.x = 40;
+            shown.ticks(3);
+            assertEquals(List.of(), f.did, "what they closed themselves is nothing to close");
+            act(f, "bench", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "workbench").commit().run();
+            f.did.clear();
+            body.x = 90;
+            shown.ticks(3);
+            assertEquals(List.of(), f.did, "a workbench goes along");
+            body.x = 0; shown.bench = null;
 
             assertEquals("opens a loom wherever you stand", bench.says(bench.skill().settled(List.of("loom")), true, false));
             assertEquals("opens a workbench wherever you stand", bench.says(bench.skill().settled(List.of("nonsense")), true, false), "a word that cannot be read is the first of its dial");

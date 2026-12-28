@@ -64,7 +64,12 @@ public final class SenseMutation {
             if (others.isEmpty()) throw new IllegalStateException("Nothing to begin with");
             input = pick(others);
         }
-        return new Sense(input, List.of(), List.of(settled(reading(origins(input, false)), input)));
+        var drawn = reading(origins(input, false));
+        var first = settled(drawn, input);
+        // An act that cannot stand on this occasion leaves a plain reading in its place. Of the holder alone that
+        // would tell nothing, so it looks around them as a plain reading of the holder does from the start.
+        if (drawn.act() != null && first.act() == null) first = outward(first);
+        return new Sense(input, List.of(), List.of(first));
     }
     private static final Place SELF = new Place(Origin.HOLDER, List.of());
 
@@ -299,8 +304,11 @@ public final class SenseMutation {
         var steps = new ArrayList<Step>();
         if (random.nextBoolean()) steps.add(step());
         var place = new Place(pick(origins), steps);
-        var reading = new Reading(place, property(place));
-        // Nobody can act on how they themselves are doing, or needs to be told what is right beside them. A condition can ask it.
+        return outward(new Reading(place, property(place)));
+    }
+    /** Nobody can act on how they themselves are doing, or needs to be told what is right beside them. A condition can ask it. */
+    private Reading outward(Reading reading) {
+        var place = reading.of(); var steps = place.steps();
         if (place.origin() != Origin.HOLDER || !steps.isEmpty() && steps.getFirst() instanceof Nearest || reading.property().equals(Sense.REMEMBER) || reading.act() != null) return reading;
         place = new Place(Origin.HOLDER, List.of(outside().isEmpty() ? step() : nearest(range())));
         return new Reading(place, property(place));

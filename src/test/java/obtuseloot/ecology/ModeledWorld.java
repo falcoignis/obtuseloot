@@ -980,7 +980,7 @@ final class ModeledWorld implements AutoCloseable {
      */
     private Sense.Act verb(Player player, obtuseloot.abilities.verbs.Verb verb, List<String> args, Sense.Reach reach, Thing at, AbilityTrigger on) {
         long tick = ecosystem.pool().gameTick() + later;
-        boolean self = reach == Sense.Reach.HOLDER;
+        boolean self = reach == Sense.Reach.HOLDER || reach == Sense.Reach.ASKED;
         double far = Math.hypot(at.x() - player.x, at.z() - player.z);
         var skill = verb.skill();
         Runnable commit = () -> { };
@@ -1421,10 +1421,15 @@ final class ModeledWorld implements AutoCloseable {
             boolean self = at.id().equals(Thing.HOLDER), about = !self && target != null && target.id().equals(at.id());
             if (!self && nowhere(at)) return null;
             var reaches = verb.skill().reaches();
-            Sense.Reach reach = self ? Sense.Reach.HOLDER
+            // A click here is always one the world had no other use for: nothing in it opens or is placed by a click.
+            Sense.Reach reach = self ? reaches.contains(Sense.Reach.HOLDER) || !Sense.Reach.ASKED.on(on) ? Sense.Reach.HOLDER : Sense.Reach.ASKED
                     : about && shot(at) && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(on) ? Sense.Reach.OWN
                     : about && (foe(at) || creature(player, at)) && reaches.contains(Sense.Reach.MET) && Sense.Reach.MET.on(on) ? Sense.Reach.MET : Sense.Reach.TOWARD;
             return reaches.contains(reach) ? verb(player, verb, verb.skill().settled(args), reach, at, on) : null;
+        }
+        @Override public boolean once(String name) {
+            var verb = terms.doing == null || catalog.verbs() == null ? null : catalog.verbs().get(name);
+            return verb != null && verb.once();
         }
         @Override public Thing nearest(Thing from, Sense.Nearest near) {
             var wanted = near.kind();

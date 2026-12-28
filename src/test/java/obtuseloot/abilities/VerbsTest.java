@@ -177,6 +177,18 @@ class VerbsTest {
         assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
         assertTrue(telling > 60, "and many still find and tell: " + telling);
         assertEquals(Set.of("give", "hush", "lantern", "reach", "show", "size", "sky", "tint"), helmet, "what is worn keeps up what can be kept");
+        // A review of round 17 found that an act which is done only on a click (a bench), drawn for another occasion, left
+        // a plain reading of the holder alone in its place: an item whose first ability told its holder where they stand,
+        // which is never told. Such a reading looks around the holder, as every plain reading of the holder does.
+        int benches = 0;
+        for (int birth = 0; birth < 6000; birth++) {
+            var held = inheritance.begin(sense, item(EquipmentArchetype.IRON_PICKAXE), random).sense();
+            var first = held.tell().getFirst();
+            if ("bench".equals(first.act())) { benches++; assertTrue(Sense.click(held.input()), held.encode()); }
+            assertFalse(first.act() == null && first.of().origin() == Sense.Origin.HOLDER && first.of().steps().isEmpty() && !first.property().equals(Sense.REMEMBER),
+                    "a first ability that reads the holder alone tells nothing: " + held.encode());
+        }
+        assertTrue(benches > 0, "and a bench is among what a pickaxe may begin with");
     }
 
     /** A bow's commonest deed is an occasion of its own, about the creature and not about the shot. */

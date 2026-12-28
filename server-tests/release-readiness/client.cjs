@@ -1886,6 +1886,90 @@ async function play() {
     A.window = null; await A.click(2, 63, 0); await sleep(600); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.bench', value: 'true' });
     expect('R17-26:whoever-is-denied-the-act-gets-no-bench', me(s).open === 'CRAFTING' && A.window === null && !rests(s, 'barred-bench'), { open: me(s).open, rests: rests(s, 'barred-bench') });
   });
+  // Round 17, after its review (2026-12-28). Each check here was added after a review found the fault it is about, and was first
+  // run on the build from before the fixes, where it has to fail; R17-47 and R17-48 are the exception, said at each.
+  await scenario('r17-reviewed', async () => {
+    const data = require(path.join(modules, 'minecraft-data'))('26.1');
+    const sound = name => JSON.stringify({ soundId: data.soundsByName[name].id - 1 });
+    const heard = (p, from, name, pitch) => p.notes.slice(from).filter(n => n[3] === sound(name) && n[1] === pitch).length;
+    const block = async (x, y) => (await request('look', { x, y, z: 0 })).notes.look;
+    const phase = async (x = 3, y = 64) => /sculk_sensor_phase=(\w+)/.exec(await block(x, y))?.[1] ?? null;
+    const quiet = async (x = 3, y = 64) => { for (let i = 0; i < 40 && await phase(x, y) !== 'inactive'; i++) await sleep(150); return phase(x, y); };
+    const hears = async (x = 3, y = 64, looks = 8) => { const seen = []; for (let i = 0; i < looks; i++) { await sleep(150); seen.push(await phase(x, y)); } return seen; };
+    // R17-30: a lever stands where the holder clicks. The click throws the lever; it did not ask for a bench.
+    await place(.5, 30.5); await request('at', { x: 2, y: 64, z: 0, data: 'minecraft:lever[face=floor,facing=north,powered=false]' }); await feat('lever', 'on_block_inspect tell holder.do-bench-loom'); await sleep(900);
+    A.window = null; await A.click(2, 64, 0); await sleep(600); let s = await request('snapshot'); const lever = await block(2, 64);
+    expect('R17-30:a-click-that-throws-a-lever-opens-no-bench', /powered=true/.test(lever) && me(s).open === 'CRAFTING' && A.window === null && !rests(s, 'lever'), { lever, open: me(s).open, rests: rests(s, 'lever') });
+    // R17-31 and R17-32: a torch in the other hand. The click that places it opens no bench; the same click again, where no torch can go any more, opens one.
+    await request('case', { role: 'r17-bench-torch' }); await place(.5, 30.5); await feat('miner', 'on_block_inspect tell holder.do-bench-workbench'); await request('offhand', { type: 'TORCH', amount: 4 }); await sleep(900);
+    // As a player's own game sends it: the click for the one hand and, since that did nothing, at once the click for the other.
+    const both = async () => { for (const hand of ['main_hand', 'off_hand']) A.client.write('block_place', { hand, location: { x: 2, y: 63, z: 0 }, direction: 1, cursorX: .5, cursorY: 1, cursorZ: .5, insideBlock: false, worldBorderHit: false, sequence: ++A.sequence }); await sleep(900); };
+    A.window = null; await both(); s = await request('snapshot'); const torch = await block(2, 64);
+    expect('R17-31:a-click-that-places-what-the-other-hand-holds-opens-no-bench', /torch/.test(torch) && has(s, 'OLAlpha', 'TORCH') === 3 && me(s).open === 'CRAFTING' && A.window === null && !rests(s, 'miner'),
+      { torch, torches: has(s, 'OLAlpha', 'TORCH'), open: me(s).open, rests: rests(s, 'miner') });
+    await both(); s = await request('snapshot');
+    expect('R17-32:the-same-click-where-no-torch-can-go-opens-one', has(s, 'OLAlpha', 'TORCH') === 3 && me(s).open === 'WORKBENCH' && rests(s, 'miner'), { torches: has(s, 'OLAlpha', 'TORCH'), open: me(s).open, rests: rests(s, 'miner') });
+    await A.close(); await sleep(300);
+    // R17-33: another plugin lets the holder open no screen. Nothing opens, and nothing is shown or sounded as if it had.
+    await request('case', { role: 'r17-bench-refused' }); await place(.5, 30.5); await feat('refused', 'on_block_inspect tell holder.do-bench-loom'); await request('refuse'); await sleep(900);
+    A.window = null; let tones = A.notes.length; await A.click(2, 63, 0); await sleep(700); s = await request('snapshot'); await request('refuse', { on: false });
+    expect('R17-33:a-bench-another-plugin-refused-is-not-shown-or-sounded-as-opened', me(s).open === 'CRAFTING' && A.window === null && heard(A, tones, 'block.wooden_trapdoor.open', 1.2) === 0,
+      { open: me(s).open, sounded: heard(A, tones, 'block.wooden_trapdoor.open', 1.2), rests: rests(s, 'refused') });
+    // R17-34: a grindstone stays where it was opened: five blocks on it is open, ten blocks on it has closed.
+    await request('case', { role: 'r17-bench-grindstone' }); await place(.5, 30.5); await feat('whet', 'on_block_inspect tell holder.do-bench-grindstone'); await sleep(900);
+    await A.click(2, 63, 0); await sleep(600); const ground = me(await request('snapshot')).open; await A.walk(5); const near5 = me(await request('snapshot')).open; await A.walk(5); s = await request('snapshot');
+    expect('R17-34:a-grindstone-stays-where-it-was-opened', ground === 'GRINDSTONE' && near5 === 'GRINDSTONE' && me(s).open === 'CRAFTING' && near(me(s).x, 10.5), { opened: ground, fiveOn: near5, tenOn: me(s).open, x: me(s).x });
+    // R17-35: an ability that names two benches opens the first and rests as long as one that names one.
+    await request('case', { role: 'r17-bench-twice' }); await place(.5, 30.5); await feat('one', 'on_block_inspect tell holder.do-bench-stonecutter'); await sleep(900);
+    await A.click(2, 63, 0); await sleep(600); s = await request('snapshot'); const single = { open: me(s).open, rest: s.items.one.readyAt - s.tick }; await A.close(); await sleep(300);
+    await request('case', { role: 'r17-bench-twice-2' }); await place(.5, 30.5); await feat('two', 'on_block_inspect tell holder.do-bench-stonecutter + holder.do-bench-loom'); await sleep(900);
+    await A.click(2, 63, 0); await sleep(600); s = await request('snapshot'); const double = { open: me(s).open, rest: s.items.two.readyAt - s.tick }; await A.close(); await sleep(300);
+    expect('R17-35:two-benches-in-one-ability-open-one-and-cost-one', single.open === 'STONECUTTER' && double.open === 'STONECUTTER' && single.rest > 50 && Math.abs(double.rest - single.rest) <= 30, { single, double });
+    // R17-36: whoever crouches steps as they always did, and strides again when they stand up.
+    await request('case', { role: 'r17-stride-crouch' }); await place(.5, 4.5); await feat('edge', 'on_sneak tell holder.do-stride-2-20'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(1200); const up = me(await request('snapshot')).attributes.step_height;
+    await A.sneak(true); await sleep(300); const crouched = me(await request('snapshot')).attributes.step_height; await sleep(1500); const still = me(await request('snapshot')).attributes.step_height;
+    await A.sneak(false); await sleep(1200); s = await request('snapshot');
+    expect('R17-36:whoever-crouches-steps-as-they-always-did-and-strides-again-standing', near(up, 2.1) && near(crouched, .6) && near(still, .6) && near(me(s).attributes.step_height, 2.1), { up, crouched, still, standing: me(s).attributes.step_height });
+    // R17-37: nothing that hunts players is helped over a wall. A struck zombie steps as it did, and the item has not rested.
+    await request('case', { role: 'r17-stride-zombie' }); await place(.5, 4.5); const zombie = (await request('mob', { type: 'ZOMBIE', name: 'zombie', x: 2.5, health: 100 })).notes['mob:zombie'];
+    await feat('herder', 'on_strike tell target.do-stride-2-10'); await sleep(900); await A.attack(zombie); await sleep(1200); s = await request('snapshot');
+    expect('R17-37:a-struck-zombie-steps-no-higher', near(s.mobs.zombie.step, .6) && s.mobs.zombie.health < 100 && !rests(s, 'herder'), { step: s.mobs.zombie.step, health: s.mobs.zombie.health, rests: rests(s, 'herder') });
+    // R17-38 and R17-39: what a hushed holder lets fall. First the test of the test: sculk hears a dropped stick land.
+    await request('case', { role: 'r17-hush-drop' }); await place(.5, 30.5); await request('at', { x: 3, y: 64, z: 0, data: 'minecraft:sculk_sensor' }); await feat('dropper', 'on_sneak tell holder.do-hush-10'); await sleep(900);
+    await quiet(); await request('drop', { type: 'STICK' }); const landed = await hears();
+    expect('R17-38:sculk-hears-what-a-player-lets-fall', landed.includes('active'), { landed });
+    // Corrected 2026-12-28 after its fourth run (a mistake of this script; the plugin is unchanged): the stick of the check before was left
+    // lying, and in one run of four the sensor was active a moment after the hushed drop, too soon for that stick to have landed and at
+    // about the time the holder began to crouch, when they were not hushed yet. The run did not record where the sticks lay, so what stirred
+    // it is not shown. The likely cause, from the game's code: a thing lying on a sensor steps on it again every fourth tick (ItemEntity.tick
+    // moves a resting item then, and Entity.move tells the block under it), and the first stick, let fall by somebody who was heard then,
+    // lay on it. That stick is not what the hush is about. The hushed drop now has a ground of its own.
+    await request('case', { role: 'r17-hush-drop-2' }); await place(.5, 30.5); await request('at', { x: 3, y: 64, z: 0, data: 'minecraft:sculk_sensor' }); await feat('dropper-2', 'on_sneak tell holder.do-hush-10'); await sleep(900);
+    await quiet(); await A.sneak(true); await A.sneak(false); await sleep(500); const ready = await phase(); await request('drop', { type: 'STICK' }); const unheard = await hears(); s = await request('snapshot');
+    expect('R17-39:what-a-hushed-holder-lets-fall-is-not-heard', ready === 'inactive' && unheard.every(p => p === 'inactive') && has(s, 'ground', 'STICK') === 1, { ready, unheard, sticks: has(s, 'ground', 'STICK') });
+    // R17-40: the game's telling of what a hushed holder does is called off for nobody else: other plugins hear of it as always.
+    await request('case', { role: 'r17-hush-told' }); await place(.5, 30.5); await request('state', { health: 20 }); await request('at', { x: 3, y: 64, z: 0, data: 'minecraft:sculk_sensor' }); await feat('polite-hush', 'on_sneak tell holder.do-hush-5'); await sleep(900);
+    await quiet(); await A.sneak(true); await A.sneak(false); await sleep(500); await request('hurt', { type: 'generic', amount: 1 }); const hushed = await hears(3, 64, 5); s = await request('snapshot');
+    expect('R17-40:nothing-is-called-off-for-anybody-but-sculk-and-wardens', hushed.every(p => p === 'inactive') && s.silenced === 0, { hushed, silenced: s.silenced });
+    // R17-47 and R17-48: a warden. New with the fixes and written before its first run; no control, because the build before heard nothing
+    // of a hushed player at all (R17-48 has since been made to ask that the sound was offered to the warden and called off, which the
+    // build before never did). What it shows is that the narrower way still reaches a warden, which hears from its head and stands in
+    // no block of sculk. Ten blocks off, which is further than a warden smells.
+    // Corrected 2026-12-28 after its first runs (a mistake of this script; the plugin is unchanged): the hush of the check before ran for
+    // ten seconds and a new case does not end one, so the holder was still hushed here and the warden rightly heard nothing: the probe
+    // showed the sound offered to the warden at its head and called off. The hush before is now five seconds, and this waits it out.
+    await request('case', { role: 'r17-hush-warden' }); await place(.5, 30.5); await request('state', { health: 20 }); await sleep(5500); await request('mob', { type: 'WARDEN', name: 'warden', x: 10.5, aware: true }); await sleep(1500);
+    const calm = (await request('snapshot')).mobs.warden.anger; await request('hurt', { type: 'generic', amount: 1 }); await sleep(2000); const roused = (await request('snapshot')).mobs.warden.anger;
+    const loud = (await request('snapshot')).offered;
+    expect('R17-47:a-warden-hears-a-player-being-hurt', calm === 0 && roused > 0 && loud.some(o => /^entity_damage by OLAlpha at 10,6\d,0 /.test(o) && !/called off$/.test(o)), { calm, roused, offered: loud });
+    await request('case', { role: 'r17-hush-warden-2' }); await place(.5, 30.5); await request('state', { health: 20 }); await feat('tiptoe', 'on_sneak tell holder.do-hush-10'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(500); await request('mob', { type: 'WARDEN', name: 'warden', x: 10.5, aware: true }); await sleep(1500);
+    const before = (await request('snapshot')).mobs.warden.anger; await request('hurt', { type: 'generic', amount: 1 }); await sleep(2000); s = await request('snapshot');
+    expect('R17-48:a-warden-does-not-hear-a-hushed-holder-being-hurt', before === 0 && s.mobs.warden.anger === 0 && me(s).health < 20 && s.offered.some(o => /^entity_damage by OLAlpha at 10,6\d,0 .*called off$/.test(o)),
+      { before, after: s.mobs.warden.anger, health: me(s).health, offered: s.offered });
+    await request('case', { role: 'r17-done' });
+  });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
     await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);

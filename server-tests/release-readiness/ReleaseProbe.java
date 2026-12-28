@@ -224,6 +224,20 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     }
     private String enchants(ItemStack item) { return item == null ? "" : new TreeMap<>(item.getEnchantments().entrySet().stream()
             .collect(Collectors.toMap(e -> e.getKey().getKey().getKey(), Map.Entry::getValue))).toString(); }
+    // Added 2026-12-28 after the review of round 17: whom this probe, standing in for another plugin, lets open no screen; and how many of
+    // the game's tellings of what happened (to anything that listens, other plugins included) were called off by anybody since the last case.
+    private final Set<UUID> refused = new HashSet<>();
+    private int silenced;
+    @EventHandler(priority = EventPriority.HIGHEST) public void refuse(org.bukkit.event.inventory.InventoryOpenEvent event) { if (refused.contains(event.getPlayer().getUniqueId())) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR) public void told(org.bukkit.event.world.GenericGameEvent event) { if (event.isCancelled()) silenced++; }
+    // What something that is no block of sculk (a warden, an allay) was offered to hear since the last case, and whether anybody called it off.
+    private final List<String> offered = new ArrayList<>();
+    @EventHandler(priority = EventPriority.MONITOR) public void offered(org.bukkit.event.block.BlockReceiveGameEvent event) {
+        if (event.getBlock().getType().name().contains("SCULK") || offered.size() >= 40) return;
+        var at = event.getBlock(); var poses = new ArrayList<String>();
+        for (var mob : mobs.values()) if (mob instanceof Warden warden) poses.add(warden.getPose().name() + " ticks=" + warden.getTicksLived());
+        offered.add(event.getEvent().getKey().getKey() + (event.getEntity() == null ? "" : " by " + event.getEntity().getName()) + " at " + at.getX() + "," + at.getY() + "," + at.getZ() + " " + poses + (event.isCancelled() ? " called off" : ""));
+    }
     @EventHandler(priority = EventPriority.LOWEST) public void lootBefore(LootGenerateEvent event) {
         for (var item : event.getLoot()) { var row = new LinkedHashMap<String, Object>(); row.put("type", item.getType().name());
             row.put("amount", item.getAmount()); row.put("before", enchants(item)); loot.add(row); }
@@ -334,7 +348,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         var world = Bukkit.getWorlds().getFirst();
         switch (action) {
             case "case" -> { // clean slate: both players empty-handed in chunk 0, survival, visible, not OP
-                role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000);
+                role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000); refused.clear(); silenced = 0; offered.clear();
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
@@ -433,6 +447,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                     .setBlockData(Bukkit.createBlockData(request.getProperty("data")), false);
             case "sense" -> put(player, slot(request), stack(sensing(player, request.getProperty("item", role), slot(request), request.getProperty("type"), request.getProperty("program").split(";"))));
             case "time" -> world.setTime(Long.parseLong(request.getProperty("at")));
+            // Added 2026-12-28 after the review of round 17. "refuse": another plugin that lets that player open no screen, as one
+            // that tags fighters does. "drop": the player lets something fall, as by their own key. "offhand": something in the other hand.
+            case "refuse" -> { if (Boolean.parseBoolean(request.getProperty("on", "true"))) refused.add(player.getUniqueId()); else refused.remove(player.getUniqueId()); }
+            case "drop" -> player.dropItem(new ItemStack(Material.valueOf(request.getProperty("type")), Integer.parseInt(request.getProperty("amount", "1"))));
+            case "offhand" -> player.getInventory().setItemInOffHand(new ItemStack(Material.valueOf(request.getProperty("type")), Integer.parseInt(request.getProperty("amount", "1"))));
             case "grid" -> { // added 2026-12-28 for round 17: something is laid on the bench that is open before the player, as their own hand would lay it
                 require(player.getOpenInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING, "No bench is open");
                 player.getOpenInventory().getTopInventory().setItem(1, new ItemStack(Material.valueOf(request.getProperty("type")), Integer.parseInt(request.getProperty("amount", "1")))); }
@@ -956,6 +975,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             // Added 2026-12-27 for round 14: the game's own measures of the creature, and how far it has fallen so far.
             row.put("weight", mob.getAttribute(Attribute.GRAVITY).getValue()); row.put("grip", mob.getAttribute(Attribute.FRICTION_MODIFIER).getValue());
             row.put("step", mob.getAttribute(Attribute.STEP_HEIGHT).getValue()); // added 2026-12-28 for round 17
+            if (mob instanceof Warden warden && Bukkit.getPlayerExact("OLAlpha") != null) { var alpha = Bukkit.getPlayerExact("OLAlpha"); // added 2026-12-28 after the review of round 17
+                row.put("anger", warden.getAnger(alpha)); row.put("pose", warden.getPose().name());
+                row.put("hearer", Map.of("invulnerable", alpha.isInvulnerable(), "mode", alpha.getGameMode().name(), "inBorder", world.getWorldBorder().isInside(alpha.getLocation()), "wardenInBorder", world.getWorldBorder().isInside(mob.getLocation()),
+                        "borderSize", world.getWorldBorder().getSize(), "difficulty", world.getDifficulty().name(), "aware", mob.isAware())); }
             row.put("fallHarm", mob.getAttribute(Attribute.FALL_DAMAGE_MULTIPLIER).getValue()); row.put("fall", mob.getFallDistance());
             row.put("vehicle", mob.getVehicle() == null ? null : mob.getVehicle().getType().name()); row.put("passengers", mob.getPassengers().stream().map(e -> e.getType().name()).toList());
             row.put("targetType", mob.getTarget() == null ? null : mob.getTarget().getType().name());
@@ -973,6 +996,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("likeness", world.getEntitiesByClass(Mannequin.class).stream().map(Entity::getEntityId).toList());
         result.put("turns", turns.size() > 60 ? new ArrayList<>(turns.subList(turns.size() - 60, turns.size())) : new ArrayList<>(turns));
         result.put("entities", world.getEntities().stream().filter(e -> !(e instanceof Player)).map(e -> e.getType().name()).sorted().toList());
+        result.put("silenced", silenced); result.put("offered", List.copyOf(offered));
         synchronized (warnings) { result.put("warnings", List.copyOf(warnings)); }
         write("snapshot.json", result);
     }

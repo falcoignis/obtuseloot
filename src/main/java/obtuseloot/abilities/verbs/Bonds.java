@@ -53,6 +53,10 @@ public final class Bonds {
         boolean free(Player player);
         /** One of the game's own benches opens before the player, as if they stood at one; false when it did not. */
         boolean bench(Player player, String kind);
+        /** Whether that bench is what is open before the player now. */
+        boolean benched(Player player, String kind);
+        /** What is open before the player closes, as if they had closed it. */
+        void shut(Player player);
         /** A line of particles from one place to another. */
         void line(Player source, Location from, Location to, Cue as);
         /** One particle, as of a trail. */
@@ -150,7 +154,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -166,7 +170,7 @@ public final class Bonds {
         for (var tint : tints.values()) if (tint.ours && tint.player.isOnline()) server.tint(tint.player, null);
         for (var mark : List.copyOf(marks.values())) unmark(mark, false);
         for (var pane : List.copyOf(panes.values())) shut(pane, false);
-        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear();
+        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear();
         if (live == this) live = null;
     }
     /** The player died or went to another world: what was going on about them is over; what their item keeps up is not. */
@@ -184,9 +188,6 @@ public final class Bonds {
         strewn.removeIf(patch -> { if (!patch.player.equals(player)) return false; wilt(patch); return true; });
         var mark = marks.get(id); if (mark != null) unmark(mark, false);
         var pane = panes.get(id); if (pane != null) shut(pane, false);
-        // What runs out is over without a word; what an item keeps goes on wherever they are.
-        var hush = hushes.get(id);
-        if (hush != null) { hush.until = -1; if (hush.keeps == 0) hushes.remove(id); }
         // Another world has another sky: the one that runs out is over, the one an item keeps comes again there.
         var sky = skies.get(id);
         if (sky != null) { sky.until = -1; sky.timed = -1; if (sky.shown >= 0 && player.isOnline()) server.sky(player, null); sky.shown = -1; if (sky.keeps.isEmpty()) skies.remove(id); }
@@ -205,6 +206,16 @@ public final class Bonds {
         tint.ours = false; tint.shown = tint.goal = 0;
         if (tint.keeps.isEmpty()) tints.remove(id);
     }
+    /**
+     * The player died, and the death took place. A hush that runs out is over, and needs no word to somebody who is
+     * dead; what an item keeps goes on when they are back. It is not over in another world, where nothing about it is
+     * different, nor by a death another plugin called off: whoever lives on and thinks they are unheard, is.
+     */
+    public void died(Player player) {
+        UUID id = player.getUniqueId();
+        var hush = hushes.get(id);
+        if (hush != null) { hush.until = -1; hush.on = false; if (hush.keeps == 0) hushes.remove(id); }
+    }
     /** The player left the server. */
     public void gone(Player player) {
         ended(player);
@@ -214,7 +225,7 @@ public final class Bonds {
         for (var other : lights.values()) other.saw.remove(player);
         skies.remove(player.getUniqueId());
         tints.remove(player.getUniqueId());
-        hushes.remove(player.getUniqueId());
+        hushes.remove(player.getUniqueId()); grinding.remove(player.getUniqueId());
     }
     /** Something hurt the player: nobody fights with a sheep on their shoulders. */
     public void hurt(Player player) {
@@ -978,7 +989,30 @@ public final class Bonds {
      */
     public void bench(Player player, String kind) {
         if (!mayBench(player)) return;
-        if (server.bench(player, kind)) server.cue(player, player.getLocation(), Cue.BENCH, player.getHeight());
+        if (!server.bench(player, kind)) return;
+        server.cue(player, player.getLocation(), Cue.BENCH, player.getHeight());
+        if (kind.equals(GRINDSTONE)) grinding.put(player.getUniqueId(), new Grind(player, player.getLocation()));
+    }
+    private static final String GRINDSTONE = "grindstone";
+    /** How far a holder may go from where a grindstone opened before it closes: nearer than experience comes to a player by itself. */
+    public static final double GRINDS = 6;
+    /**
+     * Where each open grindstone of ours was opened. The game drops the experience a grindstone gives where the
+     * grindstone is, and ours is where its holder stood when it opened: carried on by a boat or a cart they would
+     * leave it behind. So this one bench stays where it was opened; the others give nothing but what is in the hand.
+     */
+    private final Map<UUID, Grind> grinding = new HashMap<>();
+    private record Grind(Player player, Location opened) { }
+    private void grinds() {
+        for (var each = grinding.values().iterator(); each.hasNext();) {
+            var grind = each.next();
+            Player player = grind.player();
+            if (!player.isOnline() || !server.benched(player, GRINDSTONE)) { each.remove(); continue; }
+            Location now = player.getLocation(), opened = grind.opened();
+            if (now.getWorld() != null && now.getWorld().equals(opened.getWorld()) && now.distanceSquared(opened) <= GRINDS * GRINDS) continue;
+            each.remove();
+            server.shut(player);
+        }
     }
 
     // ------------------------------------------------------------------ walls that are not seen, by one pair of eyes

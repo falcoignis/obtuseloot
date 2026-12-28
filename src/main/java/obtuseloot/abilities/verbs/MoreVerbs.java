@@ -390,8 +390,12 @@ final class MoreVerbs {
             return "lets " + (self ? "you" : "it") + " walk up ledges " + blocks(count("high", args)) + " high for " + seconds(count("lasts", args));
         }
         @Override public String noun(List<String> args) { return "Stride"; }
+        @Override public boolean once() { return true; }
         @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
             if (stage == null || !(doing.subject() instanceof LivingEntity body)) return null;
+            // A wall keeps out what would hurt whoever lives behind it. Nothing that hunts players is helped over one,
+            // whoever struck it and wherever: no guard of a place is asked where a creature walks afterwards.
+            if (body instanceof org.bukkit.entity.Enemy) return null;
             var measures = stage.measures();
             if (!measures.has(body, Measures.Kind.STRIDE) || measures.changed(body, Measures.Kind.STRIDE) || !may(doing, body, true)) return null;
             double more = more(count("high", args));
@@ -410,6 +414,7 @@ final class MoreVerbs {
             return kept ? "keeps sculk and wardens from hearing what you do" : "keeps sculk and wardens from hearing what you do for " + seconds(count("lasts", args));
         }
         @Override public String noun(List<String> args) { return "Hush"; }
+        @Override public boolean once() { return true; }
         @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
             var bonds = Bonds.live();
             Player player = doing.player();
@@ -440,6 +445,7 @@ final class MoreVerbs {
             return switch (value("kind", args)) { case "stonecutter" -> "Field Stonecutter"; case "loom" -> "Field Loom"; case "cartography" -> "Field Chart Table";
                 case "grindstone" -> "Field Grindstone"; case "smithing" -> "Field Smithy"; default -> "Field Workbench"; };
         }
+        @Override public boolean once() { return true; }
         @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
             var bonds = Bonds.live();
             Player player = doing.player();

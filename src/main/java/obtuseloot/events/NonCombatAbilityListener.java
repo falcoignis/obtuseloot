@@ -173,11 +173,19 @@ public class NonCombatAbilityListener implements Listener {
         // Vanilla applies the click (lever toggle, repeater delay) after this event; dispatch runs a tick later.
         Block block = event.getClickedBlock();
         var clickedState = block.getBlockData().clone();
+        Block beside = block.getRelative(event.getBlockFace());
+        var besideState = beside.getBlockData().clone();
+        var hands = Hands.of(player);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!player.isOnline() || event.useInteractedBlock() == org.bukkit.event.Event.Result.DENY
                     || event.useItemInHand() == org.bukkit.event.Event.Result.DENY) return;
+            // Whether the game had a use of its own for the click: the block is one that answers a click (a door, a
+            // sign, a bell), it or the one before its clicked face is no longer what it was (tilled, stripped, something
+            // placed), or a hand used what it held.
+            boolean taken = clickedState.getMaterial().isInteractable() || !block.getBlockData().equals(clickedState)
+                    || !beside.getBlockData().equals(besideState) || hands.used(player);
             var runtime = AbilityRuntimeContext.intentional(AbilitySource.BLOCK_INSPECT, player.getWorld().getName(),
-                    player.getWorld().getEnvironment().name(), clickedState);
+                    player.getWorld().getEnvironment().name(), clickedState).taken(taken);
             boolean socialBlock = Tag.DOORS.isTagged(block.getType()) || Tag.TRAPDOORS.isTagged(block.getType()) || Tag.FENCE_GATES.isTagged(block.getType());
             var click = new ArrayList<AbilityDispatchResult>();
             if (socialBlock) {
@@ -198,9 +206,12 @@ public class NonCombatAbilityListener implements Listener {
         obtuseloot.abilities.effects.Gestures.clicked(event.getRightClicked());
         var plugin = ObtuseLoot.get(); var service = plugin.getEquipmentAbilities(); var player = event.getPlayer();
         var token = service.capture(player, obtuseloot.abilities.AbilityInput.secondary(event.getHand(), null));
+        var hands = Hands.of(player);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (event.isCancelled() || !player.isOnline()) return;
-            var runtime = AbilityRuntimeContext.intentional(AbilitySource.ENTITY_INSPECT, player.getWorld().getName(), player.getWorld().getEnvironment().name());
+            // A hand that fed, sheared, leashed or named the creature used the click for that.
+            var runtime = AbilityRuntimeContext.intentional(AbilitySource.ENTITY_INSPECT, player.getWorld().getName(), player.getWorld().getEnvironment().name())
+                    .taken(hands.used(player));
             if (!taken(player, event.getRightClicked())) {
                 var click = List.of(service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event));
                 if (!service.explainRefusal(player, click)) service.explainRecovery(player, click);
@@ -220,6 +231,25 @@ public class NonCombatAbilityListener implements Listener {
         if (clicked.equals(player.getVehicle())) return true;
         // With no window open, what a player has "open" is their own pockets, and those are theirs.
         return !player.equals(player.getOpenInventory().getTopInventory().getHolder(false));
+    }
+
+    /**
+     * What a player held in both hands at a click, to see a tick later whether the game used either: a stack that is
+     * less, more worn or something else was used, and so was an item now held up (a shield raised, food being eaten,
+     * a bow drawn). What a click throws or casts in creative mode, where nothing is used up, is not seen this way.
+     */
+    record Hands(Held main, Held off) {
+        /** What of a stack the game changes by using it. Its name and text are not looked at: those the plugin itself rewrites. */
+        record Held(Material type, int amount, int wear) {
+            static Held of(org.bukkit.inventory.ItemStack stack) {
+                return new Held(stack.getType(), stack.getAmount(), stack.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable worn && worn.hasDamage() ? worn.getDamage() : 0);
+            }
+        }
+        static Hands of(Player player) {
+            var held = player.getInventory();
+            return new Hands(Held.of(held.getItemInMainHand()), Held.of(held.getItemInOffHand()));
+        }
+        boolean used(Player player) { return player.hasActiveItem() || !equals(of(player)); }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

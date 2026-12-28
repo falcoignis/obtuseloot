@@ -14,6 +14,8 @@ public interface Surroundings {
     default Sense.Act act(String name, Thing at) { return null; }
     /** The same for an act that takes arguments, such as how far or how long. */
     default Sense.Act act(String name, java.util.List<String> args, Thing at) { return args.isEmpty() ? act(name, at) : null; }
+    /** Whether one body has one of that act at a time, so that naming it twice for the same thing is doing it once. */
+    default boolean once(String name) { return false; }
     /** What that act would keep up on the holder for as long as the item is worn; null when it cannot, or nobody may. */
     default Sense.Kept keep(String name, java.util.List<String> args) { return null; }
     /**

@@ -750,6 +750,7 @@ public final class Stage implements Listener {
             }
             @Override public void spare(Player player, double fall, long ticks) { Stage.this.spare(player, fall, ticks); }
             @Override public double height(LivingEntity body) { return body.getLocation().getY(); }
+            @Override public boolean crouched(LivingEntity body) { return body instanceof Player player && player.isSneaking(); }
         };
     }
 
@@ -1225,21 +1226,43 @@ public final class Stage implements Listener {
         if (source == null || !bonds.hush()) return false;
         if (source instanceof Player player) return bonds.hushed(player.getUniqueId());
         if (source instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof Player shooter) return bonds.hushed(shooter.getUniqueId());
+        // What they let fall is theirs, as the game itself has it when sculk asks who made a noise; so is what fell out of a block they broke.
+        if (source instanceof org.bukkit.entity.Item item) return item.getThrower() != null && bonds.hushed(item.getThrower()) || quiet.contains(item);
         for (Entity rider : source.getPassengers()) if (rider instanceof Player player && bonds.hushed(player.getUniqueId())) return true;
         return false;
     }
-    /** What a hushed player does is told to nothing that listens: no sculk, no warden. Everything else about it happens as always. */
+    /** What fell out of blocks that hushed players broke. Kept only as long as the game keeps the items themselves. */
+    private final Set<org.bukkit.entity.Item> quiet = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onQuietDrops(org.bukkit.event.block.BlockDropItemEvent event) {
+        if (bonds.hush() && bonds.hushed(event.getPlayer().getUniqueId())) quiet.addAll(event.getItems());
+    }
+    private static boolean sculk(org.bukkit.Material block) {
+        return block == org.bukkit.Material.SCULK_SENSOR || block == org.bukkit.Material.CALIBRATED_SCULK_SENSOR || block == org.bukkit.Material.SCULK_SHRIEKER;
+    }
+    /**
+     * What a hushed player does is not heard by sculk or by a warden. The game asks this for each thing that would
+     * hear, after it has decided that it could: so everything else about what they do happens as always, other
+     * plugins are told of it as always, and what listens for other reasons (an allay for a note block, sculk that
+     * feeds on a death) still does. A warden hears from its head, which is where the game says the hearing is.
+     */
     @EventHandler(ignoreCancelled = true)
-    public void onHeard(org.bukkit.event.world.GenericGameEvent event) {
-        if (unheard(event.getEntity())) event.setCancelled(true);
+    public void onHeard(org.bukkit.event.block.BlockReceiveGameEvent event) {
+        if (!unheard(event.getEntity())) return;
+        var by = event.getBlock();
+        if (sculk(by.getType()) || !by.getWorld().getNearbyEntities(by.getLocation().add(.5, .5, .5), .5, .5, .5, near -> near instanceof org.bukkit.entity.Warden).isEmpty())
+            event.setCancelled(true);
     }
     /** Sculk that feels a step on itself is told by another way than what it hears; a hushed step is not felt either. */
     @EventHandler
     public void onTrodden(org.bukkit.event.player.PlayerInteractEvent event) {
         if (event.getAction() != org.bukkit.event.block.Action.PHYSICAL || event.getClickedBlock() == null) return;
-        var trodden = event.getClickedBlock().getType();
-        if ((trodden == org.bukkit.Material.SCULK_SENSOR || trodden == org.bukkit.Material.CALIBRATED_SCULK_SENSOR || trodden == org.bukkit.Material.SCULK_SHRIEKER)
-                && bonds.hushed(event.getPlayer().getUniqueId())) event.setCancelled(true);
+        if (sculk(event.getClickedBlock().getType()) && bonds.hushed(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+    /** Nor is the step of what a hushed player rides, or the fall of what they dropped: of those the game asks as of a creature. */
+    @EventHandler(ignoreCancelled = true)
+    public void onTroddenBy(org.bukkit.event.entity.EntityInteractEvent event) {
+        if (sculk(event.getBlock().getType()) && unheard(event.getEntity())) event.setCancelled(true);
     }
     @EventHandler public void onJoin(PlayerJoinEvent event) { seenAgain(event.getPlayer()); }
     @EventHandler(priority = EventPriority.LOWEST) public void onQuit(PlayerQuitEvent event) {
@@ -1281,6 +1304,7 @@ public final class Stage implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDied(PlayerDeathEvent event) {
+        bonds.died(event.getEntity());
         bonds.sightEnded(event.getEntity());
         measures.ended(event.getEntity());
     }
@@ -1608,16 +1632,29 @@ public final class Stage implements Listener {
             }
             @Override public boolean bench(Player player, String kind) {
                 // No place of its own and no block to stand by: the game's screen, kept open wherever they go.
-                var view = switch (kind) {
+                switch (kind) {
                     case "stonecutter" -> player.openStonecutter(null, true);
                     case "loom" -> player.openLoom(null, true);
                     case "cartography" -> player.openCartographyTable(null, true);
                     case "grindstone" -> player.openGrindstone(null, true);
                     case "smithing" -> player.openSmithingTable(null, true);
                     default -> player.openWorkbench(null, true);
-                };
-                return view != null;
+                }
+                // The game hands back a view whether or not anything opened: where another plugin refused the screen it
+                // is the player's own pockets. What is open now says what happened.
+                return benched(player, kind);
             }
+            @Override public boolean benched(Player player, String kind) {
+                return player.isOnline() && player.getOpenInventory().getType() == switch (kind) {
+                    case "stonecutter" -> org.bukkit.event.inventory.InventoryType.STONECUTTER;
+                    case "loom" -> org.bukkit.event.inventory.InventoryType.LOOM;
+                    case "cartography" -> org.bukkit.event.inventory.InventoryType.CARTOGRAPHY;
+                    case "grindstone" -> org.bukkit.event.inventory.InventoryType.GRINDSTONE;
+                    case "smithing" -> org.bukkit.event.inventory.InventoryType.SMITHING;
+                    default -> org.bukkit.event.inventory.InventoryType.WORKBENCH;
+                };
+            }
+            @Override public void shut(Player player) { if (player.isOnline()) player.closeInventory(); }
             @Override public boolean borderMoves(Player player) {
                 var seen = borderSeen.get(player.getWorld().getUID());
                 return seen != null && now - seen.since < BORDER_STILL;

@@ -2384,3 +2384,67 @@ was shown, and the game's own number for a measure the plugin changed.
   comments in the script: the measure is the one the plugin's own change was seen on, and the sound is the number
   this client's data has for it, less one (the offset the bench's sound showed in that run). Nothing in the plugin
   was changed for it.
+- Second run (`play-yaml-r17-second-20-of-20-before-review`): 20 of 20 and 8 of 8 after a restart, on the same
+  build of the plugin.
+
+### 2026-12-28: after the first review (R17-30 to R17-40, R17-47 and R17-48; thirteen checks, added before their first run)
+
+Two reviewers read the three acts and found eleven faults, which are listed with what was changed in
+`docs/abilities-that-act.md`. The probe gained what the checks need and nothing else: a request that makes it refuse
+a player every screen (`refuse`, as a plugin that tags fighters does), one that lets a player drop something as
+their own key does (`drop`), one that puts something in the other hand (`offhand`), a count of the game's tellings
+that anybody called off since the last case (`silenced`), a list of what something that is no block of sculk was
+offered to hear and whether that was called off (`offered`), and a warden's anger at the first player.
+
+- **R17-30** A lever stands where the holder clicks with a bench item: the lever is thrown, no bench is open, the
+  holder's game was shown no screen, and the item does not rest.
+- **R17-31** A torch in the other hand, and the two clicks a player's game sends back to back: the torch stands, one
+  is gone from the stack, no bench is open, and the item does not rest.
+- **R17-32** The test of that test: the same two clicks again, where no torch can go any more, open the bench.
+- **R17-33** The probe refuses the holder every screen: none is open, the holder's game was shown none, and the
+  sound of a bench opening was not sent. The item rests all the same; that is said in the document.
+- **R17-34** A grindstone opened the same way is still open five blocks on and has closed ten blocks on.
+- **R17-35** An ability that names two benches (`holder.do-bench-stonecutter + holder.do-bench-loom`) opens the
+  first and rests within thirty ticks of what one that names one rests.
+- **R17-36** With a stride of two blocks begun, the holder's step is 2.1; crouching, it is 0.6 at the next look and
+  a second and a half later; standing again, 2.1.
+- **R17-37** A struck zombie, with `on_strike tell target.do-stride-2-10`: it steps 0.6, it was hurt, and the item
+  does not rest.
+- **R17-38** The test of the next: a stick the holder drops is heard by a sensor three blocks off.
+- **R17-39** With a hush begun, the same: the sensor stays at rest, and the stick lies on the ground.
+- **R17-40** While a hushed holder is hurt beside a sensor, which stays at rest, nobody called off any of the game's
+  own tellings (`silenced` is 0): another plugin that listens for them is told as always.
+- **R17-47** The test of the next: a warden ten blocks off, which is further than one smells. The holder is hurt
+  for one point; the warden was offered the sound at its head (the block at 10, 66, 0), nobody called it off, and it
+  is angry at the holder.
+- **R17-48** With a hush begun, the same: the sound was offered to the warden and called off, its anger at the
+  holder is nothing, and the holder lost the health.
+
+**The control.** Each of these was run on the build from before the fixes
+(`play-yaml-r17-control-new-checks-on-the-build-before-the-review-fixes`, and again once the checks below were
+corrected, `play-yaml-r17-control-2-corrected-checks-on-the-build-before-the-review-fixes`). In the second, 4 of 14:
+the three tests of the test pass (R17-32, R17-38, R17-47), and every check of a fix fails: a loom open over the
+thrown lever, a workbench open over the placed torch, the opening sound sent for a refused screen, the grindstone
+open ten blocks on, a rest of 237 ticks for two benches against 117 for one, a step of 2.1 while crouching, a zombie
+that steps 2.1, the hushed stick heard, one telling called off for everybody, and nothing offered to the warden at
+all (that build called the game's telling off before any listener had it, so R17-48 fails there for the way it was
+done, not because the warden heard).
+
+**The runs on the fixed build, and three mistakes of the script.**
+
+- Third run (`play-yaml-r17-third-32-of-33-after-review-fixes-warden-check-of-mine-shows-nothing`): 32 of 33 and 8
+  of 8 after a restart; every check from R17-1 to R17-40 passed. R17-47 failed: the warden was not angry even
+  without the ability, so R17-48 showed nothing.
+- Why, found in four short runs of these checks alone (`play-yaml-r17-diagnosis-1` to `-4`), with the probe made to
+  show what the warden was offered and to ask the game's own classes about it: the sound was offered to the warden
+  and called off, though the game would have let it hear (it may notice the player, it is not digging, it has no
+  rest from hearing). The one who called it off was the plugin, rightly: the check before had begun a hush of ten
+  seconds, a new case does not end a hush, and the holder was still hushed. The mistake was the script's. The hush
+  before is five seconds now and the warden check waits it out; R17-47 and R17-48 now also ask what the warden was
+  offered. Dated comment in the script.
+- In the second of those four runs R17-39 failed once: the sensor was active a moment after the hushed drop, with
+  timing that puts its start at about the moment the holder began to crouch. The run did not record where the
+  sticks lay. The likely cause, from the game's code: a thing lying on a sensor steps on it again every fourth tick,
+  and the stick of R17-38, dropped by a player who was heard then, was still there. The hushed drop has a ground of
+  its own now, and the check also asks that the sensor is at rest before the drop. Dated comment in the script.
+- Fourth run (`play-yaml-r17-fourth-33-of-33-after-review-fixes`): 33 of 33 and 8 of 8 after a restart.

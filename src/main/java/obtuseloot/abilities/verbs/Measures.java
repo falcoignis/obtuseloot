@@ -68,6 +68,8 @@ public final class Measures {
         void spare(Player player, double fall, long ticks);
         /** How high the body is, in blocks. */
         double height(LivingEntity body);
+        /** Whether the body is a player who crouches now. */
+        boolean crouched(LivingEntity body);
     }
 
     /** A change takes this many ticks, so that it is seen and felt to happen. */
@@ -136,9 +138,12 @@ public final class Measures {
                 held.fell = Double.isNaN(held.at) ? 0 : Math.clamp(held.at - high, -FALLS, FALLS);
                 held.at = high;
             } else held.at = Double.NaN;
-            double want = held.wanted();
+            // The game holds a crouching player back from every drop higher than their step. A higher step would have
+            // them walk off the ledges it kept them on, so whoever crouches steps as they always did, and at once.
+            boolean crouched = held.kind == Kind.STRIDE && server.crouched(body);
+            double want = crouched ? held.kind.own : held.wanted();
             if (want != held.goal) {
-                held.from = held.shown; held.goal = want; held.began = now;
+                held.from = held.shown; held.goal = want; held.began = crouched ? now - EASE : now;
                 // Lighter: no fall hurts from the moment it begins. Heavier, or its own again: falls are what they were.
                 if (held.kind == Kind.WEIGHT && want < 1 && !held.soft) { held.soft = true; server.unhurt(body, true); }
                 server.cue(body, switch (held.kind) {

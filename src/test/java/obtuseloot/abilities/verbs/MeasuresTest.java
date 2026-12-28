@@ -22,6 +22,8 @@ class MeasuresTest {
         boolean there = true, weighs = true, reaches = true;
         /** Whether a player rides it. */
         boolean ridden;
+        /** Whether it is a player who crouches. */
+        boolean crouches;
         double high = 100;
         final UUID id = UUID.randomUUID();
         final LivingEntity entity;
@@ -63,6 +65,7 @@ class MeasuresTest {
         }
         @Override public void spare(Player player, double fall, long ticks) { did.add("spare " + Math.round(fall) + " " + ticks); }
         @Override public double height(LivingEntity body) { return bodies.get(body).high; }
+        @Override public boolean crouched(LivingEntity body) { return bodies.get(body).crouches; }
     }
 
     @Test void aLighterBodyEasesThereComesDownUnhurtWhileItLastsAndItsFallBeginsAnewWhenTheWeightIsBack() {
@@ -245,6 +248,46 @@ class MeasuresTest {
         assertTrue(world.done().contains("set STRIDE 0"));
         assertFalse(world.measures.changed(player, Measures.Kind.STRIDE));
         assertTrue(world.measures.changed(sheep.entity, Measures.Kind.STRIDE));
+
+        // A review found that the game holds a crouching player back only from drops higher than their step: with a
+        // higher step they walked off ledges it kept them on. Whoever crouches steps as they always did, at once and
+        // not eased, and strides again when they stand up; what runs out while they crouch is over without another word.
+        world.measures.ended(sheep.entity);
+        world.done();
+        world.measures.lend(player, Measures.Kind.STRIDE, 1.5, 200);
+        world.ticks(1 + Measures.EASE);
+        world.done();
+        body.crouches = true;
+        world.ticks(1);
+        done = world.done();
+        assertEquals("cue STRIDE_BACK", done.getFirst());
+        assertEquals(List.of("set STRIDE 0"), done.stream().filter(line -> line.startsWith("set ")).toList(), "in the tick it is seen, in one step");
+        assertTrue(world.measures.changed(player, Measures.Kind.STRIDE), "it still lasts, so a second is not begun");
+        world.ticks(40);
+        assertFalse(world.done().stream().anyMatch(line -> line.startsWith("set ") || line.startsWith("cue ")), "and stays so for as long as they crouch");
+        body.crouches = false;
+        world.ticks(1 + Measures.EASE);
+        done = world.done();
+        assertEquals("cue STRIDING", done.getFirst());
+        assertEquals("set STRIDE 1500", done.getLast());
+        assertTrue(done.stream().filter(line -> line.startsWith("set ")).count() > 3, "standing up it eases back, as it began");
+        body.crouches = true;
+        world.ticks(200);
+        world.done();
+        assertFalse(world.measures.changed(player, Measures.Kind.STRIDE), "what ran out while they crouched is over");
+        body.crouches = false;
+        world.ticks(20);
+        assertEquals(List.of(), world.done(), "and nothing comes back when they stand up");
+        // Begun while crouching, as an ability that answers a crouch begins it: nothing until they stand.
+        body.crouches = true;
+        world.measures.lend(player, Measures.Kind.STRIDE, 0.5, 100);
+        world.ticks(5);
+        assertFalse(world.done().stream().anyMatch(line -> line.startsWith("set ")));
+        body.crouches = false;
+        world.ticks(1 + Measures.EASE);
+        assertEquals("set STRIDE 500", world.done().getLast());
+        world.measures.ended(player);
+        world.done();
 
         var stride = new MoreVerbs.Stride();
         assertEquals("lets you walk up ledges 2 blocks high for 20 s", stride.says(stride.skill().settled(List.of("2", "20")), true, false));
