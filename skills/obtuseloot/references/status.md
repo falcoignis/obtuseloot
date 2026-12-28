@@ -1,5 +1,38 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: the twelfth registered evolution run: every row passes with 36 acts; not behind the kit in any world; finding in the living world is 53 percent behind
+
+No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.
+
+- **What was run:** fixed in writing and pushed first (`1b3de1e`), then made once on the classes of `5c96b34`
+  (round 17 on `main`): seeds 1501 to 1512 at 24,000 turns, three worlds, all eight arms (36 jobs), and seeds 1501
+  to 1506 at 72,000 turns for row 7 (18 jobs). All 54 jobs ended cleanly. Rows and the rule against the kit are
+  those of the seventh to eleventh runs. Recorded in `docs/open-ended-evolution.md` ("The twelfth registered run"),
+  data and the code's own verdict in `docs/data/open-ended-evolution/registered-2026-12-28-twelfth/`.
+- **Why:** round 17 gave evolution three more acts (`stride`, `hush`, `bench`: 36 acts, 44 starters), none of which
+  earns anything in the test world. Twenty-three of the 36 earn nothing there. The question was whether such acts
+  crowd out the ones that do.
+- **Result by the criteria fixed beforehand:** rows 1 to 6 pass in all three worlds, with the aids and without; row
+  7 passes in the long run in all three (new working shapes still rising in the last third: 133, 118 and 163 for
+  each 1,000 turns against 35, 29 and 49 with random parents). Against the kit with the aids: changing world "not
+  behind" (finding 18 percent behind, health lost 30 percent ahead), living world "not behind" (53 behind, 34
+  ahead), steady world "ahead" (finding level at +12 percent, 23 ahead). Players of the plugin die less than half
+  as often as the kit's.
+- **Against what I wrote down first:** all rows and the three words as expected. Two numbers in the living world are
+  outside my ranges, in opposite directions: finding 53 percent behind (I said 35 to 50) and safety 34 percent ahead
+  (I said 18 to 30). The cost in finding I expected in the changing world did not show (4.88 trips led after 4.77).
+- **Beside the eleventh run (decides nothing; the seeds differ):** finding against the kit in the changing world 18
+  percent behind after 20; in the living world 53 after 43, half of it the plugin (0.69 trips led after 0.78) and
+  half the kit finding more on these seeds, neither past its error. The living world's trips led are lower in the
+  long run and without the aids too: three readings one way, none past its error. It is the cell to look at first
+  in the thirteenth run, which adds round 18's three acts. Ways of doing are up in every world.
+- **Also written down:** I had the code judge each six seeds by themselves, which the plan did not ask for. With
+  half the seeds row 6 fails twice and row 3 fails in the living world; with the twelve the rows are fixed for,
+  they pass.
+- **What stays as it was:** finding in the living world is far behind the kit's, as in every run since the seventh.
+  This is a model; no player's game is in it.
+- **Seeds used up:** 1501 to 1512. The next registered run starts at 1601.
+
 ## 2026-12-28: round 17: a higher step, a hush, and a bench wherever one stands; reviewed four times
 
 No tag. Nothing here was asked of the owner and nothing waits on them.
