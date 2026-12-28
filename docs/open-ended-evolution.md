@@ -2215,8 +2215,14 @@ after the run, so this decides nothing; the seeds differ from the ninth's, so pa
 
 So the reading that fits is the one this section's registration named as the risk: every act the model cannot
 reward is one more way for a birth to turn a place on an item into something that neither finds nor spares, and
-with twelve such acts of 31 that now shows in what the model measures, most where conditions change and finding has
-to be learned again. The aids hide part of it. It is not yet a failed row.
+that now shows in what the model measures, most where conditions change and finding has to be learned again. No row
+has failed. Which of these differences are the acts and which are the seeds is looked into in the next section.
+
+**A correction to the registration above (2026-12-28, after the run).** It says twelve of the 31 acts have no worth
+in the test world. That counted only the acts added since the eighth run. Counted from the model's code
+(`ModeledWorld.verb`), 22 of 31 earn nothing there: 21 have no case at all, and `view` has one that only makes it
+wait. Nine earn something: push, toss, put, recall, lure, tether, carry, hold, give. At the eighth run it was 10 of
+19 and at the ninth 15 of 24. Nothing in the criteria depends on the count.
 
 **What this does and does not show.**
 
@@ -2234,11 +2240,69 @@ to be learned again. The aids hide part of it. It is not yet a failed row.
   getting larger, which the owner does not ask for (variety in place of growth, 2026-12-24).
 - A model is not a server with players, and the selection aids were on in what decides.
 
-**What I will do about it, as the next piece of work and before any further batch of acts:** give the test world
-what the acts of rounds 9 to 14 physically do wherever it already has the means (falls, being out of a creature's
-reach, being carried to a place), fixed in writing before it is run, and then measure both grammars on the same
-seeds, which no run has done. That separates what the acts cost from what the model is blind to. Nothing in the
-plugin's selection is changed for it, and no quota or floor is added: the owner's rule against top-down control
-stands.
-
 Seeds 1301 to 1312 are used up.
+
+### What the seven acts cost, on the same seeds (2026-12-28, development seeds only)
+
+The tenth run was set beside the ninth on other seeds, so its differences mix the acts with the seeds. Here the
+ninth run's classes (24 acts) and today's (31 acts) ran on the same six development seeds, 221 to 226, 24,000 turns,
+the changing and the living world with deeds, the plugin with its aids, without them, and the kit; last third. Six
+seeds are few and nothing here is a registered result. The kit's own numbers differ a little between the two (5.68
+and 5.59 trips led in the changing world), so the same seed is not the same world turn for turn.
+
+| 24 acts, then 31; the difference seed by seed ± its error | Changing, with the aids | Changing, unaided | Living, with the aids | Living, unaided |
+|---|---|---|---|---|
+| Trips led | 4.52, 3.62; -0.89 ± 0.87 | 4.90, 3.52; **-1.38 ± 0.64** | 0.89, 0.82; -0.07 ± 0.19 | 1.25, 0.71; **-0.53 ± 0.20** |
+| Kinds of want served | 33.5, 31.8; -1.7 ± 5.3 | 33.7, 27.0; **-6.7 ± 2.6** | 10.2, 10.2; 0.0 ± 1.9 | 10.7, 9.2; -1.5 ± 1.4 |
+| Health lost | 86.3, 80.9; -5.4 ± 4.8 | 86.3, 82.6; -3.7 ± 6.0 | 73.5, 69.9; -3.6 ± 9.7 | 88.5, 72.0; **-16.5 ± 5.1** |
+| Worn items that help unasked | 21%, 25% | 14%, 16% | 26%, 32% | 14%, 23%; **+9 ± 3** |
+| New working shapes per 1,000 turns | 82.2, 94.4; +12.3 ± 15.3 | 83.7, 88.2; +4.5 ± 7.4 | 77.5, 91.7; +14.2 ± 13.9 | 69.8, 68.6; -1.2 ± 5.9 |
+| Against the kit: trips led, health lost | -21%, -23%, then -35%, -28% | | -43%, -34%, then -47%, -38% | |
+
+**What holds up on both sets of seeds: finding in the changing world is down by about a fifth.** Trips led there
+fell by 16 percent with the aids and 21 without in the registered comparison, and by 20 and 28 percent here. Taken
+together that is about 0.8 ± 0.4 trips fewer with the aids and 1.2 ± 0.4 without. Kinds of want served and wants met
+without the aids go the same way both times (-18 and -20 percent; -3 and -3).
+
+**What does not hold up, and so is most likely the seeds:** everything the registered comparison showed about
+health and about what is done unasked. Health lost without the aids was 18 and 21 percent worse there and is 4 and
+19 percent better here; worn items that help unasked were fewer there and are more here. The living world with the
+aids shows no clear change either time. New working shapes are up both times, clearly only in the registered one.
+
+**Where the loss comes from, read from the code.** Two places where every act or starting ability added is one more
+entry in an even draw, whatever it is worth:
+
+- When an item needs an ability and has none to inherit, it draws evenly from the base abilities that fit it and the
+  starting abilities that fit it (`AbilityInheritance.draw`). Seven more starting abilities that the model cannot
+  reward make fewer of those draws come out as something that finds.
+- When a reading is new or changes what it asks, that is drawn evenly from what the place is known to have and one
+  entry for each act that can happen there (`SenseMutation.property`). All seven new acts can happen at the holder,
+  where there were twelve such entries and are now nineteen.
+
+**This was looked into once before, with the same answer** ("Why finding fell behind the kit", above, after the
+nine verbs of round 7): it is a trade, not a fault that one change removes. An item holds two or three abilities;
+what it spends on one thing it does not spend on finding. Making a new reading as often something done as something
+told, whatever the number of acts, was built then, did not help, and was taken out. The difference this time is that
+the nine verbs of round 7 bought safety in the model (four of them do something about an attacker), and the seven of
+rounds 13 and 14 buy nothing the model can count.
+
+**What follows, and what does not.**
+
+- Nothing in the plugin's selection is changed. What could be changed without top-down control was tried in round 7
+  and did not help; a share kept for finding, or acts drawn less often than their number, would be a quota, which
+  the owner's rule forbids.
+- By the rule the owner decided, the plugin is still not behind the kit: the word turns "behind" only if the health
+  spared stops being clearly ahead, and that difference is more than six times its error in every world. What is
+  going down is finding itself, and each batch of acts that the model cannot value will take a little more of it.
+- The test world should be given what a new act physically does wherever it already has the means, at the time the
+  act is added, so that the model is blind to as little as it has to be. Three of the seven are about falls, which
+  the model has: a glide begun at a jump, landings that bounce, and a lighter body all take the harm out of a hard
+  landing. That is the next change to the test world, fixed in writing before the next registered run. A hard
+  landing is about a fifth of what the kit's players lose (0.4 percent of turns, 6 points of 20), and a soft landing
+  and slow falling spare it already, so this will not bring finding back; it only stops the model from counting
+  three acts as nothing.
+- **For the owner, as information:** more abilities that do things other than find, and finding as good as a kit
+  made only of finders, pull against each other, and these two runs put a number on it: about a fifth of the finding
+  in a changing world for seven acts. If finding is to be held nearer the kit, the choices that would do it are
+  theirs: how many abilities an item may hold (more places, less crowding out), or fewer acts.
+

@@ -1,13 +1,15 @@
 # ObtuseLoot project status (volatile; dated entries)
 
-## 2026-12-28: the tenth registered evolution run: every row passes; finding is down, and that comes before more acts
+## 2026-12-28: the tenth registered evolution run: every row passes; finding in a changing world is down by a fifth
 
 No tag. Round 14 is on `main` since PR #460 (`0cf0724`). Nothing here was asked of the owner and nothing waits on
 them. The owner's last word on the alpha stands ("Don't worry about alpha, just keep going", 2026-12-26).
 
 - **Why the run:** rounds 13 and 14 put seven more acts into the grammar that births draw from (soar, bounce, flare,
   weight, slide, reach, tint: 31 acts, 39 starting abilities), and no run had measured evolution with them. The test
-  world gives none of the seven any worth; 12 of the 31 acts are now of that kind.
+  world gives none of the seven any worth. Counted from its code, 22 of the 31 acts earn nothing there and nine do
+  (the registration said twelve of 31, which counted only the acts added since the eighth run; corrected in the
+  document).
 - **How:** question, seeds, rows, the rule against the kit and what I expected were fixed in writing and committed
   (`b094cd6`) before it started. Seeds 1301 to 1312, 24,000 turns, three worlds, all eight arms; seeds 1301 to 1306,
   72,000 turns, the plugin and random parents. On the classes of `0cf0724`. Made once: 54 jobs, every one ended
@@ -30,19 +32,32 @@ them. The owner's last word on the alpha stands ("Don't worry about alpha, just 
   - Where I was wrong beforehand: I put finding in the changing world 4 to 20 percent behind (it is 29) and about 40
     in the living world (it is 48), and said the long run's last third would be no lower than its middle third (in
     the living world it is 5 percent lower).
-- **My reading:** every act the test world cannot reward is one more way for a birth to turn a place on an item into
-  something that neither finds nor spares, and with twelve such acts of 31 that now shows in what the model
-  measures, most where conditions change. It is a price in the model's two currencies (finding, health) for variety
-  the model cannot value; it is not evidence that the acts are bad for players. But it is the third run in which
-  finding against the kit went down, and one more step like it would turn a world "behind".
-- **My decision, the owner's to overturn:** no further batch of acts until this is measured properly. Next: give
-  the test world what the acts of rounds 9 to 14 physically do wherever it already has the means (three of the
-  newest seven are about falls, which the model has), fixed in writing before it is run; then both grammars on the
-  same seeds, which no run has done, to separate what the acts cost from what the model is blind to. Nothing in the
-  plugin's selection is changed for it and no quota or floor is added (`SKILL.md`: no top-down control, no tuning
-  the engine to pass a test).
+- **Measured again on the same seeds (development seeds 221 to 226, not a registered result):** the ninth run's
+  classes (24 acts) and today's (31) side by side. What holds up both times is that finding in the changing world
+  is down by about a fifth (together about 0.8 ± 0.4 trips fewer with the aids, 1.2 ± 0.4 without). What the
+  registered comparison showed about health and about what is done unasked did not repeat (two of those went the
+  other way), so that was most likely the seeds.
+- **Where it comes from, read from the code:** every starting ability added is one more entry in the even draw an
+  item makes when it has nothing to inherit, and every act added is one more entry in the even draw of what a new
+  reading asks or does. This is the trade found once before, after the nine verbs of round 7 ("Why finding fell
+  behind the kit"): what an item spends on one thing it does not spend on finding. The nine bought safety in the
+  model; these seven buy nothing it can count. Making a new reading as often something done as something told was
+  tried then and did not help.
+- **What follows:** nothing in the plugin's selection is changed, and no quota or floor is added (`SKILL.md`). By the
+  owner's rule the plugin is not behind; the word turns "behind" only if health spared stops being clearly ahead,
+  which is far off (more than six times its error in every world). What goes down is finding itself, a little with
+  each batch of acts the model cannot value.
+- **My decisions, the owner's to overturn:** batches of acts go on, as the owner asked. From now on the test world
+  is given what a new act physically does wherever it has the means, when the act is added; first, falls for a
+  glide begun at a jump, landings that bounce and a lighter body, fixed in writing before the next registered run.
+  Every registered run keeps printing finding against the kit, so the trade stays in view.
+- **For the owner, as information, not a question:** more abilities that do things other than find, and finding as
+  good as a kit made only of finders, pull against each other: about a fifth of the finding in a changing world for
+  seven acts. If finding is to be held nearer the kit, the choices that would do it are theirs: how many abilities
+  an item may hold, or fewer acts.
 - **Seeds 1301 to 1312 are used up.** Next free: 1401.
-- **Where it is written:** `docs/open-ended-evolution.md`, "The tenth registered run"; data, both verdicts as the
+- **Where it is written:** `docs/open-ended-evolution.md`, "The tenth registered run" and "What the seven acts
+  cost, on the same seeds"; data, both verdicts as the
   code printed them and the comparison in `docs/data/open-ended-evolution/registered-2026-12-28-tenth/`.
 - **Not verified, as before:** a model is not a server with players; the aids were on in what decides; "growth"
   (ever larger abilities) fails in every world and is not asked for.
