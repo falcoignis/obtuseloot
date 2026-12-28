@@ -629,7 +629,10 @@ public class AbilityRegistry {
             starter("Thin Walls", "on_sneak tell holder.do-window-6-wide-8", obtuseloot.artifacts.EquipmentRole.HELMET),
             starter("Goat Path", "on_jump tell holder.do-stride-1-20", obtuseloot.artifacts.EquipmentRole.BOOTS),
             starter("Held Breath", "on_sneak tell holder.do-hush-30", obtuseloot.artifacts.EquipmentRole.BOOTS, obtuseloot.artifacts.EquipmentRole.LEGGINGS),
-            starter("Journeyman's Bench", "on_block_inspect tell holder.do-bench-workbench", obtuseloot.artifacts.EquipmentRole.TOOL));
+            starter("Journeyman's Bench", "on_block_inspect tell holder.do-bench-workbench", obtuseloot.artifacts.EquipmentRole.TOOL),
+            starter("Crow's Nest", "on_worn tell holder.do-vantage-4-60", obtuseloot.artifacts.EquipmentRole.HELMET),
+            starter("Farrier's Eye", "on_strike tell target.do-gauge-20"),
+            starter("Cold Hearth", "on_hurt tell holder.do-douse-3"));
     public List<Starter> starters() { return starters; }
 
     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */

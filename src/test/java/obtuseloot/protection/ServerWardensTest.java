@@ -22,6 +22,7 @@ import org.bukkit.entity.Zombie;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -62,6 +63,9 @@ class ServerWardensTest {
     /** Whether the listener that takes questions back is registered, as on a server. */
     private boolean listening = true;
     private boolean useHooks = true, askByEvents = true, bypass, op, sees = true, pvp = true;
+    private GameMode mode = GameMode.SURVIVAL;
+    /** What a claim plugin that tells breaking from placing says about breaking. */
+    private boolean breaks = true;
     private int tick = 100, spawnRadius, creatures;
     private final List<Hook> hooks = new ArrayList<>();
     private final Questions questions = new Questions();
@@ -84,7 +88,7 @@ class ServerWardensTest {
         world = fake(World.class, "world", "getUID", new UUID(0, 1), "getEnvironment", World.Environment.NORMAL,
                 "getPVP", (Supplier<?>) () -> pvp, "getSpawnLocation", (Supplier<?>) () -> new Location(world, 0, 64, 0));
         actor = fake(Player.class, "Actor", "getUniqueId", new UUID(0, 2), "hasPermission", (Supplier<?>) () -> bypass, "isOp", (Supplier<?>) () -> op,
-                "canSee", (Supplier<?>) () -> sees, "getWorld", world,
+                "canSee", (Supplier<?>) () -> sees, "getWorld", world, "getGameMode", (Supplier<?>) () -> mode,
                 "isInsideVehicle", (Supplier<?>) () -> seated, "leaveVehicle", (Supplier<?>) () -> { seated = false; stoodUp++; return true; },
                 "getInventory", fake(PlayerInventory.class, "pockets", "getItemInMainHand", (Supplier<?>) () -> null));
     }
@@ -106,6 +110,7 @@ class ServerWardensTest {
         if (!listening) return;
         switch (event) {
             case BlockPlaceEvent build -> questions.onBuild(build);
+            case BlockBreakEvent broken -> questions.onBreak(broken);
             case PlayerInteractEvent use -> questions.onUse(use);
             case PlayerInteractEntityEvent tend -> questions.onTend(tend);
             case EntityDamageByEntityEvent harm -> questions.onHarm(harm);
@@ -119,6 +124,14 @@ class ServerWardensTest {
         return new Hook() {
             @Override public String plugin() { return name; }
             @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { hooked.add(name + " " + kind); return allows; }
+        };
+    }
+    /** A claim plugin that tells a block broken from a block placed. */
+    private Hook breaker(String name) {
+        return new Hook() {
+            @Override public String plugin() { return name; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { hooked.add(name + " " + kind); return true; }
+            @Override public boolean allowsBreaking(Player by, Block block) { hooked.add(name + " break"); return breaks; }
         };
     }
     private Block block(int x, int z) {
@@ -173,6 +186,48 @@ class ServerWardensTest {
             assertTrue(((Cancellable) question).isCancelled(), question.getClass().getSimpleName());
             assertFalse(Questions.asked(question), "and it is no question any more once it is answered");
         }
+    }
+
+    /**
+     * Found by a review (2026-12-28): a fire put out was asked about as a fire placed, which GriefPrevention answers by
+     * its rule against lighting fires near other players and WorldGuard by its lighter flag.
+     */
+    @Test void aBlockTakenAwayIsAskedAboutAsABlockBrokenAndNotAsOnePlaced() {
+        hooks.add(hook("Claims", true)); hooks.add(breaker("Regions"));
+        var fire = block(5, 0);
+        for (boolean registered : new boolean[]{true, false}) {
+            listening = registered; tick++; called.clear(); hooked.clear();
+            others = event -> { };
+            assertTrue(wardens().mayBreak(actor, fire));
+            assertEquals(List.of("ArtifactActEvent", "BlockBreakEvent"), names());
+            assertEquals(List.of("Claims BUILD", "Regions break"), hooked, "a plugin that knows no other question is asked as for any change of a block");
+            assertEquals(Kind.BUILD, ((ArtifactActEvent) called.get(0)).getKind());
+            var broken = (BlockBreakEvent) called.get(1);
+            assertSame(fire, broken.getBlock()); assertSame(actor, broken.getPlayer());
+            assertEquals(registered, broken.isCancelled(), "nothing was broken: on a server the question is taken back");
+            assertFalse(Questions.asked(broken));
+            // The two questions about one block are two questions, in the same tick too.
+            others = event -> refuse(event, BlockPlaceEvent.class);
+            assertFalse(wardens().mayBuild(actor, fire));
+            assertTrue(wardens().mayBreak(actor, fire), "whoever refuses a placement has not refused a break");
+            tick++;
+            others = event -> refuse(event, BlockBreakEvent.class);
+            assertFalse(wardens().mayBreak(actor, fire));
+            assertTrue(wardens().mayBuild(actor, fire));
+        }
+        listening = true; tick++; others = event -> { };
+        breaks = false;
+        called.clear();
+        assertFalse(wardens().mayBreak(actor, fire));
+        assertEquals(List.of("ArtifactActEvent"), names(), "refused directly, no event of a hand is called");
+        assertTrue(wardens().mayBuild(actor, fire), "and its answer about breaking is not its answer about placing");
+        tick++; askByEvents = false; breaks = true; called.clear();
+        assertTrue(wardens().mayBreak(actor, fire));
+        assertEquals(List.of("ArtifactActEvent"), names(), "with questions by event off, none is asked");
+        assertFalse(wardens().mayBreak(actor, null));
+        assertFalse(wardens().mayBreak(null, fire));
+        assertTrue(Wardens.NONE.mayBreak(actor, fire));
+        assertTrue(Wardens.NONE.mayChange(actor, fire));
     }
 
     @Test void theOwnEventIsAskedFirstAndItsRefusalIsTheAnswer() {
@@ -338,8 +393,28 @@ class ServerWardensTest {
             assertFalse(wardens().mayHarm(actor, creature(notACreature)), notACreature.getSimpleName());
             assertFalse(wardens().mayTend(actor, creature(notACreature)), notACreature.getSimpleName());
         }
+        // In adventure mode the game lets a hand change and break no block, and use everything (a review, 2026-12-28).
+        mode = GameMode.ADVENTURE;
+        assertFalse(wardens().mayChange(actor, block(40, 0)), "adventure mode: no block is lit, grown or set down");
+        assertFalse(wardens().mayBreak(actor, block(40, 0)), "adventure mode: none is taken away");
+        assertEquals(List.of(), names());
+        assertEquals(List.of(), hooked);
+        assertTrue(wardens().mayUse(actor, block(40, 0)), "a door opens in adventure mode");
+        // An act that changes no block and only needs ground its holder may build on is no hand at a block: a third
+        // review found a likeness and loose things drawn in stopped by the first form of this rule.
+        assertTrue(wardens().mayBuild(actor, block(40, 0)), "whose ground it is can be asked in any game mode");
+        assertEquals(List.of("ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "BlockPlaceEvent"), names());
+        mode = GameMode.SURVIVAL; tick++; called.clear(); hooked.clear();
+        assertTrue(wardens().mayChange(actor, block(40, 0)));
+        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent"), names(), "a block changed is asked about as placed where it is, as before");
+        assertEquals(List.of("Claims BUILD"), hooked);
+        assertTrue(wardens().mayBuild(actor, block(40, 0)), "and the two are two questions");
+        assertEquals(4, called.size());
+        tick++; called.clear(); hooked.clear();
         spawnRadius = 16;
         assertFalse(wardens().mayBuild(actor, block(16, -16)), "inside the server's spawn protection");
+        assertFalse(wardens().mayBreak(actor, block(16, -16)), "inside the server's spawn protection");
+        assertFalse(wardens().mayChange(actor, block(16, -16)), "inside the server's spawn protection");
         assertFalse(wardens().mayUse(actor, block(3, 3)));
         assertEquals(List.of(), names());
         assertEquals(List.of(), hooked);
@@ -379,7 +454,7 @@ class ServerWardensTest {
         assertTrue(wardens().mayUse(actor, stone), "another question");
         assertTrue(wardens().mayBuild(actor, block(6, 0)), "another block");
         assertTrue(wardens().mayHarm(actor, cow)); assertTrue(wardens().mayHarm(actor, cow)); assertTrue(wardens().mayTend(actor, cow));
-        var other = fake(Player.class, "Other", "getUniqueId", new UUID(0, 3), "hasPermission", false, "isOp", false,
+        var other = fake(Player.class, "Other", "getUniqueId", new UUID(0, 3), "hasPermission", false, "isOp", false, "getGameMode", GameMode.SURVIVAL,
                 "getInventory", fake(PlayerInventory.class, "pockets", "getItemInMainHand", (Supplier<?>) () -> null));
         assertTrue(wardens().mayBuild(other, stone), "another player");
         assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "BlockPlaceEvent",
@@ -401,6 +476,7 @@ class ServerWardensTest {
         private final Regions regions;
         Query(Regions regions) { this.regions = regions; }
         public boolean testBlockPlace(Object cause, Location at, Material type) { return said("place " + type + " " + at.getBlockX()); }
+        public boolean testBlockBreak(Object cause, Block block) { return said("break " + block.getX()); }
         public boolean testBlockInteract(Object cause, Block block) { return said("interact"); }
         public boolean testEntityInteract(Object cause, Entity entity) { return said("entity"); }
         public boolean testEntityDamage(Object cause, Entity entity) { return said("damage"); }
@@ -418,7 +494,10 @@ class ServerWardensTest {
         assertTrue(hook.allows(Kind.HARM, actor, null, cow));
         assertTrue(hook.allows(Kind.ENTER, actor, null, null));
         assertEquals(List.of("place STONE 5", "interact", "entity", "damage"), regions.asked);
+        assertTrue(hook.allowsBreaking(actor, stone));
+        assertEquals("break 5", regions.asked.getLast(), "a block taken away is a block broken, not one placed");
         regions.allow = false;
+        assertFalse(hook.allowsBreaking(actor, stone));
         for (Kind kind : List.of(Kind.BUILD, Kind.USE)) assertFalse(hook.allows(kind, actor, stone, null), kind.name());
         for (Kind kind : List.of(Kind.TEND, Kind.HARM)) assertFalse(hook.allows(kind, actor, null, cow), kind.name());
         assertTrue(hook.allows(Kind.ENTER, actor, null, null));
@@ -428,6 +507,15 @@ class ServerWardensTest {
     /** The shape of GriefPrevention's plugin, its store of claims, a claim and the kinds of trust. */
     public static final class Claims {
         public Store dataStore = new Store();
+    }
+    /** GriefPrevention as it is now, with its own two questions about a block: the reason for a refusal, or nothing. */
+    public static final class AnsweringClaims {
+        public Store dataStore = new Store();
+        final List<String> asked = new ArrayList<>();
+        String reason;
+        public String allowBreak(Player player, Block block, Location at) { asked.add("break " + at.getBlockX()); return reason; }
+        public String allowBuild(Player player, Location at, Material what) { asked.add("build " + at.getBlockX() + " " + what); return reason; }
+        public String allowBuild(Player player, Location at) { throw new AssertionError("the other one"); }
     }
     public static final class Store {
         Claim here;
@@ -462,6 +550,22 @@ class ServerWardensTest {
         assertFalse(hook.allows(Kind.TEND, actor, null, cow));
         assertFalse(hook.allows(Kind.HARM, actor, null, cow));
         assertEquals(List.of("Build", "Inventory", "Inventory", "Inventory"), claim.asked);
+        assertFalse(hook.allowsBreaking(actor, stone), "a version without a question of its own about a break is asked for the trust to build");
+        assertEquals("Build", claim.asked.removeLast());
+        // A block placed or taken away is asked about with GriefPrevention's own questions where it has them. They tell
+        // the player nothing and also answer for ground nobody claimed where it lets nobody build outside a claim (a
+        // third and a fourth review: asked by event, that refusal came with a line in chat at every try).
+        var answering = new AnsweringClaims(); var theirs = answering.dataStore.here = new Claim();
+        var asking = Hook.griefPrevention(answering);
+        assertTrue(asking.allows(Kind.BUILD, actor, stone, null));
+        assertTrue(asking.allowsBreaking(actor, stone));
+        answering.reason = "You can't build here unless you claim some land first.";
+        assertFalse(asking.allows(Kind.BUILD, actor, stone, null));
+        assertFalse(asking.allowsBreaking(actor, stone));
+        assertEquals(List.of("build 5 STONE", "break 5", "build 5 STONE", "break 5"), answering.asked);
+        assertEquals(List.of(), theirs.asked, "the claim is not asked by us as well");
+        assertFalse(asking.allows(Kind.USE, actor, chest, null), "what holds things is still a matter of trust");
+        assertEquals(List.of("Inventory"), theirs.asked);
         // It lets anyone fight monsters inside a claim, has its own rules for players, and none for arriving.
         assertTrue(hook.allows(Kind.HARM, actor, null, creature(Zombie.class)));
         assertTrue(hook.allows(Kind.HARM, actor, null, creature(Player.class)));
@@ -500,6 +604,9 @@ class ServerWardensTest {
             assertTrue(hook.allows(Kind.HARM, actor, null, cow));
             assertEquals(List.of("break true", "place true true", "use true accessor false true", "use true container false true", "tend true container", "hurt true"), asked);
             asked.clear();
+            assertTrue(hook.allowsBreaking(actor, stone));
+            assertEquals(List.of("break true"), asked, "a block taken away: whether it could be placed there is not asked");
+            asked.clear();
             assertTrue(hook.allows(Kind.TEND, actor, null, creature(Player.class)), "help for another player is no matter for a claim");
             assertTrue(hook.allows(Kind.ENTER, actor, null, null));
             assertEquals(List.of(), asked);
@@ -510,7 +617,9 @@ class ServerWardensTest {
             for (Kind kind : List.of(Kind.BUILD, Kind.USE)) assertFalse(hook.allows(kind, actor, stone, null));
             assertEquals(List.of("break true", "use true accessor false true"), asked, "refused to break, placing is not asked any more");
             for (Kind kind : List.of(Kind.TEND, Kind.HARM)) assertFalse(hook.allows(kind, actor, null, cow));
+            assertFalse(hook.allowsBreaking(actor, stone));
             known[0] = false;
+            assertTrue(hook.allowsBreaking(actor, stone));
             assertTrue(hook.allows(Kind.BUILD, actor, stone, null), "somebody it does not know: it has nothing to say, the question by event follows");
             com.griefdefender.api.GriefDefender.core = null;
             assertTrue(hook.allows(Kind.BUILD, actor, stone, null), "not running");

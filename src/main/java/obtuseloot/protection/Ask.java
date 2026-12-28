@@ -18,6 +18,10 @@ public final class Ask {
     private static final ThreadLocal<Boolean> REFUSED = ThreadLocal.withInitial(() -> false);
 
     public static boolean build(Player actor, Block block) { return heard(Wardens.get().mayBuild(actor, block)); }
+    /** A block changed as a hand with an item would change it: see {@link Wardens#mayChange}. */
+    public static boolean change(Player actor, Block block) { return heard(Wardens.get().mayChange(actor, block)); }
+    /** A block taken away as a hand breaks it: see {@link Wardens#mayBreak}. */
+    public static boolean breaking(Player actor, Block block) { return heard(Wardens.get().mayBreak(actor, block)); }
     public static boolean use(Player actor, Block block) { return heard(Wardens.get().mayUse(actor, block)); }
     public static boolean tend(Player actor, Entity creature) { return heard(Wardens.get().mayTend(actor, creature)); }
     public static boolean harm(Player actor, Entity target) { return heard(Wardens.get().mayHarm(actor, target)); }

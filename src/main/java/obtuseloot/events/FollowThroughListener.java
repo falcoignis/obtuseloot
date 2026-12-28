@@ -32,7 +32,7 @@ public final class FollowThroughListener implements Listener {
         if (event.getAction() == Action.RIGHT_CLICK_BLOCK && !obtuseloot.protection.Questions.asked(event)) acted(event.getPlayer(), event.getClickedBlock(), true);
     }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onBreak(BlockBreakEvent event) { acted(event.getPlayer(), event.getBlock(), false); }
+    public void onBreak(BlockBreakEvent event) { if (!obtuseloot.protection.Questions.asked(event)) acted(event.getPlayer(), event.getBlock(), false); }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onClickCreature(PlayerInteractEntityEvent event) { if (!obtuseloot.protection.Questions.asked(event)) acted(event.getPlayer(), event.getRightClicked(), true); }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

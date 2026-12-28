@@ -5,6 +5,7 @@ import obtuseloot.abilities.sense.Sense.Dial;
 import obtuseloot.abilities.sense.Sense.Reach;
 import obtuseloot.protection.Ask;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -12,6 +13,7 @@ import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -330,6 +332,7 @@ final class MoreVerbs {
             return "makes " + (self ? "you " : "it ") + share(value("as", args)) + (self ? " your" : " its") + " weight for " + seconds(count("lasts", args));
         }
         @Override public String noun(List<String> args) { return factor(value("as", args)) < 1 ? "Lightness" : "Ballast"; }
+        @Override public boolean once() { return true; }
         @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
             if (stage == null || !(doing.subject() instanceof LivingEntity body)) return null;
             var measures = stage.measures();
@@ -360,6 +363,7 @@ final class MoreVerbs {
             return "makes any ground as slick as " + words(value("as", args)) + " under " + (self ? "you" : "it") + " for " + seconds(count("lasts", args));
         }
         @Override public String noun(List<String> args) { return "Skid"; }
+        @Override public boolean once() { return true; }
         @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
             if (stage == null || !(doing.subject() instanceof LivingEntity body)) return null;
             var measures = stage.measures();
@@ -488,6 +492,7 @@ final class MoreVerbs {
             return kept ? "lets your hands reach blocks " + far + " further off" : "lets your hands reach blocks " + far + " further off for " + seconds(count("lasts", args));
         }
         @Override public String noun(List<String> args) { return "Long Arms"; }
+        @Override public boolean once() { return true; }
         @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
             Player player = doing.player();
             if (stage == null) return null;
@@ -609,6 +614,82 @@ final class MoreVerbs {
             // Where there is no wall, there is nothing to see through.
             if (!bonds.walled(player, from, along, deep, wide, to)) return null;
             return doing(doing, args, () -> bonds.window(player, from, along, deep, wide, to, count("lasts", args) * 20L));
+        }
+    }
+
+    /**
+     * The holder's view from behind stands further back, for a while or for as long as the item is worn. It is the
+     * game's own measure of where that view stands, and only the holder's own game shows anything of it: seen from
+     * their own eyes nothing changes, and nobody else sees any difference. The game keeps the view out of walls
+     * itself, as it always does.
+     */
+    static final class Vantage extends Verb {
+        Vantage() {
+            super(new Sense.Skill("vantage", Set.of(Reach.HOLDER), List.of(Dial.count("back", 2, 12), Dial.count("lasts", 10, 120)), false, false, true), 60, 1, "lasts");
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            String back = blocks(count("back", args));
+            return kept ? "sets your view from behind " + back + " further back" : "sets your view from behind " + back + " further back for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) { return "Vantage"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            Player player = doing.player();
+            if (stage == null) return null;
+            var measures = stage.measures();
+            int back = count("back", args);
+            // One at a time, and no nearer than what a worn item keeps up already: that would be paid for and change nothing.
+            if (!measures.has(player, Measures.Kind.VIEW) || measures.changed(player, Measures.Kind.VIEW) || measures.kept(player, Measures.Kind.VIEW) >= back) return null;
+            return doing(doing, args, () -> measures.lend(player, Measures.Kind.VIEW, back, count("lasts", args) * 20L));
+        }
+        @Override public Sense.Kept keep(Stage stage, Player player, List<String> args) {
+            int back = count("back", args);
+            // Of two items that want the view further back, the further has its way.
+            return new Sense.Kept(name(), "vantage", back, () -> { var live = Stage.live(); return live == null ? () -> { } : live.measures().keep(player, Measures.Kind.VIEW, back); });
+        }
+    }
+
+    /**
+     * The health of a creature the holder met stands as a bar at the top of their screen for a while, under the
+     * creature's name: it runs down and up as the creature is hurt and mends, empties when it dies, and goes. Only
+     * the holder is shown it, and nothing is done to the creature, so nobody is asked. One at a time; another
+     * creature takes the bar over. Never another player's: how they fare is theirs to tell. Nothing of a creature the
+     * holder is not to know of ({@link Bonds.Server#hidden}), and none for the dragon or the wither, which the game
+     * gives a bar of their own.
+     */
+    static final class Gauge extends Verb {
+        Gauge() { super(new Sense.Skill("gauge", Set.of(Reach.MET), List.of(Dial.count("lasts", 5, 60)), false, false, false), 40, 1, "lasts"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "shows you its health as a bar at the top of your screen for " + seconds(count("lasts", args)); }
+        @Override public String noun(List<String> args) { return "Gauge"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || !(doing.subject() instanceof LivingEntity body) || body.equals(player) || body instanceof Player || body instanceof org.bukkit.entity.ArmorStand || body instanceof org.bukkit.entity.Boss) return null;
+            // What the bar shows already is not shown again.
+            if (!bonds.mayGauge(player, body) || bonds.gauging(player, body)) return null;
+            return doing(doing, args, () -> bonds.gauge(player, body, count("lasts", args) * 20L));
+        }
+    }
+
+    /**
+     * The fires burning in the open near the holder go out: flames on the ground and on walls, the nearest first and
+     * no more than {@link Bonds#FIRES} at once. Nothing kept in a hearth, a lamp or a candle, and no lava. Each fire
+     * is asked about as a block the holder would change, and one they may not touch is left burning. Where nothing
+     * burns nothing is done and nothing is spent.
+     */
+    static final class Douse extends Verb {
+        Douse() { super(new Sense.Skill("douse", Set.of(Reach.HOLDER), List.of(Dial.count("wide", 2, 6)), false, false, false), 100, 20, "wide"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "puts out the fires within " + blocks(count("wide", args)) + " of you"; }
+        @Override public String noun(List<String> args) { return "Dousing"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || player.isDead()) return null;
+            var fires = new ArrayList<Block>();
+            for (Block fire : bonds.burning(player, count("wide", args))) if (obtuseloot.protection.Ask.breaking(player, fire)) fires.add(fire);
+            return fires.isEmpty() ? null : doing(doing, args, () -> bonds.douse(player, List.copyOf(fires)));
         }
     }
 }

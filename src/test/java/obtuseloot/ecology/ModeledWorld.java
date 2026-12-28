@@ -1079,6 +1079,9 @@ final class ModeledWorld implements AutoCloseable {
                 long until = tick + skill.count("lasts", args) * 20L;
                 commit = () -> { player.markedAt = at.id(); player.markedUntil = until; };
             }
+            // Nothing burns here, and the plugin does and spends nothing where no fire is in reach (2026-12-28, found by
+            // a review before any registered run had this act).
+            case "douse" -> { return null; }
             default -> { }
         }
         return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());

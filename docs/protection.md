@@ -19,7 +19,8 @@ way whatever the ability is.
 
 | Question | Asked before | Asked as |
 |---|---|---|
-| build | a block is changed, lit, grown, placed or taken away | a block placed by hand |
+| build | a block is changed, lit, grown or placed; also asked, to learn whose ground it is, by two acts that change none (a likeness set down, loose things drawn in) | a block placed by hand |
+| build, as a break | a block is taken away and nothing put in its place (a fire put out) | a block broken by hand |
 | use | a block is worked as a hand would: a door, a furnace | a right click on the block with an empty hand |
 | tend | a creature is called, calmed or helped | a right click on the creature |
 | harm | a creature or a player is moved, held, weakened, resized or carried off against its will | a blow of no damage |
@@ -33,12 +34,28 @@ The first refusal is the answer. Nobody later in the list is asked.
    PvP off, or against one who is invulnerable or in creative or spectator mode, and nothing at all to a player the
    holder cannot see. Nothing is done to what is not really a creature: an armour stand, a display, a marker, a mannequin, a figure another plugin put there
    (anything marked `NPC`), or anything invulnerable. Nothing is built or used inside the server's spawn protection by
-   somebody who is not an operator.
+   somebody who is not an operator. No block is changed or taken away by a holder in adventure mode, in which the
+   game lets a hand place and break nothing (2026-12-28). That is douse, Kindle, Nurture and whatever else lights,
+   grows, sets down or takes away a block. A door or a lever is still used there, and the two acts that ask about
+   building only to learn whose ground it is and change none of it, a likeness set down (lure) and loose things
+   drawn in (gather), work there as anywhere.
 2. **The plugin's own event**, `obtuseloot.protection.ArtifactActEvent`. See [below](#for-other-plugins).
 3. **Claim plugins that are asked directly**, when they are installed: WorldGuard, GriefPrevention and GriefDefender.
 4. **The event of the same thing done by hand**, which is how every other claim or region plugin is asked: a
    `BlockPlaceEvent`, a `PlayerInteractEvent`, a `PlayerInteractEntityEvent` or an `EntityDamageByEntityEvent` of no
-   damage. Whoever cancels it refuses.
+   damage. Whoever cancels it refuses. A block that is taken away and not replaced is asked about as a
+   `BlockBreakEvent` instead (below).
+
+**A block taken away is another question than a block put there** (2026-12-28). *Build* asks about the block as if
+it were placed where it is, which is right for whatever an ability changes or sets down. For a fire that an ability
+puts out it is the wrong question: a fire placed is a fire lit, and guards have rules of their own for that
+(GriefPrevention refuses a fire lit near another player and tells the player so in chat; WorldGuard answers by its
+`lighter` flag). So a block that is only taken away is asked about as broken by the holder's hand: WorldGuard with
+`testBlockBreak`, GriefDefender with `canBreak` alone, GriefPrevention with its own `allowBreak` (which also answers
+for ground nobody claimed in a world where it lets nobody build outside a claim, and tells the player nothing; a
+version without it is asked for the trust to build), everybody else by a `BlockBreakEvent` that is taken back like
+the other questions. The plugin's own event still says `BUILD`.
+Only douse asks this way so far. A review found the first form before it was merged.
 
 **What the bypass and the two settings do not overrule.** A few abilities raise an event of the game itself for what
 they do, so that loggers and guards see it as they would see a player doing it by hand: Nurture raises the bone-meal
@@ -125,6 +142,8 @@ The plain acts of evolved abilities:
 | beacon, window | nothing in the world: a marker of which only the holder's game is told, on their own locator bar; walls the holder alone does not see, which stay what they are | none: nothing is done to the thing, the creature or the blocks, and a block of a window is broken, or not, as the block it is |
 | stride | the holder, or a creature the holder met: how high it steps for a while | harm for a creature, unless a blow between the two set the ability off; none for the holder. Never done to what the game counts among the enemies of players, to what such a one rides or carries, to a creature that is after a player, or to any player but the holder, whoever would allow it; taken back from a creature that turns on a player while it lasts |
 | hush, bench | nothing in the world: the game is answered no when it asks whether sculk or a warden may hear the holder; one of the game's own bench screens opens before the holder | none. A hush stops nothing of anybody else's but their sculk from hearing the holder. A bench is asked of every plugin as the game asks of any screen (`InventoryOpenEvent`), and one that is refused is not shown |
+| vantage, gauge | nothing in the world: where the holder's own view from behind stands; a bar at the top of the holder's own screen for the health of a creature they met | none: nothing is done to the creature, and only the holder is shown anything. Never another player's health, and nothing of a creature the holder may not see |
+| douse | fires burning in the open near the holder, which go out | build, asked as a block broken (above), for every fire by itself: one the holder may not break burns on, and where none may be broken nothing is done or spent |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is
@@ -192,14 +211,18 @@ the plugin. If one is installed but has another shape, one warning names it at s
 a call fails later, one warning names it and it is not asked directly again until the next start. No such failure
 reaches an ability.
 
-**WorldGuard** is asked through `WorldGuardPlugin.createProtectionQuery()`: `testBlockPlace` for build,
-`testBlockInteract` for use, `testEntityInteract` for tend and `testEntityDamage` for harm. It has no such question for
+**WorldGuard** is asked through `WorldGuardPlugin.createProtectionQuery()`: `testBlockPlace` for build
+(`testBlockBreak` for a block that is only taken away), `testBlockInteract` for use, `testEntityInteract` for tend and `testEntityDamage` for harm. It has no such question for
 arriving somewhere, so its `entry` and teleport flags are not asked here; they apply to the teleport itself as far as
 WorldGuard applies them to any teleport.
 
-**GriefPrevention** is asked for the claim at the place and whether the player has the trust the act needs: build trust
-for build, container trust for using something that holds things, container trust to tend or harm a creature that is
-not hostile. Doors, gates, buttons and levers are not answered here: each follows a setting of GriefPrevention's own
+**GriefPrevention** is asked its own two questions about a block, `allowBuild` and `allowBreak`, which give the
+reason for a refusal and tell the player nothing (2026-12-28). They answer for a claim by the trust to build, and
+also for ground nobody claimed in a world where GriefPrevention lets nobody build outside a claim; before, that
+refusal came only from the event in step 4, with GriefPrevention's line in the holder's chat at every try. A
+version without them is asked for the claim at the place and the trust to build. For the rest it is asked for the
+claim and the trust the act needs: container trust for using something that holds things, container trust to tend
+or harm a creature that is not hostile. Doors, gates, buttons and levers are not answered here: each follows a setting of GriefPrevention's own
 (as it ships, anybody may open a wooden door in a claim), so they get GriefPrevention's own answer in step 4. With
 `protection.ask-by-events` off nobody is asked about those. It is not asked about hostile creatures, which it lets anyone
 fight inside a claim, nor about other players, whom its rules for fights and sieges are about and not its claims. Those
@@ -248,6 +271,7 @@ server with ordinary settings (a helper session ran it on a copy of a real plugi
 | use, about a stair | GSit 3.9.0 | the player was sat down and the click cancelled, which read as a refusal | the seat is taken for what it is: nobody before refused. The player is stood up again and the answer is yes. Seen on the sandbox after the change: seated and up again within the tick, no seat a tick later; the player sees GSit's line about getting up, and whether onlookers see the seat for a moment is not known. A plugin that refuses the click only after the seating plugin has acted is not heard; none is known that does |
 | build, about a log | AuraSkills 2.4.2 | the log was marked as placed by a player, so felling it would give no experience. AuraSkills marks the block of every placement event, taken back or not | a mark that was not there before the question is taken off again, through AuraSkills' own region manager (not part of its published API, which cannot remove a mark). Seen on the sandbox after the change: the log is not marked. If a later version names it otherwise, one warning says so and the mark stays |
 | harm, about another player | PvPToggle 3.0.3 | the question was refused and the actor was told that PvP is off | nothing: that is the guard's own answer |
+| break, about a fire | WorldGuard 7.0.19, read in its code and not run | with its setting `protection.item-durability: false` (not as it ships) WorldGuard mends the item in the main hand of whoever breaks any block, and it does so for the question too: a douse beside a fire the holder may break mends what they hold | nothing. Known, and for the owner to weigh: any plugin that does something with the tool in hand at every block a player breaks does it at this question, before it is taken back. `protection.ask-by-events: [use, tend, harm]` asks no block question by event |
 | use, about a sign, chest, lever, trapdoor | all of the below | nothing | |
 | tend and harm, about a cow or a villager | all of the below | nothing | |
 | tend, about a Shopkeepers shop | Shopkeepers 2.28.1 | no question was asked: its shopkeepers cannot be hurt, and such a creature is left alone | |

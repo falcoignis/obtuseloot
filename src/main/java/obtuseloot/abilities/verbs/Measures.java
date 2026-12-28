@@ -33,14 +33,16 @@ public final class Measures {
         /** How much of its hold on the ground the body has: at a twentieth every block is as ice to it. */
         GRIP(1, true),
         /** How many blocks higher than by itself the body steps up without a jump. */
-        STRIDE(0, true);
+        STRIDE(0, true),
+        /** How many blocks further back than its own a player's view from behind stands. Only their own game shows it. */
+        VIEW(0, false);
         final double own;
         /** Whether a change of it changes how the body moves, for as long as it lasts. */
         final boolean moves;
         Kind(double own, boolean moves) { this.own = own; this.moves = moves; }
     }
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIGHT, HEAVY, WEIGHT_BACK, REACHING, REACH_BACK, SLICK, GRIP_BACK, STRIDING, STRIDE_BACK }
+    public enum Cue { LIGHT, HEAVY, WEIGHT_BACK, REACHING, REACH_BACK, SLICK, GRIP_BACK, STRIDING, STRIDE_BACK, DRAWN_BACK, VIEW_BACK }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -99,7 +101,7 @@ public final class Measures {
         /** What is wanted now. A reach that runs out and one that is worn do not add up: the longer has its way. */
         double wanted() {
             if (until < 0) return kept;
-            return kind == Kind.REACH ? Math.max(timed, kept) : timed;
+            return kind == Kind.REACH || kind == Kind.VIEW ? Math.max(timed, kept) : timed;
         }
     }
 
@@ -168,9 +170,11 @@ public final class Measures {
                     case REACH -> wanted == 0 ? Cue.REACH_BACK : Cue.REACHING;
                     case GRIP -> wanted == 1 ? Cue.GRIP_BACK : Cue.SLICK;
                     case STRIDE -> wanted == 0 ? Cue.STRIDE_BACK : Cue.STRIDING;
+                    case VIEW -> wanted == 0 ? Cue.VIEW_BACK : Cue.DRAWN_BACK;
                 });
             }
-            if (turns) server.moved(body, held.kind.moves ? AHEAD : CHANGE);
+            // Where a player's view stands changes nothing about how they move or what they reach: nobody is told to expect anything.
+            if (turns && held.kind != Kind.VIEW) server.moved(body, held.kind.moves ? AHEAD : CHANGE);
             if (held.shown != held.goal) {
                 double done = Math.min(1, (now - held.began) / (double) EASE);
                 held.shown = done >= 1 ? held.goal : held.from + (held.goal - held.from) * done * done * (3 - 2 * done);

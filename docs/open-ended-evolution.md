@@ -2786,3 +2786,26 @@ in it.
 
 Seeds 1501 to 1512 are used up. The next registered run starts at 1601.
 
+### Round 18 adds three acts that earn nothing in the test world (2026-12-28)
+
+Round 18 adds `vantage`, `gauge` and `douse`, so the grammar has 39 acts and 47 starters. None has a case in the
+test world: nothing there looks at itself from behind, no creature there has health to read, and nothing burns.
+They are carried, inherited and paid for there like any act that earns nothing. Thirteen of the 39 acts earn
+something there and twenty-six earn nothing. The twelfth registered run was made on the state before them (the
+classes of `5c96b34`); what they do to the measures is for the thirteenth to say.
+
+Two things in the test world differ from that plain rule, both found by a review before any registered run had
+these acts, and neither adds worth to anything:
+
+- **Douse is not done there at all** (`ModeledWorld.verb` answers nothing for it). The plugin does and spends
+  nothing where no fire burns within reach, and nothing burns in the test world. Carried like the others, it
+  would have rested its item after every hurt and counted as something done at every click, which the plugin
+  does not do.
+- **Six more acts are one at a time** (`Verb.once`: weight, slide, reach, vantage, gauge, douse, beside stride,
+  hush and bench). An ability that names one of them twice for the same body does the first and leaves the second
+  undone and unpaid, in both worlds (`Sense.sense`). Before, the plugin paid for both and had the second alone.
+  The test world did the same as the plugin: a weight was refused there while an earlier one ran, but two named in
+  one ability were both carried and paid for and the second stood, as two slides or two reaches were. Weight is
+  the only one of the six that earns anything there, so this is the one place where the change can move what a
+  registered run measures: an ability that reads "light, then heavy" for the same body left it heavy before and
+  leaves it light now.

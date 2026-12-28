@@ -13,7 +13,10 @@ import org.bukkit.entity.Player;
  * <p>The five questions are kinds of doing, not kinds of ability, so that a new ability picks the one that fits and
  * every guard is asked the same way:
  * <ul>
- * <li>{@link #mayBuild}: change, place, break, light or grow a block;</li>
+ * <li>building, which has three forms. {@link #mayChange}: light, grow, set down or otherwise change a block, as a
+ * hand with an item would. {@link #mayBreak}: take a block away and put nothing in its place. {@link #mayBuild}:
+ * only whose ground it is, for an act that needs ground its holder may build on and changes none of it. An act
+ * that changes a block asks one of the first two;</li>
  * <li>{@link #mayUse}: work a block as a hand would: a door, a bell, a furnace;</li>
  * <li>{@link #mayTend}: handle a creature gently: call, calm, heal, seat, carry;</li>
  * <li>{@link #mayHarm}: move, hinder or weaken a creature or a player against its will: push, pull, toss, hold, slow,
@@ -27,6 +30,20 @@ public interface Wardens {
     boolean mayTend(Player actor, Entity creature);
     boolean mayHarm(Player actor, Entity target);
     boolean mayEnter(Player actor, Location place);
+    /**
+     * Change a block as a hand with an item would: light it, grow it, set one down. Whoever guards the ground is
+     * asked as for {@link #mayBuild}; besides, the game's own rule for a hand holds, and in adventure mode a hand
+     * changes no block. {@link #mayBuild} by itself asks only whose ground it is, for an act that needs ground the
+     * actor may build on and changes none of it (a likeness set down, loose things drawn in).
+     */
+    default boolean mayChange(Player actor, Block block) { return mayBuild(actor, block); }
+    /**
+     * Take a block away as a hand breaks it, and put nothing in its place. This is asked as a break and not as
+     * {@link #mayBuild}, which asks about the block being put where it is: for a fire that question would be whether
+     * the actor may light one there, which claim plugins answer by rules of their own. The game's rule for a hand
+     * holds here too.
+     */
+    default boolean mayBreak(Player actor, Block block) { return mayBuild(actor, block); }
 
     /** Nobody guards anything: what tests and the test world use. */
     Wardens NONE = new Wardens() {

@@ -26,7 +26,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 
 import static obtuseloot.abilities.effects.DeedsTest.now;
@@ -101,6 +103,18 @@ class MoreVerbsTest {
         @Override public boolean bench(Player player, String kind) { if (opens) { f.did.add("bench " + player + " " + kind); bench = kind; } return opens; }
         @Override public boolean benched(Player player, String kind) { return kind.equals(bench); }
         @Override public void shut(Player player) { f.did.add("shut " + bench); bench = null; }
+        /** How hale each creature is, 1 when nothing else is said; and whose bar stands at the top of the screen. */
+        final Map<LivingEntity, Double> hale = new HashMap<>();
+        LivingEntity gauged;
+        @Override public double hale(LivingEntity body) { return hale.getOrDefault(body, 1.0); }
+        @Override public void gauge(Player viewer, LivingEntity of, double share) { gauged = of; f.did.add("gauge " + of + " " + Math.round(share * 100)); }
+        @Override public void ungauge(Player viewer) { if (gauged != null) f.did.add("ungauge"); gauged = null; }
+        /** The fires about the bearer, nearest first, and those that went out by themselves meanwhile. */
+        final List<org.bukkit.block.Block> fires = new ArrayList<>();
+        final java.util.Set<org.bukkit.block.Block> cold = new java.util.HashSet<>();
+        int looked;
+        @Override public List<org.bukkit.block.Block> burning(Player player, int wide) { looked = wide; return List.copyOf(fires); }
+        @Override public boolean douse(org.bukkit.block.Block fire) { if (!cold.contains(fire)) f.did.add("douse " + fire); return !cold.contains(fire); }
     }
 
     /** A player who can move about, sneak, carry and ride. */
@@ -1035,6 +1049,141 @@ class MoreVerbsTest {
         }
     }
 
+    /**
+     * Round 18. The health of a creature met stands at the top of the holder's screen: it follows the creature's
+     * health, empties when it dies, and goes when its time is up or the creature is out of sight. Nobody is asked.
+     */
+    @Test void aCreaturesHealthStandsAtTheTopOfTheScreenAndGoesWithItsTimeOrTheCreature() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var gauge = f.registry.verbs().get("gauge");
+            assertEquals(java.util.Set.of(Sense.Reach.MET), gauge.skill().reaches());
+            assertEquals("shows you its health as a bar at the top of your screen for 20 s", gauge.says(List.of("20"), false, false));
+            assertEquals("Gauge", gauge.noun(List.of("20")));
+            assertEquals(List.of("5"), gauge.skill().settled(List.of("600")), "a length it cannot have is its shortest");
+            assertFalse(gauge.skill().keeps() || gauge.skill().show());
+            assertTrue(gauge.once(), "one bar for one holder: a second in the same ability is not done and not paid for");
+
+            boolean[] dead = {false}, there = {true};
+            double[] at = {2};
+            var sheep = f.creature("sheep", Sheep.class, EntityType.SHEEP, 2, 0, "isDead", now(() -> dead[0]), "isValid", now(() -> there[0]),
+                    "getLocation", now(() -> new Location(f.world, at[0], 64, 0)), "getHeight", 1.3);
+            shown.hale.put(sheep, 0.75);
+            var act = act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), sheep, Sense.Reach.MET, "20");
+            assertEquals(40 + 20, act.ticks(), "a base and a tick for every second it lasts");
+            assertEquals(List.of(), f.did, "nothing changes before the act is carried out");
+            act.commit().run();
+            assertEquals(List.of("gauge sheep 75", "cue GAUGED"), f.did);
+            assertEquals(List.of(), f.asked, "nothing is done to the creature, so nobody is asked: not after a blow");
+            assertNull(act(f, "gauge", body.player, CLICK, thing(2, 0), sheep, Sense.Reach.MET, "20"), "what the bar shows already is not shown again");
+            assertEquals(List.of(), f.asked, "nor after a click");
+            f.did.clear();
+
+            // It follows the creature's health, and says nothing while that does not change.
+            shown.ticks(10);
+            assertEquals(List.of(), f.did);
+            shown.hale.put(sheep, 0.3);
+            shown.ticks(2);
+            assertEquals(List.of("gauge sheep 30"), f.did);
+            f.did.clear();
+
+            // Another creature takes the bar over, and the first may be read again afterwards.
+            var pig = small(f, "pig", Sheep.class, EntityType.PIG, body, 0.9, 0.9);
+            act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), pig, Sense.Reach.MET, "5").commit().run();
+            assertEquals(List.of("gauge pig 100", "cue GAUGED"), f.did);
+            f.did.clear();
+            shown.ticks(5 * 20 - 1);
+            assertEquals(List.of(), f.did);
+            shown.ticks(1);
+            assertEquals(List.of("ungauge"), f.did, "its time is up");
+            f.did.clear();
+
+            // A creature that dies: the bar empties, stands a moment, and goes.
+            act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), sheep, Sense.Reach.MET, "60").commit().run();
+            f.did.clear();
+            dead[0] = true; there[0] = false;
+            shown.ticks(1);
+            assertEquals(List.of("gauge sheep 0"), f.did);
+            assertNull(act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), sheep, Sense.Reach.MET, "60"), "the dead are not read");
+            f.did.clear();
+            shown.ticks(Bonds.GAUGE_LINGERS - 1);
+            assertEquals(List.of(), f.did);
+            shown.ticks(1);
+            assertEquals(List.of("ungauge"), f.did);
+            f.did.clear(); dead[0] = false; there[0] = true;
+
+            // Out of sight is out of the bar: too far off, hidden, put away by the world, or the holder gone elsewhere.
+            for (Runnable away : List.<Runnable>of(() -> at[0] = Bonds.GAUGED_WITHIN + 3, () -> shown.hidden = thing -> thing == sheep, () -> there[0] = false, () -> shown.bonds.ended(body.player))) {
+                act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), sheep, Sense.Reach.MET, "60").commit().run();
+                f.did.clear();
+                away.run();
+                shown.ticks(1);
+                assertEquals(List.of("ungauge"), f.did);
+                assertNull(shown.gauged);
+                at[0] = 2; shown.hidden = thing -> false; there[0] = true; f.did.clear();
+            }
+            at[0] = Bonds.GAUGED_WITHIN + 3;
+            assertNull(act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), sheep, Sense.Reach.MET, "60"), "not from farther off than anybody makes a creature out");
+            at[0] = 2; shown.hidden = thing -> thing == sheep;
+            assertNull(act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), sheep, Sense.Reach.MET, "60"), "nothing of a creature the holder is to learn nothing of");
+            shown.hidden = thing -> false;
+
+            // Never another player's, never the holder's own, and nothing that is no creature.
+            var other = f.player("Other", 2, 0);
+            assertNull(act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), other, Sense.Reach.MET, "20"), "how another player fares is theirs to tell");
+            assertNull(act(f, "gauge", body.player, AbilityTrigger.ON_STRIKE, SELF, body.player, Sense.Reach.MET, "20"));
+            assertNull(act(f, "gauge", body.player, CLICK, thing(5, 0), f.block("stone", Material.STONE, 5, 0), Sense.Reach.MET, "20"));
+            assertEquals(List.of(), f.did);
+        }
+    }
+
+    /**
+     * Round 18. Fires near the holder go out, each asked about as a block the holder would break; where nothing
+     * burns, or nothing they may touch, nothing is done or spent.
+     */
+    @Test void firesNearTheHolderGoOutOnlyWhereTheirKeeperAllows() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var douse = f.registry.verbs().get("douse");
+            assertEquals(java.util.Set.of(Sense.Reach.HOLDER), douse.skill().reaches());
+            assertEquals("puts out the fires within 3 blocks of you", douse.says(List.of("3"), true, false));
+            assertEquals("Dousing", douse.noun(List.of("3")));
+            assertEquals(List.of("2"), douse.skill().settled(List.of("40")), "a reach it cannot have is its nearest");
+            assertEquals(List.of("6"), douse.skill().settled(List.of("6")), "and six blocks is its widest");
+            assertFalse(douse.skill().keeps() || douse.skill().show());
+            assertTrue(douse.once(), "a second in the same ability would find the fires out already");
+
+            assertNull(act(f, "douse", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "3"), "nothing burns: nothing is done or spent");
+            assertEquals(3, shown.looked);
+            assertEquals(List.of(), f.asked);
+
+            for (int at = 1; at <= 3; at++) shown.fires.add(f.block("fire " + at, Material.FIRE, at, 0));
+            var act = act(f, "douse", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "3");
+            assertEquals(100 + 20 * 3, act.ticks(), "a base and a second for every block of reach");
+            assertEquals(List.of("break", "break", "break"), f.asked, "each fire is asked about as a block the holder would break, not as a fire they would light");
+            assertEquals(List.of(), f.did, "nothing changes before the act is carried out");
+            // One of them went out by itself meanwhile: the others are put out, and it shows once.
+            shown.cold.add(shown.fires.get(1));
+            act.commit().run();
+            assertEquals(List.of("douse fire 1", "douse fire 3", "cue DOUSED"), f.did);
+            f.did.clear(); f.asked.clear();
+
+            // Where the ground is somebody else's the fire is theirs, and nothing is spent on it.
+            f.allow = false;
+            assertNull(act(f, "douse", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "3"));
+            assertEquals(3, f.asked.size());
+            f.allow = true; f.asked.clear();
+
+            // Every one of them went out meanwhile: nothing is shown.
+            shown.cold.addAll(shown.fires);
+            act(f, "douse", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "3").commit().run();
+            assertEquals(List.of(), f.did);
+            body.dead = true;
+            assertNull(act(f, "douse", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "3"));
+            body.dead = false;
+        }
+    }
+
     @Test void aBenchOpensOnlyWhenAskedByAClickAndOnlyBeforeFreeEyes() throws Exception {
         try (var f = new Fixture(); var shown = new Shown(f)) {
             var body = bearer(f);
@@ -1277,7 +1426,7 @@ class MoreVerbsTest {
             assertEquals(java.util.Set.of("Shepherd's Shoulders", "Borrowed Legs", "Drover's Line", "Shed Skin", "Second Thoughts", "Falconer's Arrow", "Gravity Well",
                     "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air",
                     "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye", "Hunter's Bearing", "Thin Walls",
-                    "Goat Path", "Held Breath", "Journeyman's Bench"), names);
+                    "Goat Path", "Held Breath", "Journeyman's Bench", "Crow's Nest", "Farrier's Eye", "Cold Hearth"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
         }

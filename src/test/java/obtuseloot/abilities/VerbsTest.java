@@ -167,7 +167,8 @@ class VerbsTest {
         var sense = StoredAbilities.definition(StoredAbilities.entry(catalog.templateById(obtuseloot.abilities.effects.SenseEffect.ID)), catalog); // as the generator hands it over: chosen, not yet anything
         var random = new Random(9);
         var sword = new TreeSet<String>(); var helmet = new TreeSet<String>(); int telling = 0;
-        for (int birth = 0; birth < 600; birth++) {
+        // 2,400 births since round 18 (600 before): with nine acts that can be kept, 600 no longer drew every one of them for a helmet.
+        for (int birth = 0; birth < 2400; birth++) {
             var held = inheritance.begin(sense, item(EquipmentArchetype.IRON_SWORD), random).sense();
             assertEquals(1, held.tell().size());
             if (held.tell().getFirst().act() == null) telling++; else sword.add(held.tell().getFirst().act());
@@ -175,8 +176,8 @@ class VerbsTest {
             if (worn.input() == Sense.WORN) helmet.add(worn.tell().getFirst().act());
         }
         assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
-        assertTrue(telling > 60, "and many still find and tell: " + telling);
-        assertEquals(Set.of("give", "hush", "lantern", "reach", "show", "size", "sky", "tint"), helmet, "what is worn keeps up what can be kept");
+        assertTrue(telling > 240, "and many still find and tell: " + telling);
+        assertEquals(Set.of("give", "hush", "lantern", "reach", "show", "size", "sky", "tint", "vantage"), helmet, "what is worn keeps up what can be kept");
         // A review of round 17 found that an act which is done only on a click (a bench), drawn for another occasion, left
         // a plain reading of the holder alone in its place: an item whose first ability told its holder where they stand,
         // which is never told. Such a reading looks around the holder, as every plain reading of the holder does.

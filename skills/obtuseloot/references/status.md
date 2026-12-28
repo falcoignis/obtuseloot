@@ -1,5 +1,49 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: round 18: a view from further back, a creature's health as a bar, and nearby fires put out; reviewed four times
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **What:** three more plain acts. `vantage` (starter "Crow's Nest", helmet, worn): the holder's own view from
+  behind stands 2 to 12 blocks further back, for a time or while worn. `gauge` ("Farrier's Eye", on a blow): the
+  health of a creature the holder met stands as a bar at the top of the holder's own screen, never a player's.
+  `douse` ("Cold Hearth", on being hurt): fires burning in the open within 2 to 6 blocks go out, at most 24, each
+  asked about. The grammar has 39 acts and 47 starters. Two acts written first (an outline through walls, crops
+  grown at a touch) were taken out as doubles of Marking Strike and Nurture.
+- **What the reviews changed beyond the three acts** (`docs/abilities-that-act.md`, "What the reviews found"):
+  - A block that is only taken away is asked about as **broken**, not placed (`Ask.breaking`): WorldGuard
+    `testBlockBreak`, GriefDefender `canBreak`, GriefPrevention's own `allowBreak`, everybody else a
+    `BlockBreakEvent` that is taken back. Before, douse asked whether the holder may light a fire.
+  - **GriefPrevention is asked its own silent questions about a placement and a break.** Where it lets nobody
+    build outside a claim, a refused ability no longer brings its red line into the holder's chat at every try.
+    That fault was on `main` before this round for every ability that asks about building.
+  - **In adventure mode no ability changes or takes away a block** (douse, Kindle, Nurture and the like), as the
+    game refuses a hand there. This is new behaviour for abilities that were on `main` already. Acts that only ask
+    whose ground it is (lure, gather) are not touched by it.
+  - **Six more acts are one at a time** (`Verb.once`): weight, slide and reach from round 14 with vantage, gauge
+    and douse. An ability that names one twice for the same body does and pays for the first only. Before, both
+    were paid for and the second stood.
+  - In the test world douse is never done (nothing burns there).
+- **Verified:** quick tier 1,298 tests, slow tier 56, both passing. On Purpur 26.2 with two protocol players: 15
+  new checks alone (R18-1 to R18-15) and G11 to G14 beside WorldGuard and GriefPrevention, all passing on the final
+  build; every check added after a review (R18-11 to R18-15, G12 to G14) first failed on the build before its fix.
+  The whole kit on the final build: files 399 of 399, MySQL 399 of 399, **SQLite 398 of 399**, storage passing on
+  all three, guards 45 of 45 beside WorldGuard and 49 of 49 beside GriefPrevention.
+- **One failed check, kept as a finding:** `C3:entities` on SQLite. One dropped item was in the world three and a
+  half seconds after `/ol ecosystem map` that was not there before. The check counts every entity in the world and
+  this run's world held four wild chickens; an egg is the likeliest cause and is not shown, because the list did
+  not say what the item was. It does now. The expectation is unchanged, the same check passed on files and MySQL,
+  and three reruns of the scenario by itself passed in a world without animals (the kit's README has it).
+- **Not verified:** how any of it looks on a real screen; anything beside an anticheat, beside GriefDefender, or
+  beside a plugin that acts on every block a player breaks (a break question is such an event until it is taken
+  back; one case is written down from WorldGuard's code, with a setting that is not its default); Kindle,
+  Nurture and gather in adventure mode on a server (unit tests only).
+- **Set by me, for the owner to change:** vantage only further back; gauge creatures only, from no farther than 48
+  blocks; douse at most 24 fires and leaves campfires, candles and lava; the three costs; adventure mode refusing
+  every block-changing ability; the break question asked by event as well as directly.
+- **For the thirteenth registered run:** it is the first on a state with these three acts, and the first where a
+  second weight in one ability is left undone (`docs/open-ended-evolution.md`, the round-18 note). Seeds from 1601.
+
 ## 2026-12-28: the twelfth registered evolution run: every row passes with 36 acts; not behind the kit in any world; finding in the living world is 53 percent behind
 
 No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.

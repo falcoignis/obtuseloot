@@ -326,6 +326,7 @@ abilities:
     # added by the plugin. The defaults are set by hand. To change one, give its base cost here, for example:
     #   verb_push: { recovery-ticks: 40 }    # also verb_toss 40, verb_hold 40, verb_give 40, verb_tint 40, verb_size 60,
     #                                        # verb_beacon 40, verb_window 60, verb_stride 80, verb_hush 100, verb_bench 100,
+    #                                        # verb_vantage 60, verb_gauge 40, verb_douse 100,
     #                                        # verb_put 60, verb_slide 60, verb_reach 60, verb_guide 40, verb_tether 60,
     #                                        # verb_gather 60, verb_mimic 60, verb_view 100, verb_carry 100,
     #                                        # verb_lantern 100, verb_follow 100, verb_sky 100, verb_bounce 100,
@@ -340,7 +341,7 @@ abilities:
 # whatever guards that ground, and does nothing when the answer is no. docs/protection.md says what is asked and how.
 # hooks: ask WorldGuard, GriefPrevention and GriefDefender directly when they are installed. Nothing happens without them.
 # ask-by-events: ask every other claim or region plugin the way they all understand, by the event of the same thing
-#   done by hand (a block placed, a block or a creature clicked, a blow of no damage). The event is taken back before
+#   done by hand (a block placed or broken, a block or a creature clicked, a blow of no damage). The event is taken back before
 #   plugins that only watch can count it. Some plugins react to such a question all the same (docs/protection.md
 #   lists what was seen). true asks about everything, false about nothing, and a list asks only about those kinds of
 #   act, as in [harm] or [build, harm]: build, use, tend, harm. A plugin without a direct hook is not asked about

@@ -389,8 +389,8 @@ highest block; `LocalInheritancePool.prune` runs once a tick.
 
 ## 3d. Where the later verbs keep what they do (rounds 9 to 14, 2026-12-27)
 
-Section 3b describes round 6 and its counts are history. As of round 17 `Verbs` registers 36 verbs and
-`AbilityRegistry.starters()` has 44 programs; the status file has each round. Most verbs added after round 6 are in
+Section 3b describes round 6 and its counts are history. As of round 18 `Verbs` registers 39 verbs and
+`AbilityRegistry.starters()` has 47 programs; the status file has each round. Most verbs added after round 6 are in
 `abilities/verbs/MoreVerbs`. What they begin is kept by three classes, each written against a small `Server`
 interface of its own so that it is tested without a server, and each implemented by `Stage`, which is still the
 only class that touches the server for a verb:
@@ -449,6 +449,34 @@ Round 17 (stride, hush, bench) added four things that later verbs can use:
   turns on whoever struck it only after the blow. `Stride.turned` leaves out the reason `TEMPT`: the game fires
   the same event for a cow that follows wheat. Do not ask the game what kind of creature may turn on somebody:
   on Purpur a cow has the attack-damage attribute and a target goal, and a chicken the goal to strike back.
+
+Round 18 (vantage, gauge, douse):
+
+- **Vantage** is one more `Measures.Kind` (`VIEW`, `obtuseloot:view`, the game's `CAMERA_DISTANCE`). Like a reach it
+  is lent or kept and the further of the two has its way. It is the one measure for which nobody is told to
+  expect a move (`Measures.tick` leaves `server.moved` out for it).
+- **Gauge** is kept in `Bonds` (`mayGauge`, `gauging`, `gauge`, `gauges`), one per holder. `Stage` keeps the
+  bar itself (`Gauged`, an Adventure boss bar under `Entity.name()`), beside the plugin's own notices, which are
+  Bukkit bars. `Bonds.ended` and `Bonds.stop` take it down.
+- **Douse** is the first verb that changes blocks. `Stage`'s `burning` looks only at loaded chunks and returns at
+  most `Bonds.FIRES`; the verb asks `Ask.breaking` for each before anything is spent, and `douse` looks again at
+  each block before it takes the fire away.
+- **A block that is only taken away asks `Ask.breaking`, not `Ask.build`** (`Wardens.mayBreak`,
+  `Hook.allowsBreaking`, a `BlockBreakEvent` through `Questions`). `Ask.build` asks about the block as placed
+  where it is, and for a fire that is the question whether one may be lit. A listener of ours on
+  `BlockBreakEvent` skips `Questions.asked(event)`.
+- **The build question has three forms** (`ServerWardens.Form`): `Ask.build` asks only whose ground it is, for an
+  act that changes no block (lure, gather); `Ask.change` is a block changed as a hand would change it and is what
+  `Deed.mayBuild` and Gentle Harvest ask; `Ask.breaking` is a block taken away. The last two are refused for a
+  holder in adventure mode, as the game refuses their hand. A new act that changes a block asks `Ask.change` or
+  `Ask.breaking`. The tests' stand-in for the guards (`DeedsTest`) records "build", "change" and "break", so an
+  expectation there says which form an act asks. GriefPrevention is asked about a placement and a break with its
+  own `allowBuild` and `allowBreak`, which say nothing to the player.
+- **`Verb.once()` is true for every act that refuses while one of its own runs** or that a second of would find
+  nothing left for: bench, hush, stride, weight, slide, reach, vantage, gauge, douse (`AskedReachTest` lists
+  them). A new such verb says `once()` too, or an ability that names it twice pays for both.
+- Before adding a verb, read the hand-made list in `AbilityRegistry` (`deed(...)`): two verbs written for this
+  round were the same thing as Marking Strike and Nurture and were taken out.
 
 Two rules that hold for all three. A player whose movement the plugin changes is marked through
 `movement/Moved.mark` for as long as it lasts, and that is all an anticheat is ever told (`docs/protection.md`).

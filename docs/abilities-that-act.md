@@ -938,6 +938,178 @@ Not seen: how any of it looks or sounds on a real screen (no graphical client wa
 anticheat. What is said above about the moment between a crouch and the server's answer, and about the clicks the
 look a tick later cannot tell apart, is from the game's own code and was not measured.
 
+## A view from further back, a creature's health read, and fires put out (2026-12-28)
+
+Three more plain acts, each done with something the game itself has: its measure of where a player's view from
+behind stands, its bars at the top of the screen, and the fires it lets anybody beat out by hand. Nothing has to be
+downloaded.
+
+Two others were written first and taken out again before they were built: an outline seen through walls, and crops
+that grow at a touch. Both are already there as hand-made abilities (Marking Strike, Nurture), and a second way to
+the same thing is not variety.
+
+**vantage** (Crow's Nest, helmet, worn). The holder's view from behind stands 2 to 12 blocks further back, for 10 to
+120 seconds or for as long as the item is worn. It is the game's own measure for that view (four blocks, unless
+something changed it), added to and eased in and out as the other measures are, and only the plugin's own change to
+it is ever taken away. Only the holder's own game makes anything of it, and only while they look at themselves from
+behind or from the front: seen from their own eyes nothing changes, and nobody else sees any difference in it
+(its beginning and its end are sounded and shown as any act's are). The game
+keeps the view out of walls as it always does. Of two that want it further back the further has its way, a nearer
+one than what stands already is not begun and costs nothing, and one that runs out leaves what is worn. An ability
+that names it twice sets the first and pays for one. It is over at the holder's death, when they change world (what
+is worn comes again in the new one), when they leave, and when the plugin stops. Nothing moves, so no other plugin
+is told to expect a move.
+
+**gauge** (Farrier's Eye, on a blow). The health of a creature the holder met stands as a bar at the top of the
+holder's screen for 5 to 60 seconds, under the creature's name as the holder's own game has it in their language.
+It has ten notches, is green above half, yellow above a fifth and red below, and follows the creature's health down
+and up. When the creature dies the bar empties, stands a second and a half and goes; it also goes when its time is
+up, when the creature is more than 48 blocks off or in another world, when the world puts the creature away, when
+the creature hides, and when the holder dies, changes world or leaves. One at a time: another creature takes the
+bar over, the creature it stands for already is not read again, which would be paid for and change nothing, and an
+ability that names it twice shows the first and pays for one.
+
+Only the holder is shown it and nothing is done to the creature, so nobody is asked, after a blow or after a click.
+It is never another player's health: how a player fares is theirs to tell, and many servers forbid the tools that
+show it. It is not given for an armor stand, for the dragon or the wither (the game gives those a bar of their own),
+or for anything the holder is to learn nothing of: a creature they may not see, or one that is unseen. It shows the
+share of full health and no numbers, and it does not show what a golden apple adds on top. It stands beside the
+plugin's own line at the top of the screen and beside any other plugin's bars; the game stacks them.
+
+**douse** (Cold Hearth, on being hurt). The fires burning in the open within 2 to 6 blocks of the holder go out: the
+game's fire and soul fire, on the ground and on walls, the nearest first and no more than 24 at once. Nothing that
+is kept: no campfire, candle, lantern or furnace, no lava, and nothing that burns on a creature or on the holder.
+Each fire is asked about as a block the holder would break by hand, and one they may not break burns on. It is not
+asked about as a block they would change, which is the question for everything else an ability does to a block: a
+fire "placed" is a fire lit, and guards answer that by rules about lighting fires (`docs/protection.md`). A holder
+in adventure mode puts out nothing, as their hand would not. Where nothing burns within reach, or nothing the
+holder may break, nothing is done and nothing is spent, so an ability that answers every blow costs only when there
+was a fire. Each fire leaves a puff of smoke, and the act is sounded and
+shown once.
+
+It is the first act that changes blocks. What it takes away is only what anybody takes away with a hand, and it
+looks only at ground that is already there: it never makes the world fetch any. A burning forest is not one act's
+work; 24 fires and the item's rest see to that.
+
+Each has a permission of its own (`obtuseloot.verb.vantage`, `obtuseloot.verb.gauge`, `obtuseloot.verb.douse`), which
+everybody has unless it is taken away, and a rest that a server may set (`verb_vantage`, `verb_gauge`, `verb_douse`).
+
+### Seen on a server
+
+Seventeen checks (R18-1 to R18-14, G11 twice and G12) on Purpur 26.2 with two protocol players; the kit's README
+has each with its evidence.
+
+- **Vantage.** Worn, the holder's view from behind stood at 8 blocks where it stood at 4, their own game was told
+  of the change seven times on the way there and never downward, and the other player's stayed at 4. A further one
+  begun by a sneak stood at 14 for its time and left the worn 8; a nearer one was not begun and cost nothing; taken
+  off, the view stood at 4.
+- **Gauge.** A struck cow of ten health: the holder's game was shown one bar under the cow's name with ten notches,
+  full and green with the blow, at six tenths a tick later; struck again, the same bar stood at two tenths and red;
+  ten seconds after the first blow it went. The other player's game was told of no bar at all. A cow of one health
+  died of the blow: its bar appeared, was emptied at once, and went a second and a half later.
+- **Douse.** Fire on netherrack two and three blocks off and soul fire two blocks to the side were air after a
+  sneak; fire five blocks off burned on and a lit campfire stayed lit. A second try with nothing in reach cost
+  nothing.
+- **Beside WorldGuard and beside GriefPrevention.** A fire on guarded ground burned on, nothing was spent and the
+  holder was told nothing; outside, it went out. With WorldGuard's `lighter` flag denied for the whole world, and
+  with GriefPrevention forbidding fires lit near other players and the other player beside the fire, it went out
+  all the same and the holder was told nothing.
+- **After the second review.** Two fires were asked about as two blocks broken and never as a placement, and no
+  watching plugin saw a break. In adventure mode the fire burned on and nothing was spent; back in survival it went
+  out. An ability naming a view of 12 blocks and then one of 2 set the view 12 further back; one naming a bar for
+  20 seconds and then for 5 still showed it after seven.
+
+Not seen: how any of it looks on a real screen (no graphical client was used), that a bar stands for no player, no
+hidden creature and none farther off than 48 blocks (unit tests only), and anything beside an anticheat.
+
+### What the reviews found
+
+**The first** read the round before it was compiled and found six things, none of them about what the acts do: a
+name used twice in one class, two values a test could not reach, three test expectations that took a dial out of
+its range for its nearest value where the grammar takes its first, a live check that could never be true, another
+that waited for a line the plugin sends only after a click, and one sentence here about the game that was wrong.
+
+**The second** read the compiled round against the game's own code and the two claim plugins, and found five:
+
+1. **Douse asked whether the holder may light a fire.** It asked about each fire as every other act asks about a
+   block it changes, as the block placed where it is. For a fire that is the question about lighting one.
+   GriefPrevention, as it ships for worlds without fights between players, refuses a fire lit within three blocks
+   of another player and says so in red in the holder's chat, once for each fire and again at every hurt;
+   WorldGuard answers by its `lighter` flag, so a region with `lighter deny` kept its owner's douse from working
+   and one with `lighter allow` let a stranger's work. A block that is only taken away is now asked about as
+   broken (`docs/protection.md`).
+2. **Vantage and gauge named twice in one ability were paid for twice** and the second alone was had. They say
+   now what stride, hush and bench say, that a body has one at a time. Weight, slick ground and a longer reach,
+   from round 14, had the same gap and are closed with them, and douse too, whose second would find the fires out.
+3. **Douse worked for a holder in adventure mode,** whose hand breaks nothing. The rule now holds for every act
+   that changes a block or takes one away.
+4. **The test world let douse be done** where the plugin never would (`docs/open-ended-evolution.md`).
+5. This document left out that a vantage that runs out ends when its holder changes world.
+
+Each of the first three has checks that fail on the build before the fixes and pass after (R18-11 to R18-14, and
+G12 beside each claim plugin; the kit's README has the table).
+
+**The third** read those fixes and found five more:
+
+1. **The adventure rule stopped two acts that change no block.** It stood where every question about building
+   passes, and a likeness set down (lure) and loose things drawn in (gather) ask that question only to learn whose
+   ground it is. In adventure mode the likeness was refused, and gather was paid for and begun and then drew
+   nothing. The question about building has three forms now: whose ground it is, a block changed as a hand would
+   change it, and a block taken away. The game's rule for a hand holds for the last two only.
+2. **Beside GriefPrevention, where it lets nobody build outside a claim, each fire still wrote a red line** to
+   the holder, since the direct question looked only at claims and the event that followed got GriefPrevention's
+   refusal for unclaimed ground with its message. GriefPrevention's own silent question about a break is asked now.
+3. **A question about a break is acted on by plugins that do something at every block broken** before it is taken
+   back. Nothing is changed for that; it is written down under the known limits and in `docs/protection.md`.
+4. The check beside GriefPrevention depended on a setting kept outside the repository. It sets it itself now.
+5. One sentence in `docs/open-ended-evolution.md` about the test world was wrong.
+
+The first two have checks that fail on the build before these fixes (R18-15, G13).
+
+**The fourth** read that answer, found no fault in what it does, and four smaller things:
+
+1. No test told which form of the question about building an act asks, so an act put on the wrong form would have
+   passed every test. The tests' stand-in for the guards answers the forms by different names now.
+2. The check for unclaimed ground (G13) would have passed if the douse was never tried. It now reads what was
+   asked and tries again once building is free.
+3. Left over from before this round: a question about building got the same red line from GriefPrevention on
+   unclaimed ground where it requires claims, and a likeness for a hurt holder got it at every hurt.
+   GriefPrevention's own silent question about a placement is asked now, as for a break (G14, which fails on the
+   build before).
+4. The list of questions in the code and the table in `docs/protection.md` still named one question for every
+   change of a block. Both name the three forms, and Gentle Harvest, which was safe only by its own check for
+   survival mode, asks the form for a block changed.
+
+### Set by me, for the owner to change
+
+- Vantage only ever sets the view further back, never nearer. A nearer view would be a second act.
+- Gauge reads creatures only, never players, and nobody is asked. A server that wants it for players too would need
+  the owner's word and the leave of whoever guards the place.
+- Gauge reads from no farther than 48 blocks, and an emptied bar stands a second and a half.
+- Douse puts out at most 24 fires at once, and leaves campfires, candles and lava alone.
+- The costs: vantage 60 ticks and one for every second, gauge 40 and one for every second, douse 100 and twenty for
+  every block of reach.
+
+### Known limits
+
+- Vantage does nothing for a holder who plays from their own eyes, and the plugin cannot know which view a player
+  has chosen. The item says "your view from behind".
+- A view from further back sees a little more around corners, as the game's own view from behind already does.
+  A server that minds can refuse `obtuseloot.verb.vantage`.
+- A fire put out by douse is not announced as a block broken by the holder, which is how the game announces a
+  fire beaten out by hand. So a plugin that keeps a record of who changed which block does not record these fires.
+  Whoever guards the ground is asked about each, and with `protection.ask-by-events` on that question is the event
+  of a hand breaking the fire, taken back once it is answered. A plugin that acts on such events before they are
+  taken back hears up to 24 of them in one tick; an anticheat that counts blocks broken in a tick from those events
+  could take that for a cheat, and a plugin that does something with the tool in hand at every block a player
+  breaks does it for each fire (`docs/protection.md` has one such case, read in WorldGuard's code). Not tried
+  beside any anticheat or any such plugin. `protection.ask-by-events: [use, tend, harm]` leaves
+  questions about blocks to the direct hooks.
+- A douse that was refused says nothing unless a click asked for it: the plugin tells a holder that they may not
+  do something only in answer to a click.
+- Gauge shows the creature's health as the server has it. A plugin that gives creatures health of its own kind, kept
+  somewhere else, is not read.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

@@ -63,7 +63,7 @@ public final class GentleHarvestEffect implements LiveAbilityEffect {
 
         // Whoever guards this ground is asked before anything stands there. Refused, the harvest goes as if the item had
         // no such ability: nothing is tried, and nothing is counted against it.
-        if (!obtuseloot.protection.Ask.build(player, block)) {
+        if (!obtuseloot.protection.Ask.change(player, block)) {
             return new AbilityExecutionResult(definition.id(), definition.mechanic(), context.trigger(),
                     context.artifact().getArtifactStorageKey(), context.artifact().getOwnerId(), AbilityExecutionStatus.SUPPRESSED,
                     AbilityOutcomeType.CROP_REPLANT, false, obtuseloot.protection.Ask.REASON, null);

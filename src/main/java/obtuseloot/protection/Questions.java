@@ -4,6 +4,7 @@ import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -56,6 +57,8 @@ public final class Questions implements Listener {
     // Every handler runs last and on cancelled events too: the answer is whatever the event says by then.
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBuild(BlockPlaceEvent event) { if (hear(event, built(event))) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBreak(BlockBreakEvent event) { if (hear(event, !event.isCancelled())) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR)
     public void onUse(PlayerInteractEvent event) { if (hear(event, used(event))) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR)
