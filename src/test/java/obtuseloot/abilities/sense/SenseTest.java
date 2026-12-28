@@ -697,7 +697,7 @@ class SenseTest {
         }
         /** Acts of which one body has one at a time. */
         final Set<String> single = new TreeSet<>();
-        @Override public boolean once(String name) { return single.contains(name); }
+        @Override public String single(String act) { return single.contains(act) ? act : null; }
         /** What is being kept up right now. */
         final Set<String> up = new TreeSet<>();
         @Override public Sense.Kept keep(String name, List<String> args) {

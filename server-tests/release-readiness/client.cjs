@@ -1913,7 +1913,9 @@ async function play() {
     // R17-33: another plugin lets the holder open no screen. Nothing opens, and nothing is shown or sounded as if it had.
     await request('case', { role: 'r17-bench-refused' }); await place(.5, 30.5); await feat('refused', 'on_block_inspect tell holder.do-bench-loom'); await request('refuse'); await sleep(900);
     A.window = null; let tones = A.notes.length; await A.click(2, 63, 0); await sleep(700); s = await request('snapshot'); await request('refuse', { on: false });
-    expect('R17-33:a-bench-another-plugin-refused-is-not-shown-or-sounded-as-opened', me(s).open === 'CRAFTING' && A.window === null && heard(A, tones, 'block.wooden_trapdoor.open', 1.2) === 0,
+    // Changed 2026-12-28 after the second review, before its next run: it also asks that the item rests, as every run so far recorded.
+    // Whether a screen will be let open cannot be asked without opening it, so a refused one costs the rest; this keeps that choice in sight.
+    expect('R17-33:a-bench-another-plugin-refused-is-not-shown-or-sounded-as-opened', me(s).open === 'CRAFTING' && A.window === null && heard(A, tones, 'block.wooden_trapdoor.open', 1.2) === 0 && rests(s, 'refused'),
       { open: me(s).open, sounded: heard(A, tones, 'block.wooden_trapdoor.open', 1.2), rests: rests(s, 'refused') });
     // R17-34: a grindstone stays where it was opened: five blocks on it is open, ten blocks on it has closed.
     await request('case', { role: 'r17-bench-grindstone' }); await place(.5, 30.5); await feat('whet', 'on_block_inspect tell holder.do-bench-grindstone'); await sleep(900);
@@ -1952,6 +1954,36 @@ async function play() {
     await request('case', { role: 'r17-hush-told' }); await place(.5, 30.5); await request('state', { health: 20 }); await request('at', { x: 3, y: 64, z: 0, data: 'minecraft:sculk_sensor' }); await feat('polite-hush', 'on_sneak tell holder.do-hush-5'); await sleep(900);
     await quiet(); await A.sneak(true); await A.sneak(false); await sleep(500); await request('hurt', { type: 'generic', amount: 1 }); const hushed = await hears(3, 64, 5); s = await request('snapshot');
     expect('R17-40:nothing-is-called-off-for-anybody-but-sculk-and-wardens', hushed.every(p => p === 'inactive') && s.silenced === 0, { hushed, silenced: s.silenced });
+    // R17-41 to R17-44: after the second review (2026-12-28), written before their first run; each is first run on the build from before
+    // those fixes and has to fail there.
+    // R17-41: crouching with the item in hand, a click on a chest is for the item, as the game itself has it: the chest stays shut and
+    // the bench opens. Before, every block that answers clicks at all took the click, whether the game let it answer or not.
+    await request('case', { role: 'r17-bench-crouch' }); await place(.5, 30.5); await request('at', { x: 2, y: 64, z: 0, data: 'minecraft:chest' }); await feat('crouch', 'on_block_inspect tell holder.do-bench-loom'); await sleep(900);
+    await A.sneak(true); await A.click(2, 64, 0); await sleep(600); s = await request('snapshot'); const crouching = { open: me(s).open, rests: rests(s, 'crouch') }; if (A.window) await A.close(); await A.sneak(false); await sleep(300);
+    expect('R17-41:crouching-a-click-on-a-chest-is-the-items-and-opens-the-bench', crouching.open === 'LOOM' && crouching.rests, crouching);
+    // R17-42: a fishing rod in the other hand. The click casts it, which uses nothing up and wears nothing; it opens no bench.
+    // As a player's own game sends it: for each hand the click on the block and, since that did nothing, the use of what the hand holds.
+    await request('case', { role: 'r17-bench-rod' }); await place(.5, 30.5); await feat('angler', 'on_block_inspect tell holder.do-bench-workbench'); await request('offhand', { type: 'FISHING_ROD' }); await sleep(900);
+    A.window = null;
+    for (const hand of ['main_hand', 'off_hand']) {
+      A.client.write('block_place', { hand, location: { x: 2, y: 63, z: 0 }, direction: 1, cursorX: .5, cursorY: 1, cursorZ: .5, insideBlock: false, worldBorderHit: false, sequence: ++A.sequence });
+      A.client.write('use_item', { hand, sequence: ++A.sequence, rotation: { x: 0, y: 0 } });
+    }
+    await sleep(900); s = await request('snapshot');
+    expect('R17-42:a-click-that-casts-the-rod-in-the-other-hand-opens-no-bench', me(s).hook === true && me(s).open === 'CRAFTING' && A.window === null && !rests(s, 'angler'), { hook: me(s).hook, open: me(s).open, rests: rests(s, 'angler') });
+    if (A.window) await A.close(); await sleep(300);
+    // R17-43: a stride is done to no player but its holder. The other player is struck, and steps as they did.
+    await request('case', { role: 'r17-stride-other' }); await place(.5, 2.5); await request('state', { player: 'OLBeta', health: 20 }); await feat('shover', 'on_strike tell target.do-stride-2-10'); await sleep(900);
+    await A.attack(B.entityId); await sleep(700); s = await request('snapshot');
+    expect('R17-43:a-struck-player-is-given-no-stride', near(s.players.OLBeta.attributes.step_height, .6) && s.players.OLBeta.health < 20 && !rests(s, 'shover'),
+      { step: s.players.OLBeta.attributes.step_height, health: s.players.OLBeta.health, rests: rests(s, 'shover') });
+    // R17-44: a crouch while a stride lasts is no end of it and is sounded to nobody. The other player hears it begin, which shows that
+    // they would hear the rest, and then hears nothing through three crouches.
+    await request('case', { role: 'r17-stride-taps' }); await place(.5, 4.5); await feat('tapper', 'on_sneak tell holder.do-stride-2-20'); await sleep(900);
+    tones = B.notes.length; await A.sneak(true); await A.sneak(false); await sleep(1200); const begun = heard(B, tones, 'entity.horse.step', 1.3), strode = me(await request('snapshot')).attributes.step_height;
+    tones = B.notes.length; for (let tap = 0; tap < 3; tap++) { await A.sneak(true); await A.sneak(false); } await sleep(900); s = await request('snapshot');
+    const taps = { begun, strode, back: heard(B, tones, 'entity.horse.land', .9), again: heard(B, tones, 'entity.horse.step', 1.3), after: me(s).attributes.step_height };
+    expect('R17-44:a-crouch-during-a-stride-is-sounded-to-nobody', begun === 1 && near(strode, 2.1) && taps.back === 0 && taps.again === 0 && near(taps.after, 2.1), taps);
     // R17-47 and R17-48: a warden. New with the fixes and written before its first run; no control, because the build before heard nothing
     // of a hushed player at all (R17-48 has since been made to ask that the sound was offered to the warden and called off, which the
     // build before never did). What it shows is that the narrower way still reaches a warden, which hears from its head and stands in

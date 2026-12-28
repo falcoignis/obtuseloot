@@ -88,12 +88,14 @@ public final class Measures {
         final LivingEntity body;
         final Kind kind;
         double timed, kept, from, goal, shown;
+        /** What was wanted when its beginning or end was last shown: a crouch between the two is shown to nobody. */
+        double said;
         long until = -1, began;
         /** Whether falls do not hurt the body on this one's account. */
         boolean soft;
         /** For a lighter player: how high they were a tick ago, and how far they came down in that tick (less than nothing while they rise). */
         double at = Double.NaN, fell;
-        Lent(LivingEntity body, Kind kind) { this.body = body; this.kind = kind; timed = kept = from = goal = shown = kind.own; }
+        Lent(LivingEntity body, Kind kind) { this.body = body; this.kind = kind; timed = kept = from = goal = shown = said = kind.own; }
         /** What is wanted now. A reach that runs out and one that is worn do not add up: the longer has its way. */
         double wanted() {
             if (until < 0) return kept;
@@ -119,6 +121,17 @@ public final class Measures {
         var held = lent.computeIfAbsent(new Key(body.getUniqueId(), kind), first -> new Lent(body, kind));
         held.timed = value; held.until = now + ticks;
     }
+    /**
+     * A player has begun to crouch: a stride of theirs is their own step now, and not only at the next tick. Their own
+     * game holds them at an edge by the step it was last told of, so every tick that it is told sooner counts.
+     */
+    public void crouch(LivingEntity body) {
+        var held = lent.get(new Key(body.getUniqueId(), Kind.STRIDE));
+        if (held == null || held.shown == held.kind.own) return;
+        held.from = held.shown = held.goal = held.kind.own; held.began = now - EASE;
+        server.set(body, held.kind, held.shown);
+        server.moved(body, CHANGE);
+    }
     /** For as long as an item is worn. Of two that want one, whoever calls has chosen; each takes back only its own. */
     public Runnable keep(Player player, Kind kind, double value) {
         var key = new Key(player.getUniqueId(), kind);
@@ -142,18 +155,25 @@ public final class Measures {
             // them walk off the ledges it kept them on, so whoever crouches steps as they always did, and at once.
             boolean crouched = held.kind == Kind.STRIDE && server.crouched(body);
             double want = crouched ? held.kind.own : held.wanted();
-            if (want != held.goal) {
+            boolean turns = want != held.goal;
+            if (turns) {
                 held.from = held.shown; held.goal = want; held.began = crouched ? now - EASE : now;
                 // Lighter: no fall hurts from the moment it begins. Heavier, or its own again: falls are what they were.
                 if (held.kind == Kind.WEIGHT && want < 1 && !held.soft) { held.soft = true; server.unhurt(body, true); }
+            } else if (crouched && held.shown != held.goal) held.began = now - EASE;   // crouching while it eases out: their own at once all the same
+            // Its beginning and its end are shown and sounded. A crouch in between is neither: whoever taps the key
+            // would otherwise sound it to everybody near, twenty times a second and for nothing.
+            double wanted = held.wanted();
+            if (wanted != held.said) {
+                held.said = wanted;
                 server.cue(body, switch (held.kind) {
-                    case WEIGHT -> want == 1 ? Cue.WEIGHT_BACK : want < 1 ? Cue.LIGHT : Cue.HEAVY;
-                    case REACH -> want == 0 ? Cue.REACH_BACK : Cue.REACHING;
-                    case GRIP -> want == 1 ? Cue.GRIP_BACK : Cue.SLICK;
-                    case STRIDE -> want == 0 ? Cue.STRIDE_BACK : Cue.STRIDING;
+                    case WEIGHT -> wanted == 1 ? Cue.WEIGHT_BACK : wanted < 1 ? Cue.LIGHT : Cue.HEAVY;
+                    case REACH -> wanted == 0 ? Cue.REACH_BACK : Cue.REACHING;
+                    case GRIP -> wanted == 1 ? Cue.GRIP_BACK : Cue.SLICK;
+                    case STRIDE -> wanted == 0 ? Cue.STRIDE_BACK : Cue.STRIDING;
                 });
-                server.moved(body, held.kind.moves ? AHEAD : CHANGE);
             }
+            if (turns) server.moved(body, held.kind.moves ? AHEAD : CHANGE);
             if (held.shown != held.goal) {
                 double done = Math.min(1, (now - held.began) / (double) EASE);
                 held.shown = done >= 1 ? held.goal : held.from + (held.goal - held.from) * done * done * (3 - 2 * done);

@@ -938,6 +938,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             var hurt = player.getLastDamageCause(); // what last hurt them, and by what kind of thing, if by a thing
             row.put("hurtBy", hurt == null ? null : hurt.getCause().name() + (hurt instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by ? ":" + by.getDamager().getType().name() : "") + ":" + hurt.getFinalDamage());
             var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);
+            row.put("hook", player.getFishHook() != null); // added 2026-12-28 after the second review of round 17: whether a rod of theirs is cast
             row.put("open", player.getOpenInventory().getType().name()); // added 2026-12-28 for round 17: the screen the server has open before the player; CRAFTING is their own pockets, which is none
             // Added 2026-12-27 for round 14: for how many ticks more the plugin has the player marked as moved by it, and the border they alone are shown, if any.
             var marked = obtuseloot.movement.Moved.marked(player); row.put("markedFor", marked == null ? 0 : Math.max(0, marked - obtuseloot.movement.Moved.now()));

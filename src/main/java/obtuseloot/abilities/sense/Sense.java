@@ -295,7 +295,8 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             if (reading.act() != null && (act == null || act.spends() && acts.stream().anyMatch(Act::spends))) continue;
             // Of what one body has one of at a time, an ability that names it twice does it once and pays for it once:
             // the first is not begun yet when the second is weighed, so the second would look as if it could be done.
-            if (act != null && around.once(act.name()) && acts.stream().anyMatch(done -> done.name().equals(act.name()) && done.at().id().equals(act.at().id()))) continue;
+            String single = act == null ? null : around.single(act.name());
+            if (single != null && acts.stream().anyMatch(done -> single.equals(around.single(done.name())) && done.at().id().equals(act.at().id()))) continue;
             // A show is seen, not told: it takes no room on the line and is no part of what the ability costs.
             if (act != null && act.show()) { any = true; acts.add(act); continue; }
             // So is anything else that says nothing of itself: it is done, it costs its part, and no word stands for it.

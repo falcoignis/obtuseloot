@@ -64,12 +64,7 @@ public final class SenseMutation {
             if (others.isEmpty()) throw new IllegalStateException("Nothing to begin with");
             input = pick(others);
         }
-        var drawn = reading(origins(input, false));
-        var first = settled(drawn, input);
-        // An act that cannot stand on this occasion leaves a plain reading in its place. Of the holder alone that
-        // would tell nothing, so it looks around them as a plain reading of the holder does from the start.
-        if (drawn.act() != null && first.act() == null) first = outward(first);
-        return new Sense(input, List.of(), List.of(first));
+        return new Sense(input, List.of(), List.of(stood(reading(origins(input, false)), input)));
     }
     private static final Place SELF = new Place(Origin.HOLDER, List.of());
 
@@ -158,7 +153,7 @@ public final class SenseMutation {
         var heard = input;
         var origins = origins(input, tell);
         when.replaceAll(condition -> new Condition(plain(from(condition.of(), origins)), condition.test(), condition.value()));
-        tell.replaceAll(reading -> settled(from(reading, origins), heard));
+        tell.replaceAll(reading -> stood(from(reading, origins), heard));
         return new Sense(input, pace, distinct(when), distinct(tell));
     }
     private Skill skill(String name) { return skills.stream().filter(known -> known.name().equals(name)).findFirst().orElse(null); }
@@ -218,6 +213,17 @@ public final class SenseMutation {
         var skill = skill(reading.act());
         if (skill == null || !skill.can(reading.of(), input) || input == Sense.WORN && !skill.keeps()) return plain(reading);
         return new Reading(reading.of(), skill.property(reading.args()));
+    }
+    /**
+     * A reading as it can stand on that occasion. An act that cannot leaves a plain reading in its place; of the
+     * holder alone that would tell nothing, so it then looks around them, as a plain reading of the holder does from
+     * the start, and what it comes to is settled like anything else. Only a reading of the holder alone is turned:
+     * what an act beside them leaves behind reads the block there, as it always did.
+     */
+    private Reading stood(Reading reading, AbilityTrigger input) {
+        var settled = settled(reading, input);
+        boolean bare = settled.of().origin() == Origin.HOLDER && settled.of().steps().isEmpty();
+        return reading.act() != null && settled.act() == null && bare && input != Sense.WORN ? settled(outward(settled), input) : settled;
     }
     /** An act as a line first has it: every dial anywhere it can stand. */
     private String fresh(Skill skill) {

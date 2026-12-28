@@ -170,6 +170,8 @@ public final class Bonds {
         for (var tint : tints.values()) if (tint.ours && tint.player.isOnline()) server.tint(tint.player, null);
         for (var mark : List.copyOf(marks.values())) unmark(mark, false);
         for (var pane : List.copyOf(panes.values())) shut(pane, false);
+        // A grindstone opened here would stay open wherever its holder went, with nobody left to close it.
+        for (var grind : List.copyOf(grinding.values())) if (grind.player().isOnline() && server.benched(grind.player(), GRINDSTONE)) server.shut(grind.player());
         lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear();
         if (live == this) live = null;
     }

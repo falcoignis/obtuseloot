@@ -407,7 +407,9 @@ only class that touches the server for a verb:
 - **`Measures`** (round 14): weight, hold on the ground and reach, as transient modifiers on the game's own
   attributes (`obtuseloot:weight`, `grip`, `reach`, `light_fall`). Nothing of it is saved with a body. Since round
   17 also how high a body steps (`Kind.STRIDE`, `obtuseloot:stride`), which is the body's own while a player
-  crouches (`Measures.Server.crouched`).
+  crouches (`Measures.Server.crouched`, which reads what the player's game asked for; `Measures.crouch`, called from
+  `Stage.onCrouch` on `PlayerInputEvent`, takes it back at once and not at the next look). A measure cues its
+  beginning and its end only (`Lent.said`), never a crouch between them.
 
 Round 17 (stride, hush, bench) added four things that later verbs can use:
 
@@ -415,16 +417,27 @@ Round 17 (stride, hush, bench) added four things that later verbs can use:
   `ServerSurroundings.act` gives it only then, and only when the click was not one the game had a use for
   (`AbilityRuntimeContext.taken`, set in `NonCombatAbilityListener` a tick after the click from the block, the block
   before the clicked face and both hands). `SenseMutation.settled` turns it to a plain reading on any other
-  occasion. The test world mirrors the choice (`ModeledWorld.Around.act`).
-- **`Verb.once`** (through `Surroundings.once`, asked in `Sense.sense`): of such a verb one ability does one for one
-  body at a time; a second is left undone and unpaid.
+  occasion. Both worlds choose the reach with the same line (`ServerSurroundings.own`). `taken` is worked out by
+  `NonCombatAbilityListener.taken` from five facts (the block answers clicks, the player crouched with something in
+  hand, something changed, a hand was used); `Hands` and `Met` hold what is compared across the tick. An item whose
+  every click the game takes (`AbilityActivationPolicy.asks` is false: bows, crossbows, tridents, spears, shields)
+  is never offered an act that can only be asked for (`AbilityInheritance.skills`).
+- **`Verb.once`** (asked in `Sense.sense` through `Surroundings.single`, which gives the name of what an act is one
+  of): of such a verb one ability does one for one body at a time; a second is left undone and unpaid. Both worlds
+  answer from `ServerSurroundings.single`. Acts are named `verb:Noun` in the test world, so ask by that helper and
+  never by the act's name.
+- **`SenseMutation.stood`**: after an act is taken out because it cannot stand, a reading left as the bare holder is
+  turned outward and settled again. Use it wherever a reading is settled for a new occasion; `settled` alone can
+  leave an ability that tells its holder nothing, and `outward` alone can leave an act where it cannot be done.
 - **A hush** is kept in `Bonds` (`hush`, `hushed`, `keepHush`, `died`) and applied in `Stage` by three listeners:
   `onHeard` (`BlockReceiveGameEvent`, for sculk and wardens only), `onTrodden` and `onTroddenBy` (a step on sculk).
-  `Stage.unheard` says whose noise something is. Do not cancel `GenericGameEvent` for it: that takes the telling
+  `Stage.unheard` says whose noise something is. Sounds the game puts down to nobody (a button springing back, TNT)
+  cannot be told apart there and are heard. Do not cancel `GenericGameEvent` for it: that takes the telling
   from every other plugin and from allays, catalysts and advancements.
 - **A bench** is opened by `Stage.bench`, which says whether it opened by what is open afterwards.
   `Bonds.grinds` closes a grindstone that was opened this way once its holder is `Bonds.GRINDS` blocks from where it
-  opened.
+  opened, and `Bonds.stop` closes those still open. A stride is refused in `MoreVerbs.Stride.refused` (what hunts
+  players, whatever it rides, and every player but the holder).
 
 Two rules that hold for all three. A player whose movement the plugin changes is marked through
 `movement/Moved.mark` for as long as it lasts, and that is all an anticheat is ever told (`docs/protection.md`).

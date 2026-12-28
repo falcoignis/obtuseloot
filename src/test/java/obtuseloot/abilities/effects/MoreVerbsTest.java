@@ -1102,6 +1102,13 @@ class MoreVerbsTest {
             shown.ticks(3);
             assertEquals(List.of(), f.did, "a workbench goes along");
             body.x = 0; shown.bench = null;
+            // A second review: when the plugin stops, a grindstone it opened is closed, since nobody is left to close
+            // it when its holder walks on. What the holder closed already, and a bench of another kind, are left alone.
+            act(f, "bench", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "grindstone").commit().run();
+            f.did.clear();
+            shown.bonds.stop();
+            assertEquals(List.of("shut grindstone"), f.did.stream().filter(line -> line.startsWith("shut")).toList());
+            shown.bench = null;
 
             assertEquals("opens a loom wherever you stand", bench.says(bench.skill().settled(List.of("loom")), true, false));
             assertEquals("opens a workbench wherever you stand", bench.says(bench.skill().settled(List.of("nonsense")), true, false), "a word that cannot be read is the first of its dial");

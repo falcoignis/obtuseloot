@@ -754,12 +754,21 @@ when a player leaves, and when the plugin stops.
 While its holder crouches, their step is their own, at once and for as long as they crouch, and the stride eases back
 in when they stand. The game holds a crouching player back from an edge only as far down as they could step up
 again, so a stride of three blocks would let somebody who crouches to be safe walk off a ledge three blocks high.
-For about a tick after the crouch begins the holder's own game still has the old step; the server does not.
+The plugin takes the step back in the moment the game tells it of the crouch (`PlayerInputEvent`), not at its next
+look four ticks later, and it goes by what the player's game asked for, so a plugin that calls the crouch off does
+not leave the high step. What is left is the way there and back: the holder's own game moves them before the server
+has heard of the crouch and before the answer has come, which on a slow connection is a good part of a second. In
+that time a crouching holder at a ledge can still walk off it. Nothing on the server's side closes that; a stride
+that is only ever kept off while crouching would need the holder's game to do it. A crouch during a stride is not
+its end and is sounded and shown to nobody: only its beginning and its end are.
 
 A stride may go to a creature the holder meets (a struck cow steps higher for a while), with the leave of whoever
 guards the creature. It is refused, and costs nothing, for whatever the game itself counts among the enemies of
-players (zombies, skeletons, creepers and the rest): a wall keeps out what would hurt whoever lives behind it, and no
-guard of a place is asked where a creature walks afterwards.
+players (zombies, skeletons, creepers and the rest), for what such a one rides or carries (the horse under a
+skeleton, the chicken under a small zombie), and for any creature that is after a player at that moment (a wolf, a
+bee, an iron golem): a wall keeps out what would hurt whoever lives behind it, and no guard of a place is asked where
+a creature walks afterwards. And it is done to no player but its holder. Whoever is given a higher step by somebody
+else did not ask for it, and may be the one crouching at a ledge.
 
 **hush** (Held Breath, boots or leggings, on a sneak). For 5 to 120 seconds, or for as long as it is worn, sculk
 sensors, calibrated sensors, shriekers and wardens do not hear what the holder does. The holder's steps, falls,
@@ -776,7 +785,11 @@ off before anybody had it. That is the same to sculk and wrong to everything els
 review.)
 
 What it is not: a warden also smells and feels, and a hushed player who walks into one is found. Other players hear
-the holder as always. The holder's own sculk doors and traps do not hear them either while it lasts, and a warden
+the holder as always. And sculk still hears what the game does not put down to anybody: a button the holder pressed
+springing back, a pressure plate coming up after they stepped off it, a chest falling shut when the last one looking
+into it has gone, the hurt of a creature they struck (which the game puts down to the creature), and TNT they lit
+going off. The game's question names the listener and whoever made the sound, and for these it names nobody. The
+plugin does not guess from how near the holder stands. The holder's own sculk doors and traps do not hear them either while it lasts, and a warden
 cannot be led away with a snowball by somebody it cannot hear, because the snowball is theirs. A thing the holder
 dropped is heard again when the hush is over, if it still moves.
 
@@ -801,24 +814,43 @@ first with a reach of its own, `Reach.ASKED`: it is done when its holder asked f
 creature, and on no other occasion. Evolution may put it in any ability; on a sneak, a jump, a blow or a wearing it
 reads as nothing and is taken out when the ability settles. And only on a click the game had no use for. The click
 that opens a door, throws a lever, tills, strips a log, places a torch from the other hand, eats or draws a bow did
-what its holder meant by it, and asks the item for nothing. The plugin looks a tick after the click: a block that has
-a use of its own never opens a bench; nor does a click after which the block, or the block before the face that was
-clicked, is another than it was; nor one after which either hand holds something else, fewer or more worn than
-before, or is being used.
+what its holder meant by it, and asks the item for nothing. The plugin looks a tick after the click. No bench opens
+when the block has a use of its own; nor after a click after which the block, or the block before the face that was
+clicked, is another than it was; nor after one after which either hand holds something else, fewer or more worn than
+before, is being used, or has cast a fishing rod; nor after a click on a creature that sat down or stood up for it,
+took or lost a lead, or is an item frame, which turns what it holds.
+
+"A use of its own" is the game's own list, and that list is wide: beside doors, levers and chests it has fences,
+iron doors, cauldrons, composters, bells, signs, campfires, pumpkins and TNT, which answer only some clicks. A click
+on any of them opens no bench. The game's own way round a block that answers is the plugin's too: whoever crouches
+with something in a hand clicks with what they hold and not on the block, so a crouching click on a chest opens the
+bench and leaves the chest shut.
+
+Bows, crossbows, tridents, spears and shields are not offered a bench, neither as a first ability nor by
+inheritance, because the game takes every one of their clicks to draw, load, aim or raise them. What a parent of
+another kind had of it reads, in such a child, as something around the holder. A shield raised in the other hand
+takes the click as well: no bench opens while it is up.
+
+What the look a tick later cannot tell, and so opens a bench beside what the click did: a book and quill or a
+written book opened, a bundle emptied, anything used up in creative mode (where nothing is used up), a bow, a
+spyglass or a horn let go within the same tick, and a click sent in the last moment of a tick whose look comes
+before the game has acted on it. None of them loses anything; a screen opens that was not meant.
 
 Whether the bench opened is decided by what is open afterwards, because the game opens the holder's own pockets in
 its place when another plugin refuses the screen (a plugin that tags fighters, for one). Then nothing is shown or
 sounded as if it had opened. The item rests all the same: whether a screen will be let open cannot be asked without
-opening it.
+opening it. A grindstone that is still open when the plugin stops is closed, since nothing would close it afterwards.
 
 One ability does one of these three at a time. A body has one step, a player one hush and one screen, so a second
 `stride`, `hush` or `bench` in the same ability, for the same body, is left undone and costs nothing
-(`Verb.once`). The first build paid for both and did one.
+(`Surroundings.single`, which both the server and the test world answer from the same line of code). The first
+build paid for both and did one.
 
-A founder's first ability is never a bare reading of its holder. When the act drawn for it cannot stand on the
-occasion drawn for it (a bench on a jump), what is left is turned to something the ability can read outside its
-holder, as every other first ability is. Before, about one first ability in 150 for a pickaxe told its holder
-nothing they did not know.
+No ability is left as a bare reading of its holder by this. When an act cannot stand on its occasion (a bench on a
+jump, or on a bow) and what is left reads nothing but the holder, it is turned to something the ability can read
+around them, and settled again, so that no act is named where it cannot be done. That holds for a founder's first
+ability and for every birth after it. Before, about one first ability in 150 for a pickaxe told its holder nothing
+they did not know.
 
 Each has a permission of its own (`obtuseloot.verb.stride`, `obtuseloot.verb.hush`, `obtuseloot.verb.bench`), which
 everybody has unless it is taken away, and a rest that a server may set (`verb_stride`, `verb_hush`, `verb_bench`).

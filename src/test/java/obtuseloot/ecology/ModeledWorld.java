@@ -1074,6 +1074,14 @@ final class ModeledWorld implements AutoCloseable {
         }
         return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());
     }
+    /**
+     * What an act of this world is one of, as the plugin answers it ({@code ServerSurroundings.single}). An act is
+     * named here by its verb and what it makes ("bench:Field Loom"), so the verb is the part before the colon.
+     */
+    static String single(obtuseloot.abilities.verbs.Verbs verbs, String act) {
+        int colon = act.indexOf(':');
+        return colon < 0 ? null : obtuseloot.abilities.effects.ServerSurroundings.single(verbs, act.substring(0, colon));
+    }
     /** Whom an act was done to, without names: the holder, what the occasion was about, or something found. */
     private static String where(Thing at) { return at.id().equals(Thing.HOLDER) ? "holder" : foe(at) || shot(at) ? "target" : "found"; }
     /** An act that brings the holder to the thing, so they need not be told the way. */
@@ -1422,15 +1430,12 @@ final class ModeledWorld implements AutoCloseable {
             if (!self && nowhere(at)) return null;
             var reaches = verb.skill().reaches();
             // A click here is always one the world had no other use for: nothing in it opens or is placed by a click.
-            Sense.Reach reach = self ? reaches.contains(Sense.Reach.HOLDER) || !Sense.Reach.ASKED.on(on) ? Sense.Reach.HOLDER : Sense.Reach.ASKED
+            Sense.Reach reach = self ? obtuseloot.abilities.effects.ServerSurroundings.own(reaches, on, false)
                     : about && shot(at) && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(on) ? Sense.Reach.OWN
                     : about && (foe(at) || creature(player, at)) && reaches.contains(Sense.Reach.MET) && Sense.Reach.MET.on(on) ? Sense.Reach.MET : Sense.Reach.TOWARD;
             return reaches.contains(reach) ? verb(player, verb, verb.skill().settled(args), reach, at, on) : null;
         }
-        @Override public boolean once(String name) {
-            var verb = terms.doing == null || catalog.verbs() == null ? null : catalog.verbs().get(name);
-            return verb != null && verb.once();
-        }
+        @Override public String single(String act) { return terms.doing == null ? null : ModeledWorld.single(catalog.verbs(), act); }
         @Override public Thing nearest(Thing from, Sense.Nearest near) {
             var wanted = near.kind();
             int range = near.range();

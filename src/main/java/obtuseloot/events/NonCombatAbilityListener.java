@@ -176,14 +176,15 @@ public class NonCombatAbilityListener implements Listener {
         Block beside = block.getRelative(event.getBlockFace());
         var besideState = beside.getBlockData().clone();
         var hands = Hands.of(player);
+        boolean crouched = player.isSneaking();
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!player.isOnline() || event.useInteractedBlock() == org.bukkit.event.Event.Result.DENY
                     || event.useItemInHand() == org.bukkit.event.Event.Result.DENY) return;
             // Whether the game had a use of its own for the click: the block is one that answers a click (a door, a
             // sign, a bell), it or the one before its clicked face is no longer what it was (tilled, stripped, something
             // placed), or a hand used what it held.
-            boolean taken = clickedState.getMaterial().isInteractable() || !block.getBlockData().equals(clickedState)
-                    || !beside.getBlockData().equals(besideState) || hands.used(player);
+            boolean taken = taken(clickedState.getMaterial().isInteractable(), crouched, hands.holds(),
+                    !block.getBlockData().equals(clickedState) || !beside.getBlockData().equals(besideState), hands.used(Hands.of(player), player.hasActiveItem()));
             var runtime = AbilityRuntimeContext.intentional(AbilitySource.BLOCK_INSPECT, player.getWorld().getName(),
                     player.getWorld().getEnvironment().name(), clickedState).taken(taken);
             boolean socialBlock = Tag.DOORS.isTagged(block.getType()) || Tag.TRAPDOORS.isTagged(block.getType()) || Tag.FENCE_GATES.isTagged(block.getType());
@@ -207,11 +208,13 @@ public class NonCombatAbilityListener implements Listener {
         var plugin = ObtuseLoot.get(); var service = plugin.getEquipmentAbilities(); var player = event.getPlayer();
         var token = service.capture(player, obtuseloot.abilities.AbilityInput.secondary(event.getHand(), null));
         var hands = Hands.of(player);
+        var met = Met.of(event.getRightClicked());
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (event.isCancelled() || !player.isOnline()) return;
-            // A hand that fed, sheared, leashed or named the creature used the click for that.
+            // A hand that fed, sheared, leashed or named the creature used the click for that; so did a click that
+            // told a pet to sit or stand, took a lead off, or turned what hangs in a frame.
             var runtime = AbilityRuntimeContext.intentional(AbilitySource.ENTITY_INSPECT, player.getWorld().getName(), player.getWorld().getEnvironment().name())
-                    .taken(hands.used(player));
+                    .taken(hands.used(Hands.of(player), player.hasActiveItem()) || met.frame() || !met.equals(Met.of(event.getRightClicked())));
             if (!taken(player, event.getRightClicked())) {
                 var click = List.of(service.dispatch(player, token, AbilityTrigger.ON_ENTITY_INSPECT, 1, AbilitySource.ENTITY_INSPECT.id(), runtime, event));
                 if (!service.explainRefusal(player, click)) service.explainRecovery(player, click);
@@ -234,22 +237,52 @@ public class NonCombatAbilityListener implements Listener {
     }
 
     /**
-     * What a player held in both hands at a click, to see a tick later whether the game used either: a stack that is
-     * less, more worn or something else was used, and so was an item now held up (a shield raised, food being eaten,
-     * a bow drawn). What a click throws or casts in creative mode, where nothing is used up, is not seen this way.
+     * Whether the game had a use of its own for a click on a block. {@code answers}: the block is of a kind that
+     * answers a click at all. To whoever crouches with something in a hand the game lets no block answer: that click
+     * is for what they hold, as when a block is set against a chest. {@code changed}: the block, or the one before
+     * its clicked face, is another than it was. {@code used}: a hand used what it held.
      */
-    record Hands(Held main, Held off) {
-        /** What of a stack the game changes by using it. Its name and text are not looked at: those the plugin itself rewrites. */
+    static boolean taken(boolean answers, boolean crouched, boolean holds, boolean changed, boolean used) {
+        return answers && !(crouched && holds) || changed || used;
+    }
+
+    /**
+     * What a player held in both hands at a click, to see a tick later whether the game used either: a stack that is
+     * less, more worn or something else was used, so was an item now held up (a shield raised, food being eaten,
+     * a bow drawn), and so was a rod that has been cast or pulled in. What a click throws in creative mode, where
+     * nothing is used up, is not seen this way, nor is a book that was opened.
+     */
+    record Hands(Held main, Held off, boolean cast) {
+        /**
+         * What of a stack the game changes by using it. Its name and text are not looked at: those the plugin itself
+         * rewrites. The wear is read as the one number it is, not by building all that the stack says of itself:
+         * this is done for both hands at every right click of every player.
+         */
         record Held(Material type, int amount, int wear) {
             static Held of(org.bukkit.inventory.ItemStack stack) {
-                return new Held(stack.getType(), stack.getAmount(), stack.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable worn && worn.hasDamage() ? worn.getDamage() : 0);
+                return new Held(stack.getType(), stack.getAmount(), stack.isEmpty() ? 0 : stack.getDataOrDefault(io.papermc.paper.datacomponent.DataComponentTypes.DAMAGE, 0));
             }
         }
         static Hands of(Player player) {
             var held = player.getInventory();
-            return new Hands(Held.of(held.getItemInMainHand()), Held.of(held.getItemInOffHand()));
+            return new Hands(Held.of(held.getItemInMainHand()), Held.of(held.getItemInOffHand()), player.getFishHook() != null);
         }
-        boolean used(Player player) { return player.hasActiveItem() || !equals(of(player)); }
+        /** Whether either hand holds anything. */
+        boolean holds() { return main.type() != Material.AIR || off.type() != Material.AIR; }
+        /** {@code now}: the same hands a tick later. {@code active}: whether something is being held up or used then. */
+        boolean used(Hands now, boolean active) { return active || !equals(now); }
+    }
+
+    /**
+     * What of a creature a click with any hand, or none, can change without using anything up: whether a pet sits,
+     * and whether it is on a lead. A frame turns what hangs in it at every click, so a click on one is always the
+     * game's.
+     */
+    record Met(boolean sitting, boolean leashed, boolean frame) {
+        static Met of(Entity clicked) {
+            return new Met(clicked instanceof org.bukkit.entity.Sittable pet && pet.isSitting(),
+                    clicked instanceof org.bukkit.entity.LivingEntity led && led.isLeashed(), clicked instanceof org.bukkit.entity.ItemFrame);
+        }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)

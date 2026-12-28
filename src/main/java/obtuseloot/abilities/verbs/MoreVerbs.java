@@ -386,6 +386,21 @@ final class MoreVerbs {
          * over half a block by themselves, so half a block less than the ledge is enough and leaves a little over.
          */
         static double more(int high) { return high - 0.5; }
+        /**
+         * Whether the body is, carries or is ridden by one of what the game counts among the enemies of players, or
+         * is after a player now. A mount goes where its rider steers it, so a jockey's chicken is the zombie's legs.
+         */
+        /**
+         * Whom a stride is never done to, whoever would allow it: what hunts players, and any player but the holder.
+         * A player's own game holds them at an edge by the step it was last told of, so for a moment after they
+         * crouch a higher step lets them walk off one, and somebody struck with it did not ask for it.
+         */
+        static boolean refused(LivingEntity body, Player holder) { return hunts(body) || body instanceof Player && !body.equals(holder); }
+        static boolean hunts(LivingEntity body) {
+            if (body instanceof org.bukkit.entity.Enemy || body.getVehicle() instanceof org.bukkit.entity.Enemy) return true;
+            for (var rider : body.getPassengers()) if (rider instanceof org.bukkit.entity.Enemy) return true;
+            return body instanceof org.bukkit.entity.Mob mob && mob.getTarget() instanceof Player;
+        }
         @Override public String says(List<String> args, boolean self, boolean kept) {
             return "lets " + (self ? "you" : "it") + " walk up ledges " + blocks(count("high", args)) + " high for " + seconds(count("lasts", args));
         }
@@ -395,7 +410,7 @@ final class MoreVerbs {
             if (stage == null || !(doing.subject() instanceof LivingEntity body)) return null;
             // A wall keeps out what would hurt whoever lives behind it. Nothing that hunts players is helped over one,
             // whoever struck it and wherever: no guard of a place is asked where a creature walks afterwards.
-            if (body instanceof org.bukkit.entity.Enemy) return null;
+            if (refused(body, doing.player())) return null;
             var measures = stage.measures();
             if (!measures.has(body, Measures.Kind.STRIDE) || measures.changed(body, Measures.Kind.STRIDE) || !may(doing, body, true)) return null;
             double more = more(count("high", args));

@@ -75,9 +75,7 @@ public final class ServerSurroundings implements Surroundings {
         if (subject == null) return null;
         var reaches = verb.skill().reaches();
         Sense.Reach reach;
-        // Asked is a click the game had no use of its own for: one that opened a door or placed a torch asked for that.
-        boolean asked = Sense.Reach.ASKED.on(context.trigger()) && (context.runtimeContext() == null || !context.runtimeContext().taken());
-        if (self) reach = reaches.contains(Sense.Reach.HOLDER) || !asked ? Sense.Reach.HOLDER : Sense.Reach.ASKED;
+        if (self) reach = own(reaches, context.trigger(), context.runtimeContext() != null && context.runtimeContext().taken());
         else if (about != null && about.id().equals(at.id()) && subject instanceof org.bukkit.entity.Projectile shot && player.equals(shot.getShooter())
                 && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(context.trigger())) reach = Sense.Reach.OWN;
         else if (about != null && about.id().equals(at.id()) && subject instanceof LivingEntity met && reaches.contains(Sense.Reach.MET)
@@ -86,7 +84,21 @@ public final class ServerSurroundings implements Surroundings {
         if (!reaches.contains(reach)) return null;
         return verb.act(stage, new obtuseloot.abilities.verbs.Verb.Doing(player, context.trigger(), at, subject, reach), verb.skill().settled(args));
     }
-    @Override public boolean once(String name) { var verb = verbs == null ? null : verbs.get(name); return verb != null && verb.once(); }
+    /**
+     * The reach of an act on the holder themselves. Asked is a click the game had no use of its own for: one that
+     * opened a door or placed a torch ({@code taken}) asked for that. An act that may be done to the holder on any
+     * occasion is done so, asked or not. The test world asks this same question, with no click ever taken.
+     */
+    public static Sense.Reach own(java.util.Set<Sense.Reach> reaches, obtuseloot.abilities.AbilityTrigger on, boolean taken) {
+        boolean asked = Sense.Reach.ASKED.on(on) && !taken;
+        return reaches.contains(Sense.Reach.HOLDER) || !asked ? Sense.Reach.HOLDER : Sense.Reach.ASKED;
+    }
+    @Override public String single(String act) { return single(verbs, act); }
+    /** What an act is one of, when one body has one of those at a time: its verb, where the verb says so. */
+    public static String single(obtuseloot.abilities.verbs.Verbs verbs, String act) {
+        var verb = verbs == null ? null : verbs.get(act);
+        return verb != null && verb.once() ? verb.name() : null;
+    }
     /**
      * A click is no leave to do something to another player, or to an animal that is somebody else's: only a blow that
      * the guards of the ground let pass is. The dead are past having anything done to them.

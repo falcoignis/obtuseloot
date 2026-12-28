@@ -750,7 +750,9 @@ public final class Stage implements Listener {
             }
             @Override public void spare(Player player, double fall, long ticks) { Stage.this.spare(player, fall, ticks); }
             @Override public double height(LivingEntity body) { return body.getLocation().getY(); }
-            @Override public boolean crouched(LivingEntity body) { return body instanceof Player player && player.isSneaking(); }
+            // What their own game wants counts as well as what the server took from it: a plugin that calls a crouch
+            // off leaves the player's game crouching, and it is their game that holds them at an edge.
+            @Override public boolean crouched(LivingEntity body) { return body instanceof Player player && (player.isSneaking() || player.getCurrentInput().isSneak()); }
         };
     }
 
@@ -1250,8 +1252,16 @@ public final class Stage implements Listener {
     public void onHeard(org.bukkit.event.block.BlockReceiveGameEvent event) {
         if (!unheard(event.getEntity())) return;
         var by = event.getBlock();
-        if (sculk(by.getType()) || !by.getWorld().getNearbyEntities(by.getLocation().add(.5, .5, .5), .5, .5, .5, near -> near instanceof org.bukkit.entity.Warden).isEmpty())
+        // A warden hears from where its eyes were at the size it was made, above its feet, whatever size it has been
+        // given since: so a small one stands wholly below the block it hears from, and is looked for down to its feet.
+        if (sculk(by.getType()) || !by.getWorld().getNearbyEntities(new org.bukkit.util.BoundingBox(by.getX(), by.getY() - 3, by.getZ(), by.getX() + 1, by.getY() + 1, by.getZ() + 1),
+                near -> near instanceof org.bukkit.entity.Warden).isEmpty())
             event.setCancelled(true);
+    }
+    /** A crouch is answered when it begins, not a tick later: the step of whoever strides is their own from then. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onCrouch(org.bukkit.event.player.PlayerInputEvent event) {
+        if (event.getInput().isSneak()) measures.crouch(event.getPlayer());
     }
     /** Sculk that feels a step on itself is told by another way than what it hears; a hushed step is not felt either. */
     @EventHandler
