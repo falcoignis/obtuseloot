@@ -2328,3 +2328,59 @@ block under the slab nor the slab.
 - The whole kit again, on the same jar: play 341 of 341 and 8 of 8 after a restart on files, on SQLite and on MySQL;
   the storage runs passed on all three; beside WorldGuard 42 of 42 and beside GriefPrevention 44 of 44, each with 8
   of 8 after a restart.
+
+## Round 17 (R17-1 to R17-5, R17-10 to R17-16 and R17-20 to R17-26, nineteen checks; added 2026-12-28, before their first run)
+
+Three new acts: `stride` (whoever it is done to walks up ledges one to three blocks high for a while), `hush` (sculk
+and wardens do not hear what the holder does) and `bench` (one of the game's benches opens before the holder wherever
+they stand, and only when they asked by a click). They do not exist on the jar from before, so there is no control
+run on it. The probe now says which screen the server has open before each player and how high a creature steps, and
+on request lays something on the bench that is open before a player. The client keeps which of the game's screens it
+was shown, and the game's own number for a measure the plugin changed.
+
+- **R17-1** With `on_sneak tell holder.do-stride-2-6`, a sneak: the holder's step is 2.1 blocks where it was 0.6, their
+  own game was told of the change more than twice on the way there, never downward, the last time at 1.5 more, the
+  change in their game is the plugin's own, and the item rests.
+- **R17-2** It is said ahead as a change of moving (the mark other plugins can read), and the other player's step is
+  what it was and they are not marked.
+- **R17-3** Six seconds on the step is 0.6 again and nothing of the plugin's is on it in the holder's game.
+- **R17-4** With thirty seconds of it begun, the holder leaves and comes back: the step is their own.
+- **R17-5** A struck cow, with `on_strike tell target.do-stride-1-6`: the cow steps 1.1 where it stepped 0.6, the
+  holder's step is unchanged, and six seconds on the cow's is 0.6 again.
+- **R17-10** The test of the test: a sculk sensor three blocks from the holder is at rest, the holder is hurt for one
+  point through the server's own path, and the sensor is active. Without this the next checks would show nothing.
+- **R17-11** With `on_sneak tell holder.do-hush-6`, a sneak, and the same hurt: the holder lost the health as always,
+  the sensor stayed at rest for the three quarters of a second it was watched, and the item rests.
+- **R17-12** Both players' games were sent the sound of its beginning (wool being placed, at the pitch the plugin
+  gives it).
+- **R17-13** The other player, three blocks further off, is hurt the same way while the holder is hushed: the sensor
+  is active.
+- **R17-14** More than seven seconds after the sneak the holder is hurt again: the sensor is active.
+- **R17-15** A sensor lies in the floor and the holder walks across it: it is active. With a hush begun they walk
+  back across it: it stayed at rest through the walk and after, and the item rests. This is the game's other way of
+  telling sculk of a player, a step on it, which is not something it hears.
+- **R17-16** Worn (`on_worn tell holder.do-hush-5` on boots): the sensor stays at rest when the holder is hurt, and
+  again seven seconds later, which is past the time the dial names; with the boots taken off it is active.
+- **R17-20** With `on_block_inspect tell holder.do-bench-loom`, a click on a block with the item: the server has a
+  loom open before the holder and their game was shown a screen; the other player has none and was shown none; the
+  item rests.
+- **R17-21** Closed by the holder, none is open.
+- **R17-22** A workbench opened the same way; three sticks are laid on it; the holder walks ten blocks: it is still
+  open before them and the sticks are not in their pockets.
+- **R17-23** Closed, the three sticks are in the holder's pockets and none lies on the ground.
+- **R17-24** The same act written for a sneak (`on_sneak tell holder.do-bench-loom`), which evolution cannot build
+  and the probe can: a sneak opens nothing, shows the holder's game nothing, and the item does not rest.
+- **R17-25** A chest stands where the holder clicks: the chest is what is open, and the item does not rest.
+- **R17-26** With `obtuseloot.verb.bench` denied to the holder: nothing opens and the item does not rest.
+
+### 2026-12-28: the first runs
+
+- First run (`play-yaml-r17-first-17-of-20-script-looked-for-names-where-the-game-sends-numbers`): 17 of 20 play
+  checks (the nineteen and the check for warnings before a restart) and 8 of 8 after a restart. R17-1, R17-3 and R17-12 failed, and the
+  mistake was the script's in all three. This client is told of a measure and of a sound by the game's number for
+  it, not by its name; the script searched for the words "step_height" and "wool" and so found nothing to look at.
+  What those checks are about had happened, by the rest of their own evidence: the server's step was 2.1 and 0.6
+  again, the plugin's change was seen eight times on the way, and the bench's sound arrived. Corrected with dated
+  comments in the script: the measure is the one the plugin's own change was seen on, and the sound is the number
+  this client's data has for it, less one (the offset the bench's sound showed in that run). Nothing in the plugin
+  was changed for it.

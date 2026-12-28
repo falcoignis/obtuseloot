@@ -210,6 +210,48 @@ class MeasuresTest {
         assertEquals(List.of(), world.done());
     }
 
+    @Test void aHigherStepEasesThereIsMarkedAsAChangeOfMovingIsAndIsTheBodysOwnAgainWhenItRunsOut() {
+        var world = new World();
+        var body = world.player();
+        Player player = (Player) body.entity;
+        assertEquals(0.5, MoreVerbs.Stride.more(1), "a player steps a little over half a block by themselves: half a block more walks up one");
+        assertEquals(2.5, MoreVerbs.Stride.more(3));
+        world.measures.lend(player, Measures.Kind.STRIDE, MoreVerbs.Stride.more(2), 100);
+        assertTrue(world.measures.changed(player, Measures.Kind.STRIDE));
+        world.ticks(1 + Measures.EASE);
+        var done = world.done();
+        assertEquals(List.of("cue STRIDING", "moved " + Measures.AHEAD), done.subList(0, 2), "said for the anticheat as every change of moving is");
+        assertEquals("set STRIDE 1500", done.getLast());
+        assertFalse(done.stream().anyMatch(line -> line.startsWith("unhurt") || line.equals("anew")), "a step has nothing to do with falls");
+        world.ticks(100 - 1 - Measures.EASE - 1);
+        done = world.done();
+        assertFalse(done.isEmpty());
+        assertTrue(done.stream().allMatch(line -> line.equals("moved " + Measures.AHEAD)), "marked again every second while it lasts, and nothing else is said");
+        world.ticks(2 + Measures.EASE);
+        done = world.done();
+        assertEquals("cue STRIDE_BACK", done.getFirst());
+        assertEquals("set STRIDE 0", done.getLast());
+        assertFalse(world.measures.changed(player, Measures.Kind.STRIDE));
+        world.ticks(100);
+        assertEquals(List.of(), world.done(), "and nothing is left of it");
+
+        // A creature strides too, and whoever dies has their own step back at once.
+        var sheep = world.creature();
+        world.measures.lend(sheep.entity, Measures.Kind.STRIDE, 0.5, 100);
+        world.measures.lend(player, Measures.Kind.STRIDE, 0.5, 100);
+        world.ticks(1 + Measures.EASE);
+        world.done();
+        world.measures.ended(player);
+        assertTrue(world.done().contains("set STRIDE 0"));
+        assertFalse(world.measures.changed(player, Measures.Kind.STRIDE));
+        assertTrue(world.measures.changed(sheep.entity, Measures.Kind.STRIDE));
+
+        var stride = new MoreVerbs.Stride();
+        assertEquals("lets you walk up ledges 2 blocks high for 20 s", stride.says(stride.skill().settled(List.of("2", "20")), true, false));
+        assertEquals("lets it walk up ledges 1 block high for 5 s", stride.says(stride.skill().settled(List.of("9", "x")), false, false), "what cannot be read is the first of its dial");
+        assertEquals(80 + 4 * 20, stride.ticks(stride.skill().settled(List.of("2", "20"))));
+    }
+
     @Test void whoeverDiesHasTheirOwnMeasuresBackAtOnceAndWhoeverGoesOnAliveFallsAnew() {
         var world = new World();
         var body = world.player();

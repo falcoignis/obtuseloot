@@ -433,6 +433,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                     .setBlockData(Bukkit.createBlockData(request.getProperty("data")), false);
             case "sense" -> put(player, slot(request), stack(sensing(player, request.getProperty("item", role), slot(request), request.getProperty("type"), request.getProperty("program").split(";"))));
             case "time" -> world.setTime(Long.parseLong(request.getProperty("at")));
+            case "grid" -> { // added 2026-12-28 for round 17: something is laid on the bench that is open before the player, as their own hand would lay it
+                require(player.getOpenInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING, "No bench is open");
+                player.getOpenInventory().getTopInventory().setItem(1, new ItemStack(Material.valueOf(request.getProperty("type")), Integer.parseInt(request.getProperty("amount", "1")))); }
             case "parents" -> notes.put("parents", core().getLocalEcosystem().pool().candidates(obtuseloot.ecology.WorldPosition.from(player.getLocation()), 20, 24_000).stream().map(p -> p.storageKey()).toList());
             case "chances" -> { // who may be the parent of an item this player finds here, and with what chance
                 var settings = obtuseloot.config.RuntimeSettings.get(); var chances = new TreeMap<String, Double>();
@@ -916,6 +919,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             var hurt = player.getLastDamageCause(); // what last hurt them, and by what kind of thing, if by a thing
             row.put("hurtBy", hurt == null ? null : hurt.getCause().name() + (hurt instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by ? ":" + by.getDamager().getType().name() : "") + ":" + hurt.getFinalDamage());
             var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);
+            row.put("open", player.getOpenInventory().getType().name()); // added 2026-12-28 for round 17: the screen the server has open before the player; CRAFTING is their own pockets, which is none
             // Added 2026-12-27 for round 14: for how many ticks more the plugin has the player marked as moved by it, and the border they alone are shown, if any.
             var marked = obtuseloot.movement.Moved.marked(player); row.put("markedFor", marked == null ? 0 : Math.max(0, marked - obtuseloot.movement.Moved.now()));
             var shown = player.getWorldBorder();
@@ -951,6 +955,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("angry", mob instanceof Wolf wolf && wolf.isAngry());
             // Added 2026-12-27 for round 14: the game's own measures of the creature, and how far it has fallen so far.
             row.put("weight", mob.getAttribute(Attribute.GRAVITY).getValue()); row.put("grip", mob.getAttribute(Attribute.FRICTION_MODIFIER).getValue());
+            row.put("step", mob.getAttribute(Attribute.STEP_HEIGHT).getValue()); // added 2026-12-28 for round 17
             row.put("fallHarm", mob.getAttribute(Attribute.FALL_DAMAGE_MULTIPLIER).getValue()); row.put("fall", mob.getFallDistance());
             row.put("vehicle", mob.getVehicle() == null ? null : mob.getVehicle().getType().name()); row.put("passengers", mob.getPassengers().stream().map(e -> e.getType().name()).toList());
             row.put("targetType", mob.getTarget() == null ? null : mob.getTarget().getType().name());

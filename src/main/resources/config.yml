@@ -325,7 +325,7 @@ abilities:
     # come back. Each of the plain actions has a base cost in ticks; what grows with its reach or its length is
     # added by the plugin. The defaults are set by hand. To change one, give its base cost here, for example:
     #   verb_push: { recovery-ticks: 40 }    # also verb_toss 40, verb_hold 40, verb_give 40, verb_tint 40, verb_size 60,
-    #                                        # verb_beacon 40, verb_window 60,
+    #                                        # verb_beacon 40, verb_window 60, verb_stride 80, verb_hush 100, verb_bench 100,
     #                                        # verb_put 60, verb_slide 60, verb_reach 60, verb_guide 40, verb_tether 60,
     #                                        # verb_gather 60, verb_mimic 60, verb_view 100, verb_carry 100,
     #                                        # verb_lantern 100, verb_follow 100, verb_sky 100, verb_bounce 100,

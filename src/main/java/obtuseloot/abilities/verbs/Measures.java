@@ -31,14 +31,16 @@ public final class Measures {
         /** How many blocks further than its own its hands reach a block. */
         REACH(0, false),
         /** How much of its hold on the ground the body has: at a twentieth every block is as ice to it. */
-        GRIP(1, true);
+        GRIP(1, true),
+        /** How many blocks higher than by itself the body steps up without a jump. */
+        STRIDE(0, true);
         final double own;
         /** Whether a change of it changes how the body moves, for as long as it lasts. */
         final boolean moves;
         Kind(double own, boolean moves) { this.own = own; this.moves = moves; }
     }
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIGHT, HEAVY, WEIGHT_BACK, REACHING, REACH_BACK, SLICK, GRIP_BACK }
+    public enum Cue { LIGHT, HEAVY, WEIGHT_BACK, REACHING, REACH_BACK, SLICK, GRIP_BACK, STRIDING, STRIDE_BACK }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -143,6 +145,7 @@ public final class Measures {
                     case WEIGHT -> want == 1 ? Cue.WEIGHT_BACK : want < 1 ? Cue.LIGHT : Cue.HEAVY;
                     case REACH -> want == 0 ? Cue.REACH_BACK : Cue.REACHING;
                     case GRIP -> want == 1 ? Cue.GRIP_BACK : Cue.SLICK;
+                    case STRIDE -> want == 0 ? Cue.STRIDE_BACK : Cue.STRIDING;
                 });
                 server.moved(body, held.kind.moves ? AHEAD : CHANGE);
             }

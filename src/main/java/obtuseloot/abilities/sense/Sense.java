@@ -106,11 +106,16 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         /** The holder's own shot, on an occasion about it. */
         OWN,
         /** The holder, with regard to a thing that stays as it is: a leap over it, a look from it. Any thing, any occasion. */
-        TOWARD;
+        TOWARD,
+        /**
+         * The holder, and only when they asked by a click. For what would be in the way if it came by itself, such as
+         * a bench that opens before their eyes: nobody wants that in answer to a blow.
+         */
+        ASKED;
         public boolean at(Place place) {
             boolean bare = place.steps().isEmpty();
             return switch (this) {
-                case HOLDER -> bare && place.origin() == Origin.HOLDER;
+                case HOLDER, ASKED -> bare && place.origin() == Origin.HOLDER;
                 case CLICKED, MET, OWN -> bare && place.origin() == Origin.TARGET;
                 // A mark or a remembered place is nothing one can do something to, nor is what is found from one.
                 case FOUND -> !(bare && place.origin() == Origin.HOLDER) && place.origin() != Origin.MARK
@@ -122,7 +127,7 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             return switch (this) {
                 case HOLDER, TOWARD -> true;
                 case CLICKED -> input == AbilityTrigger.ON_ENTITY_INSPECT;
-                case FOUND -> click(input);
+                case FOUND, ASKED -> click(input);
                 case MET -> input == AbilityTrigger.ON_ENTITY_INSPECT || input == AbilityTrigger.ON_STRIKE || input == AbilityTrigger.ON_HURT || input == AbilityTrigger.ON_BLOCKED
                         || input == AbilityTrigger.ON_PROJECTILE_HIT;
                 case OWN -> input == AbilityTrigger.ON_SHOOT || input == AbilityTrigger.ON_PROJECTILE_APEX || input == AbilityTrigger.ON_PROJECTILE_LAND;

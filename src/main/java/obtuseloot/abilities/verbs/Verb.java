@@ -19,7 +19,7 @@ import java.util.List;
 public abstract class Verb {
     /** Whom it is about to be done by, on what occasion, to what: the thing as the ability sees it and as the server has it. */
     public record Doing(Player player, AbilityTrigger occasion, Thing at, Object subject, Sense.Reach reach) {
-        public boolean self() { return reach == Sense.Reach.HOLDER; }
+        public boolean self() { return reach == Sense.Reach.HOLDER || reach == Sense.Reach.ASKED; }
     }
 
     private final Sense.Skill skill;

@@ -691,20 +691,20 @@ public final class Stage implements Listener {
     // ------------------------------------------------------------------ a body's own measures
 
     private static final NamespacedKey WEIGHT = new NamespacedKey("obtuseloot", "weight"), REACH = new NamespacedKey("obtuseloot", "reach"),
-            GRIP = new NamespacedKey("obtuseloot", "grip"), UNHURT = new NamespacedKey("obtuseloot", "light_fall");
+            GRIP = new NamespacedKey("obtuseloot", "grip"), STRIDE = new NamespacedKey("obtuseloot", "stride"), UNHURT = new NamespacedKey("obtuseloot", "light_fall");
     /** Which of the game's numbers each measure is. */
     private static Attribute attribute(Measures.Kind kind) {
-        return switch (kind) { case WEIGHT -> Attribute.GRAVITY; case REACH -> Attribute.BLOCK_INTERACTION_RANGE; case GRIP -> Attribute.FRICTION_MODIFIER; };
+        return switch (kind) { case WEIGHT -> Attribute.GRAVITY; case REACH -> Attribute.BLOCK_INTERACTION_RANGE; case GRIP -> Attribute.FRICTION_MODIFIER; case STRIDE -> Attribute.STEP_HEIGHT; };
     }
     /** The game's measure, with only what this plugin added to it ever taken away: whatever else changes it stays. */
     private static void measure(LivingEntity body, Measures.Kind kind, double value) {
         var attribute = body.getAttribute(attribute(kind));
         if (attribute == null) return;
-        var key = switch (kind) { case WEIGHT -> WEIGHT; case REACH -> REACH; case GRIP -> GRIP; };
+        var key = switch (kind) { case WEIGHT -> WEIGHT; case REACH -> REACH; case GRIP -> GRIP; case STRIDE -> STRIDE; };
         attribute.removeModifier(key);
         if (Math.abs(value - kind.own) <= 1e-6) return;
-        // A reach is so many blocks more; a weight and a hold on the ground are so many times what they were.
-        attribute.addTransientModifier(kind == Measures.Kind.REACH ? new AttributeModifier(key, value, AttributeModifier.Operation.ADD_NUMBER)
+        // A reach and a stride are so many blocks more; a weight and a hold on the ground are so many times what they were.
+        attribute.addTransientModifier(kind == Measures.Kind.REACH || kind == Measures.Kind.STRIDE ? new AttributeModifier(key, value, AttributeModifier.Operation.ADD_NUMBER)
                 : new AttributeModifier(key, value - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
     }
     /** Falls that do not hurt are the game's own measure too: how much of a fall's harm a body takes. */
@@ -724,6 +724,8 @@ public final class Stage implements Listener {
             case REACH_BACK -> new MeasureLook(Particle.POOF, "trail", Sound.ITEM_SPYGLASS_STOP_USING, 1.0f);
             case SLICK -> new MeasureLook(Particle.SNOWFLAKE, "ring", Sound.BLOCK_POWDER_SNOW_STEP, 1.4f);
             case GRIP_BACK -> new MeasureLook(Particle.POOF, "trail", Sound.BLOCK_GRAVEL_STEP, 1.0f);
+            case STRIDING -> new MeasureLook(Particle.CLOUD, "ring", Sound.ENTITY_HORSE_STEP, 1.3f);
+            case STRIDE_BACK -> new MeasureLook(Particle.POOF, "trail", Sound.ENTITY_HORSE_LAND, 0.9f);
         };
     }
     private Measures.Server measured() {
@@ -735,7 +737,7 @@ public final class Stage implements Listener {
             @Override public void spark(LivingEntity body, Measures.Kind kind) {
                 var at = body.getLocation();
                 puff(body instanceof Player player ? audience(player, at) : new ArrayList<>(at.getNearbyPlayers(32)), at,
-                        kind == Measures.Kind.GRIP ? Particle.SNOWFLAKE : Particle.END_ROD, List.of(new Vector(0, 0.1, 0)));
+                        kind == Measures.Kind.GRIP ? Particle.SNOWFLAKE : kind == Measures.Kind.STRIDE ? Particle.CLOUD : Particle.END_ROD, List.of(new Vector(0, 0.1, 0)));
             }
             @Override public boolean has(LivingEntity body, Measures.Kind kind) { return body.getAttribute(attribute(kind)) != null; }
             @Override public boolean there(LivingEntity body) { return body.isValid() && !body.isDead() && (!(body instanceof Player player) || player.isOnline()); }
@@ -1215,6 +1217,30 @@ public final class Stage implements Listener {
             plugin.getLogger().warning("Could not put " + player.getName() + " back after an interrupted view: " + unreadable);
         } finally { ours = false; }
     }
+    /**
+     * Whether whatever the game would tell its listeners of came from somebody who is hushed: the player themselves,
+     * a shot of theirs, or what they ride.
+     */
+    private boolean unheard(Entity source) {
+        if (source == null || !bonds.hush()) return false;
+        if (source instanceof Player player) return bonds.hushed(player.getUniqueId());
+        if (source instanceof org.bukkit.entity.Projectile shot && shot.getShooter() instanceof Player shooter) return bonds.hushed(shooter.getUniqueId());
+        for (Entity rider : source.getPassengers()) if (rider instanceof Player player && bonds.hushed(player.getUniqueId())) return true;
+        return false;
+    }
+    /** What a hushed player does is told to nothing that listens: no sculk, no warden. Everything else about it happens as always. */
+    @EventHandler(ignoreCancelled = true)
+    public void onHeard(org.bukkit.event.world.GenericGameEvent event) {
+        if (unheard(event.getEntity())) event.setCancelled(true);
+    }
+    /** Sculk that feels a step on itself is told by another way than what it hears; a hushed step is not felt either. */
+    @EventHandler
+    public void onTrodden(org.bukkit.event.player.PlayerInteractEvent event) {
+        if (event.getAction() != org.bukkit.event.block.Action.PHYSICAL || event.getClickedBlock() == null) return;
+        var trodden = event.getClickedBlock().getType();
+        if ((trodden == org.bukkit.Material.SCULK_SENSOR || trodden == org.bukkit.Material.CALIBRATED_SCULK_SENSOR || trodden == org.bukkit.Material.SCULK_SHRIEKER)
+                && bonds.hushed(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
     @EventHandler public void onJoin(PlayerJoinEvent event) { seenAgain(event.getPlayer()); }
     @EventHandler(priority = EventPriority.LOWEST) public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
@@ -1369,6 +1395,9 @@ public final class Stage implements Listener {
             case MARK_OVER -> new Look(Particle.POOF, "halo", Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f);
             case WINDOW -> new Look(Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.4f);
             case WINDOW_OVER -> new Look(Particle.POOF, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f);
+            case HUSHED -> new Look(Particle.WHITE_ASH, "column", Sound.BLOCK_WOOL_PLACE, 0.6f);
+            case HUSH_OVER -> new Look(Particle.POOF, "trail", Sound.BLOCK_WOOL_BREAK, 0.8f);
+            case BENCH -> new Look(Particle.WAX_ON, "ring", Sound.BLOCK_WOODEN_TRAPDOOR_OPEN, 1.2f);
         };
     }
     /** The border each player is shown in place of the world's while the edges of their sight are red. */
@@ -1571,6 +1600,24 @@ public final class Stage implements Listener {
                 if (!shown.isEmpty()) viewer.sendMultiBlockChange(shown);
             }
             @Override public Location digs(Player player) { return digging.get(player.getUniqueId()); }
+            @Override public boolean free(Player player) {
+                if (!player.isOnline() || player.isDead() || player.isSleeping()) return false;
+                // The game keeps a player's own pockets "open" at all times: anything else is a screen before their eyes.
+                var open = player.getOpenInventory().getType();
+                return open == org.bukkit.event.inventory.InventoryType.CRAFTING || open == org.bukkit.event.inventory.InventoryType.CREATIVE;
+            }
+            @Override public boolean bench(Player player, String kind) {
+                // No place of its own and no block to stand by: the game's screen, kept open wherever they go.
+                var view = switch (kind) {
+                    case "stonecutter" -> player.openStonecutter(null, true);
+                    case "loom" -> player.openLoom(null, true);
+                    case "cartography" -> player.openCartographyTable(null, true);
+                    case "grindstone" -> player.openGrindstone(null, true);
+                    case "smithing" -> player.openSmithingTable(null, true);
+                    default -> player.openWorkbench(null, true);
+                };
+                return view != null;
+            }
             @Override public boolean borderMoves(Player player) {
                 var seen = borderSeen.get(player.getWorld().getUID());
                 return seen != null && now - seen.since < BORDER_STILL;

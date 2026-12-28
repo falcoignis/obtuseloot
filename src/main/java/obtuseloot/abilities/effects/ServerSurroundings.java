@@ -75,7 +75,7 @@ public final class ServerSurroundings implements Surroundings {
         if (subject == null) return null;
         var reaches = verb.skill().reaches();
         Sense.Reach reach;
-        if (self) reach = Sense.Reach.HOLDER;
+        if (self) reach = reaches.contains(Sense.Reach.HOLDER) || !Sense.Reach.ASKED.on(context.trigger()) ? Sense.Reach.HOLDER : Sense.Reach.ASKED;
         else if (about != null && about.id().equals(at.id()) && subject instanceof org.bukkit.entity.Projectile shot && player.equals(shot.getShooter())
                 && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(context.trigger())) reach = Sense.Reach.OWN;
         else if (about != null && about.id().equals(at.id()) && subject instanceof LivingEntity met && reaches.contains(Sense.Reach.MET)

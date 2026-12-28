@@ -37,7 +37,8 @@ public final class Verbs {
                 new Follow(), new MoreVerbs.Sky(), new Hitch(), new Mimic(), new Tune(),
                 new MoreVerbs.Soar(), new MoreVerbs.Bounce(), new MoreVerbs.Flare(),
                 new MoreVerbs.Weight(), new MoreVerbs.Slide(), new MoreVerbs.Longer(), new MoreVerbs.Tint(),
-                new MoreVerbs.Beacon(), new MoreVerbs.Window())) byName.put(verb.name(), verb);
+                new MoreVerbs.Beacon(), new MoreVerbs.Window(),
+                new MoreVerbs.Stride(), new MoreVerbs.Hush(), new MoreVerbs.Bench())) byName.put(verb.name(), verb);
     }
     public Verb get(String name) { return byName.get(name); }
     public Collection<Verb> all() { return byName.values(); }

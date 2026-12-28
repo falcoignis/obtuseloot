@@ -140,6 +140,20 @@ class VerbsTest {
             }
         }
         assertTrue(gained.size() >= 6, "most verbs turn up in a line that began with none: " + gained);
+        // What only a click may ask for is found by lines too, and never stays in an ability that answers anything else.
+        int benches = 0;
+        for (int line = 0; line < 40; line++) {
+            change = new obtuseloot.abilities.sense.SenseMutation(new Random(100 + line), 0.5, List.of(), obtuseloot.abilities.sense.SenseMutation.INPUTS, catalog.skills(plain.getAbilities()));
+            sense = plain.getAbilities().entries().getFirst().sense();
+            for (int birth = 0; birth < 400; birth++) {
+                sense = change.mutate(sense);
+                for (var reading : sense.tell()) if ("bench".equals(reading.act())) {
+                    benches++;
+                    assertTrue(Sense.click(sense.input()) && Sense.self(reading.of()), sense.encode());
+                }
+            }
+        }
+        assertTrue(benches > 0, "a bench turns up");
         // A world that cannot bring about what they do can leave them out.
         var without = new AbilityRegistry().withoutVerbs().implementedOnly();
         change = new obtuseloot.abilities.sense.SenseMutation(new Random(4), 0.5, List.of(), obtuseloot.abilities.sense.SenseMutation.INPUTS, without.skills(plain.getAbilities()));
@@ -162,7 +176,7 @@ class VerbsTest {
         }
         assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
         assertTrue(telling > 60, "and many still find and tell: " + telling);
-        assertEquals(Set.of("give", "lantern", "reach", "show", "size", "sky", "tint"), helmet, "what is worn keeps up what can be kept");
+        assertEquals(Set.of("give", "hush", "lantern", "reach", "show", "size", "sky", "tint"), helmet, "what is worn keeps up what can be kept");
     }
 
     /** A bow's commonest deed is an occasion of its own, about the creature and not about the shot. */
