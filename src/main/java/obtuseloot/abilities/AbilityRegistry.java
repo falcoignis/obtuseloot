@@ -620,7 +620,11 @@ public class AbilityRegistry {
             starter("Family Air", "on_slay tell holder.do-tune-harp-0-2-4-5-7"),
             starter("Open Arms", "on_sneak tell holder.do-soar-10", obtuseloot.artifacts.EquipmentRole.CHESTPLATE),
             starter("Springheel", "on_jump tell holder.do-bounce-3", obtuseloot.artifacts.EquipmentRole.BOOTS),
-            starter("Signal Arrow", "on_projectile_land tell target.do-flare-star-red-yellow-trail"));
+            starter("Signal Arrow", "on_projectile_land tell target.do-flare-star-red-yellow-trail"),
+            starter("Moonstep", "on_sneak tell holder.do-weight-quarter-8", obtuseloot.artifacts.EquipmentRole.LEGGINGS),
+            starter("Black Ice", "on_strike tell target.do-slide-ice-6"),
+            starter("Longarm", "on_worn tell holder.do-reach-3-60", obtuseloot.artifacts.EquipmentRole.CHESTPLATE),
+            starter("Wary Eye", "on_worn when holder.light below 1 tell holder.do-tint-faint-10", obtuseloot.artifacts.EquipmentRole.HELMET));
     public List<Starter> starters() { return starters; }
 
     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */
