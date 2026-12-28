@@ -15,8 +15,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The verbs that join two things for a while (2026-12-25), whose doings are kept by {@link Bonds}, and those of the air
- * (2026-12-27), kept by {@link Aloft}. Like every verb they know no ability and never decide when they are used.
+ * The verbs that join two things for a while (2026-12-25), whose doings are kept by {@link Bonds}, those of the air
+ * (2026-12-27), kept by {@link Aloft}, and those that change a body's own measures, kept by {@link Measures}. Like
+ * every verb they know no ability and never decide when they are used.
  */
 final class MoreVerbs {
     private MoreVerbs() { }
@@ -304,6 +305,133 @@ final class MoreVerbs {
             var at = doing.self() ? here.clone().add(0, player.getHeight() + 2, 0) : new Location(here.getWorld(), doing.at().x(), doing.at().y() + 1, doing.at().z());
             var effect = effect(value("shape", args), value("first", args), value("then", args), value("finish", args));
             return doing(doing, args, () -> { if (stage != null) stage.flare(player, at, effect); });
+        }
+    }
+
+    /**
+     * The holder, or a creature they met, weighs less or more for a while: the game's own pull on a body, changed.
+     * Whoever is lighter jumps higher, falls slowly and comes down unhurt while it lasts; whoever is heavier cannot
+     * jump a block high. Nothing else about them is touched, and nobody is moved.
+     */
+    static final class Weight extends Verb {
+        static final List<String> WEIGHTS = List.of("quarter", "third", "half", "double", "triple");
+        Weight() {
+            super(new Sense.Skill("weight", Set.of(Reach.HOLDER, Reach.MET), List.of(Dial.of("as", WEIGHTS), Dial.count("lasts", 3, 20)), false, false, false), 100, 20, "lasts");
+        }
+        /** How many times its own weight. A word that cannot be read is the first of its dial, as everywhere. */
+        static double factor(String as) {
+            return switch (as) { case "third" -> 1 / 3.0; case "half" -> 0.5; case "double" -> 2; case "triple" -> 3; default -> 0.25; };
+        }
+        private static String share(String as) {
+            return switch (as) { case "third" -> "a third of"; case "half" -> "half"; case "double" -> "twice"; case "triple" -> "three times"; default -> "a quarter of"; };
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return "makes " + (self ? "you " : "it ") + share(value("as", args)) + (self ? " your" : " its") + " weight for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) { return factor(value("as", args)) < 1 ? "Lightness" : "Ballast"; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            if (stage == null || !(doing.subject() instanceof LivingEntity body)) return null;
+            var measures = stage.measures();
+            if (!measures.has(body, Measures.Kind.WEIGHT) || measures.changed(body, Measures.Kind.WEIGHT) || !may(doing, body, true)) return null;
+            double factor = factor(value("as", args));
+            return doing(doing, args, () -> measures.lend(body, Measures.Kind.WEIGHT, factor, count("lasts", args) * 20L));
+        }
+    }
+
+    /**
+     * Any ground is as slick under the holder, or under a creature they met, as ice or slime is: the game's own hold
+     * of a body on what it stands on, changed. Whoever runs and jumps on it is fast; whoever is knocked back slides
+     * far and is slow to come back. Nobody is moved.
+     */
+    static final class Slide extends Verb {
+        static final List<String> GROUNDS = List.of("ice", "slime", "blue_ice");
+        Slide() {
+            super(new Sense.Skill("slide", Set.of(Reach.HOLDER, Reach.MET), List.of(Dial.of("as", GROUNDS), Dial.count("lasts", 3, 20)), false, false, false), 60, 20, "lasts");
+        }
+        /**
+         * How much of its hold on the ground is left, so that plain ground is as that block is. Plain ground takes
+         * four tenths of a body's speed each tick; slime two tenths, ice two hundredths, blue ice eleven thousandths.
+         */
+        static double grip(String as) {
+            return switch (as) { case "slime" -> 0.5; case "blue_ice" -> 0.0275; default -> 0.05; };
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return "makes any ground as slick as " + words(value("as", args)) + " under " + (self ? "you" : "it") + " for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) { return "Skid"; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            if (stage == null || !(doing.subject() instanceof LivingEntity body)) return null;
+            var measures = stage.measures();
+            if (!measures.has(body, Measures.Kind.GRIP) || measures.changed(body, Measures.Kind.GRIP) || !may(doing, body, true)) return null;
+            double grip = grip(value("as", args));
+            return doing(doing, args, () -> measures.lend(body, Measures.Kind.GRIP, grip, count("lasts", args) * 20L));
+        }
+    }
+
+    /**
+     * The holder's hands reach a block further away than they did, for a while or for as long as the item is worn. Only
+     * the reach for blocks: a blow lands no further off than before. Every click still asks whoever guards the block.
+     */
+    static final class Longer extends Verb {
+        Longer() {
+            super(new Sense.Skill("reach", Set.of(Reach.HOLDER), List.of(Dial.count("far", 1, 8), Dial.count("lasts", 5, 120)), false, false, true), 60, 2, "lasts");
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            String far = blocks(count("far", args));
+            return kept ? "lets your hands reach blocks " + far + " further off" : "lets your hands reach blocks " + far + " further off for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) { return "Long Arms"; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            Player player = doing.player();
+            if (stage == null) return null;
+            var measures = stage.measures();
+            int far = count("far", args);
+            // One at a time, and no shorter than what a worn item keeps up already: that would be paid for and change nothing.
+            if (!measures.has(player, Measures.Kind.REACH) || measures.changed(player, Measures.Kind.REACH) || measures.kept(player, Measures.Kind.REACH) >= far) return null;
+            return doing(doing, args, () -> measures.lend(player, Measures.Kind.REACH, far, count("lasts", args) * 20L));
+        }
+        @Override public Sense.Kept keep(Stage stage, Player player, List<String> args) {
+            int far = count("far", args);
+            // Of two items that want a longer reach, the longer has its way.
+            return new Sense.Kept(name(), "reach", far, () -> { var live = Stage.live(); return live == null ? () -> { } : live.measures().keep(player, Measures.Kind.REACH, far); });
+        }
+    }
+
+    /**
+     * The edges of the holder's own sight redden, as the game reddens them near the border of a world. Shown only, and
+     * to the holder alone: the border is where it was, and nothing in the world changes. Worn under a condition it is
+     * a warning that needs no words.
+     */
+    static final class Tint extends Verb {
+        static final List<String> DEPTHS = List.of("faint", "clear", "deep");
+        Tint() {
+            super(new Sense.Skill("tint", Set.of(Reach.HOLDER), List.of(Dial.of("how", DEPTHS), Dial.count("lasts", 3, 60)), false, false, true), 40, 1, "lasts");
+        }
+        /** How red, of 1: what the game shows that near a border. */
+        static double depth(String how) {
+            return switch (how) { case "clear" -> 0.55; case "deep" -> 0.8; default -> 0.3; };
+        }
+        private static String adverb(String how) {
+            return switch (how) { case "clear" -> "clearly"; case "deep" -> "deeply"; default -> "faintly"; };
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            String how = adverb(value("how", args));
+            return kept ? "keeps the edges of your sight " + how + " red" : "reddens the edges of your sight " + how + " for " + seconds(count("lasts", args));
+        }
+        @Override public String noun(List<String> args) {
+            return switch (value("how", args)) { case "clear" -> "Dread"; case "deep" -> "Doom"; default -> "Unease"; };
+        }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            // One at a time, and no fainter than what a worn item keeps up already: that would be paid for and change nothing.
+            if (bonds == null || player.isDead() || bonds.tinted(player) || bonds.keptTint(player) >= depth(value("how", args))) return null;
+            return doing(doing, args, () -> bonds.tint(player, depth(value("how", args)), count("lasts", args) * 20L));
+        }
+        @Override public Sense.Kept keep(Stage stage, Player player, List<String> args) {
+            double depth = depth(value("how", args));
+            // Of two items that want it, the deeper has its way.
+            return new Sense.Kept(name(), "tint", depth, () -> { var bonds = Bonds.live(); return bonds == null ? () -> { } : bonds.keepTint(player, depth); });
         }
     }
 }

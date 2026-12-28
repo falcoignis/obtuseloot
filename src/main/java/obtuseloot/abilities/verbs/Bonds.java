@@ -43,7 +43,7 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -81,6 +81,15 @@ public final class Bonds {
         void sky(Player viewer, Long hour);
         /** Whether something else already shows the player a sky of their own. It is theirs to keep. */
         boolean skyTaken(Player player);
+        /**
+         * Reddens the edges of the viewer's sight that much, more than 0 and less than 1, where they stand now; null
+         * gives them the world's own border again. Nothing in the world changes, and the border stays where it is.
+         */
+        void tint(Player viewer, Double depth);
+        /** Whether something else already shows the player a border of their own. It is theirs to keep. */
+        boolean tintTaken(Player player);
+        /** Whether the border of the world the player is in has grown, shrunk or shifted a moment ago. */
+        boolean borderMoves(Player player);
     }
 
     private static Bonds live;
@@ -99,7 +108,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -112,7 +121,8 @@ public final class Bonds {
         for (var light : lights.values()) dark(light);
         for (var patch : strewn) wilt(patch);
         for (var sky : skies.values()) if (sky.shown >= 0 && sky.player.isOnline()) server.sky(sky.player, null);
-        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear();
+        for (var tint : tints.values()) if (tint.ours && tint.player.isOnline()) server.tint(tint.player, null);
+        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear();
         if (live == this) live = null;
     }
     /** The player died or went to another world: what was going on about them is over; what their item keeps up is not. */
@@ -132,6 +142,20 @@ public final class Bonds {
         var sky = skies.get(id);
         if (sky != null) { sky.until = -1; sky.timed = -1; if (sky.shown >= 0 && player.isOnline()) server.sky(player, null); sky.shown = -1; if (sky.keeps.isEmpty()) skies.remove(id); }
     }
+    /**
+     * Another world has another border, and whoever died sees nothing: a sight made red is clear at once, and what
+     * runs out is over. What an item keeps comes again by itself. Apart from {@link #ended}, which is also called for
+     * a death another plugin then calls off: whoever lives on keeps the red they had.
+     */
+    public void sightEnded(Player player) {
+        UUID id = player.getUniqueId();
+        var tint = tints.get(id);
+        if (tint == null) return;
+        tint.until = -1; tint.timed = 0;
+        if (tint.ours && player.isOnline()) server.tint(player, null);
+        tint.ours = false; tint.shown = tint.goal = 0;
+        if (tint.keeps.isEmpty()) tints.remove(id);
+    }
     /** The player left the server. */
     public void gone(Player player) {
         ended(player);
@@ -140,6 +164,7 @@ public final class Bonds {
         // What others showed them needs no taking back: their game is gone.
         for (var other : lights.values()) other.saw.remove(player);
         skies.remove(player.getUniqueId());
+        tints.remove(player.getUniqueId());
     }
     /** Something hurt the player: nobody fights with a sheep on their shoulders. */
     public void hurt(Player player) {
@@ -576,6 +601,89 @@ public final class Bonds {
                 server.sky(player, next);
                 sky.shown = next;
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ sight that reddens at its edges
+
+    /** A change of tint takes this many ticks, so that it is seen to come and go. */
+    public static final int TINT_EASE = 12;
+    private static final class Tint {
+        final Player player;
+        /** What worn items want, the last to come last. */
+        final List<Double> keeps = new ArrayList<>();
+        double timed, from, goal, shown;
+        long until = -1, began;
+        /** Whether the player is shown a border of ours now. */
+        boolean ours;
+        Tint(Player player) { this.player = player; }
+        /** The deeper of what runs out and what is worn. */
+        double wanted() { return Math.max(until >= 0 ? timed : 0, keeps.isEmpty() ? 0 : keeps.getLast()); }
+    }
+    private final Map<UUID, Tint> tints = new HashMap<>();
+    /** Whether a tint that runs out is on the player's sight now, or a border that is not ours, or the world's border is on the move: nothing can be begun. */
+    public boolean tinted(Player player) {
+        var tint = tints.get(player.getUniqueId());
+        return tint != null && tint.until >= 0 || (tint == null || !tint.ours) && server.tintTaken(player) || server.borderMoves(player);
+    }
+    /** How red a worn item keeps the player's sight; 0 when none does. One that runs out and is no deeper has nothing to add. */
+    public double keptTint(Player player) {
+        var tint = tints.get(player.getUniqueId());
+        return tint == null || tint.keeps.isEmpty() ? 0 : tint.keeps.getLast();
+    }
+    /** The edges of the player's own sight redden that much, for a while. */
+    public void tint(Player player, double depth, long ticks) {
+        if (!player.isOnline() || player.isDead() || ticks <= 0) return;
+        var tint = tints.computeIfAbsent(player.getUniqueId(), first -> new Tint(player));
+        tint.timed = depth; tint.until = now + ticks;
+    }
+    /** For as long as an item is worn. Of two that want it, the one put on last has its way; each takes back only its own. */
+    public Runnable keepTint(Player player, double depth) {
+        UUID id = player.getUniqueId();
+        var tint = tints.computeIfAbsent(id, first -> new Tint(player));
+        Double kept = depth;
+        tint.keeps.add(kept);
+        var taken = new boolean[1];
+        return () -> { var held = tints.get(id); if (held != null && !taken[0]) { taken[0] = true; held.keeps.remove(kept); } };
+    }
+    /**
+     * The red is the game's own warning of a world's border near, shown to one player by a border of their own that
+     * lies where the world's does: nothing stops them anywhere it did not. It comes and goes over a little more than
+     * half a second. It is set again every tick it is shown, since how red it is depends on how far the player stands
+     * from the border. A border some other plugin shows the player is left as it is: what runs out is dropped, and
+     * what an item keeps waits until theirs is the world's again. A world's border on the move is the game's to show:
+     * how fast it comes, and the red that warns of it, is told only to players who have no border of their own. Ours
+     * gives way at once and comes again, as it first came, when the world's has stood still a while.
+     */
+    private void tints() {
+        for (var each = tints.values().iterator(); each.hasNext();) {
+            var tint = each.next();
+            Player player = tint.player;
+            if (tint.until >= 0 && now >= tint.until) { tint.until = -1; tint.timed = 0; }
+            if (!player.isOnline()) { each.remove(); continue; }
+            // Somebody else gave them a border while ours was shown: it is theirs, and ours is over without being taken back.
+            if (tint.ours && server.tintTaken(player)) { tint.ours = false; tint.shown = tint.goal = 0; tint.until = -1; tint.timed = 0; }
+            boolean moves = server.borderMoves(player);
+            if (tint.ours && moves) { server.tint(player, null); tint.ours = false; tint.shown = tint.goal = 0; }
+            double want = player.isDead() ? 0 : tint.wanted();
+            if (!tint.ours) {
+                if (want == 0) { if (tint.keeps.isEmpty()) each.remove(); continue; }
+                if (server.tintTaken(player)) { tint.until = -1; tint.timed = 0; if (tint.keeps.isEmpty()) each.remove(); continue; }
+                if (moves) continue;
+                server.cue(player, player.getLocation(), Cue.TINT, player.getHeight());
+                tint.ours = true; tint.shown = tint.goal = 0;
+            }
+            if (want != tint.goal) { tint.from = tint.shown; tint.goal = want; tint.began = now; }
+            if (tint.shown != tint.goal) {
+                double done = Math.min(1, (now - tint.began + 1) / (double) TINT_EASE);
+                tint.shown = done >= 1 ? tint.goal : tint.from + (tint.goal - tint.from) * done * done * (3 - 2 * done);
+            }
+            if (tint.shown == 0 && tint.goal == 0) {
+                server.tint(player, null);
+                tint.ours = false;
+                server.cue(player, player.getLocation(), Cue.TINT_OVER, player.getHeight());
+                if (tint.keeps.isEmpty() && tint.until < 0) each.remove();
+            } else server.tint(player, tint.shown);
         }
     }
 

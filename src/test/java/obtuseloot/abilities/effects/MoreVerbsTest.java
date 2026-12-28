@@ -68,6 +68,11 @@ class MoreVerbsTest {
         @Override public void sky(Player viewer, Long hour) { f.did.add("sky " + viewer + " " + hour); }
         boolean skyTaken;
         @Override public boolean skyTaken(Player player) { return skyTaken; }
+        @Override public void tint(Player viewer, Double depth) { f.did.add("tint " + viewer + " " + (depth == null ? null : Math.round(depth * 1000))); }
+        boolean tintTaken;
+        @Override public boolean tintTaken(Player player) { return tintTaken; }
+        boolean borderMoves;
+        @Override public boolean borderMoves(Player player) { return borderMoves; }
     }
 
     /** A player who can move about, sneak, carry and ride. */
@@ -550,6 +555,146 @@ class MoreVerbsTest {
         }
     }
 
+    // ------------------------------------------------------------------ tint
+
+    /** Every depth the player's sight was set to since the last look, in thousandths; what else was done stays. */
+    private static List<Long> tints(Fixture f) {
+        var values = f.did.stream().filter(line -> line.startsWith("tint Bearer ") && !line.endsWith("null")).map(line -> Long.parseLong(line.substring(12))).toList();
+        f.did.removeIf(line -> line.startsWith("tint Bearer ") && !line.endsWith("null"));
+        return values;
+    }
+    @Test void theEdgesOfSightReddenForTheirHolderAloneComeAndGoGentlyAndAreSetAgainEveryTick() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var act = act(f, "tint", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "clear", "5");
+            assertEquals(40 + 5, act.ticks());
+            assertEquals(List.of(), f.did);
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            assertNull(act(f, "tint", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "deep", "5"), "one is on their sight already");
+            // It comes over a little more than half a second, never at once.
+            shown.ticks(Bonds.TINT_EASE);
+            var rising = tints(f);
+            assertEquals(Bonds.TINT_EASE, rising.size());
+            assertTrue(rising.getFirst() > 0 && rising.getFirst() < 30, "it begins faintly: " + rising);
+            for (int at = 1; at < rising.size(); at++) assertTrue(rising.get(at) > rising.get(at - 1), rising.toString());
+            assertEquals(550L, rising.getLast());
+            assertEquals(List.of("cue TINT"), f.did);
+            f.did.clear();
+            // It stays, and is set again every tick: how red a border shows depends on where its player stands.
+            shown.ticks(100 - Bonds.TINT_EASE - 1);
+            assertEquals(java.util.Collections.nCopies(100 - Bonds.TINT_EASE - 1, 550L), tints(f));
+            assertEquals(List.of(), f.did);
+            // It runs out: it goes as it came, and only then is the border the world's own again.
+            shown.ticks(Bonds.TINT_EASE - 1);
+            var falling = tints(f);
+            assertEquals(Bonds.TINT_EASE - 1, falling.size());
+            for (int at = 1; at < falling.size(); at++) assertTrue(falling.get(at) < falling.get(at - 1), falling.toString());
+            assertEquals(List.of(), f.did);
+            assertFalse(shown.bonds.tinted(body.player), "another may begin while this one goes");
+            shown.ticks(1);
+            assertEquals(List.of("tint Bearer null", "cue TINT_OVER"), f.did);
+            f.did.clear();
+            shown.ticks(40);
+            assertEquals(List.of(), f.did);
+            assertEquals(List.of(), f.asked, "nothing in the world changes, so nobody is asked");
+
+            // Whoever dies or goes to another world has the world's own border back at once.
+            act(f, "tint", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "deep", "30").commit().run();
+            shown.ticks(20);
+            f.did.clear();
+            // A death is told here before anybody knows whether it takes place: one that another plugin calls off leaves the red as it is.
+            shown.bonds.ended(body.player);
+            assertEquals(List.of(), f.did);
+            assertTrue(shown.bonds.tinted(body.player));
+            shown.bonds.sightEnded(body.player);
+            assertEquals(List.of("tint Bearer null"), f.did);
+            assertFalse(shown.bonds.tinted(body.player));
+            f.did.clear();
+            shown.ticks(40);
+            assertEquals(List.of(), f.did);
+        }
+    }
+
+    @Test void aTintThatIsWornLastsWhileItIsWornTheLastPutOnHasItsWayAndABorderThatIsNotOursIsLeftAlone() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var tint = f.registry.verbs().get("tint");
+            var worn = tint.keep(null, body.player, tint.skill().settled(List.of("faint", "10")));
+            assertEquals("tint", worn.key());
+            assertEquals(0.3, worn.strength());
+            Runnable off = worn.begin().get();
+            shown.ticks(400);
+            assertEquals(300L, tints(f).getLast());
+            assertEquals(List.of("cue TINT"), f.did, "it does not run out");
+            f.did.clear();
+            assertFalse(shown.bonds.tinted(body.player), "what is worn is no tint that runs out");
+            assertEquals(0.3, shown.bonds.keptTint(body.player));
+            assertNull(act(f, "tint", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "faint", "3"), "no fainter than what is worn: that would be paid for and change nothing");
+            // One that runs out, and deeper, has its way meanwhile; afterwards what is worn is still there.
+            act(f, "tint", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "deep", "3").commit().run();
+            shown.ticks(30);
+            assertEquals(800L, tints(f).getLast());
+            shown.ticks(60);
+            assertEquals(300L, tints(f).getLast());
+            assertEquals(List.of(), f.did, "it never left their sight, so nothing begins or ends");
+            // A second item: the one put on last has its way, and each takes back only its own.
+            Runnable deep = tint.keep(null, body.player, tint.skill().settled(List.of("deep", "10"))).begin().get();
+            shown.ticks(30);
+            assertEquals(800L, tints(f).getLast());
+            deep.run(); deep.run();
+            shown.ticks(30);
+            assertEquals(300L, tints(f).getLast());
+            // Somebody else gives them a border while ours is shown: it is theirs, and ours is not taken back over it.
+            shown.tintTaken = true;
+            shown.ticks(40);
+            assertEquals(List.of(), tints(f));
+            assertEquals(List.of(), f.did, "nothing is set and nothing is taken back");
+            assertNull(act(f, "tint", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "deep", "3"), "nor is one begun over theirs");
+            // Theirs is the world's again: what is worn comes back.
+            shown.tintTaken = false;
+            shown.ticks(1 + Bonds.TINT_EASE);
+            assertEquals(300L, tints(f).getLast());
+            assertEquals(List.of("cue TINT"), f.did);
+            f.did.clear();
+            // The world's border begins to move: that is the game's to show. Ours gives way at once, none is begun or paid for meanwhile, and what is worn comes again once the world's stands.
+            shown.borderMoves = true;
+            shown.ticks(30);
+            assertEquals(List.of(), tints(f));
+            assertEquals(List.of("tint Bearer null"), f.did, "given back once, and nothing set while it moves");
+            assertNull(act(f, "tint", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "deep", "3"), "nor is one begun that could not be shown");
+            f.did.clear();
+            shown.borderMoves = false;
+            shown.ticks(1 + Bonds.TINT_EASE);
+            assertEquals(300L, tints(f).getLast());
+            assertEquals(List.of("cue TINT"), f.did);
+            f.did.clear();
+            // The dead see nothing; alive again and still wearing it, it comes back.
+            body.dead = true;
+            shown.bonds.sightEnded(body.player);
+            shown.ticks(20);
+            assertEquals(List.of("tint Bearer null"), f.did);
+            f.did.clear();
+            body.dead = false;
+            shown.ticks(1 + Bonds.TINT_EASE);
+            assertEquals(300L, tints(f).getLast());
+            f.did.clear();
+            // Taken off: it goes as it came.
+            off.run();
+            shown.ticks(Bonds.TINT_EASE);
+            tints(f);
+            assertEquals(List.of("tint Bearer null", "cue TINT_OVER"), f.did);
+            f.did.clear();
+            // A stop gives everybody the world's own border back.
+            Runnable again = worn.begin().get();
+            shown.ticks(5);
+            f.did.clear();
+            shown.bonds.stop();
+            assertEquals(List.of("tint Bearer null"), f.did.stream().filter(line -> line.startsWith("tint")).toList());
+            again.run();
+        }
+    }
+
     // ------------------------------------------------------------------ lantern
 
     @Test void aLightGoesWithTheHolderIsOnlyShownAndIsTakenBackBehindThem() throws Exception {
@@ -677,7 +822,7 @@ class MoreVerbsTest {
             }
             assertEquals(java.util.Set.of("Shepherd's Shoulders", "Borrowed Legs", "Drover's Line", "Shed Skin", "Second Thoughts", "Falconer's Arrow", "Gravity Well",
                     "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air",
-                    "Open Arms", "Springheel", "Signal Arrow"), names);
+                    "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
         }

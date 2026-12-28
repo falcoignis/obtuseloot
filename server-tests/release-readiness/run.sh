@@ -66,8 +66,9 @@ problems() { # name: unexpected ObtuseLoot log lines and exceptions; Mojang's ke
 [ "$MODE" != fights ] || { export FIGHTS=1; DEADLINE=${DEADLINE:-1500}; }
 # The abilities that act added about four minutes, the evolved ones that do things five more. 2026-12-27: 1,800 in place of 1,500; with the checks of round 13 a whole
 # play run on files was cut off after 1,480 seconds, four checks before its end, with none failed. Later that day: 2,100; a whole play run took about 1,600 seconds
-# of the 1,780 its client was given, and three more checks were added after that.
-[ "$MODE" != play ] || DEADLINE=${DEADLINE:-2100}
+# of the 1,780 its client was given, and three more checks were added after that. Round 14, the same day: 2,400; its twenty-seven checks take about 190 seconds
+# on top of about 1,650 (measured the day after: 1,776 for a whole play run on files).
+[ "$MODE" != play ] || DEADLINE=${DEADLINE:-2400}
 STATUS=0
 if [ "$MODE" = storage ]; then
   DEADLINE=${DEADLINE:-90}; touch "$PROBE/storage-seed"; serve first || { echo "first start exit $?"; problems first; exit 1; }; rm "$PROBE/storage-seed"; [ ! -e "$PROBE/warnings.json" ] || mv "$PROBE/warnings.json" "$PROBE/warnings-first.json"

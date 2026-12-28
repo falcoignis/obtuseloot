@@ -377,6 +377,28 @@ still reads storage on the server thread.
 copy of its meta (`ArtifactItemStorage.readStorageKey`); `HabitatContext.capture` reads nothing above the column's
 highest block; `LocalInheritancePool.prune` runs once a tick.
 
+## 3d. Where the later verbs keep what they do (rounds 9 to 14, 2026-12-27)
+
+Section 3b describes round 6 and its counts are history. As of round 14 `Verbs` registers 31 verbs and
+`AbilityRegistry.starters()` has 39 programs; the status file has each round. Most verbs added after round 6 are in
+`abilities/verbs/MoreVerbs`. What they begin is kept by three classes, each written against a small `Server`
+interface of its own so that it is tested without a server, and each implemented by `Stage`, which is still the
+only class that touches the server for a verb:
+
+- **`Bonds`**: what joins two things for a while (a carried creature, a ride, a line, a likeness, a shot and its
+  holder's eyes) and what only one player is shown (light, flowers, an hour of the sky, and since round 14 the red
+  edge of sight, which is a world border of the player's own lying where the world's does).
+- **`Aloft`** (round 13): a glide without wings and landings that throw back up. Also the fall that is spared to
+  whoever leaves in the air: `Stage` writes it on the player (`obtuseloot:spared_fall`) and spares it when they are
+  back (`Stage.seenAgain`).
+- **`Measures`** (round 14): weight, hold on the ground and reach, as transient modifiers on the game's own
+  attributes (`obtuseloot:weight`, `grip`, `reach`, `light_fall`). Nothing of it is saved with a body.
+
+Two rules that hold for all three. A player whose movement the plugin changes is marked through
+`movement/Moved.mark` for as long as it lasts, and that is all an anticheat is ever told (`docs/protection.md`).
+What ends at a death ends in `Stage.onDied` (MONITOR, not for a death another plugin calls off); `Stage.onDeath`
+runs for every death and must only do what is right for one that does not happen.
+
 ## 4. Ecology: niches, bifurcation, lineage, pressure
 
 - **Parent niches are fixed.** They are values of the `MechanicNicheTag` enum. Only child niches (`<PARENT>_A<n>`/`_B<n>`) are created at runtime.

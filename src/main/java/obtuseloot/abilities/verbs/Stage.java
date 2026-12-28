@@ -74,8 +74,13 @@ public final class Stage implements Listener {
     /** So has what is done to a body in the air. */
     private final Aloft aloft;
     public Aloft aloft() { return aloft; }
+    /** And what changes a body's own measures: its weight, its reach. */
+    private final Measures measures;
+    public Measures measures() { return measures; }
 
-    private Stage(Plugin plugin) { this.plugin = plugin; this.bonds = Bonds.start(server()); this.aloft = new Aloft(inTheAir()); }
+    private Stage(Plugin plugin) {
+        this.plugin = plugin; this.bonds = Bonds.start(server()); this.aloft = new Aloft(inTheAir()); this.measures = new Measures(measured());
+    }
     public static Stage start(Plugin plugin) {
         if (live != null) live.stop();
         live = new Stage(plugin);
@@ -90,10 +95,13 @@ public final class Stage implements Listener {
         rode.clear(); tunes.clear();
         for (var hold : new ArrayList<>(holds.values())) release(hold);
         holds.clear();
+        // Whoever was lighter is their own weight again, and what that still spared them is among the falls spared below.
+        measures.stop();
         // Last, when everybody is where they will be left: nothing spares a fall once this has stopped.
         var spared = new java.util.LinkedHashMap<Player, Aloft.Spared>();
         soft.forEach((id, landing) -> { Player player = Bukkit.getPlayer(id); if (player != null) spared.put(player, landing.left(now)); });
         aloft.stop(spared);
+        borders.clear(); borderSeen.clear();
         for (var body : bodies.values()) scale(body.entity, 1);
         bodies.clear(); auras.clear(); kept.clear(); soft.clear(); shots.clear(); trails.clear(); dives.clear();
         for (var notice : notices.values()) notice.bar.removeAll();
@@ -103,9 +111,10 @@ public final class Stage implements Listener {
     }
     public void tick() {
         now++;
-        sizes(); holds(); views(); hitches(); landings(); shots(); notices(); tunes();
+        sizes(); holds(); views(); hitches(); landings(); shots(); notices(); tunes(); borders();
         bonds.tick();
         aloft.tick();
+        measures.tick();
         if (now % 10 == 0) auras();
         if (now % 20 == 0) effects();
     }
@@ -487,7 +496,9 @@ public final class Stage implements Listener {
         if (!event.isFlying() && hovering(event.getPlayer()) && !event.getPlayer().isOnGround()) event.setCancelled(true);
     }
     /** Another world has its own rules for who flies there. */
-    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) { drop(event.getPlayer()); bonds.ended(event.getPlayer()); aloft.gone(event.getPlayer()); }
+    @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) {
+        drop(event.getPlayer()); bonds.ended(event.getPlayer()); bonds.sightEnded(event.getPlayer()); aloft.gone(event.getPlayer()); measures.ended(event.getPlayer());
+    }
 
     // ------------------------------------------------------------------ being thrown
 
@@ -657,6 +668,69 @@ public final class Stage implements Listener {
             @Override public boolean away(Player player) { return views.containsKey(player.getUniqueId()); }
             @Override public boolean down(Player player) { return Stage.this.down(player); }
             @Override public void owe(Player player, double fall, long ticks) { player.getPersistentDataContainer().set(SPARED, PersistentDataType.STRING, fall + ";" + ticks); }
+        };
+    }
+
+    // ------------------------------------------------------------------ a body's own measures
+
+    private static final NamespacedKey WEIGHT = new NamespacedKey("obtuseloot", "weight"), REACH = new NamespacedKey("obtuseloot", "reach"),
+            GRIP = new NamespacedKey("obtuseloot", "grip"), UNHURT = new NamespacedKey("obtuseloot", "light_fall");
+    /** Which of the game's numbers each measure is. */
+    private static Attribute attribute(Measures.Kind kind) {
+        return switch (kind) { case WEIGHT -> Attribute.GRAVITY; case REACH -> Attribute.BLOCK_INTERACTION_RANGE; case GRIP -> Attribute.FRICTION_MODIFIER; };
+    }
+    /** The game's measure, with only what this plugin added to it ever taken away: whatever else changes it stays. */
+    private static void measure(LivingEntity body, Measures.Kind kind, double value) {
+        var attribute = body.getAttribute(attribute(kind));
+        if (attribute == null) return;
+        var key = switch (kind) { case WEIGHT -> WEIGHT; case REACH -> REACH; case GRIP -> GRIP; };
+        attribute.removeModifier(key);
+        if (Math.abs(value - kind.own) <= 1e-6) return;
+        // A reach is so many blocks more; a weight and a hold on the ground are so many times what they were.
+        attribute.addTransientModifier(kind == Measures.Kind.REACH ? new AttributeModifier(key, value, AttributeModifier.Operation.ADD_NUMBER)
+                : new AttributeModifier(key, value - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+    }
+    /** Falls that do not hurt are the game's own measure too: how much of a fall's harm a body takes. */
+    private static void unhurt(LivingEntity body, boolean on) {
+        var attribute = body.getAttribute(Attribute.FALL_DAMAGE_MULTIPLIER);
+        if (attribute == null) return;
+        attribute.removeModifier(UNHURT);
+        if (on) attribute.addTransientModifier(new AttributeModifier(UNHURT, -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+    }
+    private record MeasureLook(Particle particle, String shape, Sound sound, float pitch) { }
+    private static MeasureLook look(Measures.Cue cue) {
+        return switch (cue) {
+            case LIGHT -> new MeasureLook(Particle.END_ROD, "spiral", Sound.ENTITY_BREEZE_JUMP, 1.3f);
+            case HEAVY -> new MeasureLook(Particle.ASH, "column", Sound.BLOCK_ANVIL_LAND, 0.6f);
+            case WEIGHT_BACK -> new MeasureLook(Particle.POOF, "burst", Sound.ENTITY_BREEZE_LAND, 0.9f);
+            case REACHING -> new MeasureLook(Particle.ENCHANT, "ring", Sound.ITEM_SPYGLASS_USE, 1.2f);
+            case REACH_BACK -> new MeasureLook(Particle.POOF, "trail", Sound.ITEM_SPYGLASS_STOP_USING, 1.0f);
+            case SLICK -> new MeasureLook(Particle.SNOWFLAKE, "ring", Sound.BLOCK_POWDER_SNOW_STEP, 1.4f);
+            case GRIP_BACK -> new MeasureLook(Particle.POOF, "trail", Sound.BLOCK_GRAVEL_STEP, 1.0f);
+        };
+    }
+    private Measures.Server measured() {
+        return new Measures.Server() {
+            @Override public void cue(LivingEntity body, Measures.Cue cue) {
+                var look = look(cue);
+                Stage.this.cue(body, body instanceof Player player ? player : null, look.particle, look.shape, look.sound, look.pitch);
+            }
+            @Override public void spark(LivingEntity body, Measures.Kind kind) {
+                var at = body.getLocation();
+                puff(body instanceof Player player ? audience(player, at) : new ArrayList<>(at.getNearbyPlayers(32)), at,
+                        kind == Measures.Kind.GRIP ? Particle.SNOWFLAKE : Particle.END_ROD, List.of(new Vector(0, 0.1, 0)));
+            }
+            @Override public boolean has(LivingEntity body, Measures.Kind kind) { return body.getAttribute(attribute(kind)) != null; }
+            @Override public boolean there(LivingEntity body) { return body.isValid() && !body.isDead() && (!(body instanceof Player player) || player.isOnline()); }
+            @Override public void set(LivingEntity body, Measures.Kind kind, double value) { measure(body, kind, value); }
+            @Override public void unhurt(LivingEntity body, boolean on) { Stage.unhurt(body, on); }
+            @Override public void anew(LivingEntity body) { body.setFallDistance(0); }
+            @Override public void moved(LivingEntity body, int ticks) {
+                if (body instanceof Player player) Moved.mark(player, ticks);
+                for (Entity rider : body.getPassengers()) if (rider instanceof Player player) Moved.mark(player, ticks);
+            }
+            @Override public void spare(Player player, double fall, long ticks) { Stage.this.spare(player, fall, ticks); }
+            @Override public double height(LivingEntity body) { return body.getLocation().getY(); }
         };
     }
 
@@ -1100,6 +1174,9 @@ public final class Stage implements Listener {
         }
         var size = player.getAttribute(Attribute.SCALE);
         if (size != null && !bodies.containsKey(player.getUniqueId())) size.removeModifier(SIZE);
+        // Nothing of a changed weight or reach is saved with a player; this is for whatever a reload left on them.
+        for (var kind : Measures.Kind.values()) if (!measures.changed(player, kind) && measures.kept(player, kind) == kind.own) measure(player, kind, kind.own);
+        if (!measures.changed(player, Measures.Kind.WEIGHT)) unhurt(player, false);
         String saved = player.getPersistentDataContainer().get(VIEW, PersistentDataType.STRING);
         if (saved == null || viewing(player)) return;
         player.getPersistentDataContainer().remove(VIEW);
@@ -1128,6 +1205,8 @@ public final class Stage implements Listener {
         var body = bodies.remove(player.getUniqueId());
         if (body != null) scale(player, 1);
         auras.remove(player.getUniqueId()); kept.remove(player.getUniqueId()); trails.remove(player.getUniqueId());
+        // Their own weight again, and what a lighter one still spared them is a spared fall like the others.
+        measures.left(player);
         // After everything above has let go of them: how long a fall of theirs was to be spared, by whatever threw, rode or let them go.
         var landing = soft.remove(player.getUniqueId());
         Aloft.Spared spared = landing == null ? null : landing.left(now);
@@ -1137,6 +1216,7 @@ public final class Stage implements Listener {
         // Before the game saves them: a rider who leaves would take the mount along, and a carried creature would be dropped unseen.
         bonds.gone(player);
         aloft.left(player, spared);
+        borders.remove(player.getUniqueId());
     }
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());
@@ -1144,6 +1224,15 @@ public final class Stage implements Listener {
         drop(event.getEntity());
         bonds.ended(event.getEntity());
         aloft.gone(event.getEntity());
+    }
+    /**
+     * What ends only with a death that takes place. Another plugin may call a death off, as an arena does, and whoever
+     * lives on keeps the weight, the reach and the reddened sight they had: nobody would begin them again.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDied(PlayerDeathEvent event) {
+        bonds.sightEnded(event.getEntity());
+        measures.ended(event.getEntity());
     }
     /** Whatever really hurts a player who carries a creature has them set it down. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -1250,7 +1339,42 @@ public final class Stage implements Listener {
             case WILT -> new Look(Particle.COMPOSTER, "trail", Sound.BLOCK_GRASS_BREAK, 1.3f);
             case SKY -> new Look(Particle.END_ROD, "halo", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f);
             case SKY_OVER -> new Look(Particle.END_ROD, "halo", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f);
+            case TINT -> new Look(Particle.CRIMSON_SPORE, "halo", Sound.ENTITY_WARDEN_HEARTBEAT, 1.0f);
+            case TINT_OVER -> new Look(Particle.CRIMSON_SPORE, "halo", null, 1);
         };
+    }
+    /** The border each player is shown in place of the world's while the edges of their sight are red. */
+    private final Map<UUID, org.bukkit.WorldBorder> borders = new HashMap<>();
+    /** Each world's own border as it was a tick ago, and since when it has stood as it stands. */
+    private record BorderSeen(double size, double x, double z, long since) { }
+    private final Map<UUID, BorderSeen> borderSeen = new HashMap<>();
+    /** A world's border that moved is taken to stand still again after this many ticks without moving. */
+    static final int BORDER_STILL = 40;
+    /**
+     * Looked at every tick, so that it is known before anything is begun or paid for whether a world's border is on
+     * the move. The server's interface has no question for that. A border first seen is taken to stand.
+     */
+    private void borders() {
+        var worlds = Bukkit.getWorlds();
+        for (World world : worlds) {
+            var border = world.getWorldBorder();
+            var center = border.getCenter();
+            var seen = borderSeen.get(world.getUID());
+            if (seen == null || seen.size != border.getSize() || seen.x != center.getX() || seen.z != center.getZ())
+                borderSeen.put(world.getUID(), new BorderSeen(border.getSize(), center.getX(), center.getZ(), seen == null ? now - BORDER_STILL : now));
+        }
+        if (borderSeen.size() > worlds.size()) borderSeen.keySet().removeIf(id -> Bukkit.getWorld(id) == null);
+    }
+    /**
+     * From how many blocks off a border must warn so that somebody {@code edge} blocks from it sees that much red: the
+     * game shows one less the share of the warning distance they still have to go. Never nearer than the world's own
+     * warning, and in steps of about a hundredth, so that walking does not send a new one every few paces.
+     */
+    static int warning(double edge, double depth, int own) {
+        double wanted = Math.min(Integer.MAX_VALUE, Math.ceil(edge / (1 - Math.min(0.99, Math.max(0, depth)))));
+        long step = Math.max(1, Long.highestOneBit((long) wanted) >> 7);
+        long stepped = (long) Math.ceil(wanted / step) * step;
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(own, stepped));
     }
     /** No line is drawn with more particles than this. */
     private static final int LINE = 48;
@@ -1310,6 +1434,34 @@ public final class Stage implements Listener {
                 if (hour == null) viewer.resetPlayerTime(); else viewer.setPlayerTime(hour, false);
             }
             @Override public boolean skyTaken(Player player) { return !player.isPlayerTimeRelative() || player.getPlayerTimeOffset() != 0; }
+            @Override public void tint(Player viewer, Double depth) {
+                UUID id = viewer.getUniqueId();
+                if (depth == null) {
+                    var mine = borders.remove(id);
+                    if (mine != null && viewer.isOnline() && viewer.getWorldBorder() == mine) viewer.setWorldBorder(null);
+                    return;
+                }
+                // A border of their own that lies exactly where the world's does: only how near it warns is ours.
+                var real = viewer.getWorld().getWorldBorder();
+                var center = real.getCenter();
+                var mine = borders.computeIfAbsent(id, first -> Bukkit.createWorldBorder());
+                if (mine.getCenter().getX() != center.getX() || mine.getCenter().getZ() != center.getZ()) mine.setCenter(center.getX(), center.getZ());
+                if (mine.getSize() != real.getSize()) mine.setSize(real.getSize());
+                if (mine.getWarningTimeTicks() != real.getWarningTimeTicks()) mine.setWarningTimeTicks(real.getWarningTimeTicks());
+                var at = viewer.getLocation();
+                double edge = Math.max(0, real.getSize() / 2 - Math.max(Math.abs(at.getX() - center.getX()), Math.abs(at.getZ() - center.getZ())));
+                int warns = warning(edge, depth, real.getWarningDistance());
+                if (mine.getWarningDistance() != warns) mine.setWarningDistance(warns);
+                if (viewer.getWorldBorder() != mine) viewer.setWorldBorder(mine);
+            }
+            @Override public boolean borderMoves(Player player) {
+                var seen = borderSeen.get(player.getWorld().getUID());
+                return seen != null && now - seen.since < BORDER_STILL;
+            }
+            @Override public boolean tintTaken(Player player) {
+                var theirs = player.getWorldBorder();
+                return theirs != null && theirs != borders.get(player.getUniqueId());
+            }
         };
     }
 }

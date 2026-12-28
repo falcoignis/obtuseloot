@@ -162,7 +162,7 @@ class VerbsTest {
         }
         assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
         assertTrue(telling > 60, "and many still find and tell: " + telling);
-        assertEquals(Set.of("give", "lantern", "show", "size", "sky"), helmet, "what is worn keeps up what can be kept");
+        assertEquals(Set.of("give", "lantern", "reach", "show", "size", "sky", "tint"), helmet, "what is worn keeps up what can be kept");
     }
 
     /** A bow's commonest deed is an occasion of its own, about the creature and not about the shot. */
@@ -210,6 +210,19 @@ class VerbsTest {
         assertEquals("While it is equipped: keeps the sky at noon for your eyes. Only if you: time night.",
                 Sense.parse("on_worn when holder.time is night tell holder.do-sky-noon-60").explain(acts));
         assertEquals("When you start to sneak: shows you the sky as at dusk for 30 s.", Sense.parse("on_sneak tell holder.do-sky-dusk-30").explain(acts));
+        // Round 14: another weight, ground that is slick underfoot, a longer reach for blocks, and sight that reddens at its edges.
+        assertEquals("When you start to sneak: makes you a quarter of your weight for 8 s.", Sense.parse("on_sneak tell holder.do-weight-quarter-8").explain(acts));
+        assertEquals("When you strike a creature: the creature you struck (makes it a quarter of its weight for 5 s).",
+                Sense.parse("on_strike tell target.do-weight-quarter-5").explain(acts));
+        assertEquals(100 + 20 * 8, acts.ticks(Sense.parse("on_sneak tell holder.do-weight-quarter-8").tell().getFirst()));
+        assertEquals("When you strike a creature: the creature you struck (makes any ground as slick as ice under it for 6 s).",
+                Sense.parse("on_strike tell target.do-slide-ice-6").explain(acts));
+        assertEquals("When you start to sneak: makes any ground as slick as slime under you for 10 s.", Sense.parse("on_sneak tell holder.do-slide-slime-10").explain(acts));
+        assertEquals("While it is equipped: lets your hands reach blocks 3 blocks further off.", Sense.parse("on_worn tell holder.do-reach-3-60").explain(acts));
+        assertEquals("When you break a block: lets your hands reach blocks 4 blocks further off for 20 s.", Sense.parse("on_block_break tell holder.do-reach-4-20").explain(acts));
+        assertEquals("While it is equipped: keeps the edges of your sight faintly red. Only if you: light below 1.",
+                Sense.parse("on_worn when holder.light below 1 tell holder.do-tint-faint-10").explain(acts));
+        assertEquals("When you are hurt: reddens the edges of your sight deeply for 5 s.", Sense.parse("on_hurt tell holder.do-tint-deep-5").explain(acts));
         // Round 12: going along with a shot, taking after a creature, and a tune of the item's own.
         assertEquals("When you shoot or throw: your shot (carries you along with it for up to 10 s). Only if you: health below 8.",
                 Sense.parse("on_shoot when holder.health below 8 tell target.do-hitch-10").explain(acts));
