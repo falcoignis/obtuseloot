@@ -1,5 +1,67 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: the tenth registered evolution run: every row passes; finding in a changing world is down by a fifth
+
+No tag. Round 14 is on `main` since PR #460 (`0cf0724`). Nothing here was asked of the owner and nothing waits on
+them. The owner's last word on the alpha stands ("Don't worry about alpha, just keep going", 2026-12-26).
+
+- **Why the run:** rounds 13 and 14 put seven more acts into the grammar that births draw from (soar, bounce, flare,
+  weight, slide, reach, tint: 31 acts, 39 starting abilities), and no run had measured evolution with them. The test
+  world gives none of the seven any worth. Counted from its code, 22 of the 31 acts earn nothing there and nine do
+  (the registration said twelve of 31, which counted only the acts added since the eighth run; corrected in the
+  document).
+- **How:** question, seeds, rows, the rule against the kit and what I expected were fixed in writing and committed
+  (`b094cd6`) before it started. Seeds 1301 to 1312, 24,000 turns, three worlds, all eight arms; seeds 1301 to 1306,
+  72,000 turns, the plugin and random parents. On the classes of `0cf0724`. Made once: 54 jobs, every one ended
+  cleanly. Nothing tuned, nothing repeated.
+- **By what was fixed beforehand it passes.** Rows 1 to 6 in all three worlds, with the selection aids and without.
+  Row 7 (new kinds of ability keep coming) in the long run in all three worlds: new working shapes for each 1,000
+  turns by thirds, changing 71.0, 107.3, 116.4; living 71.7, 87.7, 83.2; steady 76.0, 103.7, 120.7. Against the
+  hand-made kit, by the owner's rule (finding and safety both count): **not behind** in the changing world, **not
+  behind** in the living world, **ahead** in the steady world.
+- **Beyond the criteria it shows a cost, and this is the finding of the round.** Read after the run, so it decides
+  nothing, and the seeds differ from the ninth run's:
+  - Finding against the kit, with the aids: changing world -4 percent in the eighth run, -18 in the ninth, **-29**
+    now; living world -41, -42, **-48**. "Not behind" in both rests wholly on health spared (27 and 33 percent less
+    lost than the kit's players; less than half as many deaths). The kit found what it did before, so it is the
+    plugin's finding that fell (4.04 trips led against 4.83, 1.8 times the error of the difference).
+  - Without the aids, six of 27 measures are worse than in the ninth run by more than twice the error, five of them
+    in the changing world (variety worn, kinds of want served, worn items that help unasked, health lost, wants
+    met). With the aids none is, but the same ones lean the same way.
+  - New working shapes are up (steady world +26 percent with the aids, +18 without).
+  - Where I was wrong beforehand: I put finding in the changing world 4 to 20 percent behind (it is 29) and about 40
+    in the living world (it is 48), and said the long run's last third would be no lower than its middle third (in
+    the living world it is 5 percent lower).
+- **Measured again on the same seeds (development seeds 221 to 226, not a registered result):** the ninth run's
+  classes (24 acts) and today's (31) side by side. What holds up both times is that finding in the changing world
+  is down by about a fifth (together about 0.8 ± 0.4 trips fewer with the aids, 1.2 ± 0.4 without). What the
+  registered comparison showed about health and about what is done unasked did not repeat (two of those went the
+  other way), so that was most likely the seeds.
+- **Where it comes from, read from the code:** every starting ability added is one more entry in the even draw an
+  item makes when it has nothing to inherit, and every act added is one more entry in the even draw of what a new
+  reading asks or does. This is the trade found once before, after the nine verbs of round 7 ("Why finding fell
+  behind the kit"): what an item spends on one thing it does not spend on finding. The nine bought safety in the
+  model; these seven buy nothing it can count. Making a new reading as often something done as something told was
+  tried then and did not help.
+- **What follows:** nothing in the plugin's selection is changed, and no quota or floor is added (`SKILL.md`). By the
+  owner's rule the plugin is not behind; the word turns "behind" only if health spared stops being clearly ahead,
+  which is far off (more than six times its error in every world). What goes down is finding itself, a little with
+  each batch of acts the model cannot value.
+- **My decisions, the owner's to overturn:** batches of acts go on, as the owner asked. From now on the test world
+  is given what a new act physically does wherever it has the means, when the act is added; first, falls for a
+  glide begun at a jump, landings that bounce and a lighter body, fixed in writing before the next registered run.
+  Every registered run keeps printing finding against the kit, so the trade stays in view.
+- **For the owner, as information, not a question:** more abilities that do things other than find, and finding as
+  good as a kit made only of finders, pull against each other: about a fifth of the finding in a changing world for
+  seven acts. If finding is to be held nearer the kit, the choices that would do it are theirs: how many abilities
+  an item may hold, or fewer acts.
+- **Seeds 1301 to 1312 are used up.** Next free: 1401.
+- **Where it is written:** `docs/open-ended-evolution.md`, "The tenth registered run" and "What the seven acts
+  cost, on the same seeds"; data, both verdicts as the
+  code printed them and the comparison in `docs/data/open-ended-evolution/registered-2026-12-28-tenth/`.
+- **Not verified, as before:** a model is not a server with players; the aids were on in what decides; "growth"
+  (ever larger abilities) fails in every world and is not asked for.
+
 ## 2026-12-28: round 14: another weight, slick ground, longer arms, sight that reddens at its edges; two rounds of review
 
 No tag. Round 13 is on `main` (`7276fd0`, PR #459); this round is three commits over that (the code is `db4f235`).
