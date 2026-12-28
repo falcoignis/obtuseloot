@@ -1,5 +1,41 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-28: the thirteenth registered evolution run: every row passes with 39 acts; not behind the kit in any world; the slide in the living world did not go on
+
+No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.
+
+- **What was run:** fixed in writing and pushed first (`e99077d`), then made once on the classes of `7089204`
+  (round 18 on `main`): seeds 1601 to 1612 at 24,000 turns, three worlds, all eight arms (36 jobs), and seeds 1601
+  to 1606 at 72,000 turns for row 7 (18 jobs). All 54 jobs ended cleanly. Rows and the rule against the kit are
+  those of the seventh to twelfth runs. Recorded in `docs/open-ended-evolution.md` ("The thirteenth registered
+  run"), data and the code's own verdict in `docs/data/open-ended-evolution/registered-2026-12-28-thirteenth/`.
+- **Why:** round 18 gave evolution three more acts (`vantage`, `gauge`, `douse`: 39 acts, 47 starters), none of
+  which earns anything in the test world; twenty-six of the 39 earn nothing there. And the plugin's finding in the
+  living world had gone down in the two runs before (0.78, then 0.69 trips led), which this run was to watch.
+- **Result by the criteria fixed beforehand:** rows 1 to 6 pass in all three worlds, with the aids and without; row
+  7 passes in the long run in all three (new working shapes in the last third: 141, 113 and 160 for each 1,000
+  turns against 35, 29 and 45 with random parents). Against the kit with the aids: changing world "not behind"
+  (finding 12 percent behind, health lost 26 percent ahead), living world "not behind" (34 behind, 31 ahead),
+  steady world "ahead" (finding 25 percent ahead, 23 ahead). Players of the plugin die about half as often as the
+  kit's.
+- **The watched cell:** not shown. Trips led in the living world with the aids are 0.99 ± 0.22, above the
+  eleventh's 0.78. Three of twelve seeds carry that number (the middle of the twelve is 0.83), so it shows no rise
+  either; without the aids 0.81, and 0.85 in the long run's last third. Nothing was tuned.
+- **Against what I wrote down first:** all rows and the three words as expected. Three numbers are outside my
+  ranges, all on the better side: living-world trips led 0.99 (I said 0.60 to 0.85), finding against the kit there
+  34 percent behind (I said 40 to 58), and in the steady world 25 percent ahead (I said level to 20). Ways of doing
+  are above the twelfth's in one world and below it in two (31.8 after 33.7, 35.3 after 36.8), neither past twice
+  its error, which is the line I had drawn.
+- **Beside the twelfth run (decides nothing; the seeds differ):** the kit found what it did before in every world.
+  Past twice their error among 54 comparisons: without the aids the plugin lost more health in the changing and
+  the living world (88.1 after 80.7; 84.7 after 71.0), and the steady world points the same way; with the aids
+  nothing. Written down as something to look at in the next run.
+- **Not judged on halves** of the seeds this time, as the plan said.
+- **Seeds used up:** 1601 to 1612. The next registered run starts at 1701.
+- **What stays:** finding in the living world is still clearly behind the kit's and the word there rests on
+  safety. The row printed and not judged (growth in the size of an ability) fails as always. A model, not a
+  player's game.
+
 ## 2026-12-28: round 18: a view from further back, a creature's health as a bar, and nearby fires put out; reviewed four times
 
 No tag. Nothing here was asked of the owner and nothing waits on them.
