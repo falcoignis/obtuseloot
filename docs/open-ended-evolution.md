@@ -3798,3 +3798,167 @@ In brackets the difference in its own errors; less health lost than the kit is b
 **What follows.** Nothing is tuned by it. The sixteenth registered run uses this test world and is fixed in writing
 first. A view that begins unasked costs its holder their walk in the game as here; players can end one by sneaking,
 which nobody in this test world does, so in that respect the cost here is more than a player's.
+
+### The sixteenth registered run: fixed before it starts (2026-12-29)
+
+**Why another run.** The fifteenth measured `e74b8e7`. Since then two things have changed:
+
+- **Evolution has three more acts to draw from:** `keep`, `stash` and `trail`, 45 acts then and 48 now, and three
+  more starting abilities, 53 then and 56 now. None of them earns anything in the test world: keep is never done
+  there, stash and trail are done and paid for.
+- **The test world was corrected against the plugin and the game** (the three sections above). So this run is not
+  comparable with the ones before it: what differs between them is the plugin, the seeds and the measuring at once.
+  Its rows and its comparison with the kit are the first a plugin state gets in the corrected world.
+
+Nothing in selection, in the measures, in the rows or in the rule against the kit has changed since the fifteenth
+run, and nothing changes after this section is committed. Six development seeds were run on this state in this
+test world (the section above), so what I expect below is not blind to them; the seeds here are ones nobody has used.
+
+**Three runs.** Each seed once for each state, nothing repeated, nothing tuned.
+
+1. **The run as before,** on the classes of `8000715` (the commit that put round 22 on `main`): 24,000 turns, seeds
+   1901 to 1912, `changing-doing`, `living-doing` and `steady-doing`, all eight arms.
+2. **The long run, for row 7,** on the same classes: 72,000 turns, seeds 1901 to 1906, the same three worlds, the
+   plugin and random parents only. The same row in the short run is printed and decides nothing.
+3. **The state before, on the same seeds and in the same corrected test world:** the plugin code of `e74b8e7`, 45
+   acts, with the test code of `8000715`; 24,000 turns, seeds 1901 to 1912, the same three worlds, the plugin with
+   its aids and without. One line is added to that plugin code so that the test world can read what a creature
+   lends (`Verbs.lends`), which changes nothing it does. It decides no row.
+
+Both sets of classes were started once beforehand, for 3,000 turns on the development seed 221, to see that they run and
+that the older one lacks the three newest acts. Nothing else was read from that.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh to
+fifteenth runs, word for word and by the same code. Without the aids everything is reported and the comparison
+with the kit decides nothing, as before. The rows are judged on the twelve seeds together and on nothing else.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the earlier runs showed holds for the plugin with
+48 acts, also where the test world no longer gives credit the game does not. A failed row or a "behind" is
+reported as it is, and would mean that some of what the earlier runs showed rested on that credit. What to do about
+one would be put to the owner.
+
+**What is read from the pairs, fixed here.** As in the fifteenth run: for each seed and world the 48-act state less
+the 45-act state in the last third, the two arms of a seed averaged first, twelve differences for each world and
+thirty-six in all.
+
+- **Two measures are named: health lost and trips led.** A change is **shown** if its difference over all thirty-six
+  is past twice its error, and **shown in one world** only past three times that world's error. Anything else is
+  **not shown**. The same difference with the three worlds of a seed averaged (twelve in all) is printed beside it,
+  since the fifteenth run's step passed by one count and not by the other; the thirty-six decide.
+- **The fifteenth run found three acts of the same kind (they earn nothing here) to cost 4.2 ± 2.0 of health lost.** If
+  each such batch cost that, this step would show it about half the time. If it is not shown here either way, that
+  settles nothing by itself.
+- **The sum of the steps,** which the fifteenth run's plan promised from this run on, is given with its error, and with this
+  said beside it: the step from 42 acts to 45 was measured in the old test world and the one from 45 to 48 in the
+  corrected one, so the sum adds two things measured with different rules. It decides nothing.
+- **Printed and deciding nothing:** the same differences for the seven other measures of the fifteenth run, and how
+  many lie past twice their error against what chance gives among that many.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes in both its parts in every
+world, with the aids and without; the likeliest to fail is its share of worn items in a world without the aids. Row
+7 passes in the long run in all three worlds. Against the kit with the aids: in the changing world finding between
+10 and 35 percent behind, safety ahead by 18 to 35 percent, and the word "not behind"; in the living world finding
+between 35 and 60 percent behind, safety ahead by 25 to 42 percent, "not behind"; in the steady world finding between
+20 percent behind and 20 ahead, safety ahead by 15 to 32 percent, "ahead" or "not behind". From the pairs: neither
+named measure shown, with health lost a little above nought. If any world turns "behind", the likeliest is the
+living one.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1901, then 1907
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1901 to 1906
+    # the state before: the same call at 24,000 turns with "SELECTION,UNAIDED" on the plugin code of e74b8e7 with this test code
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
+
+### The sixteenth registered run (2026-12-29)
+
+Made once, on the classes of `8000715` (the commit that put round 22 on `main`), after the section above was
+committed and pushed (`e1de5ae`). Nothing was tuned and nothing repeated. Data, the verdict as the code printed it
+and what was read from the pairs: `docs/data/open-ended-evolution/registered-2026-12-29-sixteenth/`.
+
+This is the first registered run in the corrected test world. Its figures are not to be set beside those of the
+runs before it, not even roughly: the plugin, the seeds and the measuring all differ.
+
+**The short run:** seeds 1901 to 1912, 24,000 turns, three worlds with deeds, all eight arms: 36 jobs, every one
+ended cleanly, no exception in any output.
+
+**Rows 1 to 6 passed in all three worlds, with the aids and without.** Row 7 is printed from this short run and
+passed everywhere too; the long run decides it (below).
+
+| With the aids | changing | living | steady |
+|---|---|---|---|
+| 1. Diversity lasts (abilities in 100 trips, last third) | 66.0 | 43.2 | 74.0 |
+| 2. Lineages born / lost, last third | 28.8 / 27.7 | 6.5 / 6.5 | 40.3 / 38.8 |
+| 3. Kinds of want served (random parents) | 31.2 (8.9) | 9.1 (1.4) | 36.4 (11.8) |
+| 4. Trips led (random parents) | 5.11 (0.32) | 0.65 (0.08) | 8.57 (0.46) |
+| 5. Ways of doing among 100 abilities that do | 31.9 | 26.0 | 33.1 |
+| 6. Worn items that do unasked something shown to help (random) | 21.4% (2.2%) | 27.1% (3.0%) | 17.9% (2.5%) |
+| 6. Health lost for each player in 1,000 turns (random) | 79.1 (106.5) | 81.6 (106.4) | 83.2 (105.3) |
+| 7. New working shapes per 1,000 turns, by thirds (not deciding) | 66.5, 87.3, 99.3 | 48.4, 65.7, 70.9 | 64.0, 88.2, 107.2 |
+
+**Against the hand-made kit, by the rule the owner decided (finding and safety both count), in the last third, this
+arm less the kit seed by seed:**
+
+| | Trips led | Health lost | The word |
+|---|---|---|---|
+| changing, with the aids | -0.83 ± 0.50 (-14% of 5.94) | -34.79 ± 2.67 (-31% of 113.92) | **ahead** (finding level, safety ahead) |
+| living, with the aids | -0.81 ± 0.15 (-55% of 1.45) | -30.56 ± 5.58 (-27% of 112.14) | **not behind** (finding behind, safety ahead) |
+| steady, with the aids | +0.44 ± 0.46 (+5% of 8.12) | -29.56 ± 3.81 (-26% of 112.74) | **ahead** (finding level, safety ahead) |
+| changing, unaided (decides nothing) | -1.15 ± 0.42 (-19%) | -32.13 ± 3.12 (-28%) | not behind (finding behind, safety ahead) |
+| living, unaided (decides nothing) | -0.69 ± 0.13 (-48%) | -25.78 ± 2.44 (-23%) | not behind (finding behind, safety ahead) |
+| steady, unaided (decides nothing) | +1.21 ± 0.33 (+15%) | -30.40 ± 2.48 (-27%) | ahead (finding ahead, safety ahead) |
+
+The word "ahead" is the rule's, twice for safety alone. In the changing world the plugin found 14 percent less than
+the kit, 1.7 errors, which the rule reads as level; in the steady one it found as much. **In the living world it
+finds less than half of what the kit finds,** and what keeps it from "behind" there is that its players lose a
+quarter less health. Players of the plugin died about half as often as the kit's (0.07 to 0.08 against 0.13 to 0.14
+deaths for each player in 1,000 turns, last third, every world).
+
+**The long run:** seeds 1901 to 1906, 72,000 turns, the same three worlds, the plugin with its aids and random
+parents: 18 jobs, every one ended cleanly, no exception in any output. **Row 7 passed in all three worlds.**
+
+| New working shapes for each 1,000 turns, by thirds of 72,000 turns | changing | living | steady |
+|---|---|---|---|
+| the plugin with the aids | 78.7, 109.5, 121.1 | 64.1, 78.7, 86.6 | 84.7, 119.9, 140.6 |
+| random parents | 37.1, 38.3, 31.7 | 31.6, 29.7, 25.5 | 40.8, 39.6, 38.6 |
+
+Ahead of random parents in the last third by 89.4 ± 10.2, 61.0 ± 11.9 and 102.0 ± 13.7. In the same long run, trips
+led by thirds: changing 3.00, 5.07, 5.68; living 0.45, 1.01, 0.92; steady 5.45, 12.21, 15.36. Health lost by thirds:
+changing 88.6, 68.9, 66.6; living 94.3, 70.8, 60.6; steady 88.3, 78.3, 72.9, against 104 to 108 under random parents
+throughout. So the plugin's players go on getting safer in every world over three times the length of the short run;
+what they find goes on rising in two, and in the living world stops after the second third.
+
+**The state before, on the same seeds and in the same test world:** the plugin code of `e74b8e7` (45 acts), seeds
+1901 to 1912, 24,000 turns, three worlds, the plugin with its aids and without: 36 jobs, every one ended cleanly. Its
+rows are in `the-state-before/` beside the data; what follows is `the-pairs.txt` there, read as fixed above.
+
+| The 48-act state less the 45-act state, same seeds, last third, the two arms of a seed averaged first | changing (12) | living (12) | steady (12) | all three (36) |
+|---|---|---|---|---|
+| health lost (the state before: 85.4, 83.3, 87.2) | -4.9 ± 4.5 | +0.6 ± 4.0 | -4.4 ± 4.0 | **-2.9 ± 2.4 (1.2 errors): not shown** |
+| trips led (the state before: 5.30, 0.79, 9.17) | -0.35 ± 0.28 | -0.08 ± 0.12 | -0.22 ± 0.37 | **-0.22 ± 0.16 (1.4 errors): not shown** |
+
+**Neither named measure is shown,** over all thirty-six or in one world. With the three worlds of a seed averaged:
+health lost -2.9 ± 2.9, trips led -0.22 ± 0.19, the same answer by that count.
+
+The fifteenth run found three acts of the same kind to cost 4.2 ± 2.0 of health lost, only just. Three more did not
+do that here; the difference lies on the other side of nought, by little more than its error. As fixed beforehand,
+that settles nothing by itself: a cost of 4.2 for every such batch would have shown about half the time. What can be
+said is that a second step has not borne out the first. The sum of the two steps, which decides nothing and adds two
+things measured with different rules: health lost +1.3 ± 3.1, trips led -0.24 ± 0.30.
+
+**Printed and deciding nothing** (seven measures, three worlds, with the aids and without, 42 differences): two lie
+past twice their error, where chance gives about 1.9. Both are the share of worn items that do unasked something
+shown to help, with the aids, and they point opposite ways: +7.5 ± 2.1 points in the changing world, -9.6 ± 3.2 in
+the living one. The other four cells of that measure lie between -5.0 and +5.8.
+
+**Against what I expected.** Rows 1 to 6 as expected. Against the kit with the aids every figure lies in the range I
+gave: changing 14 percent behind in finding (10 to 35) and 31 percent ahead in safety (18 to 35); living 55 percent
+behind (35 to 60, so near the worse end) and 27 percent ahead (25 to 42); steady 5 percent ahead (20 behind to 20
+ahead) and 26 percent ahead in safety (15 to 32). The words "not behind" for the living world and "ahead" for the
+steady one were as written; for the changing world I wrote "not behind" and it is "ahead", since the finding came
+out level by the rule. From the pairs: neither named measure shown, as written; health lost I expected a little
+above nought, and it is a little below. Row 7 passed in the long run in all three worlds, as expected.
+
+**What the run was asked.** By the criteria fixed beforehand: what the earlier runs showed holds for the plugin
+with 48 acts, also where the test world no longer gives credit the game does not. Every row passes with the aids
+and without, row 7 passes in the long run, and with its aids the plugin is behind the kit in no world. Its weakest
+point is where it was: finding things in the living world.
