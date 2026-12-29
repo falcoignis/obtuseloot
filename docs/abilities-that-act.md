@@ -1800,6 +1800,42 @@ was read again in the code before it was changed.
 - The documents had the wait between breedings on Purpur wrong, and a rule for boats at the world's spawn that the
   game does not have. That rule is gone from the plugin as well.
 
+### What the first runs on a server found
+
+- **Armor stands were still refused everywhere.** The question of their own was put to other plugins as two events, a
+  hand at a spot on the stand and a hand on it. The server keeps one list of listeners for both, so the plugin's own
+  listener, which reads the answer and takes the question back, was called twice for the first: the second time it
+  found the question taken back and read that as a no. The unit test called each method by hand, once, and passed. One
+  event is asked now, which every listener to either hears, and the test calls listeners as the server does.
+- **A boat taken through a portal was removed while the server was still moving it.** The rider arrives first, and the
+  plugin let go of the boat at that moment; the server then went on with a boat that was gone. No boat was left
+  behind, but the server's log had a fault each time. The boat goes a tick later now.
+
+### Seen on a server
+
+On Purpur 26.2 with two protocol players (the kit's README has each check and each run). Every check was written, and
+read by a review, before its first run; what failed at first is above. Then all passed:
+
+- **In the mood:** a cow clicked with the item, and the nearest other, were in the mood as if that player had fed
+  them, with hearts and leaves shown and nothing said; left alone they had one calf, and the holder was who bred
+  them. One that had just bred, a calf, a villager, a zombie, a polar bear, a wild wolf, a hurt one of the holder's
+  own and one that stood were left with nothing spent. Their own wolf that sat got up for the click and was put in the
+  mood.
+- **The boat:** a swimmer who held the crouch for 0.9 seconds, three and a half blocks down by then, was in a cherry
+  boat at the top of the water once they let go, and stayed in it. They steered it; eight blows of another player did
+  nothing to it; the next crouch had them out and it was gone. Whoever died in a raft left none. Steered into a portal,
+  its holder was in the End, in no boat, and there was none in either world.
+- **The pose:** two stands within reach turned into the item's pose by and by, and one out of reach did not. A
+  second click had each stand as it did before. One that somebody had turned in between went back to that, and one
+  that was given a stick kept it and its arms. Hidden ones, markers and those not to be hurt were left.
+- **A plugin that will not have it:** no mood; no boat, whether the setting down or the getting in was refused. Both had
+  been paid for (the limit above).
+- **Whoever is denied one of the three permissions** gets none of it and pays nothing.
+- **Beside WorldGuard and beside GriefPrevention:** a stranger could pose no stand, court no cow with a fellow in the
+  guarded ground, and got no boat in a pool there; nothing was spent. Outside, all three were done, and of two stands
+  only the one outside struck the pose.
+- **Pack Order:** a pet that another plugin would not have sit was left with no order, and sat where nobody objected.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

@@ -3203,3 +3203,26 @@ GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` 
 
 The pool is set into the test lane for these checks, with a floor and walls of its own, and taken out again after them. The test player says where they
 are, as a game does; that a player's own game swims up to the surface and steers a boat is not shown by any of this.
+
+### 2026-12-29: the first runs
+
+- **Controls on `main` at `8000715`** (`play-yaml-r23-control-main`): R23-17 and R23-28 fail, as they have to.
+- **Controls on the build before the reviews** (`play-yaml-r23-control-first`, and `-first2` once the script went on
+  without a boat): R23-4, R23-11, R23-14, R23-19, R23-27 and R23-28 fail, as they have to, and with them R23-12 and
+  R23-15, which need a boat. R23-27 fails there because no boat ever comes, so it is no control of what a portal
+  leaves behind; R23-19 is. Beside GriefPrevention `refused-skiff` fails, as it has to
+  (`play-yaml-companions-r23-gp-first`).
+- **Control on the build after the second review** (`99c6ace`, `play-yaml-r23-control-second`): R23-29 fails, as it
+  has to, and R23-11.
+- **The build after the third review** (`b6a7d7d`, `play-yaml-r23-new`): 21 of 28. Two faults of the plugin, both put
+  right since. **Every armor stand was refused** (R23-20 to R23-25; so it was on the builds before). **R2** heard a fault
+  in the server's log after R23-27 (which itself passed): a boat that is taken through a portal was removed while the
+  server was still moving it.
+- **With both put right** (`play-yaml-r23-new2`): 28 of 28, and 8 of 8 after a restart.
+- **Beside the guards** (`play-yaml-companions-r23-wg-first-run`, `…-gp-first-run`): everything of G21 but
+  `outside-skiff`, a mistake of the check: it asked whether the stranger was in the water once they sat in the boat.
+  It asks before the boat comes now, and both runs were made again: 9 of 9 beside WorldGuard, 10 of 10 beside
+  GriefPrevention.
+
+Two corrections of the script after its first run, both of 2026-12-29: the one above, and that the boat scenario goes
+on where no boat came, so that the checks after R23-11 are made on a build with that fault.
