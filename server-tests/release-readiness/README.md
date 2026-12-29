@@ -2851,3 +2851,172 @@ One build (after the second review; the same one the runs above were made on), n
 The 421 are the 399 of round 18 and R19-1 to R19-22; the guards runs gained G15 to G17, two checks each.
 `C3:entities`, which failed once on SQLite in round 18's whole run and was kept as a finding, passed in all three
 runs this time. That is one more pass and says nothing new about its cause.
+
+## Round 20 (R20-1 to R20-21, G18 and G19; added 2026-12-29, before their first run)
+
+Three new acts: `peal` (the bells near the holder ring), `rest` (sleeplessness is taken off the holder) and `perch`
+(asked for by a click; the holder sits where they stand until they sneak, are hurt or the time is up). They do not
+exist on the jar from before, so R20-1 to R20-21 have no control run on it.
+
+The probe now lists each ringing of a bell that the game announced, and by whom, and each time somebody was put on
+a display, refused ones marked; counts the block displays in the world, which is every seat of the plugin's there
+is; tells how long a player has gone without sleep and can set it (`awake`); and tells how high a player's seat is.
+It stands in for two other plugins: one that lets no bell be rung (`unrung`) and one that lets nobody be seated on a
+display (`unseated`).
+
+A review read these checks before their first run and found G18 unable to pass as written: the hand it holds the
+ability to clicked the top of the bell, and the game rings a bell only from a side it swings toward. G18 now clicks
+such a side. The same review found that the ability's own question about a bell made GriefPrevention write its
+refusal to the holder, so G18 also holds that nobody says anything; that WorldGuard has a player off any seat in a
+region where they may neither build nor interact, which is G19; that R20-19 claimed a line no code says; that R20-2
+asserted only the holder's own sight; and that no check rang a bell that swings already, which is R20-21. A second
+review found G19 as first written proved one case only, a stranger on plain stone, and the question behind it the
+wrong one; G19 was widened with the fix. All of it was put right before the first run, so no run of the faulty
+checks exists.
+
+- **R20-1** Bells on the floor two blocks from the holder on two sides and four blocks off, a fourth seven blocks
+  off; with `on_sneak tell holder.do-peal-4`, a sneak: the game announced the first three as rung by the holder and
+  not the fourth, and the item rests.
+- **R20-2** The holder's game and that of the other player four blocks off were shown notes, and the holder was
+  told nothing.
+- **R20-3** The only bell seven blocks off: the item does not rest and no ringing was announced.
+- **R20-4** With a plugin that lets no bell be rung: three ringings were announced and all called off, and no note
+  was shown. (The act is paid for; the evidence says so. A known limit, see the document.)
+- **R20-5** With `obtuseloot.verb.peal` taken away: nothing was announced and the item does not rest.
+- **R20-21** One bell in reach, rung by the holder's hand from a side it swings toward, and a sneak within the
+  fifty ticks it swings: the hand's ringing is the only one announced and the item does not rest.
+- **R20-6** The holder has been awake for 80,000 ticks; with `on_sneak tell holder.do-rest-1`, a sneak: the count
+  is 56,000 and what has passed since, and the item rests.
+- **R20-7** The holder's game was shown white ash and told nothing.
+- **R20-8** Awake for 30,000 ticks, with `do-rest-3`: the count is what has passed since, not less than none.
+- **R20-9** Awake for 20,000 ticks: the count is 20,000 and what has passed since, and the item does not rest.
+- **R20-10** With `obtuseloot.verb.rest` taken away: the count is 80,000 and what has passed since, and the item
+  does not rest.
+- **R20-11** With `on_block_inspect tell holder.do-perch-30`, the holder clicks the floor: they are on a block
+  display whose place is the floor's top where they stood, the item rests, one seat is in the world and one
+  seating of the holder was announced. (How high the server has them while seated is in the evidence.)
+- **R20-12** The holder's game and that of the other player two blocks off were shown a puff, and the holder was
+  told nothing.
+- **R20-13** Still seated a second and a half later; then a sneak: on nothing, where they stood, on the floor's
+  top, and no seat is left in the world.
+- **R20-14** Seated, then hurt by one point: on their feet on the floor's top within half a second, no seat left.
+- **R20-15** Seated: still seated after 26 seconds, on their feet after 33, no seat left. (The seat lasts 600
+  ticks; on a server far below twenty ticks a second this check can fail for that reason alone.)
+- **R20-16** Seated, then moved ten blocks off by the probe as another plugin would: on nothing, there, no seat
+  left.
+- **R20-17** Seated, then killed: awake again on nothing, no seat left.
+- **R20-18** With a plugin that lets nobody be seated on a display: on nothing, no seat in the world, the one
+  seating announced was called off, and no puff was shown. (The act is paid for; the evidence says so.)
+- **R20-19** The holder sneaks and clicks: on nothing, no seat, the item does not rest, no seating was announced
+  and nothing was said.
+- **R20-20** With `obtuseloot.verb.perch` taken away: on nothing, no seat, and the item does not rest.
+- **G18** (guards) A bell stands two blocks from the stranger, on guarded ground and then outside it. The stranger
+  first clicks it by hand; then, once it hangs still, sneaks with `on_sneak tell holder.do-peal-4`. On guarded
+  ground the ability rings the bell if the hand did and not otherwise, is paid for only if it rang, and nobody,
+  the guard included, says anything after the sneak. Outside, the hand rings it, the ability rings it, and the item
+  rests. What a guard makes of a stranger's hand on a bell is the guard's to say, so the check holds the ability
+  to the hand and not to a fixed answer.
+- **G19** (guards) The stranger stands on guarded ground and clicks with `on_block_inspect tell
+  holder.do-perch-30`. Beside WorldGuard: on nothing, no seat, no seating announced, the item does not rest, and
+  the plugin's one line for a refused click is said and nothing else. Beside GriefPrevention, which has no rule
+  about sitting: seated, the item rests and nothing is said. Outside the guarded ground, beside either: seated.
+  Beside WorldGuard four more, which hold the plugin to WorldGuard's own rule (may build, or riding or interacting
+  allowed, and neither denied): the stranger is seated in the kit's second region, which allows interacting; seated
+  in the first while it is flagged `ride allow`; the member is refused there while it is flagged `ride deny`; and
+  the member is seated there once the flag is gone. The flag is set through the console and taken off again.
+  Five more were added on 2026-12-29 after a third review, when G19 had run once (below): the stranger stands one
+  block outside the region and their click lands inside it, and sits (the place of the seat is what is asked
+  about); with `worldguard.region.bypass.world` the stranger sits on guarded ground; with
+  `obtuseloot.protection.bypass` the plugin asks nobody, so WorldGuard calls the seating off itself: not seated,
+  the seating announced as refused, WorldGuard's own line in chat and none from the plugin, and the item rests,
+  which is the limit the documents state; with both taken back the stranger is refused again as at first; and
+  beside GriefPrevention the stranger sits on a note block in the claim, a block GriefPrevention keeps from a
+  stranger's hand. WorldGuard keeps its answer about who passes for two seconds, so each grant waits out that time.
+
+### 2026-12-29: the first runs
+
+Two reviews had been made and their fixes were in before anything of round 20 was run on a server, so the first
+run of R20-1 to R20-21, G18 and G19 is on the build after both. The builds as they were before any review and after
+the first review only are kept, and the guard checks were run on them too. No rule asked for that, since the checks
+were written before their first run; it shows that they fail where the faults were.
+
+- **First run on the build after two reviews** (`play-yaml-r20-first-run-of-the-three-new-acts`, the three new
+  scenarios): 22 of 22 and 8 of 8 after a restart.
+- **Beside WorldGuard** (`play-yaml-companions-r20-first-run-beside-WorldGuard`): 11 of 11. G18: on guarded ground
+  the hand does not ring the bell and neither does the ability, nothing is paid and nobody says anything; outside,
+  both ring it. G19: the stranger refused on guarded ground by the plugin's one line, nothing in chat, nothing paid
+  and no seating announced; seated outside, in the region that allows interacting, and in the first region while
+  it is flagged `ride allow`; the member refused while it is flagged `ride deny`, seated once the flag is gone.
+- **Beside GriefPrevention** (`play-yaml-companions-r20-first-run-beside-GriefPrevention`): 8 of 8. G18 as beside
+  WorldGuard, and GriefPrevention writes nothing; G19: seated in the claim as outside it.
+- **The same checks on the build before any review** (`…-r20-control-beside-WorldGuard-on-the-build-before-any-review-fix`):
+  9 of 11. `G19:refused-perch` and `G19:not-even-a-member-sits-where-the-region-denies-riding` fail, both the same
+  way: the seat was begun and paid for, the seating was called off, and "Hey! Sorry, but you can't ride that here."
+  stood in chat. Beside GriefPrevention on that build
+  (`…-r20-control-beside-GriefPrevention-on-the-build-before-any-review-fix`): 7 of 8; G18 fails because
+  GriefPrevention wrote "You don't have OLBeta's permission to use that." for the bell the ability left alone.
+- **On the build after the first review only**
+  (`…-r20-control-beside-WorldGuard-on-the-build-after-the-first-review-only`): 9 of 11.
+  `G19:a-stranger-sits-where-the-region-allows-riding` fails (refused by the plugin where WorldGuard allows it) and
+  the member under `ride deny` fails as on the first build (seat begun, paid, called off in WorldGuard's words):
+  the two directions in which the second review found the first fix wrong. Beside GriefPrevention on that build:
+  8 of 8, since nothing in G19 as it then was stood on a block GriefPrevention keeps from a hand.
+
+### 2026-12-29: after the third review (G19 widened by five)
+
+The five cases in G19's entry above were added after G19 had run, so each is owed a run on a build before the
+fix on which it fails. One has such a build; the others cannot fail on any build that exists, and I say so
+instead of calling them proven:
+
+- **`G19:perch-on-a-block-the-claim-keeps-from-a-hand`, control on the build after the first review only**
+  (`…-r20-control-of-the-note-block-check-beside-GriefPrevention-on-the-build-after-the-first-review-only`): fails,
+  8 of 9. No seat, nothing paid, the plugin's line above the hotbar and GriefPrevention's "You don't have OLBeta's
+  permission to build here." in chat: the ground under the stranger was put to GriefPrevention as a click.
+- **The stranger just outside, the stranger WorldGuard lets pass, and the refusal once the passes are taken
+  back** pass on every build there is: none of the three faults found made the plugin ask about the clicked block,
+  ignore WorldGuard's pass, or keep an answer too long. They hold the code to that from here on and show nothing
+  about a fault that existed.
+- **The stranger this plugin lets pass** is no check of a fix. It shows a limit the documents state: nobody is
+  asked, WorldGuard calls the seating off in its own words, and the act has been paid for.
+- **On the build after the third review:** beside GriefPrevention
+  (`play-yaml-companions-r20-second-run-beside-GriefPrevention-after-the-third-review`) 9 of 9; beside WorldGuard
+  (`play-yaml-companions-r20-second-run-beside-WorldGuard-after-the-third-review`) 15 of 15; the three new
+  scenarios again (`play-yaml-r20-second-run-of-the-three-new-acts-after-the-third-review`) 22 of 22 and 8 of 8
+  after a restart.
+
+Not run on a server: a world with WorldGuard's regions switched off, a place where WorldGuard denies entry, and
+WorldGuard's watch on moving switched off. What the plugin asks there is held by a unit test against stand-ins
+with WorldGuard's names (`ServerWardensTest.worldGuardIsAskedAboutASeatAsItsOwnListenersAskAboutOne`); what
+WorldGuard itself does there was read in its code.
+
+### 2026-12-29: the whole play run outgrew its time limit (a limit of the kit, corrected)
+
+The first whole play run on round 20's final build, on files, was cut off by the kit's own limit: the client is
+given the limit less twenty seconds, 2,380, and was stopped there with 435 checks passed, none failed and seven not
+reached (`play-yaml-r20-whole-kit-cut-off-by-the-forty-minute-limit-435-passed-none-failed`). Round 19's whole
+run had taken 2,308 seconds, so the three new scenarios were bound to go over; I should have measured before
+starting. The limit for a play run is 3,000 seconds from here on (`run.sh`, with a dated comment). Nothing in the
+plugin and no expectation was changed. I stopped the run on SQLite that had started a minute before
+(`play-sqlite-r20-stopped-by-me-a-minute-in-to-raise-the-time-limit`), since it would have been cut off the same
+way, and started the whole kit again; the results below are of that second start. Storage on files had passed in
+between and was not run again.
+
+### 2026-12-29: the whole kit on the final build of round 20
+
+One build (after the third review; the same one the second runs above were made on), nothing running beside it,
+with the play run's limit at 3,000 seconds. The whole play run on files took 2,429 seconds.
+
+| Run | Result |
+|---|---|
+| play, files | 442 of 442, restart 8 of 8 |
+| storage, files | passed |
+| play, SQLite | 442 of 442, restart 8 of 8 |
+| storage, SQLite | passed |
+| play, MySQL | 442 of 442, restart 8 of 8 |
+| storage, MySQL | passed |
+| guards beside WorldGuard | 63 of 63, restart 8 of 8 |
+| guards beside GriefPrevention | 60 of 60, restart 8 of 8 |
+
+The 442 are the 421 of round 19 and R20-1 to R20-21. The guards runs gained G18 (two checks) and G19 (ten beside
+WorldGuard, three beside GriefPrevention). Nothing failed anywhere, and no line of the plugin's in any server log
+was one the kit does not expect.

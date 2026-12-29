@@ -131,6 +131,23 @@ class MoreVerbsTest {
         @Override public boolean afoot(Player player) { return afoot; }
         @Override public void wisp(Player viewer, Location at) { f.did.add("wisp " + Fixture.show(at)); }
         @Override public double apart(Player player, Location place) { return place.distance(player.getLocation()); }
+        /** The bells about the bearer that hang still, nearest first, and those another plugin will not have rung. */
+        final List<org.bukkit.block.Block> bells = new ArrayList<>();
+        final java.util.Set<org.bukkit.block.Block> mute = new java.util.HashSet<>();
+        @Override public List<org.bukkit.block.Block> bells(Player player, int wide) { looked = wide; return List.copyOf(bells); }
+        @Override public boolean ring(Player player, org.bukkit.block.Block bell) { if (!mute.contains(bell)) f.did.add("ring " + bell); return !mute.contains(bell); }
+        /** How long the bearer has gone without sleep. */
+        int awake;
+        @Override public int awake(Player player) { return awake; }
+        @Override public void rested(Player player, int awake) { this.awake = awake; f.did.add("awake " + awake); }
+        /** The seat the bearer is given, or none where the game will not have it; and whether they sit on it still. */
+        Entity seat;
+        boolean seated;
+        @Override public Entity seat(Player player) { if (seat != null) { seated = true; f.did.add("seated"); } return seat; }
+        @Override public boolean seated(Player player, Entity seat) { return seated; }
+        boolean upright = true;
+        @Override public boolean upright(Player player) { return upright; }
+        @Override public void unseat(Entity seat) { seated = false; f.did.add("unseat"); }
     }
 
     /** A player who can move about, sneak, carry and ride. */
@@ -1424,6 +1441,215 @@ class MoreVerbsTest {
         }
     }
 
+    /**
+     * Round 20. The bells about the holder ring: each asked about as a block the holder would use, none rung before
+     * the act is carried out, and nothing spent where none hangs still or none is theirs to ring.
+     */
+    @Test void theBellsNearTheHolderRingOnlyWhereAHandMayRingThem() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var peal = f.registry.verbs().get("peal");
+            assertEquals(java.util.Set.of(Sense.Reach.HOLDER), peal.skill().reaches());
+            assertEquals("rings the bells within 12 blocks of you", peal.says(List.of("12"), true, false));
+            assertEquals("Pealing", peal.noun(List.of("12")));
+            assertEquals(List.of("4"), peal.skill().settled(List.of("1")), "a reach it cannot have is its nearest");
+            assertEquals(List.of("16"), peal.skill().settled(List.of("16")), "and sixteen blocks is its widest");
+            assertFalse(peal.skill().keeps() || peal.skill().show());
+            assertTrue(peal.once(), "a second in the same ability would find the bells swinging already");
+
+            assertNull(act(f, "peal", body.player, AbilityTrigger.ON_NOTICED, SELF, body.player, Sense.Reach.HOLDER, "12"), "no bell hangs still: nothing is done or spent");
+            assertEquals(12, shown.looked);
+            assertEquals(List.of(), f.asked);
+
+            for (int at = 1; at <= 3; at++) shown.bells.add(f.block("bell " + at, Material.BELL, at, 0));
+            var act = act(f, "peal", body.player, AbilityTrigger.ON_NOTICED, SELF, body.player, Sense.Reach.HOLDER, "12");
+            assertEquals(60 + 5 * 12, act.ticks(), "a base and a quarter of a second for every block of reach");
+            assertEquals(List.of("use", "use", "use"), f.asked, "each bell is asked about as a block the holder would use");
+            assertEquals(List.of(), f.did, "nothing rings before the act is carried out");
+            // Another plugin will not have one of them rung: the others ring, and it shows once.
+            shown.mute.add(shown.bells.get(1));
+            act.commit().run();
+            assertEquals(List.of("ring bell 1", "ring bell 3", "cue PEALED"), f.did);
+            f.did.clear(); f.asked.clear();
+
+            // Only some of the bells are the holder's to ring.
+            f.guards = (kind, about) -> !String.valueOf(about).equals("bell 3");
+            shown.mute.clear();
+            act(f, "peal", body.player, AbilityTrigger.ON_NOTICED, SELF, body.player, Sense.Reach.HOLDER, "12").commit().run();
+            assertEquals(List.of("ring bell 1", "ring bell 2", "cue PEALED"), f.did);
+            f.did.clear(); f.asked.clear();
+
+            // Where every bell is somebody else's nothing is spent.
+            f.guards = (kind, about) -> false;
+            assertNull(act(f, "peal", body.player, AbilityTrigger.ON_NOTICED, SELF, body.player, Sense.Reach.HOLDER, "12"));
+            assertEquals(3, f.asked.size());
+            f.guards = (kind, about) -> true; f.asked.clear();
+
+            // None of them may be rung after all: nothing is shown.
+            shown.mute.addAll(shown.bells);
+            act(f, "peal", body.player, AbilityTrigger.ON_NOTICED, SELF, body.player, Sense.Reach.HOLDER, "12").commit().run();
+            assertEquals(List.of(), f.did);
+            body.dead = true;
+            assertNull(act(f, "peal", body.player, AbilityTrigger.ON_NOTICED, SELF, body.player, Sense.Reach.HOLDER, "12"));
+            body.dead = false;
+        }
+    }
+
+    /** Round 20. Sleeplessness is taken off whoever has gone a day or more without sleep, never to below none. */
+    @Test void sleeplessNightsAreTakenOffOnlyWhoeverHasSome() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var rest = f.registry.verbs().get("rest");
+            assertEquals(java.util.Set.of(Sense.Reach.HOLDER), rest.skill().reaches());
+            assertEquals("takes 1 sleepless night off you", rest.says(List.of("1"), true, false));
+            assertEquals("takes 3 sleepless nights off you", rest.says(List.of("3"), true, false));
+            assertEquals("Rest", rest.noun(List.of("1")));
+            assertEquals(List.of("1"), rest.skill().settled(List.of("9")), "a number of nights it cannot have is its least");
+            assertFalse(rest.skill().keeps() || rest.skill().show());
+            assertTrue(rest.once(), "a second in the same ability would be a longer one under another name");
+
+            shown.awake = Bonds.NIGHT - 1;
+            assertNull(act(f, "rest", body.player, AbilityTrigger.ON_EAT, SELF, body.player, Sense.Reach.HOLDER, "1"), "under a day awake: nothing is done or spent");
+            shown.awake = 3 * Bonds.NIGHT + 500;
+            var act = act(f, "rest", body.player, AbilityTrigger.ON_EAT, SELF, body.player, Sense.Reach.HOLDER, "1");
+            assertEquals(100 + 100, act.ticks(), "a base and five seconds for every night");
+            assertEquals(300, act(f, "rest", body.player, AbilityTrigger.ON_EAT, SELF, body.player, Sense.Reach.HOLDER, "2").ticks());
+            assertEquals(List.of(), f.did, "nothing changes before the act is carried out");
+            assertEquals(List.of(), f.asked, "and nobody's ground is concerned");
+            act.commit().run();
+            assertEquals(List.of("awake " + (2 * Bonds.NIGHT + 500), "cue RESTED"), f.did);
+            f.did.clear();
+            // More nights than they have been awake: to none, never to below.
+            act(f, "rest", body.player, AbilityTrigger.ON_EAT, SELF, body.player, Sense.Reach.HOLDER, "3").commit().run();
+            assertEquals(List.of("awake 0", "cue RESTED"), f.did);
+            f.did.clear();
+            // They slept between the asking and the doing: nothing is done and nothing shown.
+            shown.awake = 2 * Bonds.NIGHT;
+            act = act(f, "rest", body.player, AbilityTrigger.ON_EAT, SELF, body.player, Sense.Reach.HOLDER, "1");
+            shown.awake = 40;
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            assertEquals(40, shown.awake);
+            shown.awake = 2 * Bonds.NIGHT; body.dead = true;
+            assertNull(act(f, "rest", body.player, AbilityTrigger.ON_EAT, SELF, body.player, Sense.Reach.HOLDER, "1"), "the dead are not rested");
+            body.dead = false;
+        }
+    }
+
+    /**
+     * Round 20. The holder sits where they stand, only when asked by a click and only from their own feet; and the
+     * seat is gone when they get up, when they are hurt, when the time is up, when they die or leave, and when the
+     * plugin stops.
+     */
+    @Test void aSeatIsTakenOnlyWhenAskedAndIsGoneWhenItsSitterRises() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var perch = f.registry.verbs().get("perch");
+            assertEquals(java.util.Set.of(Sense.Reach.ASKED), perch.skill().reaches());
+            assertEquals("sits you down where you stand until you sneak, for 120 s at most", perch.says(List.of("120"), true, false));
+            assertFalse(perch.says(List.of("120"), true, false).contains(":"), "an item's line takes no second colon");
+            assertEquals("Seat", perch.noun(List.of("120")));
+            assertEquals(List.of("30"), perch.skill().settled(List.of("2")), "a length it cannot have is its shortest");
+            assertFalse(perch.skill().keeps() || perch.skill().show());
+            assertTrue(perch.once(), "one seat for one holder");
+            var holder = new Sense.Place(Sense.Origin.HOLDER, List.of());
+            assertTrue(perch.skill().can(holder, AbilityTrigger.ON_BLOCK_INSPECT));
+            for (var unasked : List.of(AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_SNEAK, AbilityTrigger.ON_WORLD_SCAN, Sense.WORN))
+                assertFalse(perch.skill().can(holder, unasked), "nobody is sat down by itself: " + unasked);
+
+            shown.seat = f.creature("seat", org.bukkit.entity.BlockDisplay.class, EntityType.BLOCK_DISPLAY, 0, 0);
+            assertNull(act(f, "perch", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "30"), "not for a reach it does not have");
+            shown.afoot = false;
+            assertNull(act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "30"), "not in the air, in the water or in a saddle");
+            shown.afoot = true; body.sneaking = true;
+            assertNull(act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "30"), "not while sneaking, which would have them up at once");
+            body.sneaking = false; body.dead = true;
+            assertNull(act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "30"));
+            body.dead = false; shown.upright = false;
+            assertNull(act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "30"), "not whoever crawls or stands in water: seated, their eyes are lower");
+            shown.upright = true;
+            assertEquals(List.of(), f.asked, "and nobody is asked about what would not be done anyway");
+            // A guard that would have them off any seat here: none is begun or paid for.
+            var places = new ArrayList<Object>();
+            f.guards = (kind, place) -> { places.add(place); return false; };
+            assertNull(act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "30"));
+            assertEquals(List.of("sit"), f.asked, "asked as a seat taken, and as nothing done to a block");
+            assertEquals(List.of(body.player.getLocation()), places, "about where they stand, which is where the seat will be: not the ground under them and not what they clicked");
+            f.guards = (kind, about) -> true; f.asked.clear();
+
+            var act = act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "30");
+            assertEquals(40 + 30, act.ticks(), "a base and a tick for every second it may last");
+            assertEquals(List.of("sit"), f.asked);
+            f.asked.clear();
+            assertEquals(List.of(), f.did, "nothing happens before the act is carried out");
+            act.commit().run();
+            assertEquals(List.of("seated", "cue SEATED"), f.did);
+            assertTrue(shown.bonds.sitting(body.player));
+            assertNull(act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "30"), "whoever sits is not sat down again");
+            f.did.clear();
+
+            // They got up as off any seat, by sneaking: the seat is gone at the next tick.
+            shown.ticks(5);
+            assertEquals(List.of(), f.did);
+            shown.seated = false;
+            shown.ticks(1);
+            assertEquals(List.of("unseat", "cue ROSE"), f.did);
+            assertFalse(shown.bonds.sitting(body.player));
+            f.did.clear();
+
+            // The time is up: thirty seconds and no longer.
+            act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "30").commit().run();
+            shown.ticks(599);
+            assertTrue(shown.bonds.sitting(body.player));
+            shown.ticks(1);
+            assertEquals(List.of("seated", "cue SEATED", "unseat", "cue ROSE"), f.did);
+            f.did.clear();
+
+            // Something hurt them: they are up at the next tick.
+            act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "300").commit().run();
+            shown.ticks(3);
+            shown.bonds.hurt(body.player);
+            assertTrue(shown.bonds.sitting(body.player), "not within the blow itself");
+            shown.ticks(1);
+            assertEquals(List.of("seated", "cue SEATED", "unseat", "cue ROSE"), f.did);
+            f.did.clear();
+
+            // They died or were taken to another world: the seat is gone at once and nothing is shown to the dead.
+            act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "300").commit().run();
+            shown.bonds.ended(body.player);
+            assertEquals(List.of("seated", "cue SEATED", "unseat"), f.did);
+            assertFalse(shown.bonds.sitting(body.player));
+            f.did.clear();
+
+            // They left: the seat does not stay behind.
+            act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "300").commit().run();
+            shown.bonds.gone(body.player);
+            assertEquals(List.of("seated", "cue SEATED", "unseat"), f.did);
+            f.did.clear();
+
+            // The game or another plugin will not have them seated: nothing is kept, shown or left behind.
+            var refused = act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "300");
+            shown.seat = null;
+            refused.commit().run();
+            assertEquals(List.of(), f.did);
+            assertFalse(shown.bonds.sitting(body.player));
+            shown.seat = f.creature("another seat", org.bukkit.entity.BlockDisplay.class, EntityType.BLOCK_DISPLAY, 0, 0);
+
+            // They began to sneak between the asking and the doing: they are not sat down.
+            var late = act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "300");
+            body.sneaking = true;
+            late.commit().run();
+            assertEquals(List.of(), f.did);
+            body.sneaking = false;
+
+            // The plugin stops: nobody is left on a seat of ours.
+            act(f, "perch", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "300").commit().run();
+            f.did.clear();
+            shown.bonds.stop();
+            assertEquals(List.of("unseat"), f.did);
+        }
+    }
+
     @Test void aBenchOpensOnlyWhenAskedByAClickAndOnlyBeforeFreeEyes() throws Exception {
         try (var f = new Fixture(); var shown = new Shown(f)) {
             var body = bearer(f);
@@ -1667,6 +1893,7 @@ class MoreVerbsTest {
                     "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air",
                     "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye", "Hunter's Bearing", "Thin Walls",
                     "Goat Path", "Held Breath", "Journeyman's Bench", "Crow's Nest", "Farrier's Eye", "Cold Hearth",
+                    "Tocsin", "Nightcap", "Wayside Seat",
                     "Dew Step", "Shepherd's Mark", "Wayfarer's Rest"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));

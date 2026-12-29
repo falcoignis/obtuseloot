@@ -353,6 +353,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "case" -> { // clean slate: both players empty-handed in chunk 0, survival, visible, not OP
                 role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000); refused.clear(); upright.clear(); silenced = 0; offered.clear();
                 undyed = unwetted = false; elsewhere.clear(); earlier.clear(); respawns.clear(); dyed.clear(); wetted = 0; // round 19
+                unrung = unseated = false; rung.clear(); mounts.clear(); // round 20
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
@@ -585,6 +586,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             // Added 2026-12-28 after a review of round 19: a plugin that does the respawning itself for whoever dies, a tick after the death, as one that skips the death screen does.
             case "respawns" -> { if (Boolean.parseBoolean(request.getProperty("value"))) respawns.add(player.getName()); else respawns.remove(player.getName()); }
             case "bed" -> player.setRespawnLocation(request.getProperty("x") == null ? null : new Location(world, Double.parseDouble(request.getProperty("x")), 64, .5), true);
+            // Added 2026-12-29 for round 20. Another plugin that lets no bell be rung, or nobody be seated on a display; and how long the player has gone without sleep.
+            case "unrung" -> unrung = Boolean.parseBoolean(request.getProperty("value"));
+            case "unseated" -> unseated = Boolean.parseBoolean(request.getProperty("value"));
+            case "awake" -> player.setStatistic(org.bukkit.Statistic.TIME_SINCE_REST, Integer.parseInt(request.getProperty("ticks")));
             case "undying" -> { if (Boolean.parseBoolean(request.getProperty("value"))) undying.add(player.getName()); else undying.remove(player.getName()); } // added 2026-12-27 for round 14
             case "mount" -> mobs.get(request.getProperty("name")).addPassenger(player); // added 2026-12-27 for round 14: the player rides that creature
             case "border" -> { // added 2026-12-27 for round 14: a border of some other plugin's, shown to this player alone, or taken away again
@@ -821,6 +826,14 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         dyed.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getType().name() + ":" + event.getColor() + ":" + (event.getPlayer() == null ? null : event.getPlayer().getName()) + ":" + event.getClass().getSimpleName()); }
     @EventHandler(priority = EventPriority.HIGH) public void wetRefused(org.bukkit.event.block.MoistureChangeEvent event) { if (unwetted) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void wetSeen(org.bukkit.event.block.MoistureChangeEvent event) { wetted++; }
+    /** Added 2026-12-29 for round 20: bells another plugin would not have rung, a seat it would not have taken, and what was rung and mounted in the end. */
+    private boolean unrung, unseated; private final List<String> rung = new ArrayList<>(), mounts = new ArrayList<>();
+    @EventHandler(priority = EventPriority.HIGH) public void ringRefused(org.bukkit.event.block.BellRingEvent event) { if (unrung) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR) public void ringSeen(org.bukkit.event.block.BellRingEvent event) {
+        rung.add((event.isCancelled() ? "refused:" : "") + event.getBlock().getX() + ":" + (event.getEntity() == null ? null : event.getEntity().getName())); }
+    @EventHandler(priority = EventPriority.HIGH) public void seatRefused(org.bukkit.event.entity.EntityMountEvent event) { if (unseated && event.getMount() instanceof org.bukkit.entity.Display) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR) public void seatSeen(org.bukkit.event.entity.EntityMountEvent event) {
+        if (event.getMount() instanceof org.bukkit.entity.Display) mounts.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getName()); }
     @EventHandler(priority = EventPriority.HIGHEST) public void wakesElsewhere(org.bukkit.event.player.PlayerRespawnEvent event) {
         var place = elsewhere.get(event.getPlayer().getName()); if (place != null) event.setRespawnLocation(place); }
     private final Map<String, Location> earlier = new HashMap<>(); private final Set<String> respawns = new HashSet<>();
@@ -968,6 +981,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("y", player.getLocation().getY()); row.put("z", player.getLocation().getZ()); row.put("mode", player.getGameMode().name()); row.put("scale", player.getAttribute(Attribute.SCALE).getValue());
             row.put("velocity", List.of(player.getVelocity().getX(), player.getVelocity().getY(), player.getVelocity().getZ())); row.put("fall", player.getFallDistance());
             row.put("vehicle", player.getVehicle() == null ? null : player.getVehicle().getType().name()); row.put("passengers", player.getPassengers().stream().map(e -> e.getType().name()).toList());
+            row.put("awake", player.getStatistic(org.bukkit.Statistic.TIME_SINCE_REST)); row.put("seatY", player.getVehicle() == null ? null : player.getVehicle().getLocation().getY()); // round 20
             row.put("sneaking", player.isSneaking()); row.put("blocking", player.isBlocking()); row.put("gliding", player.isGliding());
             row.put("flying", player.isFlying()); row.put("allowFlight", player.getAllowFlight()); row.put("flySpeed", player.getFlySpeed());
             row.put("through", player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() != null ? player.getSpectatorTarget().getType().name() : null);
@@ -1034,6 +1048,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("goals", Bukkit.getMobGoals().getRunningGoals(mob).stream().map(goal -> goal.getKey().getNamespacedKey().getKey()).sorted().toList());
             row.put("z", mob.getLocation().getZ()); row.put("to", to == null ? null : List.of(to.getBlockX(), to.getBlockZ())); seen.put(entry.getKey(), row); }
         result.put("dyed", List.copyOf(dyed)); result.put("wetted", wetted); // round 19
+        result.put("rung", List.copyOf(rung)); result.put("mounts", List.copyOf(mounts)); result.put("seats", world.getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).size()); // round 20
         result.put("mobs", seen); result.put("young", world.getEntitiesByClass(Cow.class).stream().filter(a -> !a.isAdult() && Math.abs(a.getLocation().getX()) < 45 && Math.abs(a.getLocation().getZ()) < 8).map(Animals::getAge).toList());
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());

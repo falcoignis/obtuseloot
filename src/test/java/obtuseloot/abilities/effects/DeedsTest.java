@@ -943,6 +943,7 @@ class DeedsTest {
                 @Override public boolean mayTend(Player actor, Entity creature) { return answer("tend", creature); }
                 @Override public boolean mayHarm(Player actor, Entity target) { return answer("harm", target); }
                 @Override public boolean mayEnter(Player actor, Location place) { return answer("enter", place); }
+                @Override public boolean maySit(Player actor, Location place) { return answer("sit", place); }
             });
             world = fake("world", World.class, "getUID", WORLD, "getPlayers", players, "getEnvironment", World.Environment.NORMAL,
                     "isChunkLoaded", true, "getMaxHeight", 320, "getHighestBlockYAt", 319,

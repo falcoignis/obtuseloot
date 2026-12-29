@@ -1088,6 +1088,10 @@ final class ModeledWorld implements AutoCloseable {
             case "soak", "dye" -> { return null; }
             // Only by somebody who stands on the ground, as the plugin has it (a second review): not held up, afloat or gliding.
             case "camp" -> { if (aloft(player) || player.gliding) return null; }
+            // Round 20 (2026-12-29). No bell hangs here and nobody here goes without sleep: neither is done. A seat is
+            // taken on a click by whoever stands on the ground, and paid for; sitting earns nothing here.
+            case "peal", "rest" -> { return null; }
+            case "perch" -> { if (aloft(player) || player.gliding) return null; }
             default -> { }
         }
         return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());

@@ -1269,6 +1269,198 @@ a corridor one block wide, a ceiling two blocks up) is a place to camp; watering
 wetting farmland and dyeing its way of dyeing by hand, and nothing a hand can dye is left out; nothing is changed
 before an act is committed.
 
+## Bells rung, sleeplessness taken off, and a seat where one stands (2026-12-29)
+
+Three more plain acts, each done with something the game itself has: its bells, its count of how long somebody has
+gone without sleep, and its way of seating a player on something. Nothing has to be downloaded. Each was first held
+against the 41 hand-made abilities and the 42 acts there were, and none of them does any of this.
+
+**peal** (Tocsin, armour or a shield, when something takes notice of the holder). The bells within 4 to 16 blocks
+of the holder ring: every bell that hangs still, the nearest first and no more than eight at once. Each is asked
+about as a block the holder would use, as a hand rings a bell by a click, and one they may not use hangs still.
+Each is rung the game's own way and by the holder, so everything a bell does follows: it is heard as far as a bell
+is, villagers who hear it take cover, raiders near it are shown, and a plugin that would not have it rung is
+obeyed. Where no bell hangs still within reach, or none the holder may use, nothing is done and nothing is spent;
+so an ability that answers every creature that turns on its holder costs only beside a bell. A bell that swings
+already is being rung and is left alone. It looks only at ground that is already there and never makes the world
+fetch any.
+
+**rest** (Nightcap, when the holder eats). Sleeplessness is taken off the holder: the game's count of how long
+they have gone without sleep is put back by one to three nights, never to below none. It is that count which
+brings phantoms after three nights awake (as the game ships; a server can set how many), and by which phantoms
+already about choose whom to dive at: so they come later or not at all. Nothing in the game reads it but what has
+to do with phantoms.
+Whoever has been awake for less than a day has nothing taken off them and pays nothing. No time passes, nobody
+else's night is touched, and no bed is involved: where the holder wakes is what it was.
+
+**perch** (Wayside Seat, on a click). The holder sits down where they stand. They get up by sneaking, as off any
+seat in the game; they are on their feet at once when something hurts them; and it lasts 30 seconds to 5 minutes at
+most. It is only ever done when asked for by a click: nobody is sat down by a blow or a step in the middle of what
+they were doing, and an item whose every click the game takes (a bow, a crossbow, a trident, a spear, a shield)
+neither begins with it nor inherits it. It is done only for somebody who stands upright on the ground on their own
+feet, in no water, and is not sneaking: a sneak would have them up again at once, and seated they are six tenths of
+a block lower, which would put the eyes of somebody crawling under a ceiling into it and might put the eyes of
+somebody standing in water under it.
+
+The seat is the plugin's own: a thing of the game's that shows nothing, cannot be hit, is never saved and is gone
+the moment its sitter is off it, whether they got up, were hurt, died, were taken elsewhere, left the server, or
+the plugin stopped. They rise where they sat. Where the game or another plugin will not have them seated, nobody
+sits and nothing is left behind. Sitting down and getting up are sounded and shown to those near, as any act is.
+
+A guard that has a rule of its own for a player who gets onto something is asked that rule first, about the place
+where the seat will be. WorldGuard has two: it has a player off anything they get onto where they may not build
+and neither riding nor interacting is allowed, and off it wherever either is denied; and it counts getting onto
+something as a move to where that is, so it has them off it where they may not enter. Either way it tells them so
+in chat. Where a world's regions are switched off it guards nothing, and whoever it lets pass everything passes.
+Asked first, in that order, no seat is begun where it would refuse, nothing is paid, and the holder is told once by
+this plugin as for any refused click. GriefPrevention has no rule about sitting; it is not asked, and in a claim somebody sits as
+anywhere. Nobody is asked by a made-up click: sitting down is no click on anything.
+
+Each has a permission of its own (`obtuseloot.verb.peal`, `obtuseloot.verb.rest`, `obtuseloot.verb.perch`), which
+everybody has unless it is taken away, and a rest that a server may set (`verb_peal`, `verb_rest`, `verb_perch`).
+
+### Set by me, for the owner to change
+
+- Peal rings at most eight bells at once and reaches no further than 16 blocks, through walls as sound does.
+- Peal asks about a bell as a block used. A guard that lets strangers ring bells lets the ability ring them, and
+  one that does not, does not.
+- Rest takes off one to three nights, and nothing from somebody awake for less than a day. On a server that wants
+  its players hunted by phantoms the permission takes the act away.
+- A seat lasts 30 seconds to 5 minutes, and ends at the first hurt of any kind.
+- A seat is asked about with WorldGuard's own two rules for getting onto something (may build, ride or interact
+  there; may enter there) and with no other question; beside any other guard nobody is asked.
+- A bell in a GriefPrevention claim is rung with the trust for chests, which is GriefPrevention's own rule for a
+  hand on a bell. The claim is asked directly, so nothing is written to the holder when it says no.
+- The costs: peal 60 ticks and five for every block of reach, rest 100 and a hundred for every night, perch 40 and
+  one for every second it may last.
+
+### Known limits
+
+- A ringing or a seating that another plugin calls off when the game announces it has been paid for by then, as a
+  watering is: the act is weighed before it is announced.
+- The test world of the evolution runs has no bell and nobody there goes without sleep, so peal and rest are not
+  done there. A seat is taken there on a click by whoever stands on the ground, and paid for, and earns nothing
+  ([open-ended evolution](open-ended-evolution.md)).
+- While seated the player is, to the server, a little below where they stood, as on any seat of the game's. A
+  server that stops without warning while somebody sits has them saved there; they are in no block that can
+  smother them, and stand up out of it.
+- What a seated player looks like on a real screen is not seen by me: the test players have no screen.
+- A server that turned GriefPrevention's guarding of containers off lets anybody ring a bell by hand; the ability
+  still asks for the trust there, as it does for a chest.
+- That a seat is refused while the holder's eyes are elsewhere (a view from a shot or a creature) is covered by no
+  check: the unit tests have no stage, and the test players are not sat down while they look through something.
+- A crawling holder and one standing in water are refused by a rule read from the game's code and held by a unit
+  test's stand-in; neither was tried on a server.
+
+### Seen on a server
+
+On Purpur 26.2 with two protocol players, on the build after the third review (the kit's README has each check and
+each run):
+
+- **Bells:** three bells within reach rang, announced as rung by the holder, and one further off hung still; notes
+  were shown to both players and nothing was said. No bell in reach: nothing spent. A bell that swung already was
+  left alone and cost nothing. A plugin that lets no bell be rung: none rang, nothing was shown, and the act had
+  been paid for (the limit above).
+- **Sleeplessness:** a holder awake for over three days had one night taken off; one given more nights than they
+  had been awake had the count put to none and not below; one awake for less than a day kept it and paid nothing.
+- **A seat:** a click sat the holder down six tenths of a block lower on a seat of the plugin's own, shown to both
+  players and not told. A sneak, a hurt and the end of its time each had them on their feet where they sat, with
+  no seat left; taken elsewhere or dead, no seat was left behind either. A plugin that will not have them seated:
+  nobody sat, nothing was left, and the act had been paid for. Sneaking when asked: not sat down, nothing paid.
+- **Whoever is denied one of the three permissions** rings nothing, keeps their sleeplessness, and is not sat down.
+- **Beside WorldGuard:** on guarded ground the hand rings no bell and neither does the ability, with nothing paid
+  and nothing said. A stranger is refused a seat there by the plugin's one line with nothing in chat; sits outside,
+  just outside though their click lands inside, where the region allows interacting, and where it allows riding;
+  a member is refused where the region denies riding and sits once it does not. Whoever WorldGuard lets pass
+  everything sits. Whoever this plugin lets pass is not asked about, and WorldGuard has them off the seat in its
+  own words, paid for (the limit below).
+- **Beside GriefPrevention:** the bell as beside WorldGuard, and GriefPrevention writes nothing. A stranger sits in
+  somebody's claim as outside it, also on a block the claim keeps from a stranger's hand.
+- The guard checks fail on the two earlier builds where the first and the second review found the faults, and the
+  note-block check fails on the build it was written against.
+
+The whole kit on that build: 442 of 442 on files, SQLite and MySQL, 63 of 63 beside WorldGuard, 60 of 60 beside
+GriefPrevention.
+
+### What the reviews found
+
+Two reviewers read the round before anything was run on a server, one against the game's and the guards' code and
+one against this plugin's rules, its tests and its checks. Eleven findings, two of them the same.
+
+- **A seat taken in a WorldGuard region was paid for and then refused, with WorldGuard's line in chat.** WorldGuard
+  has a player off anything they get onto in a region where they may neither build nor interact; as first written
+  the seat asked nobody. My first fix asked about the ground underfoot as a block used; the second review, below,
+  showed that to be the wrong question.
+- **A bell in a GriefPrevention claim: the refusal was written to the holder in chat, for every bell and at every
+  try.** The question went to GriefPrevention as a made-up click, and it answers a click on a bell it will not have
+  rung by telling the player. For an ability that answers a creature taking notice, in a claim with bells, that is
+  a line of chat for each bell each time. The claim is now asked directly for the trust GriefPrevention itself
+  wants for a bell, which says nothing. The same change closes a gap for a server that has turned the made-up
+  clicks off: there a bell in somebody else's claim would have rung.
+- **Somebody crawling under a ceiling, sat down, had their eyes in it; somebody standing head-out in water might
+  have had theirs under it.** A seated player is six tenths of a block lower and upright. Only somebody who stands
+  upright and in no water is sat down now.
+- **The puff for sitting down was drawn under the floor,** because the place was read after the player was seated.
+  It is read before.
+- **The guard check for bells could not pass:** the hand it measures the ability against clicked the top of the
+  bell, which rings no bell. It clicks a side the bell swings toward now, and also holds that nobody says anything.
+- Three smaller ones about the checks (a comment that claimed a line no code says, a check named for two players
+  that looked at one, and nothing that rang a bell which swings already), a comment that had come between another
+  method and its description, and a list of documents and counts the round had not reached yet. All put right.
+
+A second reviewer then read the fixes, and found the first of them wrong in both directions. Asked as a block
+used, the ground went to WorldGuard as a question about that block, which it answers by the block's own flag: a
+region that denies riding, a holder on a trapdoor in a region that allows using things, a region that begins at
+the feet, all let the question through and then had the holder off the seat, paid for and told in chat as before.
+And the same question went on to GriefPrevention as a made-up click, which GriefPrevention answers by its rules for
+clicks: on a pumpkin, a cauldron, a bed, a beehive and two dozen other blocks in somebody else's claim it refused
+the seat and wrote its own line, though it has no rule about sitting at all. A seat now has a question of its own
+(`Ask.sit`): WorldGuard is asked what its own listener asks, about the seat's place, and nobody else is
+asked anything. The guard check for the seat was widened to match: a stranger refused on guarded ground, seated
+where the region allows interacting or riding, and a member refused where it denies riding.
+
+A third reviewer read that question against WorldGuard's code, line by line, and found it wrong in one place and
+short in another:
+
+- **In a world whose regions are switched off, every seat was refused.** WorldGuard's listener looks first whether
+  the world has regions at all and does nothing where it has none; the question I had written did not look, and
+  what it asked answers no in such a world. An ordinary player could not have sat down anywhere in a resource or
+  minigame world on a server that runs WorldGuard. The plugin now looks first, as the listener does.
+- **WorldGuard has a second rule for getting onto something, which was not asked:** its entry flag. A player who
+  stands where they may not enter (the flag was set while they were inside, or they woke there) and may build or
+  ride there would have had the seat begun, paid for, and called off by WorldGuard in its own words. It is asked
+  now, unless WorldGuard's watch on moving is switched off, in which case WorldGuard does not apply it either.
+- **Nothing ran the question in a unit test.** The test used hand-written stand-ins for the hook and never the
+  reflection behind it. It runs now, against stand-ins with WorldGuard's names and shapes in the test tree: what is
+  asked, in which order, about which place, and each answer. The act's own test now holds the place asked about to
+  where the holder stands.
+- **A failure while the seat was asked about took WorldGuard away for every other question too.** Now that one
+  question is given up, the log says so once, and blocks and creatures are asked about as before. A WorldGuard that
+  has not what the question needs is named when the server starts.
+- The guard check gained five cases after it had run: a stranger one block outside the region, whose click lands
+  inside it, sits; whoever WorldGuard lets pass everything sits on guarded ground; whoever this plugin lets pass is
+  refused by WorldGuard in its own words and has paid (the limit below, shown); a stranger refused again once both
+  passes are taken back; and beside GriefPrevention a stranger sits on a note block in somebody's claim, which is
+  one of the blocks it keeps from a stranger's hand.
+
+Left as limits, above and below: the refusal while the holder's eyes are elsewhere is covered by no check, and the
+two new refusals (crawling, in water) are held by a unit test's stand-in only.
+
+- What WorldGuard does in a world with its regions off, where it will not have somebody enter, and with its watch
+  on moving off was read in its code and is held by the unit test's stand-ins. No server run has a world set up
+  like that. The same goes for a region that begins at the feet or ends under them: the unit tests hold the place
+  asked about, no server run does.
+- Whoever WorldGuard takes for another plugin's made-up player passes with WorldGuard and is asked like anybody
+  here. No such player clicks with an item.
+
+- A holder whom this plugin lets pass every guard (`obtuseloot.protection.bypass`) but WorldGuard does not, and a
+  server that has turned the direct questions off (`protection.hooks`), are not asked about: there WorldGuard has
+  them off the seat itself, paid for and with its line. The same holds for a WorldGuard so old or so new that its
+  rule cannot be asked the way 7.0.19's is.
+- The question to WorldGuard reaches into more of its code than the plugin's other questions do. If a later
+  WorldGuard changes those parts, or the question fails while it is asked, seats are no longer asked about, the log
+  says so, and nothing else is lost.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

@@ -819,6 +819,69 @@ async function play() {
       else expect('G16:outside-dye', colour === 'RED' && cost && said.line.length === 0, { colour, cost, ...said });
     }
   });
+  // G18, added 2026-12-29 for round 20 before its first run. A bell stands in the guarded ground, and another outside it. What a guard makes of a stranger's hand on a bell differs from guard to guard,
+  // so the check holds the ability to the hand: the stranger first clicks the bell themselves, and the ability may ring it only if the hand did.
+  await guards('guards-peal', async (g, at) => {
+    for (const [where, x] of [['in', at.in.use], ['out', at.out.use]]) {
+      await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: x + .5 });
+      await request('at', { x: x + 2, y: 64, z: 0, data: 'minecraft:bell[attachment=floor,facing=north]' }); await sleep(600);
+      await A.click(x + 2, 64, 0, 2); await sleep(600); let s = await request('snapshot'); const hand = s.rung.filter(r => !r.startsWith('refused:')).length; await sleep(3500); // a side the bell can be rung from (corrected after a review, before the first run); a bell swings for fifty ticks
+      await feat('guard-peal', 'on_sneak tell holder.do-peal-4', { player: A.name }); await sleep(900);
+      const bar = A.bar.length, chat = A.chat.length, all = A.chat.length; await A.sneak(true); await A.sneak(false); await sleep(900);
+      s = await request('snapshot'); const rang = s.rung.filter(r => !r.startsWith('refused:')).length - hand, said = heard(A, bar, chat), told = A.chat.slice(all).map(strip), cost = rests(s, 'guard-peal');
+      // Nothing is said by anybody, the guard included, about a bell the ability did not ring: it was not asked for (added after a review, before the first run).
+      if (where === 'in') expect('G18:peal-rings-on-guarded-ground-only-what-a-hand-may', rang === hand && cost === (hand === 1) && said.line.length === 0 && told.length === 0, { hand, rang, cost, rung: s.rung, told, ...said });
+      else expect('G18:outside-peal', hand === 1 && rang === 1 && cost && said.line.length === 0 && told.length === 0, { hand, rang, cost, rung: s.rung, told, ...said });
+      await request('at', { x: x + 2, y: 64, z: 0, data: 'minecraft:air' });
+    }
+  });
+  // G19, added 2026-12-29 after two reviews of round 20, before its first run. WorldGuard has a player off anything they get onto where they may not build and neither riding nor interacting is
+  // allowed, and tells them (read in its code); GriefPrevention has no rule about it. The plugin asks WorldGuard that same rule first. So beside WorldGuard: no seat is begun on guarded ground,
+  // nothing is paid and the plugin says its one line; where the region allows interacting (the kit's second region) or riding, a stranger sits; and where riding is denied not even a member does.
+  // Beside GriefPrevention somebody sits in a claim as anywhere, and nobody says anything.
+  await guards('guards-perch', async (g, at) => {
+    const wg = g.names.includes('WorldGuard'), ride = async value => (await request('console', { command: `rg flag -w world guarded ride${value ? ' ' + value : ''}` })).notes.console;
+    const sit = async (p, x, item, ground) => {
+      await request('case', { role: current }); const other = p === A ? B : A; await request('goto', { player: other.name, x: -4.5 }); await sleep(300);
+      if (ground) await request('at', { x, y: 63, z: 0, data: ground });
+      await request('goto', { player: p.name, x: x + .5 });
+      await feat(item, 'on_block_inspect tell holder.do-perch-30', { player: p.name }); await sleep(900);
+      const bar = p.bar.length, chat = p.chat.length, all = p.chat.length; await p.click(x + 2, 63, 0); await sleep(1500);
+      const s = await request('snapshot'), said = heard(p, bar, chat), got = { vehicle: s.players[p.name].vehicle, cost: rests(s, item), seats: s.seats, mounts: s.mounts, told: p.chat.slice(all).map(strip), ...said };
+      await p.sneak(true); await sleep(300); await p.sneak(false); await sleep(500); return got;
+    };
+    const seated = got => got.vehicle === 'BLOCK_DISPLAY' && got.cost && got.line.length === 0 && got.told.length === 0;
+    const refused = got => got.vehicle === null && !got.cost && got.seats === 0 && got.mounts.length === 0 && got.line.length === 1 && got.told.length === 0;
+    const inside = await sit(A, at.in.build, 'guard-perch');
+    if (wg) expect('G19:refused-perch', refused(inside), inside); else expect('G19:perch-in-a-claim-as-anywhere', seated(inside), inside);
+    const outside = await sit(A, at.out.build, 'guard-perch-out'); expect('G19:outside-perch', seated(outside), outside);
+    if (wg) {
+      const petting = await sit(A, 37, 'guard-perch-interact'); expect('G19:a-stranger-sits-where-the-region-allows-interacting', seated(petting), petting);
+      const allowed = await ride('allow');
+      try { const got = await sit(A, at.in.build, 'guard-perch-ride'); expect('G19:a-stranger-sits-where-the-region-allows-riding', seated(got), { ...got, flag: allowed }); } finally { await ride(''); }
+      const denied = await ride('deny');
+      try { const got = await sit(B, at.member.build, 'guard-perch-member'); expect('G19:not-even-a-member-sits-where-the-region-denies-riding', refused(got), { ...got, flag: denied }); } finally { await ride(''); }
+      const again = await sit(B, at.member.build, 'guard-perch-member-again'); expect('G19:a-member-sits-in-their-region', seated(again), again);
+      // Four more, added 2026-12-29 after a third review and after G19 had run. The place of the seat is what is asked about: a stranger one block outside the region, whose click lands inside
+      // it, sits. Whoever WorldGuard itself lets pass everything sits on guarded ground. And the limit the documents state, shown: whoever this plugin lets pass every guard is not asked
+      // about, so there WorldGuard calls the seating off itself, in its own words, and the act has been paid for. Its answers about who passes are kept for two seconds, hence the waits.
+      const edge = await sit(A, at.in.build - 3, 'guard-perch-edge');
+      expect('G19:a-stranger-just-outside-sits-though-their-click-lands-inside', at.in.build - 3 === 27 && seated(edge), edge);
+      const pass = async (node, value) => { await request('permit', { player: A.name, node, value }); await sleep(2600); };
+      await pass('worldguard.region.bypass.world', true);
+      try { const got = await sit(A, at.in.build, 'guard-perch-pass'); expect('G19:whoever-the-guard-lets-pass-everything-sits', seated(got), got); } finally { await pass('worldguard.region.bypass.world', false); }
+      await pass('obtuseloot.protection.bypass', true);
+      try {
+        const got = await sit(A, at.in.build, 'guard-perch-ours');
+        expect('G19:whoever-this-plugin-lets-pass-is-not-asked-about-and-the-guard-refuses-in-its-own-words', got.vehicle === null && got.cost && got.seats === 0 && got.line.length === 0
+          && got.mounts.join() === 'refused:' + A.name && got.told.length === 1 && /ride that/.test(got.told[0]), got);
+      } finally { await pass('obtuseloot.protection.bypass', false); }
+      const back = await sit(A, at.in.build, 'guard-perch-back'); expect('G19:refused-again-once-the-passes-are-taken-back', refused(back), back);
+    } else {
+      // Added 2026-12-29 after G19 had run: a note block is one of the blocks GriefPrevention keeps from a stranger's hand in a claim, and sitting on one is no click on it.
+      const note = await sit(A, at.in.build, 'guard-perch-note', 'minecraft:note_block'); expect('G19:perch-on-a-block-the-claim-keeps-from-a-hand', seated(note), note);
+    }
+  });
   await guards('guards-camp', async (g, at) => {
     const smoke = () => A.kinds.campfire_cosy_smoke || 0;
     for (const [where, x] of [['in', at.in.build], ['out', at.out.build]]) {
@@ -2281,6 +2344,93 @@ async function play() {
     await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); const denied = await field(); await request('permit', { node: 'obtuseloot.verb.soak', value: 'true' });
     expect('R19-5:whoever-is-denied-the-act-waters-nothing', denied.every(m => m === 0) && !rests(s, 'denied'), { denied, rests: rests(s, 'denied') });
     for (const [x, z] of [...PLOTS, [23, 0]]) await request('at', { x, y: 63, z, data: 'minecraft:stone' }); await request('case', { role: 'r19-soak' });
+  });
+  // Round 20 (2026-12-29), added before its first run.
+  await scenario('r20-peal', async () => {
+    // Bells stand on the floor of the lane. The holder stands at block 24: three bells are within four blocks and one is seven blocks off.
+    const BELLS = [22, 26, 28, 31], hang = async () => { for (const x of BELLS) await request('at', { x, y: 64, z: 2, data: 'minecraft:bell[attachment=floor,facing=north]' }); }, notes = p => p.kinds.note || 0;
+    await request('case', { role: 'r20-peal' }); await place(24.5, 20.5); await hang(); await feat('tocsin', 'on_sneak tell holder.do-peal-4'); await sleep(900);
+    let seen = [notes(A), notes(B)], from = mark(A); await A.sneak(true); await A.sneak(false); await sleep(900); let s = await request('snapshot');
+    expect('R20-1:the-bells-within-reach-of-the-holder-ring-as-by-their-hand-and-none-further-off', JSON.stringify([...s.rung].sort()) === JSON.stringify(['22:' + A.name, '26:' + A.name, '28:' + A.name]) && rests(s, 'tocsin'),
+      { rung: s.rung, rests: rests(s, 'tocsin') });
+    expect('R20-2:it-is-seen-by-those-near-and-not-told', notes(A) > seen[0] && notes(B) > seen[1] && quiet(A, from).length === 0, { notes: [notes(A) - seen[0], notes(B) - seen[1]], kinds: A.kinds, said: quiet(A, from) });
+    // No bell within reach: nothing is done or spent, and the bell further off hangs still.
+    await request('case', { role: 'r20-peal-none' }); await place(24.5, -4.5); await request('at', { x: 31, y: 64, z: 2, data: 'minecraft:bell[attachment=floor,facing=north]' });
+    await feat('far', 'on_sneak tell holder.do-peal-4'); await sleep(900); await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot');
+    expect('R20-3:where-no-bell-hangs-within-reach-nothing-is-done-or-spent', !rests(s, 'far') && s.rung.length === 0, { rests: rests(s, 'far'), rung: s.rung });
+    // Another plugin lets no bell be rung: none rings and nothing is shown. (The act was weighed before that plugin was heard, and is paid for: a known limit.)
+    await request('case', { role: 'r20-peal-refused' }); await place(24.5, -4.5); await hang(); await request('unrung', { value: 'true' }); await feat('barred', 'on_sneak tell holder.do-peal-4'); await sleep(900); seen = [notes(A), notes(B)];
+    await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot');
+    expect('R20-4:what-another-plugin-would-not-have-rung-does-not-ring-and-nothing-is-shown', s.rung.length === 3 && s.rung.every(r => r.startsWith('refused:')) && notes(A) === seen[0], { rung: s.rung, notes: notes(A) - seen[0], paid: rests(s, 'barred') });
+    // Whoever is denied the act rings nothing and pays nothing.
+    await request('case', { role: 'r20-peal-denied' }); await place(24.5, -4.5); await hang(); await feat('denied', 'on_sneak tell holder.do-peal-4'); await request('permit', { node: 'obtuseloot.verb.peal', value: 'false' }); await sleep(1200);
+    await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.peal', value: 'true' });
+    expect('R20-5:whoever-is-denied-the-act-rings-nothing', s.rung.length === 0 && !rests(s, 'denied'), { rung: s.rung, rests: rests(s, 'denied') });
+    // Added after a review, before the first run. A bell that swings already is being rung: the holder rings the only bell in reach by hand, on a side it can be rung from, and asks at once. A bell swings for fifty ticks.
+    await request('case', { role: 'r20-peal-swinging' }); await place(24.5, -4.5); await request('at', { x: 26, y: 64, z: 2, data: 'minecraft:bell[attachment=floor,facing=north]' }); await feat('twice', 'on_sneak tell holder.do-peal-4'); await sleep(900);
+    await A.click(26, 64, 2, 2); await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot');
+    expect('R20-21:a-bell-that-swings-already-is-left-alone-and-nothing-is-spent', JSON.stringify(s.rung) === JSON.stringify(['26:' + A.name]) && !rests(s, 'twice'), { rung: s.rung, rests: rests(s, 'twice') });
+    await request('case', { role: 'r20-peal' });
+  });
+  await scenario('r20-rest', async () => {
+    // The game counts how long a player has gone without sleep, a tick at a time; a night is 24,000. The count goes on while the checks run, so each is read within a few hundred ticks.
+    const NIGHT = 24000, ash = p => p.kinds.white_ash || 0, awake = s => me(s).awake, about = (got, want) => got >= want && got < want + 400;
+    await request('case', { role: 'r20-rest' }); await place(.5, 30.5); await request('awake', { ticks: 80000 }); await feat('nightcap', 'on_sneak tell holder.do-rest-1'); await sleep(900);
+    let seen = ash(A), from = mark(A); await A.sneak(true); await A.sneak(false); await sleep(900); let s = await request('snapshot');
+    expect('R20-6:a-sleepless-night-is-taken-off-the-holder', about(awake(s), 80000 - NIGHT) && rests(s, 'nightcap'), { awake: awake(s), rests: rests(s, 'nightcap') });
+    expect('R20-7:it-is-seen-and-not-told', ash(A) > seen && quiet(A, from).length === 0, { ash: ash(A) - seen, kinds: A.kinds, said: quiet(A, from) });
+    // More nights than they have been awake: to none, never below.
+    await request('case', { role: 'r20-rest-all' }); await place(.5, 30.5); await request('awake', { ticks: 30000 }); await feat('deep', 'on_sneak tell holder.do-rest-3'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot');
+    expect('R20-8:more-nights-than-they-were-awake-leaves-none-and-never-less', about(awake(s), 0) && rests(s, 'deep'), { awake: awake(s), rests: rests(s, 'deep') });
+    // Awake for less than a day: nothing is done or spent.
+    await request('case', { role: 'r20-rest-fresh' }); await place(.5, 30.5); await request('awake', { ticks: 20000 }); await feat('fresh', 'on_sneak tell holder.do-rest-1'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot');
+    expect('R20-9:whoever-has-been-awake-for-less-than-a-day-has-nothing-taken-and-pays-nothing', about(awake(s), 20000) && !rests(s, 'fresh'), { awake: awake(s), rests: rests(s, 'fresh') });
+    await request('case', { role: 'r20-rest-denied' }); await place(.5, 30.5); await request('awake', { ticks: 80000 }); await feat('denied', 'on_sneak tell holder.do-rest-1'); await request('permit', { node: 'obtuseloot.verb.rest', value: 'false' }); await sleep(1200);
+    await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.rest', value: 'true' });
+    expect('R20-10:whoever-is-denied-the-act-keeps-their-sleeplessness', about(awake(s), 80000) && !rests(s, 'denied'), { awake: awake(s), rests: rests(s, 'denied') });
+    await request('awake', { ticks: 0 }); await request('case', { role: 'r20-rest' });
+  });
+  await scenario('r20-perch', async () => {
+    // The holder stands at 20.5 on the floor of the lane, whose top is at 64, and clicks the floor two blocks on.
+    const poof = p => p.kinds.poof || 0, at = (v, w) => Math.abs(v - w) < .05, sit = async () => { await A.click(22, 63, 0); await sleep(600); return request('snapshot'); };
+    await request('case', { role: 'r20-perch' }); await place(20.5, 18.5); await feat('stool', 'on_block_inspect tell holder.do-perch-30'); await sleep(900);
+    let seen = [poof(A), poof(B)], from = mark(A), s = await sit();
+    expect('R20-11:a-click-with-the-item-sits-the-holder-down-where-they-stand', me(s).vehicle === 'BLOCK_DISPLAY' && at(me(s).seatY, 64) && at(me(s).x, 20.5) && rests(s, 'stool') && s.seats === 1 && JSON.stringify(s.mounts) === JSON.stringify([A.name]),
+      { vehicle: me(s).vehicle, seatY: me(s).seatY, x: me(s).x, y: me(s).y, rests: rests(s, 'stool'), seats: s.seats, mounts: s.mounts });
+    expect('R20-12:it-is-seen-by-those-near-and-not-told', poof(A) > seen[0] && poof(B) > seen[1] && quiet(A, from).length === 0, { poof: [poof(A) - seen[0], poof(B) - seen[1]], said: quiet(A, from) });
+    // They get up as off any seat, by sneaking: they stand where they sat and the seat is gone.
+    await sleep(1500); const still = me(await request('snapshot')).vehicle; await A.sneak(true); await sleep(300); await A.sneak(false); await sleep(600); s = await request('snapshot');
+    expect('R20-13:a-sneak-gets-them-up-where-they-sat-and-the-seat-is-gone', still === 'BLOCK_DISPLAY' && me(s).vehicle === null && at(me(s).x, 20.5) && at(me(s).y, 64) && s.seats === 0,
+      { still, vehicle: me(s).vehicle, x: me(s).x, y: me(s).y, seats: s.seats });
+    // Something hurts them: they are on their feet at once.
+    await request('case', { role: 'r20-perch-hurt' }); await place(20.5, 18.5); await feat('stool', 'on_block_inspect tell holder.do-perch-30'); await sleep(900); s = await sit(); const sat = me(s).vehicle;
+    await request('hurt', { type: 'generic', amount: 1 }); await sleep(500); s = await request('snapshot');
+    expect('R20-14:whoever-is-hurt-is-on-their-feet-and-the-seat-is-gone', sat === 'BLOCK_DISPLAY' && me(s).vehicle === null && at(me(s).y, 64) && s.seats === 0, { sat, vehicle: me(s).vehicle, y: me(s).y, seats: s.seats });
+    // The time is up after thirty seconds, and not before.
+    await request('case', { role: 'r20-perch-time' }); await place(20.5, 18.5); await feat('stool', 'on_block_inspect tell holder.do-perch-30'); await sleep(900); s = await sit(); await sleep(26000);
+    const late = me(await request('snapshot')).vehicle; await sleep(6000); s = await request('snapshot');
+    expect('R20-15:the-seat-lasts-its-time-and-no-longer', late === 'BLOCK_DISPLAY' && me(s).vehicle === null && at(me(s).y, 64) && s.seats === 0, { late, vehicle: me(s).vehicle, y: me(s).y, seats: s.seats });
+    // Taken elsewhere by another plugin: the seat does not stay behind.
+    await request('case', { role: 'r20-perch-taken' }); await place(20.5, 18.5); await feat('stool', 'on_block_inspect tell holder.do-perch-30'); await sleep(900); s = await sit(); const before = me(s).vehicle;
+    await request('goto', { player: A.name, x: 10.5 }); await sleep(600); s = await request('snapshot');
+    expect('R20-16:whoever-is-taken-elsewhere-leaves-no-seat-behind', before === 'BLOCK_DISPLAY' && me(s).vehicle === null && at(me(s).x, 10.5) && s.seats === 0, { before, vehicle: me(s).vehicle, x: me(s).x, seats: s.seats });
+    // They die on it: the seat is gone, and they wake as anybody does.
+    await request('case', { role: 'r20-perch-death' }); await place(20.5, 18.5); await feat('stool', 'on_block_inspect tell holder.do-perch-30'); await sleep(900); s = await sit(); const alive = me(s).vehicle;
+    await request('hurt', { type: 'generic', amount: 1000 }); await sleep(2500); s = await request('snapshot');
+    expect('R20-17:whoever-dies-on-it-leaves-no-seat-behind', alive === 'BLOCK_DISPLAY' && me(s).vehicle === null && s.seats === 0 && me(s).health > 0, { alive, vehicle: me(s).vehicle, seats: s.seats, health: me(s).health });
+    // Another plugin will have nobody seated so: nobody sits and nothing is left behind. (The act was weighed before that plugin was heard, and is paid for: a known limit.)
+    await request('case', { role: 'r20-perch-refused' }); await place(20.5, 18.5); await request('unseated', { value: 'true' }); await feat('barred', 'on_block_inspect tell holder.do-perch-30'); await sleep(900); seen = [poof(A), poof(B)]; s = await sit();
+    expect('R20-18:where-another-plugin-will-not-have-them-seated-nobody-sits-and-nothing-is-left', me(s).vehicle === null && s.seats === 0 && JSON.stringify(s.mounts) === JSON.stringify(['refused:' + A.name]) && poof(A) === seen[0],
+      { vehicle: me(s).vehicle, seats: s.seats, mounts: s.mounts, poof: poof(A) - seen[0], paid: rests(s, 'barred') });
+    // Asked for while sneaking, which would have them up at once: not done, not paid for and nothing said (corrected after a review, before the first run: only a guard's refusal is told).
+    await request('case', { role: 'r20-perch-sneaking' }); await place(20.5, 18.5); await feat('crouch', 'on_block_inspect tell holder.do-perch-30'); await sleep(900); await A.sneak(true); await sleep(300); from = mark(A); s = await sit(); await A.sneak(false);
+    expect('R20-19:whoever-sneaks-is-not-sat-down-and-pays-nothing', me(s).vehicle === null && s.seats === 0 && !rests(s, 'crouch') && s.mounts.length === 0 && quiet(A, from).length === 0, { vehicle: me(s).vehicle, seats: s.seats, rests: rests(s, 'crouch'), mounts: s.mounts, said: quiet(A, from) });
+    await request('case', { role: 'r20-perch-denied' }); await place(20.5, 18.5); await feat('denied', 'on_block_inspect tell holder.do-perch-30'); await request('permit', { node: 'obtuseloot.verb.perch', value: 'false' }); await sleep(1200);
+    s = await sit(); await request('permit', { node: 'obtuseloot.verb.perch', value: 'true' });
+    expect('R20-20:whoever-is-denied-the-act-is-not-sat-down', me(s).vehicle === null && s.seats === 0 && !rests(s, 'denied'), { vehicle: me(s).vehicle, seats: s.seats, rests: rests(s, 'denied') });
+    await request('case', { role: 'r20-perch' });
   });
   await scenario('r19-dye', async () => {
     const creature = async (type, name, extra = {}) => (await request('mob', { type, health: 100, name, ...extra })).notes['mob:' + name];
