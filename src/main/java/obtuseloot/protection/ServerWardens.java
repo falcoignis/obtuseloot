@@ -58,10 +58,12 @@ import java.util.logging.Logger;
  * <p>An armor stand is no creature and no block. Turning its limbs ({@link #mayArrange}) is asked as building at the
  * block it stands in, but each claim plugin and each event is asked as about a hand on the stand itself.
  *
- * <p>One question goes another way: a seat ({@link #maySit}). Sitting down is nothing a hand does to a block or a
- * creature, so it has no plain rule, raises no {@link ArtifactActEvent}, is put by no made-up event and is not
- * remembered. Only a claim plugin that is asked directly and has a rule of its own for getting onto something is
- * asked, and {@link #BYPASS} or {@code protection.hooks} switched off skip that too.
+ * <p>One question goes another way: a seat ({@link #maySit}), and a boat that is set down to be one ({@link
+ * #mayLaunch}). Sitting down is nothing a hand does to a block or a creature, so it has no plain rule, raises no
+ * {@link ArtifactActEvent}, is put by no made-up event and is not remembered. Only claim plugins that are asked
+ * directly are asked, about the seat where they have a rule of their own for getting onto something and about the boat
+ * always, and {@link #BYPASS} or {@code protection.hooks} switched off skip that too. The world's own protection of its
+ * spawn holds for a boat all the same.
  */
 public final class ServerWardens implements Wardens {
     /** Lets abilities act without asking any plugin. Not given to operators unless somebody grants it. */
@@ -143,7 +145,7 @@ public final class ServerWardens implements Wardens {
     @Override public boolean mayBreak(Player actor, Block block) { return block != null && ask(Kind.BUILD, actor, block, null, null, Form.BROKEN); }
 
     /**
-     * The three ways a question about building is put. {@code GROUND}: whose ground is it, for an act that changes no
+     * The four ways a question about building is put. {@code GROUND}: whose ground is it, for an act that changes no
      * block. {@code CHANGED}: a block is changed as a hand would change it, so the game's rule for a hand holds too.
      * {@code BROKEN}: a block is taken away as a hand breaks it, which guards are asked as a break and not a placement.
      * {@code ARRANGED}: no block is changed but an armor stand in one, which guards are asked as a hand on the stand.
@@ -155,11 +157,15 @@ public final class ServerWardens implements Wardens {
     @Override public boolean mayHarm(Player actor, Entity target) { return target != null && ask(Kind.HARM, actor, null, target, null, Form.GROUND); }
     @Override public boolean mayEnter(Player actor, Location place) { return place != null && place.getWorld() != null && ask(Kind.ENTER, actor, null, null, place, Form.GROUND); }
 
-    @Override public boolean maySit(Player actor, Location place) {
+    @Override public boolean maySit(Player actor, Location place) { return seated(actor, place, false); }
+    @Override public boolean mayLaunch(Player actor, Location place) { return seated(actor, place, true); }
+    /** {@code boat}: the seat is a boat that is set down there first. */
+    private boolean seated(Player actor, Location place, boolean boat) {
         if (actor == null || place == null || place.getWorld() == null) return false;
+        if (boat && spawnProtected(actor, place.getBlock())) return false;
         if (actor.hasPermission(BYPASS) || !useHooks.getAsBoolean()) return true;
         for (Hook hook : hooks) {
-            try { if (!hook.allowsSeat(actor, place)) return false; }
+            try { if (!hook.allowsSeat(actor, place) || boat && !hook.allowsBoat(actor, place)) return false; }
             catch (Hook.Unasked gone) {
                 logger.log(Level.WARNING, hook.plugin() + " could not be asked about a seat and is not asked about seats again until the next start. "
                         + "It is still asked about everything else. Where it would not have somebody seated it now says so itself.", gone.getCause());

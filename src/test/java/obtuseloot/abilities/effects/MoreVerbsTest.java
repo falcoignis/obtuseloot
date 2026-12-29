@@ -153,7 +153,7 @@ class MoreVerbsTest {
             f.did.add("boat " + wood + " " + Fixture.show(at)); inBoat = true;
             return boat;
         }
-        @Override public void sink(Player player, Entity boat) { f.did.add("sink"); inBoat = false; }
+        @Override public void sink(Entity boat) { f.did.add("sink"); inBoat = false; }
         int within;
         /** The armor stands about, how each stands, and how each stood before. */
         final Map<org.bukkit.entity.ArmorStand, double[]> before = new java.util.HashMap<>();
@@ -2282,13 +2282,13 @@ class MoreVerbsTest {
 
             // A pair, or nothing.
             shown.willing.add(cow);
-            shown.mates = List.of(near, far);
+            shown.mates = List.of(far, near);
             assertNull(act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "2"), "no other that could: nothing is done to the one alone");
             shown.willing.addAll(List.of(near, far));
             f.asked.clear();
             act = act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "2");
             assertEquals(300, act.ticks());
-            assertEquals(List.of("tend", "tend"), f.asked, "asked about each of the two, and about no third");
+            assertEquals(List.of("tend", "tend"), f.asked, "asked about each of the two, the nearer of the others, and about no third");
             act.commit().run();
             assertEquals(List.of("court cow", "cue COURTED", "court near", "cue COURTED"), f.did);
             f.did.clear(); f.asked.clear();
@@ -2313,12 +2313,50 @@ class MoreVerbsTest {
             shown.willing.clear();
             act.commit().run();
             assertEquals(List.of(), f.did);
+
+            // No more than so many others are asked about, the nearest of them, however large the herd.
+            var herd = new ArrayList<org.bukkit.entity.Animals>();
+            for (int i = 0; i < 12; i++) herd.add(f.creature("cow " + i, Cow.class, EntityType.COW, 7 - i % 4, i, "isValid", true, "getLocation", new Location(f.world, 7 - i % 4, 64, i), "getHeight", 1.4));
+            shown.mates = List.copyOf(herd); shown.willing.addAll(herd); shown.willing.add(cow);
+            f.asked.clear();
+            var refused = new ArrayList<Object>();
+            f.guards = (kind, about) -> { if (about == cow) return true; refused.add(about); return false; };
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "2"));
+            assertEquals(1 + Bonds.MATES, f.asked.size());
+            assertEquals(List.of("cow 2", "cow 3", "cow 1", "cow 0"), refused.stream().map(Object::toString).toList());
         }
     }
 
     /**
-     * Round 23. Whoever swims is put in a boat that is gone once they are out of it. The crouch it came of does not get
-     * them out again; the next one does.
+     * Round 23, found by a review. A click tells one's own dog to sit or to get up, and a dog that sits where it was told
+     * to finds no partner: one that sits down at the click is left and nothing is spent. What it does at the click is
+     * known from what it did before: the pose does not show it yet.
+     */
+    @Test void aDogThatIsToldToSitByTheClickIsNotPutInTheMood() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var other = f.player("Other", 5, 0, "isValid", true);
+            boolean[] sits = {false};
+            var mine = f.pet("mine", org.bukkit.entity.Wolf.class, EntityType.WOLF, body.player, false, "isSitting", now(() -> sits[0]));
+            var theirs = f.pet("theirs", org.bukkit.entity.Wolf.class, EntityType.WOLF, other, false, "isSitting", now(() -> sits[0]));
+            shown.willing.addAll(List.of(mine, theirs));
+            Gestures.clicked(mine);
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), mine, Sense.Reach.MET, "1"), "it stood and is to sit, though it does not show yet");
+            assertNotNull(act(f, "court", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), mine, Sense.Reach.MET, "1"), "a blow tells it nothing");
+            Gestures.clicked(theirs);
+            assertNotNull(act(f, "court", body.player, CLICK, thing(2, 0), theirs, Sense.Reach.MET, "1"), "nobody else's click tells it anything");
+            sits[0] = true;
+            Gestures.clicked(mine);
+            assertNotNull(act(f, "court", body.player, CLICK, thing(2, 0), mine, Sense.Reach.MET, "1"), "it sat and is to get up");
+            assertNull(act(f, "court", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), mine, Sense.Reach.MET, "1"), "it sits");
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), theirs, Sense.Reach.MET, "1"), "it sits");
+        }
+    }
+
+    /**
+     * Round 23. Whoever swims is put in a boat that is gone once they are out of it. The game has whoever crouches out of
+     * anything at every tick, and marks a crouch only after it has told of it: a boat that came at the crouch was gone a
+     * tick later (found by two reviews before anything ran). So it comes when they let go.
      */
     @Test void aBoatIsUnderWhoeverSwimsAndIsGoneOnceTheyAreOutOfIt() throws Exception {
         try (var f = new Fixture(); var shown = new Shown(f)) {
@@ -2339,26 +2377,27 @@ class MoreVerbsTest {
             assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "on dry land: nothing is spent");
             shown.water = new Location(f.world, 0, 63, 0);
             f.allow = false;
-            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "where a guard has nobody get onto anything");
+            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "where a guard has nobody set a boat down or get into one");
             f.allow = true;
             f.asked.clear();
-            body.sneaking = true;
+            // As the server has it: the crouch is told of while the player is not marked as crouching yet.
+            assertFalse(body.sneaking);
             var act = act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry");
             assertEquals(100, act.ticks());
-            assertEquals(List.of("sit"), f.asked);
-            assertEquals(List.of(), f.did, "nothing is there before the act is carried out");
+            assertEquals(List.of("launch"), f.asked);
             act.commit().run();
-            assertEquals(List.of("boat cherry " + Fixture.show(shown.water), "cue LAUNCHED"), f.did);
-            f.did.clear();
-            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "in it already");
-            assertTrue(shown.bonds.staysAboard(body.player, shown.boat), "the crouch it came of gets nobody out");
-            assertFalse(shown.bonds.staysAboard(body.player, body.player), "that is about this boat and nothing else");
-            shown.ticks(3);
-            assertTrue(shown.bonds.staysAboard(body.player, shown.boat), "however long it is held");
+            body.sneaking = true;
+            shown.ticks(30);
+            assertEquals(List.of(), f.did, "nobody can crouch in a boat, so it waits until they let go");
+            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "on its way already");
+            f.asked.clear();
             body.sneaking = false;
             shown.ticks(1);
-            body.sneaking = true;
-            assertFalse(shown.bonds.staysAboard(body.player, shown.boat), "the next one does");
+            assertEquals(List.of("boat cherry " + Fixture.show(shown.water), "cue LAUNCHED"), f.did);
+            assertEquals(List.of("launch"), f.asked, "asked again where they are by then");
+            f.did.clear();
+            shown.ticks(3);
+            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "in it already");
             assertEquals(List.of(), f.did);
             shown.inBoat = false;
             shown.ticks(1);
@@ -2366,28 +2405,28 @@ class MoreVerbsTest {
             assertFalse(shown.bonds.aboard(body.player));
             f.did.clear();
 
-            // Another plugin will not have them in it: nothing is shown and nothing is left. (Paid for by then.)
+            // Another plugin will not have a boat there or them in it, a guard says no by then, or they swim no more: nothing is shown and nothing is left. (Paid for by then.)
             shown.boards = false;
-            act = act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "oak");
-            act.commit().run();
+            act.commit().run(); shown.ticks(1);
+            shown.boards = true;
+            f.allow = false;
+            act.commit().run(); shown.ticks(1);
+            f.allow = true;
+            var water = shown.water;
+            act.commit().run(); shown.water = null; shown.ticks(1); shown.water = water; shown.ticks(1);
             assertEquals(List.of(), f.did);
             assertFalse(shown.bonds.aboard(body.player));
-            shown.boards = true;
 
-            // Weighed in the water and done when they are out of it: no boat.
-            act = act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "oak");
-            var water = shown.water;
-            shown.water = null;
+            // Dead or elsewhere before it came: it does not come. After: it is not left behind, and nothing is said of it. The same when the server stops.
             act.commit().run();
+            shown.bonds.ended(body.player);
+            shown.ticks(1);
             assertEquals(List.of(), f.did);
-            shown.water = water;
-
-            // Dead, elsewhere or gone, and when the server stops: the boat is not left behind, and nothing is said of it.
-            act.commit().run();
+            act.commit().run(); shown.ticks(1);
             f.did.clear();
             shown.bonds.ended(body.player);
             assertEquals(List.of("sink"), f.did);
-            act.commit().run();
+            act.commit().run(); shown.ticks(1);
             f.did.clear();
             shown.bonds.stop();
             assertEquals(List.of("sink"), f.did);
@@ -2408,6 +2447,15 @@ class MoreVerbsTest {
             assertFalse(pose.skill().keeps() || pose.skill().show());
             assertTrue(pose.once());
             assertNull(act(f, "pose", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "4", "3", "3", "1", "5", "3"), "no stand: nothing is spent");
+            // In a hall full of them the nearest eight are asked about and no others.
+            for (int i = 11; i >= 0; i--) shown.stands.put(f.creature("stand " + i, org.bukkit.entity.ArmorStand.class, EntityType.ARMOR_STAND, i, 3, "isValid", true, "getUniqueId", new java.util.UUID(24, i),
+                    "getLocation", new Location(f.world, i, 64, 3), "getHeight", 1.975), Bonds.atEase());
+            f.asked.clear();
+            var hall = new ArrayList<String>();
+            f.guards = (kind, about) -> { hall.add(String.valueOf(about)); return false; };
+            assertNull(act(f, "pose", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "8", "3", "3", "1", "5", "3"));
+            assertEquals(java.util.stream.IntStream.range(0, Bonds.FIGURES).mapToObj(i -> "stand " + i).toList(), hall);
+            f.guards = (kind, about) -> f.allow; shown.stands.clear(); f.asked.clear();
             var first = f.creature("first", org.bukkit.entity.ArmorStand.class, EntityType.ARMOR_STAND, 2, 0, "isValid", true, "getUniqueId", new java.util.UUID(23, 1), "getLocation", new Location(f.world, 2, 64, 0), "getHeight", 1.975);
             var second = f.creature("second", org.bukkit.entity.ArmorStand.class, EntityType.ARMOR_STAND, 3, 0, "isValid", true, "getUniqueId", new java.util.UUID(23, 2), "getLocation", new Location(f.world, 3, 64, 0), "getHeight", 1.975);
             // Somebody had the first bow its head.

@@ -8,5 +8,6 @@ public final class Flags {
     public static final StateFlag INTERACT = new StateFlag("interact");
     public static final StateFlag RIDE = new StateFlag("ride");
     public static final StateFlag ENTRY = new StateFlag("entry");
+    public static final StateFlag PLACE_VEHICLE = new StateFlag("vehicle-place");
     private Flags() {}
 }

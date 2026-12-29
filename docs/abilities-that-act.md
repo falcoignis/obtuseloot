@@ -1650,7 +1650,10 @@ two in the mood find each other, have young, and rest as after any breeding, and
 done only where the right food in a hand would do it: for a grown animal that is ready, so not for a young one, one
 that has bred lately or one that is in the mood already; not for a tamed one that is hurt, or a wild one of a kind
 that is tamed (food heals the one and tames the other); not for an ocelot that does not trust, a turtle with an
-egg, an armadillo that hides or a horse that carries somebody; never for a mule, a parrot, a polar bear and the
+egg, an armadillo that hides, a panda that is frightened or lies on its back, or a horse that carries somebody;
+nor for a dog or a cat that sits where it was told to, which finds no partner, and a click tells one's own to sit
+or to get up: one that sits gets up for the click and is put in the mood, one that stands sits down and is not.
+Never for a mule, a parrot, a polar bear and the
 others that have no young, for a villager, or for a monster. An ability that needs two does nothing where there is
 no other. Where nothing would be done, nothing is spent.
 
@@ -1663,21 +1666,25 @@ No food is needed or used up.
 **skiff** (Nutshell, on a sneak). A boat is under the holder where they swim: a cherry one, or whatever wood the
 line has come to. It is the game's own boat and is steered as any boat is, so nothing about how the holder moves is
 the plugin's. It was no item before and is none after. When they are out of it, however they came to be, it is
-gone. It cannot be broken, so nobody takes a boat out of it. Others may get in beside the holder as into any boat,
+gone, also where they went through a portal in it. It cannot be broken, so nobody takes a boat out of it. Others may get in beside the holder as into any boat,
 and are in the water when the holder leaves.
 
-It is done only for somebody who swims at the top of open water. Whoever has ground under their feet, whoever has
-more than two blocks of water over their feet, and whoever has something over their head or no room for a boat gets
-none, and nothing is spent. The crouch that asks for the boat gets nobody out of it again, however long it is held;
-the next one does. The boat is a seat as far as guards go: one that has a rule for whoever gets onto something is
-asked that rule about the place where the holder swims (`Ask.sit`, WorldGuard), and a plugin that calls off the
-getting in is obeyed: no boat is left behind.
+It is done only for somebody who swims at the top of open water. Whoever has ground under their feet, whoever's
+feet are not in one of the three highest blocks of the water, and whoever has no room there for a boat and
+themselves in it gets none, and nothing is spent. Nobody can sit in a boat and crouch: the game has them out of it at
+once. So the boat comes when they let go of the crouch that asked for it. Whoever no longer swims by then has none,
+and the ability has been used.
+
+To the guards the boat is one the holder sets down and gets into (`Ask.launch`, [protection](protection.md)): they
+are asked when the ability is weighed and again when the boat comes, since a swimmer drifts. The boat is then
+announced as the game announces one that is set down (`EntityPlaceEvent`), and the getting in by the game itself. A
+plugin that calls off either is obeyed: no boat is left behind.
 
 **pose** (Living Statues, on a click on a block). The armor stands within 2 to 8 blocks of the holder, eight of
 them at most, strike a pose, all the same one, and turn into it within half a second before everybody's eyes. The
 pose is the ability's own. Head, body, each arm and the legs are a dial each, with eight or ten places, next to
-each other where the poses are alike. A line hands its pose down, and a birth that turns one dial moves one limb a
-little: so kin stand alike, and two lines stand the less alike the longer they have been apart. There are 51,200
+each other where the poses are alike. A line hands its pose down, and a birth that turns one dial moves one limb, nearly
+always by a little (each arm and the legs have one step that is a long way): so kin stand alike, and two lines stand the less alike the longer they have been apart. There are 51,200
 poses. The item says its pose as five numbers, so that two can be compared.
 
 Where all of them have the pose already, each stands again as it did before any ability's pose was on it. What it
@@ -1696,12 +1703,12 @@ everybody has unless it is taken away, and a rest that a server may set (`verb_c
 
 **Pack Order,** a hand-made ability from before this round, had a fault that came to light when "muster" was held
 against it. The server gives a pet the order to sit even if another plugin will not have it sit
-(`EntityToggleSitEvent`). Such a pet did not sit, and yet followed its owner no more; it would have sat down as soon
-as it might. Now a pet that does not do as it was told is told to do as it does, and goes on following.
+(`EntityToggleSitEvent`). Such a pet did not sit, and yet followed its owner no more, until it was told again; and
+if the other plugin objected only for a moment, it sat down after all. Now a pet that does not do as it was told is told to do as it does, and goes on following.
 
 ### Set by me, for the owner to change
 
-- Court needs no food and uses none up: the ability stands in for it, at a rest of five seconds, or ten for two. The
+- Court needs no food and uses none up: the ability stands in for it, at a rest of ten seconds, or fifteen for two. The
   game's own five minutes between two breedings hold for every animal, so a herd grows no faster than by hand; it
   grows without wheat.
 - Court is asked about as tending. A guard that lets strangers feed animals lets the ability do it.
@@ -1710,7 +1717,8 @@ as it might. Now a pet that does not do as it was told is told to do as it does,
 - A pose is asked for by a click only, reaches at most 8 blocks and at most eight stands, and all of them strike the
   same one.
 - A stand that has no arms is given them for as long as the pose lasts.
-- The costs: court 100 ticks for one and 200 for two, skiff 100, pose 40 and five for every block it reaches.
+- The boat comes at the end of the crouch that asks for it.
+- The costs: court 200 ticks for one and 300 for two, skiff 100, pose 40 and five for every block it reaches.
 
 ### Known limits
 
@@ -1718,6 +1726,12 @@ as it might. Now a pet that does not do as it was told is told to do as it does,
   acts before: the act is weighed before it is announced.
 - Goats, pandas and whatever else has rules of its own for its young keep them: they are put in the mood, and what
   comes of it is the game's to say (a panda wants bamboo nearby).
+- A click on a tamed horse gets the player onto it, and that is all such a click does: a horse is put in the mood
+  only by an evolved ability that answers something else.
+- On Purpur a server may set how long a player waits between two breedings of a kind
+  (`animal-breeding-cooldown-seconds`). Nothing outside the server's own code can ask about that wait: this act
+  neither keeps to it nor begins it.
+- A boat that is moved to another world in any way is gone, and whoever was in it goes on without.
 - A hoglin can be bred by hand and is left by this act, since it is a monster to the server.
 - A boat in a current, on a bubble column or under a waterfall does what any boat does there.
 - A stand whose chunk is unloaded, or a server that is killed, in the half second in which it turns leaves it
@@ -1735,6 +1749,38 @@ as it might. Now a pet that does not do as it was told is told to do as it does,
   have done nothing on any server. The ability's unit test answers that question itself and passed. I found it while
   reading the guards' code for the documents. A stand now has a question of its own, held by a unit test that runs
   the real one.
+
+### What the reviews found
+
+Two reviews read the round before anything ran on a server, one the code against the game's, one the checks and the
+documents. What they said about the game was read again in the server's own code before anything was changed.
+
+- **The boat was gone a tick after it came.** The server tells of a crouch before it marks the player as crouching.
+  The act looked at that mark to see whether a crouch asked for the boat, found none, and the game had the holder
+  out of the boat at its next tick. The unit test set the mark first, as no server does, and passed. The boat now
+  comes when the crouch is let go of. What had kept crouching holders in their boat, by calling off the game's
+  getting out, is gone; it would also have held on to somebody another plugin was sending elsewhere.
+- **The same fault was in an act from round 6b.** A look from elsewhere (`view`) that a crouch asked for was over a
+  tick later, by that very crouch. None of the abilities to start from asks for one by a crouch, but evolved ones can.
+  It now takes its holder for crouching until a tick has looked. The ride on a shot reads the mark the same way
+  without the fault, since no crouch begins one; but it kept a crouching rider on the shot when another plugin sent
+  them elsewhere, and no longer does.
+- **A portal left a boat behind.** The game makes a boat anew in the other world after its passengers have arrived
+  there, and by then the plugin had let go of the first. A boat with the plugin's mark that the plugin is not just
+  making is now taken away at once.
+- **Setting a boat down was nobody's business.** The guards were asked about the seat only. WorldGuard has a flag for
+  setting down vehicles, GriefPrevention wants the trust for things that hold things, and the game announces a boat
+  that is set down. All three are now heard.
+- **A click on one's own dog** told it to sit and put it in the mood in one go, for nothing. A frightened panda was
+  put in the mood, which no food does.
+- **There was too little room asked for:** a boat could come where the holder's head was then in the ceiling.
+- Which others are nearest, and how many are taken at most, was decided in the one class no unit test reaches; it is
+  decided where they do reach now.
+- **Checks that could not fail, or not pass.** The check of Pack Order would have passed on the build with the fault;
+  the one of the wolves clicked the other player's, whose pets a click does nothing to, and healed the hurt one by
+  taming it; others did not make sure that the holder was in the water, or that the item had paid. They were
+  corrected before their first run.
+- The documents gave court half the rest it has.
 
 ## What was checked where
 

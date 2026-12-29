@@ -30,6 +30,8 @@ public final class Ask {
     public static boolean arrange(Player actor, Entity stand) { return heard(Wardens.get().mayArrange(actor, stand)); }
     /** A seat taken at a place: see {@link Wardens#maySit}. */
     public static boolean sit(Player actor, Location place) { return heard(Wardens.get().maySit(actor, place)); }
+    /** A boat set down where one swims, and got into: see {@link Wardens#mayLaunch}. */
+    public static boolean launch(Player actor, Location place) { return heard(Wardens.get().mayLaunch(actor, place)); }
 
     private static boolean heard(boolean allowed) {
         if (!allowed) REFUSED.set(true);

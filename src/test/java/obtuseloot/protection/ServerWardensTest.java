@@ -450,12 +450,18 @@ class ServerWardensTest {
             assertTrue(hook.allowsSeat(actor, here), "where the world's regions are switched off it guards nothing, though the same question would say no");
             assertEquals(List.of("regions on"), asked);
             ofWorld.useRegions = true; builds[0] = true; enters[0] = true;
+            // A boat set down there is a second question, put as its listener for whatever somebody puts into the world has it.
+            asked.clear();
+            assertTrue(hook.allowsBoat(actor, here));
+            assertEquals(List.of("regions on", "passes everything", "build or vehicle-place at 9.5 64.0 -2.5"), asked);
+            builds[0] = false; assertFalse(hook.allowsBoat(actor, here)); builds[0] = true;
             // A failure when asked: this one question is given up and the rest of the hook is as it was.
             com.sk89q.worldguard.WorldGuard.platform = null;
             assertThrows(Hook.Unasked.class, () -> hook.allowsSeat(actor, here));
             com.sk89q.worldguard.WorldGuard.platform = platform;
             asked.clear();
             assertTrue(hook.allowsSeat(actor, here));
+            assertTrue(hook.allowsBoat(actor, here));
             assertEquals(List.of(), asked, "not asked again");
             assertNotNull(hook.unasked());
             assertTrue(hook.allows(Kind.USE, actor, block(5, 0), null));
@@ -683,10 +689,37 @@ class ServerWardensTest {
         answering.reason = "no"; assertFalse(Hook.griefPrevention(answering).allowsArranging(actor, stand));
         var claims = new Claims(); var claim = claims.dataStore.here = new Claim();
         assertFalse(Hook.griefPrevention(claims).allowsArranging(actor, stand)); assertEquals(List.of("Build"), claim.asked, "a version without that question: the trust to build");
+        // A boat set down in a claim wants the trust for things that hold things, as GriefPrevention has it for a boat in the hand; ground nobody claimed is free.
+        claim.asked.clear();
+        assertFalse(Hook.griefPrevention(claims).allowsBoat(actor, fake(at))); assertEquals(List.of("Inventory"), claim.asked);
+        claims.dataStore.here = null; assertTrue(Hook.griefPrevention(claims).allowsBoat(actor, fake(at)));
         // And a guard that says no is the end of it: the hand is not asked about.
         tick++; hooks.add(hook("Regions", false)); wardens = null; called.clear();
         assertFalse(wardens().mayArrange(actor, stand)); assertEquals(List.of("ArtifactActEvent"), names());
     }
+    /**
+     * A boat set down where one swims: each guard is asked about the seat and about the boat, one without a rule of its
+     * own about boats as for building there. Nobody is asked by a made-up event: the boat itself is announced.
+     */
+    @Test void aBoatIsAskedAboutAsASeatAndAsSomethingSetDown() {
+        var at = fake(block(3, 0));
+        boolean[] seat = {true};
+        hooks.add(new Hook() {
+            @Override public String plugin() { return "Claims"; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { hooked.add("Claims " + kind + " " + block.getX()); return breaks; }
+            @Override public boolean allowsSeat(Player by, Location where) { hooked.add("Claims seat"); return seat[0]; }
+        });
+        assertTrue(wardens().mayLaunch(actor, at));
+        assertEquals(List.of("Claims seat", "Claims BUILD 3"), hooked);
+        assertEquals(List.of(), names());
+        breaks = false; assertFalse(wardens().mayLaunch(actor, at)); assertTrue(wardens().maySit(actor, at), "a seat is no boat");
+        breaks = true; seat[0] = false; assertFalse(wardens().mayLaunch(actor, at));
+        seat[0] = true; spawnRadius = 16; assertFalse(wardens().mayLaunch(actor, at), "nothing is set down under spawn protection"); assertTrue(wardens().maySit(actor, at)); spawnRadius = 0;
+        breaks = false; bypass = true; assertTrue(wardens().mayLaunch(actor, at)); bypass = false;
+        useHooks = false; assertTrue(wardens().mayLaunch(actor, at));
+        assertFalse(wardens().mayLaunch(actor, null));
+    }
+
     /** A place whose block is that one. */
     private Location fake(Block block) { return new Location(world, 3, 64, 0) { @Override public Block getBlock() { return block; } }; }
 

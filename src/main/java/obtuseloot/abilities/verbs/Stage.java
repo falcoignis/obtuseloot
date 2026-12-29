@@ -1007,7 +1007,8 @@ public final class Stage implements Listener {
         drop(player);
         var ride = new Hitched(player, shot, now, now + ticks);
         ride.home = ride.free = ride.allowed = player.getLocation();
-        ride.crouched = player.isSneaking();
+        // Taken for crouching until the next tick has looked: a crouch the server is just telling of is not marked yet.
+        ride.crouched = true;
         // To the game the shot is still leaving the bow while its owner is upon it, and does not strike them.
         shot.setHasLeftShooter(false);
         hitched.put(player.getUniqueId(), ride);
@@ -1067,11 +1068,27 @@ public final class Stage implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAlight(org.bukkit.event.entity.EntityDismountEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
-        var bonds = Bonds.live();
-        if (bonds != null && bonds.staysAboard(player, event.getDismounted())) { event.setCancelled(true); return; }
         var ride = hitched.get(player.getUniqueId());
         if (ride != null && event.getDismounted().equals(ride.shot) && ride.crouched && player.isSneaking() && ride.shot.isValid() && !landed(ride.shot)) event.setCancelled(true);
     }
+    /** Whoever is taken elsewhere, or made a spectator, gets off all the same: that is not their crouch's doing (a review, 2026-12-29). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onRiderTaken(PlayerTeleportEvent event) { letGo(event.getPlayer()); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onRiderChanged(PlayerGameModeChangeEvent event) { letGo(event.getPlayer()); }
+    private void letGo(Player player) { var ride = hitched.get(player.getUniqueId()); if (ride != null) ride.crouched = false; }
+    /**
+     * A boat of the plugin's that goes through a portal is made anew on the other side by the game, mark and all, and
+     * its holder put into it, after everything here has heard that they are in another world and has let the first one
+     * go. It is nobody's then, and goes too: they swim, or stand, where it brought them.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBoatMade(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent event) {
+        if (launching || !(event.getEntity() instanceof org.bukkit.entity.Boat boat) || !boat.getPersistentDataContainer().has(SKIFF)) return;
+        Bukkit.getScheduler().runTask(plugin, boat::remove);
+    }
+    /** A boat is being put under somebody just now. */
+    private boolean launching;
     /**
      * A shot does not strike the one who sits on it, nor the one who sat on it and got off: they are beside it when
      * they do, and the game would have it strike them at once (seen on a server, 2026-12-27: 3 health).
@@ -1113,7 +1130,8 @@ public final class Stage implements Listener {
         player.setSpectatorTarget(eyes);
         Moved.mark(player, (int) Math.min(Integer.MAX_VALUE - 100, ticks) + 2 * GLIDE + 40);
         var viewing = new Viewing(player, mode, home, place, led, eyes, likeness, mayFly, flew, now, now + ticks + 2 * GLIDE);
-        viewing.crouched = player.isSneaking();
+        // As for a ride. Read here, a view asked for with a crouch was over a tick later, by that very crouch.
+        viewing.crouched = true;
         var landing = soft.get(player.getUniqueId());
         if (landing != null) viewing.spared = landing.fall;
         views.put(player.getUniqueId(), viewing);
@@ -1925,6 +1943,8 @@ public final class Stage implements Listener {
                 if (body.getAge() != 0 || body.isLoveMode()) return false;
                 if (body instanceof org.bukkit.entity.Turtle turtle && turtle.hasEgg()) return false;
                 if (body instanceof org.bukkit.entity.Armadillo armadillo && armadillo.getState() != org.bukkit.entity.Armadillo.State.IDLE) return false;
+                // One that is frightened or lies on its back takes no food.
+                if (body instanceof org.bukkit.entity.Panda panda && (panda.isScared() || panda.isOnBack())) return false;
                 // Food given to a wild one tames it and to a hurt one heals it, and neither wants young.
                 if (body instanceof org.bukkit.entity.Ocelot ocelot && !ocelot.isTrusting()) return false;
                 if (body instanceof org.bukkit.entity.Tameable pet) {
@@ -1935,12 +1955,11 @@ public final class Stage implements Listener {
                 return !(body instanceof org.bukkit.entity.AbstractHorse) || body.getPassengers().isEmpty() && !body.isInsideVehicle();
             }
             @Override public List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body) {
-                var here = body.getLocation();
                 var found = new ArrayList<org.bukkit.entity.Animals>();
                 for (Entity near : body.getNearbyEntities(Bonds.COURTING, Bonds.COURTING, Bonds.COURTING))
-                    if (near.getType() == body.getType() && near instanceof org.bukkit.entity.Animals other && near.isValid() && courtable(other)) found.add(other);
-                found.sort(java.util.Comparator.comparingDouble(other -> other.getLocation().distanceSquared(here)));
-                return found.size() > Bonds.MATES ? List.copyOf(found.subList(0, Bonds.MATES)) : found;
+                    if (near.getType() == body.getType() && near instanceof org.bukkit.entity.Animals other && near.isValid() && courtable(other)
+                            && !(other instanceof org.bukkit.entity.Tameable && other instanceof org.bukkit.entity.Sittable pet && pet.isSitting() && !(other instanceof org.bukkit.entity.AbstractHorse))) found.add(other);
+                return found;
             }
             @Override public boolean court(Player by, org.bukkit.entity.Animals body) {
                 // Announced as the game announces an animal that was fed: setting the mood itself says nothing to anybody.
@@ -1952,7 +1971,7 @@ public final class Stage implements Listener {
                 return body.isLoveMode();
             }
             @Override public Location afloat(Player player) {
-                // Whoever has ground under their feet wades, and whoever has more than two blocks of water over them dives.
+                // Whoever has ground under their feet wades, and whoever's feet are not in one of the three highest blocks of water dives.
                 if (!player.isInWater() || player.isOnGround() || player.isInsideVehicle() || player.isGliding() || player.isFlying() || player.isSleeping()
                         || player.getGameMode() == GameMode.SPECTATOR) return null;
                 var at = player.getLocation();
@@ -1963,24 +1982,24 @@ public final class Stage implements Listener {
                 double surface = top.getY() + world.getFluidData(top.getLocation()).computeHeight(top.getLocation());
                 // A boat is less than a block and a half wide and a little over half a block high.
                 var room = new org.bukkit.util.BoundingBox(at.getX() - 0.6875, surface - 0.1, at.getZ() - 0.6875, at.getX() + 0.6875, surface + 0.4625, at.getZ() + 0.6875);
-                return world.hasCollisionsIn(room) ? null : new Location(world, at.getX(), surface - 0.1, at.getZ(), at.getYaw(), 0);
+                // And whoever sits in it is up to a block and three quarters above the water.
+                var body = new org.bukkit.util.BoundingBox(at.getX() - 0.3, surface, at.getZ() - 0.3, at.getX() + 0.3, surface + 1.75, at.getZ() + 0.3);
+                return world.hasCollisionsIn(room) || world.hasCollisionsIn(body) ? null : new Location(world, at.getX(), surface - 0.1, at.getZ(), at.getYaw(), 0);
             }
             @Override public Entity boat(Player player, Location at, String wood) {
                 var kind = org.bukkit.entity.EntityType.valueOf(wood.equals("bamboo") ? "BAMBOO_RAFT" : wood.toUpperCase(java.util.Locale.ROOT) + "_BOAT").getEntityClass();
+                var boat = at.getWorld().createEntity(at, kind);
                 // Not to be hurt, so nobody breaks a boat for the taking out of it; not kept, so a stopped server has none.
-                var boat = at.getWorld().spawn(at, kind, made -> {
-                    made.setPersistent(false); made.setInvulnerable(true);
-                    made.getPersistentDataContainer().set(SKIFF, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
-                });
+                boat.setPersistent(false); boat.setInvulnerable(true);
+                boat.getPersistentDataContainer().set(SKIFF, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+                // Announced as the game announces a boat somebody sets down.
+                if (!new org.bukkit.event.entity.EntityPlaceEvent(boat, player, at.getBlock(), org.bukkit.block.BlockFace.UP, EquipmentSlot.HAND).callEvent()) return null;
+                launching = true;
+                try { at.getWorld().addEntity(boat); } finally { launching = false; }
                 if (!boat.isValid() || !boat.addPassenger(player)) { boat.remove(); return null; }
                 return boat;
             }
-            @Override public void sink(Player player, Entity boat) {
-                boat.remove();
-                // Through a portal the game makes another boat of the same kind and mark, and puts them in it.
-                var now = player.getVehicle();
-                if (now != null && now.getPersistentDataContainer().has(SKIFF)) now.remove();
-            }
+            @Override public void sink(Entity boat) { boat.remove(); }
             @Override public List<org.bukkit.entity.ArmorStand> stands(Player player, int wide) {
                 // Whoever plays in adventure mode looks at what others built and moves nothing of it.
                 if (player.getGameMode() == GameMode.ADVENTURE) return List.of();
@@ -1989,8 +2008,7 @@ public final class Stage implements Listener {
                 for (Entity near : player.getNearbyEntities(wide, wide, wide))
                     if (near instanceof org.bukkit.entity.ArmorStand stand && stand.isValid() && stand.isVisible() && !stand.isMarker() && !stand.isInvulnerable()
                             && stand.getLocation().distanceSquared(here) <= (double) wide * wide) found.add(stand);
-                found.sort(java.util.Comparator.comparingDouble(stand -> stand.getLocation().distanceSquared(here)));
-                return found.size() > Bonds.FIGURES ? List.copyOf(found.subList(0, Bonds.FIGURES)) : found;
+                return found;
             }
             private org.bukkit.util.EulerAngle turned(double[] angles, int limb) {
                 return new org.bukkit.util.EulerAngle(Math.toRadians(angles[3 * limb]), Math.toRadians(angles[3 * limb + 1]), Math.toRadians(angles[3 * limb + 2]));

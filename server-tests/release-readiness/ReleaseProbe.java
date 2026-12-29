@@ -355,7 +355,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 undyed = unwetted = false; elsewhere.clear(); earlier.clear(); respawns.clear(); dyed.clear(); wetted = 0; // round 19
                 unrung = unseated = false; rung.clear(); mounts.clear(); // round 20
                 unkept = false; aged.clear(); // round 21
-                unloved = unsettled = false; blows = 0; loved.clear(); bred.clear(); toggled.clear(); // round 23
+                unloved = unsettled = unplaced = false; blows = 0; boarded.clear(); launched.clear(); loved.clear(); bred.clear(); toggled.clear(); // round 23
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
@@ -400,8 +400,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 if (!Boolean.parseBoolean(request.getProperty("loose"))) mob.setRemoveWhenFarAway(false);
                 if (mob instanceof org.bukkit.entity.Hoglin hoglin) hoglin.setImmuneToZombification(true);
                 if (request.getProperty("health") != null) { mob.getAttribute(Attribute.MAX_HEALTH).setBaseValue(Double.parseDouble(request.getProperty("health"))); mob.setHealth(Double.parseDouble(request.getProperty("health"))); }
-                if (request.getProperty("wounded") != null) mob.setHealth(mob.getHealth() - Double.parseDouble(request.getProperty("wounded"))); // added 2026-12-29 for round 23
                 if (Boolean.parseBoolean(request.getProperty("owned")) && mob instanceof Tameable pet) pet.setOwner(player);
+                // Added 2026-12-29 for round 23: hurt (after it was tamed, for a wolf that is tamed is healed), and sitting where it was told to.
+                if (request.getProperty("wounded") != null) mob.setHealth(mob.getHealth() - Double.parseDouble(request.getProperty("wounded")));
+                if (Boolean.parseBoolean(request.getProperty("sits")) && mob instanceof Sittable pet) pet.setSitting(true);
                 if (request.getProperty("scale") != null) mob.getAttribute(Attribute.SCALE).setBaseValue(Double.parseDouble(request.getProperty("scale"))); // added 2026-12-28, third review of round 17
                 if (Boolean.parseBoolean(request.getProperty("led"))) mob.setLeashHolder(player); // added 2026-12-28, fourth review of round 17: on the player's lead
                 if (Boolean.parseBoolean(request.getProperty("angry")) && mob instanceof Wolf wolf) wolf.setAngry(true);
@@ -562,14 +564,23 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 if (Boolean.parseBoolean(request.getProperty("arms"))) stand.setArms(true); if (Boolean.parseBoolean(request.getProperty("marker"))) stand.setMarker(true);
                 if (Boolean.parseBoolean(request.getProperty("unseen"))) stand.setVisible(false); if (Boolean.parseBoolean(request.getProperty("unhurt"))) stand.setInvulnerable(true); }
             // Added 2026-12-29 for round 23. The stands made here are taken away; one is arranged anew, as somebody else's plugin would, or is given something to hold, as a hand would.
-            // A pool in the lane, five blocks deep, its water's edge level with the floor; or the ground put back.
-            case "pool" -> { boolean fill = !Boolean.parseBoolean(request.getProperty("gone")); for (int x = Integer.parseInt(request.getProperty("from")); x <= Integer.parseInt(request.getProperty("to")); x++) for (int z = -3; z <= 3; z++) for (int y = 59; y <= 63; y++)
-                world.getBlockAt(x, y, z).setType(fill ? Material.WATER : y == 63 ? Material.STONE : Material.DEEPSLATE, false); }
+            // A pool in the lane, five blocks deep, its water's edge level with the floor, with a floor and walls of its own (there is air under the lane); or all of it put back.
+            case "pool" -> { boolean fill = !Boolean.parseBoolean(request.getProperty("gone")); int from = Integer.parseInt(request.getProperty("from")), to = Integer.parseInt(request.getProperty("to"));
+                for (int x = from - 1; x <= to + 1; x++) for (int z = -4; z <= 4; z++) for (int y = 58; y <= 63; y++) { boolean lane = y == 63 && Math.abs(z) < 4, water = y > 58 && Math.abs(z) < 4 && x >= from && x <= to;
+                    world.getBlockAt(x, y, z).setType(fill ? water ? Material.WATER : Material.STONE : lane ? Material.STONE : Material.AIR, false); } }
+            // The way to another world, lying in the pool: whatever touches it goes there at once.
+            case "gate" -> world.getBlockAt(Integer.parseInt(request.getProperty("x")), 63, 0).setType(Boolean.parseBoolean(request.getProperty("gone")) ? Material.WATER : Material.END_PORTAL, false);
+            // A boat with the plugin's mark on it that the plugin did not just make, as a portal leaves one behind.
+            case "unstray" -> Bukkit.getWorlds().forEach(every -> every.getEntitiesByClass(org.bukkit.entity.Boat.class).forEach(Entity::remove));
+            case "stray" -> world.spawn(new Location(world, Double.parseDouble(request.getProperty("x")), 64, .5), org.bukkit.entity.boat.OakBoat.class, boat -> { if (Boolean.parseBoolean(request.getProperty("marked")))
+                boat.getPersistentDataContainer().set(new org.bukkit.NamespacedKey("obtuseloot", "skiff"), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1); });
             case "unstand" -> { stands.values().forEach(Entity::remove); stands.clear(); }
             case "arrange" -> { var stand = stands.get(request.getProperty("name"));
                 if (request.getProperty("bows") != null) stand.setHeadPose(new org.bukkit.util.EulerAngle(Math.toRadians(Double.parseDouble(request.getProperty("bows"))), 0, 0));
                 if (request.getProperty("holds") != null) stand.getEquipment().setItemInMainHand(new ItemStack(Material.valueOf(request.getProperty("holds")))); }
             // Added 2026-12-29 for round 23. Another plugin that lets no animal be put in the mood, or no pet sit or get up.
+            case "unplaced" -> unplaced = Boolean.parseBoolean(request.getProperty("value"));
+            case "minds" -> mobs.get(request.getProperty("name")).setAware(Boolean.parseBoolean(request.getProperty("value"))); // whether it decides for itself from now on
             case "unloved" -> unloved = Boolean.parseBoolean(request.getProperty("value"));
             case "unsettled" -> unsettled = Boolean.parseBoolean(request.getProperty("value"));
             case "console" -> notes.put("console", Bukkit.dispatchCommand(Bukkit.getConsoleSender(), request.getProperty("command")));
@@ -861,7 +872,13 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         rung.add((event.isCancelled() ? "refused:" : "") + event.getBlock().getX() + ":" + (event.getEntity() == null ? null : event.getEntity().getName())); }
     @EventHandler(priority = EventPriority.HIGH) public void seatRefused(org.bukkit.event.entity.EntityMountEvent event) { if (unseated && (event.getMount() instanceof org.bukkit.entity.Display || event.getMount() instanceof org.bukkit.entity.Boat)) event.setCancelled(true); } // boats added 2026-12-29 for round 23
     @EventHandler(priority = EventPriority.MONITOR) public void seatSeen(org.bukkit.event.entity.EntityMountEvent event) {
-        if (event.getMount() instanceof org.bukkit.entity.Display) mounts.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getName()); }
+        if (event.getMount() instanceof org.bukkit.entity.Display) mounts.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getName());
+        if (event.getMount() instanceof org.bukkit.entity.Boat boat) boarded.add((event.isCancelled() ? "refused:" : "") + boat.getType().name() + ":" + event.getEntity().getName()); }
+    // Round 23: who got into which boat, and which boats were announced as set down, by whom; and a plugin that lets none be set down.
+    private boolean unplaced; private final List<String> boarded = new ArrayList<>(), launched = new ArrayList<>();
+    @EventHandler(priority = EventPriority.HIGH) public void placeRefused(org.bukkit.event.entity.EntityPlaceEvent event) { if (unplaced) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR) public void placeSeen(org.bukkit.event.entity.EntityPlaceEvent event) {
+        launched.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getType().name() + ":" + (event.getPlayer() == null ? null : event.getPlayer().getName()) + ":" + event.getBlock().getType().name()); }
     // Round 21: what the game announces when its golden dandelion is used, and a plugin that will not have it.
     private boolean unkept; private final List<String> aged = new ArrayList<>();
     @EventHandler(priority = EventPriority.HIGH) public void keepRefused(io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent event) { if (unkept) event.setCancelled(true); }
@@ -1033,7 +1050,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("sky", player.isPlayerTimeRelative() && player.getPlayerTimeOffset() == 0 ? null : Math.floorMod(player.getPlayerTime(), 24000L)); // the hour of the day: the server counts the days along
             row.put("effects", player.getActivePotionEffects().stream().map(e -> e.getType().getKey().getKey()).sorted().toList());
             // Added 2026-12-27 for R13-31 and R13-33: whether the server has the player in water, and what slow fall is on them (how long, and whether made as a potion's is).
-            row.put("wet", player.isInWater());
+            row.put("wet", player.isInWater()); row.put("world", player.getWorld().getEnvironment().name());
             var slow = player.getPotionEffect(PotionEffectType.SLOW_FALLING);
             row.put("slow", slow == null ? null : Map.of("ticks", slow.getDuration(), "ambient", slow.isAmbient(), "particles", slow.hasParticles()));
             row.put("pearls", java.util.Arrays.stream(player.getInventory().getContents()).filter(i -> i != null && i.getType() == Material.ENDER_PEARL).mapToInt(ItemStack::getAmount).sum()); // ender pearls they carry
@@ -1103,7 +1120,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("aged", List.copyOf(aged)); // round 21
         // Round 23: what was announced, the young that came of it, and how each stand made here stands: head, body, left arm, right arm, left leg, right leg.
         result.put("loved", List.copyOf(loved)); result.put("bred", List.copyOf(bred)); result.put("toggled", List.copyOf(toggled)); result.put("blows", blows);
-        result.put("boats", world.getEntitiesByClass(org.bukkit.entity.Boat.class).stream().map(boat -> { var row = new LinkedHashMap<String, Object>(); row.put("type", boat.getType().name()); row.put("id", boat.getEntityId()); row.put("x", boat.getLocation().getX());
+        result.put("boarded", List.copyOf(boarded)); result.put("launched", List.copyOf(launched));
+        result.put("boats", Bukkit.getWorlds().stream().flatMap(every -> every.getEntitiesByClass(org.bukkit.entity.Boat.class).stream()).map(boat -> { var row = new LinkedHashMap<String, Object>(); row.put("type", boat.getType().name()); row.put("world", boat.getWorld().getEnvironment().name()); row.put("id", boat.getEntityId()); row.put("x", boat.getLocation().getX());
             row.put("y", boat.getLocation().getY()); row.put("kept", boat.isPersistent()); row.put("riders", boat.getPassengers().stream().map(Entity::getName).toList()); return row; }).toList());
         var poses = new LinkedHashMap<String, Object>(); for (var entry : stands.entrySet()) if (entry.getValue().isValid()) { var stand = entry.getValue(); var row = new LinkedHashMap<String, Object>();
             row.put("angles", java.util.stream.Stream.of(stand.getHeadPose(), stand.getBodyPose(), stand.getLeftArmPose(), stand.getRightArmPose(), stand.getLeftLegPose(), stand.getRightLegPose())

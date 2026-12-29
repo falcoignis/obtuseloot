@@ -3161,29 +3161,36 @@ One build, nothing running beside it. Between the first and the last file of the
 
 The 464 are the 462 of round 21 and R22-1 and R22-2. Nothing failed anywhere.
 
-## Round 23 (R23-1 to R23-7, R23-10 to R23-17, R23-20 to R23-26 and G21; added 2026-12-29, before their first run)
+## Round 23 (R23-1 to R23-7, R23-10 to R23-28 and G21; added 2026-12-29, before their first run)
 
 Three acts, `court`, `skiff` and `pose` (`docs/abilities-that-act.md`), and one fault of the hand-made Pack Order. The
 play run's limit is 3,600 seconds from here on (it was 3,000): these checks add about a minute and a half to a run of
-2,552, and a run that is only slower is no failure of the plugin.
+2,552, and a run that is only slower is no failure of the plugin. Two reviews read them before their first run and
+found some that could not fail and one that could not pass; the table is what they hold since then. As a control they
+are first run on the build before the reviews (R23-11, R23-14, R23-19, R23-27, R23-28 and `refused-skiff` beside
+GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` at `8000715`, where both have to fail.
 
 | check | what it holds |
 | --- | --- |
 | R23-1 | a click on a cow with an item that courts two: both are in the mood for 600 ticks, announced as the game announces an animal fed by that player, hearts and leaves are shown, nothing is said, the item rests |
 | R23-2 | the two, left to themselves, have one calf; the holder is who bred them, and both rest from it |
-| R23-3 | a cow that has just had young, clicked again: not in the mood, nothing announced, the item does not rest |
-| R23-4 | a calf, a villager, a zombie, a wild wolf and somebody's hurt wolf are left, the wolf's health is as it was and nothing is spent; the same item then puts somebody's wolf that is well in the mood |
+| R23-3 | a cow that has just had young, clicked again: not in the mood, nothing announced, the item does not rest; another in its place that has had none is put in the mood by the same item |
+| R23-4 | a calf, a villager, a zombie, a polar bear, a wild wolf, the holder's own wolf that is hurt and their own that stands (the click tells it to sit) are left and nothing is spent; the same item then puts their own wolf in the mood that is well and gets up for the click |
 | R23-5 | one cow with a calf and a sheep beside it: an item that needs two does and spends nothing, one that needs one does it |
-| R23-6 | another plugin calls the mood off: the cow is not in the mood and nothing is shown (and the item has paid) |
+| R23-6 | another plugin calls the mood off: the cow is not in the mood and nothing is shown, and the item has paid |
 | R23-7 | whoever is denied `obtuseloot.verb.court` puts nothing in the mood and pays nothing |
-| R23-10 | a crouch on dry land, and one three blocks down in a pool: no boat, nothing spent |
-| R23-11 | a crouch while swimming at the top: the holder is in a cherry boat that the world will not keep, is in it still after 0.9 seconds of crouching and after letting go, a splash is shown, nothing is said, the item rests |
+| R23-10 | a crouch on dry land, and one three blocks down in a pool, in the water: no boat, nothing spent |
+| R23-11 | a crouch while swimming at the top: while it is held, for 0.9 seconds, there is no boat and the item rests; within 0.3 seconds of letting go the holder is in a cherry boat that the world will not keep, announced as set down in water by them, and is in it still 0.9 seconds later; a splash is shown, nothing is said |
 | R23-12 | the holder steers it two blocks and back as their game would; the other player strikes it eight times (the server hears at least six) and it is there, with its holder and no boat item on the ground |
-| R23-13 | the next crouch: the holder is out, the boat is gone, no boat item |
-| R23-14 | another plugin lets nobody get in: nobody is in a boat, none is left there, nothing is shown (and the item has paid) |
+| R23-13 | the next crouch: the holder is out, the boat is gone, no boat item, and they were in one boat in all |
+| R23-14 | another plugin has no boat set down, or lets nobody get in, each by itself: that plugin was heard, nobody is in a boat, none is left there, nothing is shown, and the item has paid |
 | R23-15 | a holder who dies on their raft leaves none behind |
-| R23-16 | whoever is denied `obtuseloot.verb.skiff` has no boat and pays nothing |
-| R23-17 | Pack Order where another plugin lets no pet sit: the second wolf is not sitting at any of six looks after that plugin has stopped objecting; and with nobody objecting it sits. Has to fail on the build before (`main` at `8000715`) |
+| R23-16 | whoever is denied `obtuseloot.verb.skiff`, in the water, has no boat and pays nothing |
+| R23-17 | Pack Order where another plugin lets no pet sit. The second wolf decides nothing for itself until that plugin has stopped objecting; from then on it is not sitting at any of six looks, and with nobody objecting it sits. Has to fail on `main` at `8000715` |
+| R23-18 | whoever is out of the water when they let go of the crouch has no boat, nor when they swim again |
+| R23-19 | a boat with the plugin's mark that it did not just make is gone within 0.4 seconds; one without the mark stays |
+| R23-27 | the holder steers their boat into a portal to the End: they are there and in no boat, and there is no boat in any world, then or once they are back |
+| R23-28 | an old act: a look from elsewhere that a crouch asked for is still on after 0.9 seconds of crouching and after letting go, and the next crouch ends it. Has to fail on `main` at `8000715` |
 | R23-20 | a click on the ground: two stands within four blocks have the item's pose and arms, one seven blocks off has not; shown, nothing said, the item rests |
 | R23-21 | looked at every 40 ms, the turn goes one way and is seen between its two ends |
 | R23-22 | a second click with the same pose: each stands as it did before (one of them had its head bowed), the arms lent are gone, nothing of the plugin's is left on them |
@@ -3191,7 +3198,7 @@ play run's limit is 3,600 seconds from here on (it was 3,000): these checks add 
 | R23-24 | a stand that was given a stick meanwhile keeps its arms and the stick; the other loses the arms it was lent |
 | R23-25 | a hidden stand, a marker and one that cannot be hurt are left and nothing is spent; in adventure mode an ordinary one is left too, and in survival mode the same click poses it |
 | R23-26 | whoever is denied `obtuseloot.verb.pose` poses none and pays nothing |
-| G21 | from just outside the guarded ground, with a click on ground nobody guards: a stand inside is left, nothing is spent and the holder is told once; with another outside, that one strikes the pose and the one inside does not. A cow outside whose only fellow is inside: neither is in the mood and nothing is spent; the fellow brought outside, both are. A stranger who swims in a pool in the guarded ground: beside WorldGuard no boat, nothing spent, nothing said; beside GriefPrevention, which has no rule about it, a boat as anywhere |
+| G21 | from just outside the guarded ground, with a click on ground nobody guards: a stand inside is left, nothing is spent and the holder is told once; with another outside, that one strikes the pose and the one inside does not. A cow outside whose only fellow is inside: neither is in the mood and nothing is spent; the fellow brought outside, both are. A stranger who swims in a pool in the guarded ground: no boat, nothing spent, nothing said; in a pool before it the same item gives them one |
 
-The pool is dug into the test lane for these checks and filled in again after them. The test player says where they
+The pool is set into the test lane for these checks, with a floor and walls of its own, and taken out again after them. The test player says where they
 are, as a game does; that a player's own game swims up to the surface and steers a boat is not shown by any of this.

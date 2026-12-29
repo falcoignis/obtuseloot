@@ -469,7 +469,7 @@ Round 18 (vantage, gauge, douse):
   `Hook.allowsBreaking`, a `BlockBreakEvent` through `Questions`). `Ask.build` asks about the block as placed
   where it is, and for a fire that is the question whether one may be lit. A listener of ours on
   `BlockBreakEvent` skips `Questions.asked(event)`.
-- **The build question has three forms** (`ServerWardens.Form`): `Ask.build` asks only whose ground it is, for an
+- **The build question has four forms** (`ServerWardens.Form`; the fourth, `Ask.arrange`, is under round 23): `Ask.build` asks only whose ground it is, for an
   act that changes no block (lure, gather); `Ask.change` is a block changed as a hand would change it and is what
   `Deed.mayBuild` and Gentle Harvest ask; `Ask.breaking` is a block taken away. The last two are refused for a
   holder in adventure mode, as the game refuses their hand. A new act that changes a block asks `Ask.change` or
@@ -482,7 +482,23 @@ Round 18 (vantage, gauge, douse):
 - Before adding a verb, read the hand-made list in `AbilityRegistry` (`deed(...)`): two verbs written for this
   round were the same thing as Marking Strike and Nurture and were taken out.
 
-Two rules that hold for all three. A player whose movement the plugin changes is marked through
+Round 23 (court, skiff, pose):
+
+- **`PlayerToggleSneakEvent` is told before the server marks the player as crouching.** In an act that a crouch set
+  off, `Player.isSneaking()` is still false, and at the next tick the game has the player out of whatever they sit in
+  and out of any eyes they look through. A test that sets the mark first shows nothing. `Bonds.board` therefore only
+  notes that a boat is wanted (`launches`), and `boats` brings it in the first tick in which they do not crouch;
+  `Stage`'s ride and view take their holder for crouching until a tick has looked.
+- **Two more questions for the guards.** `Ask.arrange` (`Wardens.mayArrange`, `Hook.allowsArranging`) is for a hand on
+  an armor stand, which is no creature: `Ask.tend` refuses every one. `Ask.launch` (`Wardens.mayLaunch`,
+  `Hook.allowsBoat`) is a seat and a boat set down there; the boat itself is announced with `EntityPlaceEvent`.
+- **An entity of the plugin's that players can take through a portal is made anew by the game** in the other world,
+  after its passengers have arrived and every listener of theirs has run, mark and all. `Stage.onBoatMade`
+  (`EntityAddToWorldEvent`) takes away any marked boat that is not just being made.
+- **A pet clicked by its owner** is asked about with `Gestures.told`: what it did before the click, turned round.
+- `Bonds.nearest` sorts and caps what `Stage` finds, so that unit tests hold which ones are taken.
+
+Two rules that hold for all of them. A player whose movement the plugin changes is marked through
 `movement/Moved.mark` for as long as it lasts, and that is all an anticheat is ever told (`docs/protection.md`).
 What ends at a death ends in `Stage.onDied` (MONITOR, not for a death another plugin calls off); `Stage.onDeath`
 runs for every death and must only do what is right for one that does not happen.
