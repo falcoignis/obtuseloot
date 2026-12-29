@@ -63,7 +63,7 @@ import java.util.logging.Logger;
  * {@link ArtifactActEvent}, is put by no made-up event and is not remembered. Only claim plugins that are asked
  * directly are asked, about the seat where they have a rule of their own for getting onto something and about the boat
  * always, and {@link #BYPASS} or {@code protection.hooks} switched off skip that too. The world's own protection of its
- * spawn holds for a boat all the same.
+ * spawn has no say: the game lets anybody set a boat down there.
  */
 public final class ServerWardens implements Wardens {
     /** Lets abilities act without asking any plugin. Not given to operators unless somebody grants it. */
@@ -162,7 +162,6 @@ public final class ServerWardens implements Wardens {
     /** {@code boat}: the seat is a boat that is set down there first. */
     private boolean seated(Player actor, Location place, boolean boat) {
         if (actor == null || place == null || place.getWorld() == null) return false;
-        if (boat && spawnProtected(actor, place.getBlock())) return false;
         if (actor.hasPermission(BYPASS) || !useHooks.getAsBoolean()) return true;
         for (Hook hook : hooks) {
             try { if (!hook.allowsSeat(actor, place) || boat && !hook.allowsBoat(actor, place)) return false; }

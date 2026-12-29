@@ -2651,10 +2651,11 @@ async function play() {
       await crouch(); await sleep(500); let s = await request('snapshot'); const dry = { none: none(s), wet: me(s).wet, rests: rests(s, 'shell') };
       await swim(5.5, 60.2); await crouch(); await sleep(500); s = await request('snapshot'); const deep = { none: none(s), wet: me(s).wet, rests: rests(s, 'shell'), y: me(s).y };
       expect('R23-10:no-boat-on-dry-land-nor-for-whoever-dives-and-nothing-is-spent', dry.none && !dry.wet && !dry.rests && deep.none && deep.wet && !deep.rests && deep.y < 61, { dry, deep });
-      // At the top of the water. Nobody can sit in a boat and crouch, so it comes when they let go of the crouch that asked for it, however long that is held, and they stay in it.
-      await swim(3.5); let from = mark(A), wet = drops(); await A.sneak(true); await sleep(900); s = await request('snapshot'); const held = { none: none(s), sneaking: me(s).sneaking, wet: me(s).wet, rests: rests(s, 'shell') };
+      // At the top of the water. Nobody can sit in a boat and crouch, so it comes when they let go of the crouch that asked for it, and they stay in it. In the game a crouch in water is the way down, a fifth of a block with every tick
+      // (put right after the third review: the test player did not sink, and nothing showed that whoever holds the crouch a while still gets their boat, at the top).
+      await swim(3.5); let from = mark(A), wet = drops(); await A.sneak(true); for (let i = 0; i < 18; i++) { A.y -= .2; await sleep(50); } s = await request('snapshot'); const held = { none: none(s), y: me(s).y, sneaking: me(s).sneaking, wet: me(s).wet, rests: rests(s, 'shell') };
       await A.sneak(false); await sleep(300); s = await request('snapshot'); const came = me(s).vehicle; await sleep(900); s = await request('snapshot');
-      expect('R23-11:whoever-swims-and-crouches-is-in-a-boat-of-the-items-wood-once-they-let-go-and-stays-in-it', held.none && held.sneaking && held.wet && held.rests && came === 'CHERRY_BOAT' && me(s).vehicle === 'CHERRY_BOAT' && s.boats.length === 1 && !s.boats[0].kept
+      expect('R23-11:whoever-swims-and-crouches-is-in-a-boat-of-the-items-wood-once-they-let-go-and-stays-in-it', held.none && held.sneaking && held.wet && held.y < 59.6 && held.rests && s.boats[0]?.y > 63 && came === 'CHERRY_BOAT' && me(s).vehicle === 'CHERRY_BOAT' && s.boats.length === 1 && !s.boats[0].kept
         && JSON.stringify(s.boats[0].riders) === JSON.stringify([A.name]) && s.launched.length === 1 && s.launched[0] === 'CHERRY_BOAT:' + A.name + ':WATER' && drops() > wet && quiet(A, from).length === 0, { held, came, then: me(s).vehicle, boats: s.boats, announced: s.launched, shown: drops() - wet, said: quiet(A, from) });
       // It is steered as any boat: the player's game says where it goes. And nobody beside it gets a boat out of it by breaking it.
       const boat = s.boats[0]; for (let i = 1; i <= 12; i++) { A.client.write('vehicle_move', { x: boat.x + i * .2, y: boat.y, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); } await sleep(300); s = await request('snapshot'); const went = { boat: s.boats[0].x - boat.x, holder: me(s).x - boat.x };
@@ -2680,11 +2681,11 @@ async function play() {
       expect('R23-15:whoever-dies-in-it-leaves-none-behind', raft === 'BAMBOO_RAFT' && s.boats.length === 0, { raft, boats: s.boats });
       await fresh('r23-skiff-denied'); await request('permit', { node: 'obtuseloot.verb.skiff', value: 'false' }); await feat('denied', 'on_sneak tell holder.do-skiff-oak'); await swim(5.5); await sleep(1200); await crouch(); await sleep(500); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.skiff', value: 'true' });
       expect('R23-16:whoever-is-denied-the-act-has-no-boat', none(s) && me(s).wet && !rests(s, 'denied'), { vehicle: me(s).vehicle, boats: s.boats, wet: me(s).wet, rests: rests(s, 'denied') });
-      // A boat with the plugin's mark that it did not just make, as a portal leaves one, is gone at once; anybody else's stays. Then the portal itself: the boat is steered into one, its holder is in the other world and out of any boat, and there is none in either.
+      // A boat with the plugin's mark that it did not just make, as a portal leaves one, is gone at once; anybody else's stays. Then the portal itself (it fills the block from three eighths to three quarters of its height): the boat, a little deeper in the water, is steered into one, its holder is in the other world and out of any boat, and there is none in either.
       await fresh('r23-skiff-stray'); await request('stray', { x: 12.5 }); await request('stray', { x: 14.5, marked: 'true' }); await sleep(400); s = await request('snapshot');
       expect('R23-19:a-marked-boat-nobody-is-given-is-taken-away-and-anybody-elses-is-not', s.boats.length === 1 && Math.abs(s.boats[0].x - 12.5) < .5, { boats: s.boats }); await request('unstray');
       await fresh('r23-skiff-portal'); await request('gate', { x: 8 }); await feat('shell', 'on_sneak tell holder.do-skiff-oak'); await swim(4.5); await sleep(700); await crouch(); await sleep(500); s = await request('snapshot'); const before = me(s).vehicle, start = s.boats[0];
-      if (start) for (let i = 1; i <= 25 && me(s).world === 'NORMAL'; i++) { A.client.write('vehicle_move', { x: start.x + i * .15, y: start.y, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); s = await request('snapshot'); }
+      if (start) for (let i = 1; i <= 25 && me(s).world === 'NORMAL'; i++) { A.client.write('vehicle_move', { x: start.x + i * .15, y: start.y - .3, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); s = await request('snapshot'); }
       await sleep(1500); s = await request('snapshot'); const beyond = { world: me(s).world, vehicle: me(s).vehicle, boats: s.boats };
       await request('gate', { x: 8, gone: 'true' }); await ashore(); await sleep(1500); s = await request('snapshot');
       expect('R23-27:a-boat-steered-through-a-portal-is-left-in-neither-world', before === 'OAK_BOAT' && beyond.world === 'THE_END' && beyond.vehicle === null && beyond.boats.length === 0 && me(s).world === 'NORMAL' && s.boats.length === 0, { before, beyond, back: me(s).world, boats: s.boats });
@@ -2708,6 +2709,13 @@ async function play() {
     await A.sneak(true); await sleep(500); s = await request('snapshot'); const again = me(s).mode; await A.sneak(false);
     expect('R23-28:the-crouch-that-asks-for-a-view-does-not-end-it-and-the-next-one-does', held.mode === 'SPECTATOR' && held.rests && letGo === 'SPECTATOR' && again === 'SURVIVAL', { held, letGo, again });
     await request('at', { x: 5, y: 64, z: 0, data: 'minecraft:air' }); await sleep(1500); await request('case', { role: 'r23-view' });
+  });
+  // R23-29, added after the third review: what is written on somebody who hung in the air when the server was killed. The repair of another act had taken over the call that gives back how they flew.
+  await scenario('r23-hung', async () => {
+    await request('case', { role: 'r23-hung' }); await place(.5, 30.5); await request('hung'); let s = await request('snapshot'); const before = { speed: me(s).flySpeed, note: me(s).hungNote };
+    await A.leave(); await sleep(400); await A.join(); await sleep(900); s = await request('snapshot'); const after = { speed: Math.round(me(s).flySpeed * 1000) / 1000, note: me(s).hungNote, allowed: me(s).allowFlight, flying: me(s).flying };
+    expect('R23-29:whoever-hung-in-the-air-when-the-server-was-killed-is-let-down-once-they-are-back', before.speed === 0 && before.note && after.speed === .1 && !after.note && !after.allowed && !after.flying, { before, after });
+    await request('case', { role: 'r23-hung' });
   });
   await scenario('r23-pose', async () => {
     const EASE = [0, 0, 0, 0, 0, 0, -10, 0, -10, -15, 0, 10, -1, 0, -1, 1, 0, 1], BOWED = [30, ...EASE.slice(1)], STATUE = [0, -30, 0, 0, 12, 0, -15, 0, -20, -10, 0, 170, -20, 0, -6, 20, 0, 6], WHO = 'on_block_inspect tell holder.do-pose-4-3-3-1-5-3';

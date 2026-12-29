@@ -1073,10 +1073,11 @@ public final class Stage implements Listener {
     }
     /** Whoever is taken elsewhere, or made a spectator, gets off all the same: that is not their crouch's doing (a review, 2026-12-29). */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onRiderTaken(PlayerTeleportEvent event) { letGo(event.getPlayer()); }
+    public void onRiderTaken(PlayerTeleportEvent event) { unheld(event.getPlayer()); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onRiderChanged(PlayerGameModeChangeEvent event) { letGo(event.getPlayer()); }
-    private void letGo(Player player) { var ride = hitched.get(player.getUniqueId()); if (ride != null) ride.crouched = false; }
+    public void onRiderChanged(PlayerGameModeChangeEvent event) { unheld(event.getPlayer()); }
+    /** Their crouch keeps them on the shot no longer. (Not named {@link #letGo}: taking a player, it took over the call that lets go of one who hung in the air at a crash.) */
+    private void unheld(Player player) { var ride = hitched.get(player.getUniqueId()); if (ride != null) ride.crouched = false; }
     /**
      * A boat of the plugin's that goes through a portal is made anew on the other side by the game, mark and all, and
      * its holder put into it, after everything here has heard that they are in another world and has let the first one
@@ -1957,8 +1958,7 @@ public final class Stage implements Listener {
             @Override public List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body) {
                 var found = new ArrayList<org.bukkit.entity.Animals>();
                 for (Entity near : body.getNearbyEntities(Bonds.COURTING, Bonds.COURTING, Bonds.COURTING))
-                    if (near.getType() == body.getType() && near instanceof org.bukkit.entity.Animals other && near.isValid() && courtable(other)
-                            && !(other instanceof org.bukkit.entity.Tameable && other instanceof org.bukkit.entity.Sittable pet && pet.isSitting() && !(other instanceof org.bukkit.entity.AbstractHorse))) found.add(other);
+                    if (near.getType() == body.getType() && near instanceof org.bukkit.entity.Animals other && near.isValid() && courtable(other)) found.add(other);
                 return found;
             }
             @Override public boolean court(Player by, org.bukkit.entity.Animals body) {
@@ -1970,13 +1970,12 @@ public final class Stage implements Listener {
                 body.playEffect(org.bukkit.EntityEffect.LOVE_HEARTS);
                 return body.isLoveMode();
             }
-            @Override public Location afloat(Player player) {
-                // Whoever has ground under their feet wades, and whoever's feet are not in one of the three highest blocks of water dives.
-                if (!player.isInWater() || player.isOnGround() || player.isInsideVehicle() || player.isGliding() || player.isFlying() || player.isSleeping()
+            @Override public Location afloat(Player player, int under) {
+                if (!player.isInWater() || player.isInsideVehicle() || player.isGliding() || player.isFlying() || player.isSleeping()
                         || player.getGameMode() == GameMode.SPECTATOR) return null;
                 var at = player.getLocation();
                 Block top = at.getBlock();
-                for (int up = 0; up < 2 && top.getRelative(org.bukkit.block.BlockFace.UP).getType() == Material.WATER; up++) top = top.getRelative(org.bukkit.block.BlockFace.UP);
+                for (int up = 0; up < under && top.getRelative(org.bukkit.block.BlockFace.UP).getType() == Material.WATER; up++) top = top.getRelative(org.bukkit.block.BlockFace.UP);
                 if (top.getType() != Material.WATER || !top.getRelative(org.bukkit.block.BlockFace.UP).getType().isAir()) return null;
                 var world = at.getWorld();
                 double surface = top.getY() + world.getFluidData(top.getLocation()).computeHeight(top.getLocation());

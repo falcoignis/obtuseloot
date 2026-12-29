@@ -1650,10 +1650,10 @@ two in the mood find each other, have young, and rest as after any breeding, and
 done only where the right food in a hand would do it: for a grown animal that is ready, so not for a young one, one
 that has bred lately or one that is in the mood already; not for a tamed one that is hurt, or a wild one of a kind
 that is tamed (food heals the one and tames the other); not for an ocelot that does not trust, a turtle with an
-egg, an armadillo that hides, a panda that is frightened or lies on its back, or a horse that carries somebody;
-nor for a dog or a cat that sits where it was told to, which finds no partner, and a click tells one's own to sit
-or to get up: one that sits gets up for the click and is put in the mood, one that stands sits down and is not.
-Never for a mule, a parrot, a polar bear and the
+egg, an armadillo that hides, a panda that is frightened or lies on its back, or a horse that carries somebody.
+Nor for a wolf that sits where it was told to, which finds no partner; and a click tells one's own to sit or to get
+up, so one that sits gets up for the click and is put in the mood, and one that stands sits down and is not. (Of two
+cats one may sit, since the other goes to it.) Never for a mule, a parrot, a polar bear and the
 others that have no young, for a villager, or for a monster. An ability that needs two does nothing where there is
 no other. Where nothing would be done, nothing is spent.
 
@@ -1672,8 +1672,9 @@ and are in the water when the holder leaves.
 It is done only for somebody who swims at the top of open water. Whoever has ground under their feet, whoever's
 feet are not in one of the three highest blocks of the water, and whoever has no room there for a boat and
 themselves in it gets none, and nothing is spent. Nobody can sit in a boat and crouch: the game has them out of it at
-once. So the boat comes when they let go of the crouch that asked for it. Whoever no longer swims by then has none,
-and the ability has been used.
+once. So the boat comes when they let go of the crouch that asked for it, at the top of the water. In water a crouch
+is also the way down, a fifth of a block with every tick, so it comes also for somebody whose feet are up to ten
+blocks further down by then; whoever is deeper, or out of the water, has none, and the ability has been used.
 
 To the guards the boat is one the holder sets down and gets into (`Ask.launch`, [protection](protection.md)): they
 are asked when the ability is weighed and again when the boat comes, since a swimmer drifts. The boat is then
@@ -1717,7 +1718,7 @@ if the other plugin objected only for a moment, it sat down after all. Now a pet
 - A pose is asked for by a click only, reaches at most 8 blocks and at most eight stands, and all of them strike the
   same one.
 - A stand that has no arms is given them for as long as the pose lasts.
-- The boat comes at the end of the crouch that asks for it.
+- The boat comes at the end of the crouch that asks for it, and from up to ten blocks down.
 - The costs: court 200 ticks for one and 300 for two, skiff 100, pose 40 and five for every block it reaches.
 
 ### Known limits
@@ -1729,8 +1730,9 @@ if the other plugin objected only for a moment, it sat down after all. Now a pet
 - A click on a tamed horse gets the player onto it, and that is all such a click does: a horse is put in the mood
   only by an evolved ability that answers something else.
 - On Purpur a server may set how long a player waits between two breedings of a kind
-  (`animal-breeding-cooldown-seconds`). Nothing outside the server's own code can ask about that wait: this act
-  neither keeps to it nor begins it.
+  (`animal-breeding-cooldown-seconds`). Nothing outside the server's own code can ask about that wait. A birth that
+  comes of this act begins it, as any does; while it runs, two that are put in the mood have no young, and the item
+  has paid. The setting is off unless somebody turns it on.
 - A boat that is moved to another world in any way is gone, and whoever was in it goes on without.
 - A hoglin can be bred by hand and is left by this act, since it is a monster to the server.
 - A boat in a current, on a bubble column or under a waterfall does what any boat does there.
@@ -1781,6 +1783,22 @@ documents. What they said about the game was read again in the server's own code
   taming it; others did not make sure that the holder was in the water, or that the item had paid. They were
   corrected before their first run.
 - The documents gave court half the rest it has.
+
+A third review read what came of the first two, and found that one repair had broken something that worked. All of it
+was read again in the code before it was changed.
+
+- **A player who hung in the air when the server was killed would not have been let down.** `hold` writes on the
+  player how they flew before, and gives it back when they are next seen. The repair of the ride on a shot added a
+  method of the same name that takes a player, and Java chose that one for the old call from then on. Nothing would
+  have said so: no test and no check of the kit covered it. The method has another name now, and the kit has a check
+  (R23-29) that fails on the build with the fault.
+- **Holding the crouch would have cost the boat.** A swimmer who holds it for more than two thirds of a second is
+  too far down for the first question, which was asked again unchanged. The test player did not sink; it does now, as
+  a player's game has it.
+- The boat of the portal check would have passed over the portal, a twenty-fifth of a block above it.
+- Sitting cats were left like sitting wolves, though the game pairs them where one stands.
+- The documents had the wait between breedings on Purpur wrong, and a rule for boats at the world's spawn that the
+  game does not have. That rule is gone from the plugin as well.
 
 ## What was checked where
 

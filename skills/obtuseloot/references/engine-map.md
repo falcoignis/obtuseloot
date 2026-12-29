@@ -487,7 +487,8 @@ Round 23 (court, skiff, pose):
 - **`PlayerToggleSneakEvent` is told before the server marks the player as crouching.** In an act that a crouch set
   off, `Player.isSneaking()` is still false, and at the next tick the game has the player out of whatever they sit in
   and out of any eyes they look through. A test that sets the mark first shows nothing. `Bonds.board` therefore only
-  notes that a boat is wanted (`launches`), and `boats` brings it in the first tick in which they do not crouch;
+  notes that a boat is wanted (`launches`), and `boats` brings it in the first tick in which they do not crouch
+  (in water a held crouch takes them down by a fifth of a block a tick, so `Bonds.SUNK` is allowed then);
   `Stage`'s ride and view take their holder for crouching until a tick has looked.
 - **Two more questions for the guards.** `Ask.arrange` (`Wardens.mayArrange`, `Hook.allowsArranging`) is for a hand on
   an armor stand, which is no creature: `Ask.tend` refuses every one. `Ask.launch` (`Wardens.mayLaunch`,
@@ -496,6 +497,8 @@ Round 23 (court, skiff, pose):
   after its passengers have arrived and every listener of theirs has run, mark and all. `Stage.onBoatMade`
   (`EntityAddToWorldEvent`) takes away any marked boat that is not just being made.
 - **A pet clicked by its owner** is asked about with `Gestures.told`: what it did before the click, turned round.
+- **`Stage.letGo(Entity)` is what `seenAgain` calls for a player** who hung in the air at a crash. An overload of it that
+  takes a `Player` takes that call over without a word; R23-29 is the check.
 - `Bonds.nearest` sorts and caps what `Stage` finds, so that unit tests hold which ones are taken.
 
 Two rules that hold for all of them. A player whose movement the plugin changes is marked through

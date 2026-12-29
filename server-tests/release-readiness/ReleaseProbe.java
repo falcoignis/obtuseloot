@@ -579,6 +579,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 if (request.getProperty("bows") != null) stand.setHeadPose(new org.bukkit.util.EulerAngle(Math.toRadians(Double.parseDouble(request.getProperty("bows"))), 0, 0));
                 if (request.getProperty("holds") != null) stand.getEquipment().setItemInMainHand(new ItemStack(Material.valueOf(request.getProperty("holds")))); }
             // Added 2026-12-29 for round 23. Another plugin that lets no animal be put in the mood, or no pet sit or get up.
+            case "hung" -> { player.getPersistentDataContainer().set(new org.bukkit.NamespacedKey("obtuseloot", "hover"), org.bukkit.persistence.PersistentDataType.STRING, "false;false;0.1"); // as Stage.hover writes it
+                player.setAllowFlight(true); player.setFlying(true); player.setFlySpeed(0); }
             case "unplaced" -> unplaced = Boolean.parseBoolean(request.getProperty("value"));
             case "minds" -> mobs.get(request.getProperty("name")).setAware(Boolean.parseBoolean(request.getProperty("value"))); // whether it decides for itself from now on
             case "unloved" -> unloved = Boolean.parseBoolean(request.getProperty("value"));
@@ -1043,7 +1045,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("vehicle", player.getVehicle() == null ? null : player.getVehicle().getType().name()); row.put("passengers", player.getPassengers().stream().map(e -> e.getType().name()).toList());
             row.put("awake", player.getStatistic(org.bukkit.Statistic.TIME_SINCE_REST)); row.put("seatY", player.getVehicle() == null ? null : player.getVehicle().getLocation().getY()); // round 20
             row.put("sneaking", player.isSneaking()); row.put("blocking", player.isBlocking()); row.put("gliding", player.isGliding());
-            row.put("flying", player.isFlying()); row.put("allowFlight", player.getAllowFlight()); row.put("flySpeed", player.getFlySpeed());
+            row.put("flying", player.isFlying()); row.put("allowFlight", player.getAllowFlight()); row.put("flySpeed", player.getFlySpeed()); row.put("hungNote", player.getPersistentDataContainer().has(new org.bukkit.NamespacedKey("obtuseloot", "hover")));
             row.put("through", player.getGameMode() == GameMode.SPECTATOR && player.getSpectatorTarget() != null ? player.getSpectatorTarget().getType().name() : null);
             var eyes = player.getGameMode() == GameMode.SPECTATOR ? player.getSpectatorTarget() : null; // where the player looks from, and the sky they alone are shown
             row.put("eyes", eyes == null ? null : List.of(eyes.getLocation().getX(), eyes.getLocation().getY(), eyes.getLocation().getZ()));

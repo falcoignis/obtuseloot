@@ -147,7 +147,8 @@ class MoreVerbsTest {
         Location water;
         boolean boards = true, inBoat;
         Entity boat;
-        @Override public Location afloat(Player player) { return water; }
+        int under;
+        @Override public Location afloat(Player player, int under) { this.under = under; return water; }
         @Override public Entity boat(Player player, Location at, String wood) {
             if (!boards) return null;
             f.did.add("boat " + wood + " " + Fixture.show(at)); inBoat = true;
@@ -202,12 +203,13 @@ class MoreVerbsTest {
         Entity vehicle;
         final List<Entity> riders = new ArrayList<>();
         Player player;
+        boolean stands;
     }
     private static Body bearer(Fixture f) {
         var body = new Body();
         body.player = f.player("Bearer", 0, 0, "getLocation", now(() -> new Location(f.world, body.x, 64, body.z, body.yaw, 0)),
                 "getEyeLocation", now(() -> new Location(f.world, body.x, 65.6, body.z, body.yaw, 0)), "getHeight", 1.8,
-                "isSneaking", now(() -> body.sneaking), "isOnline", now(() -> body.online), "isDead", now(() -> body.dead),
+                "isSneaking", now(() -> body.sneaking), "isOnGround", now(() -> body.stands), "isOnline", now(() -> body.online), "isDead", now(() -> body.dead),
                 "isInsideVehicle", now(() -> body.vehicle != null), "getVehicle", now(() -> body.vehicle), "collidesAt", false,
                 "getPassengers", now(() -> List.copyOf(body.riders)),
                 "addPassenger", when(args -> { f.note("Bearer.addPassenger", args); return body.riders.add((Entity) args[0]); }),
@@ -2350,6 +2352,22 @@ class MoreVerbsTest {
             assertNotNull(act(f, "court", body.player, CLICK, thing(2, 0), mine, Sense.Reach.MET, "1"), "it sat and is to get up");
             assertNull(act(f, "court", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), mine, Sense.Reach.MET, "1"), "it sits");
             assertNull(act(f, "court", body.player, CLICK, thing(2, 0), theirs, Sense.Reach.MET, "1"), "it sits");
+
+            // Of two cats one may sit, for the other goes to it; of two wolves neither.
+            boolean[] cats = {true, true};
+            var one = f.pet("one", org.bukkit.entity.Cat.class, EntityType.CAT, other, false, "isSitting", now(() -> cats[0]));
+            var two = f.pet("two", org.bukkit.entity.Cat.class, EntityType.CAT, other, false, "isSitting", now(() -> cats[1]));
+            shown.willing.addAll(List.of(one, two)); shown.mates = List.of(two);
+            assertNotNull(act(f, "court", body.player, CLICK, thing(2, 0), one, Sense.Reach.MET, "1"), "food would do it");
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), one, Sense.Reach.MET, "2"), "neither would go to the other");
+            cats[1] = false; assertNotNull(act(f, "court", body.player, CLICK, thing(2, 0), one, Sense.Reach.MET, "2"));
+            cats[0] = false; cats[1] = true; assertNotNull(act(f, "court", body.player, CLICK, thing(2, 0), one, Sense.Reach.MET, "2"));
+            shown.mates = List.of(theirs);
+            var stands = f.pet("stands", org.bukkit.entity.Wolf.class, EntityType.WOLF, other, false, "isSitting", false);
+            shown.willing.add(stands);
+            assertNull(act(f, "court", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), stands, Sense.Reach.MET, "2"), "the other wolf sits");
+            sits[0] = false;
+            assertNotNull(act(f, "court", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), stands, Sense.Reach.MET, "2"));
         }
     }
 
@@ -2382,19 +2400,27 @@ class MoreVerbsTest {
             f.asked.clear();
             // As the server has it: the crouch is told of while the player is not marked as crouching yet.
             assertFalse(body.sneaking);
+            body.stands = true;
+            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "whoever stands on the bottom wades");
+            body.stands = false;
+            assertEquals(List.of(), f.asked);
             var act = act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry");
             assertEquals(100, act.ticks());
             assertEquals(List.of("launch"), f.asked);
+            assertEquals(2, shown.under, "whoever is further down dives");
             act.commit().run();
             body.sneaking = true;
             shown.ticks(30);
             assertEquals(List.of(), f.did, "nobody can crouch in a boat, so it waits until they let go");
             assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "on its way already");
             f.asked.clear();
+            body.stands = true; // the crouch took them down to the bottom
             body.sneaking = false;
             shown.ticks(1);
+            body.stands = false;
             assertEquals(List.of("boat cherry " + Fixture.show(shown.water), "cue LAUNCHED"), f.did);
             assertEquals(List.of("launch"), f.asked, "asked again where they are by then");
+            assertEquals(Bonds.SUNK, shown.under, "the crouch they held took them down");
             f.did.clear();
             shown.ticks(3);
             assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "in it already");

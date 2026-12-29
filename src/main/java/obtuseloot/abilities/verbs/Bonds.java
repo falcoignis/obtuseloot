@@ -124,12 +124,12 @@ public final class Bonds {
         boolean stash(Player player);
         /** Whether a hand with the right food would put the animal in the mood now, and something could come of it. */
         boolean courtable(org.bukkit.entity.Animals body);
-        /** The others of its kind within {@link #COURTING} blocks of the animal for whom that holds too, and who do not sit where they were told to. */
+        /** The others of its kind within {@link #COURTING} blocks of the animal for whom that holds too. */
         List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body);
         /** The animal is in the mood on the player's account; false when another plugin would not have it. */
         boolean court(Player by, org.bukkit.entity.Animals body);
-        /** Where a boat would lie under somebody who swims at the top of open water; null where they do not or it has no room. */
-        Location afloat(Player player);
+        /** Where a boat would lie at the top of the open water somebody swims in, no more than that many blocks over the one their feet are in; null where they do not or it has no room. */
+        Location afloat(Player player, int under);
         /** A boat of the plugin's own there, with the player in it. Null where the game or another plugin would not have it. */
         Entity boat(Player player, Location at, String wood);
         /** The boat is gone; whoever was in it is where it was. */
@@ -1300,7 +1300,18 @@ public final class Bonds {
     /** Nor are more than this many asked about. */
     public static final int MATES = 4;
     public boolean courtable(org.bukkit.entity.Animals body) { return body.isValid() && server.courtable(body); }
-    public List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body) { return nearest(server.mates(body), body.getLocation(), MATES); }
+    /** The nearest it could have young with. {@code sits}: whether the animal itself sits where it was told to, or is about to. */
+    public List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body, boolean sits) {
+        return nearest(server.mates(body).stream().filter(other -> pairs(body, sits, sits(other))).toList(), body.getLocation(), MATES);
+    }
+    /** A dog or a cat that sits where it was told to. (A horse that sits, or a fox, is only resting.) */
+    public static boolean sits(org.bukkit.entity.Animals body) {
+        return body instanceof org.bukkit.entity.Tameable && body instanceof org.bukkit.entity.Sittable pet && !(body instanceof org.bukkit.entity.AbstractHorse) && pet.isSitting();
+    }
+    /** A wolf takes no partner while either of the two sits. Of two cats one may: the other goes to it. */
+    private static boolean pairs(org.bukkit.entity.Animals body, boolean sits, boolean other) {
+        return body instanceof org.bukkit.entity.Wolf ? !sits && !other : !sits || !other;
+    }
     private static <T extends Entity> List<T> nearest(List<T> found, Location here, int most) {
         return found.stream().sorted(java.util.Comparator.comparingDouble(one -> one.getLocation().distanceSquared(here))).limit(most).toList();
     }
@@ -1317,18 +1328,27 @@ public final class Bonds {
     private final Map<UUID, Skiff> skiffs = new LinkedHashMap<>();
     /** In a boat of the plugin's, or about to be. */
     public boolean aboard(Player player) { return skiffs.containsKey(player.getUniqueId()) || launches.containsKey(player.getUniqueId()); }
-    public boolean mayBoard(Player player) { return !aboard(player) && swims(player) != null; }
-    private Location swims(Player player) { return player.isOnline() && !player.isDead() && !player.isInsideVehicle() ? server.afloat(player) : null; }
+    /** How many blocks of water may be over the one a swimmer's feet are in: whoever is further down dives. */
+    private static final int SWIMS = 2;
+    /**
+     * The same for one who asked for a boat with a crouch. In water a crouch is the way down, a fifth of a block with
+     * every tick, so whoever held it for two seconds is eight blocks down by then.
+     */
+    public static final int SUNK = 10;
+    /** Whoever has ground under their feet wades. */
+    public boolean mayBoard(Player player) { return !aboard(player) && !player.isOnGround() && swims(player, SWIMS) != null; }
+    private Location swims(Player player, int under) { return player.isOnline() && !player.isDead() && !player.isInsideVehicle() ? server.afloat(player, under) : null; }
     /**
      * A boat of the plugin's own comes under the player as soon as they do not crouch. The game has whoever crouches
      * out of anything they sit in, at every tick, and a crouch may well be what the boat is asked for with (the server
-     * marks it only after it has told of it, so the player does not look crouched yet). Where they no longer swim when
-     * they let go, or somebody would not have it there, there is none.
+     * marks it only after it has told of it, so the player does not look crouched yet). It is at the top of the water, however
+     * far the crouch took them down up to {@link #SUNK}. Where they are out of the water when they let go, or somebody
+     * would not have it there, there is none.
      */
     public void board(Player player, String wood) { if (mayBoard(player)) launches.put(player.getUniqueId(), new Launch(player, wood)); }
     private void launch(Launch launch) {
         Player player = launch.player;
-        Location at = swims(player);
+        Location at = swims(player, SUNK);
         // Asked again: they may have drifted to somebody else's water since.
         if (at == null || !obtuseloot.protection.Ask.launch(player, at)) return;
         Entity boat = server.boat(player, at, launch.wood);

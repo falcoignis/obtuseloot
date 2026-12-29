@@ -932,20 +932,23 @@ final class MoreVerbs {
         @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
             var bonds = Bonds.live();
             Player player = doing.player();
-            if (bonds == null || !(doing.subject() instanceof Animals body) || !bonds.courtable(body) || sits(doing, body) || !may(doing, body, false)) return null;
+            if (bonds == null || !(doing.subject() instanceof Animals body) || !bonds.courtable(body)) return null;
+            boolean sits = sits(doing, body);
+            if (sits && body instanceof org.bukkit.entity.Wolf || !may(doing, body, false)) return null;
             if (count("many", args) == 1) return doing(doing, args, () -> bonds.court(player, List.of(body)));
             // The nearest that may be tended. A blow traded with the one is no leave to handle the other.
-            for (Animals other : bonds.mates(body)) if (Ask.tend(player, other)) return doing(doing, args, () -> bonds.court(player, List.of(body, other)));
+            for (Animals other : bonds.mates(body, sits)) if (Ask.tend(player, other)) return doing(doing, args, () -> bonds.court(player, List.of(body, other)));
             return null;
         }
         /**
-         * A dog or a cat that sits where it was told to finds no partner. A click tells one's own to sit or to get up,
-         * and which of the two does not show yet when the click is answered.
+         * Whether a dog or a cat sits where it was told to, which matters to whom it has young with. A click tells one's
+         * own to sit or to get up, and which of the two does not show yet when the click is answered.
          */
         private static boolean sits(Verb.Doing doing, Animals body) {
-            if (!(body instanceof org.bukkit.entity.Sittable pet) || !(body instanceof org.bukkit.entity.Tameable tame) || body instanceof org.bukkit.entity.AbstractHorse) return false;
+            if (!(body instanceof org.bukkit.entity.Wolf || body instanceof org.bukkit.entity.Cat)) return false;
             boolean clicked = doing.occasion() == obtuseloot.abilities.AbilityTrigger.ON_ENTITY_INSPECT;
-            return clicked && doing.player().getUniqueId().equals(tame.getOwnerUniqueId()) ? obtuseloot.abilities.effects.Gestures.told(pet) : pet.isSitting();
+            return clicked && doing.player().getUniqueId().equals(((org.bukkit.entity.Tameable) body).getOwnerUniqueId())
+                    ? obtuseloot.abilities.effects.Gestures.told((org.bukkit.entity.Sittable) body) : Bonds.sits(body);
         }
     }
 

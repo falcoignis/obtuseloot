@@ -714,7 +714,7 @@ class ServerWardensTest {
         assertEquals(List.of(), names());
         breaks = false; assertFalse(wardens().mayLaunch(actor, at)); assertTrue(wardens().maySit(actor, at), "a seat is no boat");
         breaks = true; seat[0] = false; assertFalse(wardens().mayLaunch(actor, at));
-        seat[0] = true; spawnRadius = 16; assertFalse(wardens().mayLaunch(actor, at), "nothing is set down under spawn protection"); assertTrue(wardens().maySit(actor, at)); spawnRadius = 0;
+        seat[0] = true; spawnRadius = 16; assertTrue(wardens().mayLaunch(actor, at), "as the game has it for a boat in the hand"); spawnRadius = 0;
         breaks = false; bypass = true; assertTrue(wardens().mayLaunch(actor, at)); bypass = false;
         useHooks = false; assertTrue(wardens().mayLaunch(actor, at));
         assertFalse(wardens().mayLaunch(actor, null));

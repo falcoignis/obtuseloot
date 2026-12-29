@@ -3161,12 +3161,12 @@ One build, nothing running beside it. Between the first and the last file of the
 
 The 464 are the 462 of round 21 and R22-1 and R22-2. Nothing failed anywhere.
 
-## Round 23 (R23-1 to R23-7, R23-10 to R23-28 and G21; added 2026-12-29, before their first run)
+## Round 23 (R23-1 to R23-7, R23-10 to R23-29 and G21; added 2026-12-29, before their first run)
 
 Three acts, `court`, `skiff` and `pose` (`docs/abilities-that-act.md`), and one fault of the hand-made Pack Order. The
 play run's limit is 3,600 seconds from here on (it was 3,000): these checks add about a minute and a half to a run of
-2,552, and a run that is only slower is no failure of the plugin. Two reviews read them before their first run and
-found some that could not fail and one that could not pass; the table is what they hold since then. As a control they
+2,552, and a run that is only slower is no failure of the plugin. Three reviews read them before their first run and
+found some that could not fail and two that could not pass; the table is what they hold since then. As a control they
 are first run on the build before the reviews (R23-11, R23-14, R23-19, R23-27, R23-28 and `refused-skiff` beside
 GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` at `8000715`, where both have to fail.
 
@@ -3180,7 +3180,7 @@ GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` 
 | R23-6 | another plugin calls the mood off: the cow is not in the mood and nothing is shown, and the item has paid |
 | R23-7 | whoever is denied `obtuseloot.verb.court` puts nothing in the mood and pays nothing |
 | R23-10 | a crouch on dry land, and one three blocks down in a pool, in the water: no boat, nothing spent |
-| R23-11 | a crouch while swimming at the top: while it is held, for 0.9 seconds, there is no boat and the item rests; within 0.3 seconds of letting go the holder is in a cherry boat that the world will not keep, announced as set down in water by them, and is in it still 0.9 seconds later; a splash is shown, nothing is said |
+| R23-11 | a crouch while swimming at the top: while it is held, for 0.9 seconds, there is no boat and the item rests, and the holder sinks three blocks and a half, as their game would have them; within about 0.6 seconds of letting go they are in a cherry boat at the top of the water that the world will not keep, announced as set down in water by them, and are in it still 0.9 seconds later; a splash is shown, nothing is said |
 | R23-12 | the holder steers it two blocks and back as their game would; the other player strikes it eight times (the server hears at least six) and it is there, with its holder and no boat item on the ground |
 | R23-13 | the next crouch: the holder is out, the boat is gone, no boat item, and they were in one boat in all |
 | R23-14 | another plugin has no boat set down, or lets nobody get in, each by itself: that plugin was heard, nobody is in a boat, none is left there, nothing is shown, and the item has paid |
@@ -3191,6 +3191,7 @@ GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` 
 | R23-19 | a boat with the plugin's mark that it did not just make is gone within 0.4 seconds; one without the mark stays |
 | R23-27 | the holder steers their boat into a portal to the End: they are there and in no boat, and there is no boat in any world, then or once they are back |
 | R23-28 | an old act: a look from elsewhere that a crouch asked for is still on after 0.9 seconds of crouching and after letting go, and the next crouch ends it. Has to fail on `main` at `8000715` |
+| R23-29 | what a server leaves behind that was killed while somebody hung in the air is written on a player (they may fly, at no speed, and the plugin's note of how it was before): once they have left and come back they fly as before and the note is gone. Has to fail on the build after the second review (`99c6ace`, before it was put right) |
 | R23-20 | a click on the ground: two stands within four blocks have the item's pose and arms, one seven blocks off has not; shown, nothing said, the item rests |
 | R23-21 | looked at every 40 ms, the turn goes one way and is seen between its two ends |
 | R23-22 | a second click with the same pose: each stands as it did before (one of them had its head bowed), the arms lent are gone, nothing of the plugin's is left on them |
