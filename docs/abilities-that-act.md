@@ -285,7 +285,9 @@ Three more plain acts.
 **hitch** (Parting Shot, whatever shoots, on a shot loosed with less than 8 health). The holder goes along with a shot
 of their own, sitting on it, for 2 to 20 seconds at most or until it lands. They are set down where their body last
 fitted, a moment before the shot struck; sneaking gets them off sooner, and whoever was crouching already when they
-loosed lets go and sneaks again to do so, as with a view. The fall that follows a ride never hurts, and the shot they
+loosed lets go and sneaks again to do so, as with a view. A shot that is landing takes nobody along (since 2026-12-29):
+the game tells of a landing before the shot counts as landed, so until then a ride asked for at that moment was paid
+for, begun and over within a tick (R22-1). The fall that follows a ride never hurts, and the shot they
 rode never strikes them: on the first runs a rider who got off in mid-air was hit by their own arrow at once (R12-2,
 3 damage), which is how that was found. A rocket from a crossbow is a shot as well and carries its holder straight and
 fast; the burst of one that carries a star hurts everybody near it but them (R12-6; on the jar from before it cost
@@ -341,6 +343,8 @@ also when they look from elsewhere on the way down: a view puts them back into t
 it was. Whoever glides already, on wings or otherwise, rides, swims, flies, sleeps or is a spectator cannot begin one,
 nor can whoever hangs in the air, rides a shot or looks from elsewhere on an item's account; and whoever glides by an
 item is not hung in the air by another (`hold`) nor taken out of the glide to look from elsewhere (`view`, `follow`).
+Nor is whoever stands on the ground hung in the air (since 2026-12-29): the game ends a flight on the ground at once,
+so until then the act was paid for there and held nobody. It takes a jump, or being in the air already (R22-2).
 Each of these is asked again at the moment it would begin, since an ability that does two things is weighed before
 either has begun. It costs 200, and 20 for each second. Nobody is asked: the holder moves themselves, and whoever
 guards a place stops a glider at its edge as they stop anybody walking. It is marked for an anticheat three seconds

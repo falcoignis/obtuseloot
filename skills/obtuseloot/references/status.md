@@ -1,5 +1,40 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-29: round 22: the test world of the evolution runs corrected against the plugin and the game, act by act; two small faults in the plugin found on the way
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **Why:** the reading announced under round 21 stood. The test world charged for acts the plugin refuses for
+  nothing, counted a tied, carried or slowed creature and a holder hung in the air as out of the fight where the
+  game does not, and gave whoever looked from elsewhere their walk as well. Those were modelling errors of mine
+  from rounds 6 and 7, and the registered runs so far were made with them.
+- **How:** what was to change, how it would be checked and how it would be measured was written down and pushed
+  before anything was changed (`22e0797`). The change was reviewed three times by readers who had not written it;
+  every finding was held against the plugin's and the game's own code before it was used. Seven tests hold the
+  rules. Each of the 162 rules was undone in a copy, and every one is noticed by a test.
+- **Two faults in the plugin, both the same kind (paid for, and nothing happened):** a ride on a shot asked for as
+  the shot lands, and a hang in the air asked for on the ground. Both are now refused and cost nothing. Each has a
+  server check that fails on the build before its fix and passes after (R22-1, R22-2). Given up with the second: a
+  hang that begins as a blast or another player's blow throws its holder up.
+- **Measured, as development only** (seeds 221 to 226, the same 48-act state in the old test world and the
+  corrected one; the kit's rows identical to the last digit): **I expected the plugin's lead in safety over the
+  hand-made kit to shrink, and that was not seen**: health lost is 22 to 37 percent below the kit's in every row,
+  clearly. **What fell is finding:** without the aids clearly fewer trips led in the changing and the living world,
+  and against the kit the plugin is now clearly behind at finding in those two (24 and 45 percent with the aids, 34
+  and 58 without), level in the steady one. By the rule (both count) no world is "behind". Part of the fall is that
+  whoever looks from elsewhere stands still meanwhile; that does not account for all of it, and what each rule
+  costs was not measured. Nothing was tuned by it.
+- **What it means for the earlier runs:** for safety against the kit no ground to doubt them; for finding against
+  the kit they probably read too well. Runs before and after this are not comparable.
+- **Checked, on the final state:** unit tier 1,316 run, none failed (5 skipped as before); slow tier 56 run, none
+  failed (8 skipped as before). Whole kit on the final build: play 464 of 464 on files, SQLite and MySQL, storage
+  passed on all three, guards 66 of 66 beside WorldGuard and 63 of 63 beside GriefPrevention.
+- **Known limits:** listed in `docs/open-ended-evolution.md` (a foe is one creature that strikes from near; nobody
+  in the test world ends a view by sneaking; nothing burns, drowns, is dark, raids or gets lost there). Nothing was
+  seen on a real screen or beside an anticheat.
+- **Next:** the sixteenth registered run, seeds 1901 to 1912, in the corrected test world, with the 45-act state on
+  the same seeds; fixed in writing first.
+
 ## 2026-12-29: round 21: a young creature kept young, the ender chest anywhere, and the way back; reviewed three times before anything was run on a server
 
 No tag. Nothing here was asked of the owner and nothing waits on them.

@@ -189,6 +189,314 @@ class OpenEndedEvolutionTest {
         assertEquals(0, ModeledWorld.springsFor(0.5, 5), "what takes less than a point is no hard landing");
     }
 
+    /** A world for looking at single acts: one turn old, and what its first player wears answers nothing that is done below. */
+    private static ModeledWorld quiet() {
+        var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0]);
+        world.run(1);
+        for (int slot = 0; slot < 6; slot++) world.wears(slot, "on_world_scan when holder.time is day tell holder/near:wheat[age=7]:8.where");
+        return world;
+    }
+    private static final obtuseloot.abilities.AbilityTrigger STRIKE = obtuseloot.abilities.AbilityTrigger.ON_STRIKE, SNEAK = obtuseloot.abilities.AbilityTrigger.ON_SNEAK,
+            JUMP = obtuseloot.abilities.AbilityTrigger.ON_JUMP, SHOOT = obtuseloot.abilities.AbilityTrigger.ON_SHOOT, CLICK = obtuseloot.abilities.AbilityTrigger.ON_BLOCK_INSPECT;
+
+    /** 2026-12-29, group B of the correction: what the game does not give in a fight is not given here. */
+    @Test void aTiedOrCarriedCreatureAndAHolderHungInTheAirAreStillInTheFight() {
+        try (var world = quiet()) {
+            assertEquals(List.of("struck, strikes"), world.fight(STRIKE, "zombie", List.of("look")), "nothing done: the creature strikes and is struck");
+            assertEquals(List.of("spared, strikes", "struck, strikes"), world.fight(STRIKE, "zombie", List.of("foe:hold-5", "look", "wait-101", "look")), "a held creature strikes nobody and can be struck, for as long as it is held");
+            assertEquals(List.of("struck, strikes"), world.fight(STRIKE, "zombie", List.of("foe:tether-5-10", "look")), "a rope only draws back what strays");
+            assertEquals(List.of(), world.refused, "though it is tied");
+            assertEquals(List.of("struck, strikes"), world.fight(STRIKE, "zombie", List.of("foe:carry-30", "look")), "what sits on the shoulders still reaches them");
+            assertEquals(List.of(), world.refused, "though it is carried");
+            assertEquals(List.of("struck, strikes"), world.fight(JUMP, "zombie", List.of("hold-10", "look")), "whoever hangs in the air hangs where they are");
+            assertEquals(List.of(), world.refused);
+
+            assertEquals(List.of("spared, cannot", "cannot", "struck, strikes"), world.fight(STRIKE, "zombie", List.of("foe:ride-10", "look", "aim", "wait-200", "look")), "a zombie cannot strike whoever sits on it, nor they it");
+            assertEquals(List.of("struck, cannot", "struck, strikes"), world.fight(STRIKE, "spider", List.of("foe:ride-10", "look", "sneak", "look")), "a spider can");
+            assertEquals(List.of("struck, strikes"), world.fight(STRIKE, "zombie", List.of("other:ride-10", "look")), "riding another creature is no shelter from this one");
+
+            world.fight(STRIKE, "zombie", List.of("foe:hold-5", "foe:hold-5", "wait-100", "foe:hold-5"));
+            assertEquals(List.of("foe:hold-5"), world.refused, "what is held is not held again, until that has run out");
+            assertEquals(List.of("spared, strikes", "struck, strikes"), world.fight(STRIKE, "zombie", List.of("foe:hold-30", "look", "until-next", "look")), "a hold on one creature does not keep the next one busy");
+            assertEquals(List.of("spared, cannot", "struck, strikes"), world.fight(STRIKE, "zombie", List.of("foe:toss-up-5", "look", "next", "look")), "nor does a throw of one keep the next one away");
+        }
+    }
+
+    /** A likeness draws what is after the holder from within sixteen blocks of itself, and what it drew stays after it. */
+    @Test void aLikenessDrawsWhatIsNearItAndNothingElse() {
+        try (var world = quiet()) {
+            assertEquals(List.of("spared, strikes", "spared, strikes", "struck, strikes"), world.fight(SNEAK, "zombie", List.of("lure-10", "look", "wait-199", "look", "wait-1", "look")), "one left where they stand keeps the creature busy while it stands");
+            assertEquals(List.of("spared, strikes", "struck, strikes"), world.fight(SNEAK, "zombie", List.of("lure-20", "lure-2", "wait-39", "look", "wait-1", "look")), "a new likeness takes the old one's place, also when it lasts shorter");
+            assertEquals(List.of("struck, strikes", "struck, strikes", "spared, strikes"), world.fight(SNEAK, "zombie", List.of("far:40:lure-20", "look", "walk-10", "walk-10", "look", "walk-4", "look")), "one forty blocks off draws nothing until the fight comes within sixteen of it");
+            assertEquals(List.of("spared, strikes"), world.fight(SNEAK, "zombie", List.of("lure-20", "walk-10", "walk-10", "walk-10", "look")), "and what was drawn stays after it however far they go");
+            assertEquals(List.of("struck, strikes"), world.fight(SNEAK, "zombie", List.of("lure-20", "walk-10", "walk-10", "walk-10", "next", "look")), "which the next creature was not");
+            assertEquals(List.of("spared, strikes", "struck, strikes"), world.fight(SNEAK, "zombie", List.of("lure-20", "walk-10", "walk-10", "walk-10", "look", "blow", "look")), "unless they strike it, which turns it on them");
+            assertEquals(List.of("spared, strikes"), world.fight(SNEAK, "zombie", List.of("lure-20", "blow", "look")), "until the likeness draws it again, near by at once");
+            assertEquals(List.of("spared, strikes"), world.fight(SNEAK, "slime", List.of("lure-20", "walk-10", "walk-10", "walk-10", "blow", "look")), "but for a slime, which goes for no one because of a blow");
+            assertEquals(List.of("spared, strikes"), world.fight(SNEAK, "zombie", List.of("lure-20", "next", "look")), "unless it comes at them near the likeness");
+            assertEquals(List.of("struck, strikes"), world.fight(SNEAK, "zombie", List.of("lure-20", "far:40:lure-20", "look")), "a new one further off has drawn nothing yet");
+            assertEquals(List.of(), world.refused);
+            world.fight(SNEAK, "zombie", List.of("far:60:lure-10"));
+            assertEquals(List.of("far:60:lure-10"), world.refused, "none is set up further than 48 blocks off");
+        }
+    }
+
+    /** What a player does besides, and what a creature does to them, in turns as a run has them. */
+    @Test void aRunFollowsTheSameRulesTurnByTurn() {
+        try (var world = quiet()) {
+            String deeds = "deeds-1500";
+            assertEquals(List.of("jumps, sneaks, eats, makes, strikes, is struck, lands"), world.fight(STRIKE, "zombie", List.of(deeds, "did")), "left alone everything comes about");
+            assertEquals(List.of("jumps, sneaks, eats, makes, strikes, lands"), world.fight(STRIKE, "zombie", List.of("foe:hold-30", deeds, "did")), "a held creature strikes nobody");
+            assertEquals(List.of("jumps, sneaks, eats, makes, lands"), world.fight(STRIKE, "zombie", List.of("foe:toss-up-5", deeds, "did")), "one that was thrown up neither strikes nor is struck");
+            assertEquals(List.of("sneaks, eats, makes, strikes, is struck"), world.fight(JUMP, "zombie", List.of("hold-30", deeds, "did")), "whoever hangs in the air jumps nowhere and lands nowhere, and fights on");
+            assertEquals(List.of("sneaks, eats, makes"), world.fight(SNEAK, "zombie", List.of("give-levitation-30", "wait-100", deeds, "did")), "whoever has floated up is out of the fight too");
+            assertEquals(List.of("sneaks, eats, makes, shoots"), world.fight(SNEAK, "zombie", List.of("bow", "give-levitation-30", "wait-100", deeds, "did")), "but with a bow");
+            assertEquals(List.of(""), world.fight(SNEAK, "zombie", List.of("there:view-30", deeds, "did")), "a spectator does nothing, and nothing happens to them");
+            assertEquals(List.of(""), world.fight(SNEAK, "zombie", List.of("slain", "there:view-30", deeds, "did", "look")).subList(0, 1), "nor does anything come at them");
+
+            assertEquals(List.of("sneaks, eats, makes, strikes, is struck"), world.fight(SHOOT, "zombie", List.of("shot:hitch-5", deeds, "did")), "whoever sits on something jumps nowhere and lands nowhere either");
+
+            assertEquals("took 5.0", world.fight(SNEAK, "zombie", List.of("slain", "give-levitation-10", "wait-165", "turns-1")).getFirst(), "a float that has run out ends in a landing at the next turn");
+            assertNotEquals(List.of("moved 0.0"), world.fight(SNEAK, "zombie", List.of("slain", "goes", "where")), "left alone they go on");
+            assertEquals(List.of("moved 0.0"), world.fight(JUMP, "zombie", List.of("slain", "hold-10", "goes", "where")), "whoever hangs goes nowhere");
+            assertEquals(List.of("moved 0.0"), world.fight(SNEAK, "zombie", List.of("slain", "there:view-10", "goes", "where")), "nor does a spectator");
+            world.fight(SNEAK, "zombie", List.of("slain", "goes", "wait-40", "goes", "wait-40", "goes", "wait-40", "goes", "wait-40", "recall-4"));
+            assertEquals(List.of(), world.refused, "where they stood is remembered turn by turn");
+            world.fight(CLICK, "zombie", List.of("slain", "perch-60", "goes", "perch-60"));
+            assertEquals(List.of(), world.refused, "whoever goes on has got up from their seat");
+
+            assertEquals(List.of("on the ground", "in the air", "on the ground", "in the air", "in the air", "on the ground"),
+                    world.fight(JUMP, "zombie", List.of("air", "hold-2", "air", "wait-41", "air", "give-levitation-2", "wait-1", "air", "wait-39", "air", "wait-1", "air")),
+                    "in the air is whoever hangs and whoever floats, from the tick after they were made to");
+        }
+    }
+
+    /** Group B4: a float is in reach until it is over the creature's head, and ends in a landing from as high as it took them. */
+    @Test void whoeverFloatsIsInReachAtFirstAndComesDownFromAsHighAsItTookThem() {
+        try (var world = quiet()) {
+            double v = 0, h = 0; int over = 0;
+            for (int tick = 1; tick <= 200; tick++) { v = (v + (0.05 - v) * 0.2) * 0.98; h += v; if (over == 0 && h >= 1.95) over = tick; if (tick > 20) assertEquals(h, ModeledWorld.risen(tick), 0.02, "as high as the game's own arithmetic has it, tick " + tick); }
+            assertEquals(47, over, "over a zombie's head after so many ticks");
+            assertTrue(ModeledWorld.risen(46) < 1.95 && ModeledWorld.risen(47) >= 1.95);
+
+            assertEquals(List.of("struck, strikes", "struck, strikes", "spared, strikes", "spared, strikes", "spared, cannot", "shoots", "spared, cannot", "struck, strikes"),
+                    world.fight(SNEAK, "zombie", List.of("give-levitation-10", "look", "wait-46", "look", "wait-1", "look", "wait-18", "look", "wait-1", "look", "aim", "wait-134", "look", "wait-1", "look")),
+                    "struck until they are over its head, striking as far down as a blade reaches, and an arrow always");
+            assertEquals(List.of("struck, strikes", "spared, strikes", "spared, strikes", "spared, cannot"), world.fight(SNEAK, "enderman", List.of("give-levitation-10", "wait-67", "look", "wait-1", "look", "wait-18", "look", "wait-1", "look")), "a tall one reaches higher");
+            assertEquals(List.of("struck, strikes", "spared, strikes", "spared, strikes", "spared, cannot"), world.fight(SNEAK, "spider", List.of("give-levitation-10", "wait-23", "look", "wait-1", "look", "wait-18", "look", "wait-1", "look")), "a low one less");
+            assertEquals(List.of("struck, strikes", "spared, strikes", "spared, strikes", "spared, cannot", "shoots", "spared, cannot", "struck, strikes"),
+                    world.fight(STRIKE, "zombie", List.of("foe:give-levitation-10", "wait-43", "look", "wait-1", "look", "wait-49", "look", "wait-1", "look", "aim", "wait-106", "look", "wait-1", "look")), "a creature made to float strikes until it is over their head");
+
+            assertEquals(List.of("took 0.0", "took 5.0", "took 0.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-200", "down", "wait-1", "down", "down")),
+                    "ten seconds take them 8.9 blocks up, and the game takes the whole blocks over three, once");
+            assertEquals(List.of("took 0.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-4", "wait-81", "down")), "3.5 blocks hurt nobody");
+            assertEquals(List.of("died"), world.fight(SNEAK, "zombie", List.of("give-levitation-30", "wait-601", "down")), "thirty seconds are 27 blocks");
+            assertEquals(List.of("took 0.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "give-slow_falling-30", "wait-201", "down")), "what spares any landing spares this one");
+            assertEquals(List.of("took 0.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-150", "soar-5", "wait-51", "down")),
+                    "a glide begun while floating brings them to the ground, and the float starts again from there");
+            assertEquals(List.of(), world.refused);
+            assertEquals(List.of("spared, cannot", "struck, strikes"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-190", "hold-5", "wait-20", "look", "wait-80", "look")), "whoever hangs there when a float runs out is as high as before for as long as they hang");
+            assertEquals(List.of("took 0.0", "took 3.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-150", "hold-5", "wait-60", "down", "wait-41", "down")), "whoever hangs in the air is not lifted, and comes down when they no longer hang");
+            assertEquals(List.of("took 1.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-50", "hold-5", "wait-151", "down")), "and is lifted again if the float goes on");
+            assertEquals(List.of("took 0.0", "took 3.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-150", "there:view-2", "wait-60", "down", "wait-10", "down")), "and so with whoever looks from elsewhere: they are put back where they were");
+            assertEquals(List.of("took 3.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-150", "hold-5", "wait-1", "there:view-2", "wait-71", "down")), "whoever hangs is let down before they look from elsewhere");
+            for (var taken : List.of(List.of("wait-150", "far:6:put-10"), List.of("wait-150", "on:ON_STRIKE", "foe:swap"), List.of("walk-4", "walk-4", "walk-4", "wait-30", "recall-4"), List.of("wait-150", "on:ON_STRIKE", "foe:ride-2"))) {
+                var steps = new java.util.ArrayList<>(List.of("give-levitation-10")); steps.addAll(taken); steps.addAll(List.of("wait-51", "down"));
+                assertEquals(List.of("took 0.0"), world.fight(SNEAK, "zombie", steps), "whoever is taken to the ground floats from there: " + taken);
+                assertEquals(List.of(), world.refused);
+            }
+            // Blocks up after so many ticks of a float: 4.4 after 100, 5.7 after 130, 6.6 after 150, 8.9 after 200.
+            assertEquals(List.of("took 0.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-10", "on:ON_STRIKE", "foe:ride-5", "wait-191", "down")), "nobody floats out of a saddle");
+            assertEquals(List.of("took 2.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-50", "on:ON_STRIKE", "foe:ride-10", "wait-20", "sneak", "wait-131", "down")), "until they get off");
+            assertEquals(List.of("took 2.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-50", "on:ON_STRIKE", "foe:ride-10", "wait-20", "slain", "wait-131", "down")), "or the creature under them is gone");
+            assertEquals(List.of("took 3.0"), world.fight(STRIKE, "zombie", List.of("give-levitation-10", "foe:follow-10", "wait-20", "slain", "wait-181", "down")), "whose eyes come home with the creature's end are lifted from then on");
+            assertEquals(List.of("took 4.0"), world.fight(SHOOT, "zombie", List.of("give-levitation-9", "shot:hitch-5", "wait-181", "down")), "nobody floats off a shot they ride");
+            assertEquals(List.of("took 5.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-15", "wait-50", "hold-2", "wait-50", "there:view-2", "wait-201", "down")), "one time of being kept still does not make the other forgotten");
+            assertEquals(List.of("took 2.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-5", "wait-90", "hold-5", "wait-105", "give-levitation-5", "wait-101", "down")), "whoever hung when a float ran out falls only from then on, and the next one lifts them from there");
+            assertEquals(List.of("took 6.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-5", "wait-90", "hold-10", "wait-20", "give-levitation-15", "wait-301", "down")), "one begun while they still hang lifts them when they no longer do");
+            assertEquals(List.of("took 5.0"), world.fight(JUMP, "zombie", List.of("hold-30", "dies", "give-levitation-10", "wait-201", "down")), "whoever comes back from death hangs no more");
+            // Several things may keep them still, one after another or at once, and each ends for itself (found by the third reader).
+            assertEquals(List.of("took 0.0"), world.fight(STRIKE, "zombie", List.of("give-levitation-10", "foe:ride-5", "wait-110", "hold-5", "sneak", "wait-101", "down")), "a sneak ends no hang, whatever they rode before");
+            assertEquals(List.of("took 7.0"), world.fight(STRIKE, "zombie", List.of("give-levitation-20", "foe:follow-2", "wait-100", "hold-5", "wait-10", "slain", "wait-291", "down")), "nor does the end of a creature their eyes went along with long ago");
+            assertEquals(List.of("took 3.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-150", "hold-5", "wait-110", "there:view-2", "wait-71", "down")), "being kept still after the float ran out takes nothing off it");
+            assertEquals(List.of("took 4.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-15", "wait-10", "there:view-5", "hold-2", "wait-291", "down")), "of two at once the longer counts, and nothing counts twice");
+            assertEquals(List.of("on the ground"), world.fight(JUMP, "zombie", List.of("there:view-2", "hold-10", "wait-71", "air")), "a hang that begins under a view ends with it");
+            assertEquals(List.of("took 0.0"), world.fight(CLICK, "zombie", List.of("perch-60", "give-levitation-10", "wait-201", "down")), "nobody floats off a seat");
+            assertEquals(List.of("took 5.0"), world.fight(CLICK, "zombie", List.of("perch-60", "give-levitation-15", "wait-100", "hurt", "wait-201", "down")), "until they are hurt out of it");
+            assertEquals(List.of("took 0.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-190", "hold-5", "wait-20", "far:6:put-10", "wait-100", "down")), "whoever is taken to the ground while they still hang has no landing left");
+            assertEquals(List.of("took 5.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-260", "far:6:put-10", "down")), "whoever had come down before has had theirs");
+            for (var ends : List.of(List.of("far:6:put-10"), List.of("on:ON_STRIKE", "foe:swap"), List.of("on:ON_SHOOT", "shot:hitch-5", "wait-21"), List.of("on:ON_STRIKE", "foe:ride-2", "wait-41"))) {
+                var steps = new java.util.ArrayList<>(List.of("hold-10", "air")); steps.addAll(ends); steps.add("air");
+                assertEquals(List.of("in the air", "on the ground"), world.fight(JUMP, "zombie", steps), "whoever is taken elsewhere hangs no more: " + ends);
+                assertEquals(List.of(), world.refused);
+            }
+            assertEquals(List.of("in the air"), world.fight(JUMP, "zombie", List.of("hold-10", "on:ON_SHOOT", "shot:hitch-5", "wait-21", "on:ON_JUMP", "hold-5", "air")), "whoever was let down for a ride on their shot may be hung up again after it");
+            assertEquals(List.of(), world.refused);
+
+            assertEquals(List.of("took 5.0", "took 5.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-300", "give-levitation-10", "wait-1", "down", "wait-200", "down")), "made to float again once they were down: that landing is not forgotten, and the new one is from the ground");
+            assertEquals(List.of("took 0.0", "took 6.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-203", "give-levitation-2", "wait-1", "down", "wait-40", "down")), "made to float again while they fell: the game forgets that fall, and they go on from where they were");
+            // The same by the game's own arithmetic, a tick at a time, which moves a body first and then changes its
+            // pace: ten seconds up, a fall, and up again. And so for one who hung there when the float ran out. The world's
+            // estimate is good to a tenth of a block, so what ends within that of a whole one is left out (8 ticks, 7.92).
+            for (boolean hung : new boolean[] {false, true}) for (int falls : List.of(1, 3, 6, 10)) {
+                double y = 0, pace = 0;
+                for (int tick = 0; tick < (hung ? 190 : 200); tick++) { y += pace; pace = (pace + (0.05 - pace) * 0.2) * 0.98; }
+                if (hung) pace = 0;
+                for (int tick = 0; tick < falls; tick++) { y += pace; pace = (pace - 0.08) * 0.98; }
+                for (int tick = 0; tick < 100; tick++) { y += pace; pace = (pace + (0.05 - pace) * 0.2) * 0.98; }
+                var again = world.fight(SNEAK, "zombie", hung ? List.of("give-levitation-10", "wait-190", "hold-2", "wait-" + (40 + falls), "give-levitation-5", "wait-101", "down")
+                        : List.of("give-levitation-10", "wait-" + (200 + falls), "give-levitation-5", "wait-101", "down"));
+                assertEquals(List.of("took " + Math.floor(y - 3)), again, (hung ? "hung, then" : "afloat, then") + " after falling for " + falls + " ticks they are " + y + " blocks up in the end");
+            }
+        }
+    }
+
+    /** Group C2 and what is given to a creature or taken after one. */
+    @Test void whatIsGivenOrLentIsGivenAsTheGameGivesIt() {
+        try (var world = quiet()) {
+            world.fight(STRIKE, "zombie", List.of("foe:give-glowing-10", "foe:give-glowing-10", "foe:give-glowing-20"));
+            assertEquals(List.of("foe:give-glowing-10"), world.refused, "an effect on a creature is not given again unless it would last longer");
+            assertEquals(List.of("took 6.0"), world.fight(STRIKE, "zombie", List.of("land")));
+            assertEquals(List.of("took 5.0"), world.fight(STRIKE, "slime", List.of("foe:mimic-30", "land")), "a slime lends a higher jump, which is one more block of safe fall");
+            assertEquals(List.of(), world.refused);
+            assertEquals(List.of("took 6.0"), world.fight(STRIKE, "spider", List.of("foe:mimic-30", "land")), "a spider lends eyes for the dark");
+            assertEquals(List.of(), world.refused);
+            assertEquals(List.of("took 6.0"), world.fight(STRIKE, "zombie", List.of("foe:mimic-30", "land")));
+            assertEquals(List.of("foe:mimic-30"), world.refused, "a zombie has nothing to lend, and nothing is done or paid for");
+            world.fight(STRIKE, "slime", List.of("foe:mimic-30", "foe:mimic-30", "foe:mimic-40"));
+            assertEquals(List.of("foe:mimic-30"), world.refused, "what is lent is an effect like any other: not given again unless it would last longer");
+        }
+    }
+
+    /** Group C1: whoever looks from elsewhere is a spectator. */
+    @Test void whoeverLooksFromElsewhereIsOutOfTheFightForAsLongAsTheyLook() {
+        try (var world = quiet()) {
+            assertEquals(List.of("spared, cannot", "cannot", "spared, cannot", "struck, strikes"),
+                    world.fight(SNEAK, "zombie", List.of("there:view-10", "look", "aim", "wait-229", "look", "wait-1", "look")), "for what it lasts and the thirty ticks of the eyes' way out and back");
+            assertEquals(List.of("spared, cannot", "spared, cannot", "struck, strikes"), world.fight(STRIKE, "zombie", List.of("foe:follow-5", "look", "wait-129", "look", "wait-1", "look")), "going along with a creature is looking from elsewhere");
+            assertEquals(List.of("spared, cannot", "struck, strikes"), world.fight(STRIKE, "zombie", List.of("foe:follow-20", "next", "wait-29", "look", "wait-1", "look")), "until thirty ticks after it is no more");
+            world.fight(STRIKE, "zombie", List.of("foe:follow-5", "foe:follow-5", "there:view-5", "wait-130", "foe:follow-5"));
+            assertEquals(List.of("foe:follow-5", "there:view-5"), world.refused, "and is refused to whoever looks from elsewhere already");
+            assertEquals(List.of("spared, cannot", "struck, strikes"), world.fight(SHOOT, "zombie", List.of("shot:follow-20", "wait-49", "look", "wait-1", "look")), "with a shot, until thirty ticks after it has come to rest");
+            assertEquals(List.of("spared, cannot", "struck, strikes"), world.fight(SHOOT, "zombie", List.of("shot:follow-2", "wait-49", "look", "wait-1", "look")));
+
+            world.wears(4, "on_sneak tell holder.do-hush-3");
+            int had = world.done.size();
+            world.fight(SNEAK, "zombie", List.of("sneak"));
+            assertEquals(had + 1, world.done.size(), "what they wear answers what they do");
+            world.fight(SNEAK, "zombie", List.of("there:view-10", "sneak"));
+            assertEquals(had + 1, world.done.size(), "but does nothing while they look from elsewhere");
+
+            world.wears(4, "on_hurt tell holder.do-hush-3");
+            had = world.done.size();
+            world.fight(SNEAK, "zombie", List.of("struck"));
+            assertEquals(had + 1, world.done.size(), "one worn thing answers a blow");
+            world.wears(2, "on_hurt tell target.do-follow-5");
+            assertEquals(List.of("spared, cannot"), world.fight(SNEAK, "zombie", List.of("struck", "look")), "another that answers first makes them a spectator");
+            assertEquals(had + 2, world.done.size(), "and then the first does nothing any more");
+        }
+    }
+
+    /** Group A: what the plugin refuses is not done here, so it is not paid for or counted. */
+    @Test void whatThePluginRefusesIsNotDoneInTheTestWorld() {
+        try (var world = quiet()) {
+            // What lasts is not done again while it lasts: each is refused the second time and done again once it has run out.
+            record Lasting(obtuseloot.abilities.AbilityTrigger on, String act, int ticks) { }
+            for (var lasting : List.of(new Lasting(SNEAK, "lantern-10-20", 400), new Lasting(SNEAK, "sky-x-20", 400), new Lasting(SNEAK, "hush-10", 200), new Lasting(SNEAK, "tint-x-10", 200),
+                    new Lasting(SNEAK, "reach-3-10", 200), new Lasting(SNEAK, "vantage-4-20", 400), new Lasting(SNEAK, "slide-x-5", 100), new Lasting(SNEAK, "stride-1-10", 200),
+                    new Lasting(SNEAK, "far:3:window-6-narrow-5", 105), new Lasting(CLICK, "perch-60", 1200), new Lasting(STRIKE, "foe:slide-x-5", 100), new Lasting(STRIKE, "foe:weight-x-5", 100),
+                    new Lasting(STRIKE, "foe:gauge-10", 200), new Lasting(STRIKE, "foe:tether-5-10", 200), new Lasting(STRIKE, "foe:ride-10", 200), new Lasting(STRIKE, "foe:carry-30", 600))) {
+                world.fight(lasting.on(), "zombie", List.of(lasting.act(), lasting.act()));
+                assertEquals(List.of(lasting.act()), world.refused, lasting.act() + " twice");
+                world.fight(lasting.on(), "zombie", List.of(lasting.act(), "wait-" + (lasting.ticks() - 1), lasting.act()));
+                assertEquals(List.of(lasting.act()), world.refused, lasting.act() + " a tick before it has run out");
+                world.fight(lasting.on(), "zombie", List.of(lasting.act(), "wait-" + lasting.ticks(), lasting.act()));
+                assertEquals(List.of(), world.refused, lasting.act() + " once it has run out");
+            }
+            world.fight(STRIKE, "zombie", List.of("foe:gauge-10", "other:gauge-10", "foe:tether-5-10", "other:tether-5-10", "foe:tether-5-10", "foe:slide-x-5", "other:slide-x-5", "foe:weight-x-5", "other:weight-x-5", "foe:hold-5", "other:hold-5"));
+            assertEquals(List.of(), world.refused, "what is one to a creature is done to another at once, and one rope lets the first go");
+            world.fight(STRIKE, "zombie", List.of("foe:carry-30", "other:carry-30"));
+            assertEquals(List.of("other:carry-30"), world.refused, "shoulders carry one");
+            world.fight(SNEAK, "zombie", List.of("far:3:window-6-narrow-5", "far:4:window-6-narrow-5"));
+            assertEquals(List.of("far:4:window-6-narrow-5"), world.refused, "one window to a holder, whatever it is behind");
+            world.fight(STRIKE, "zombie", List.of("foe:window-6-narrow-20", "next", "foe:window-6-narrow-20"));
+            assertEquals(List.of("foe:window-6-narrow-20"), world.refused, "also when what it was behind is gone");
+
+            // What ends early.
+            world.fight(STRIKE, "zombie", List.of("foe:carry-30", "hurt", "foe:carry-30"));
+            assertEquals(List.of(), world.refused, "a hurt sets down what is carried");
+            world.fight(CLICK, "zombie", List.of("perch-60", "hurt", "perch-60"));
+            assertEquals(List.of(), world.refused, "and gets them off their seat");
+            world.fight(STRIKE, "zombie", List.of("foe:carry-30", "sneak", "foe:carry-30", "sneak", "foe:ride-10", "sneak", "foe:ride-10", "sneak", "on:ON_BLOCK_INSPECT", "perch-60", "sneak", "perch-60"));
+            assertEquals(List.of(), world.refused, "so does a sneak, and off what they ride");
+            assertEquals(List.of("spared, strikes", "struck, strikes"), world.fight(SNEAK, "zombie", List.of("lantern-10-20", "lure-20", "on:ON_STRIKE", "foe:give-levitation-10", "on:ON_SNEAK", "walk-4", "walk-4", "walk-4", "look", "dies", "look", "lantern-10-20", "recall-4")), "a death ends what was done to them and to what they fought");
+            assertEquals(List.of("recall-4"), world.refused, "and nothing from before it is remembered");
+            assertEquals(List.of("took 0.0"), world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-300", "give-levitation-10", "dies", "wait-1", "down")), "nor is a landing owed after it");
+
+            // Whoever sits on something, and what sits on them.
+            world.fight(STRIKE, "zombie", List.of("foe:ride-10", "push-up-3", "far:6:put-10", "there:view-5", "foe:follow-5", "foe:carry-30", "other:swap", "other:ride-10", "on:ON_JUMP", "hold-5", "soar-5", "on:ON_BLOCK_INSPECT", "camp-5", "perch-60", "wait-200", "push-up-3", "camp-5"));
+            assertEquals(List.of("push-up-3", "far:6:put-10", "there:view-5", "foe:follow-5", "foe:carry-30", "other:swap", "other:ride-10", "hold-5", "soar-5", "camp-5", "perch-60"), world.refused,
+                    "a rider is not thrown, taken elsewhere, hung up, swapped, given a glide, other eyes or another seat, makes no camp, and a mount is not lifted");
+            world.fight(STRIKE, "zombie", List.of("foe:carry-30", "foe:toss-up-3", "foe:swap", "foe:hold-5", "foe:tether-5-10", "foe:ride-10", "other:swap", "push-up-3"));
+            assertEquals(List.of("foe:toss-up-3", "foe:swap", "foe:hold-5", "foe:tether-5-10", "foe:ride-10"), world.refused, "what is on the shoulders is not thrown, swapped with, held, tied or ridden; its carrier may still be swapped with another and thrown");
+            world.fight(CLICK, "zombie", List.of("walk-4", "walk-4", "walk-4", "perch-60", "push-up-3", "recall-4"));
+            assertEquals(List.of("push-up-3", "recall-4"), world.refused, "nor is whoever sits");
+            world.fight(CLICK, "zombie", List.of("walk-4", "walk-4", "walk-4", "perch-60", "sneak", "push-up-3", "recall-4"));
+            assertEquals(List.of(), world.refused, "until they get up");
+
+            // Each for its own reason.
+            world.fight(STRIKE, "zombie", List.of("foe:stride-1-10", "stride-1-10"));
+            assertEquals(List.of("foe:stride-1-10"), world.refused, "a higher step is never put on what hunts players");
+            for (String big : List.of("spider", "enderman", "slime")) { world.fight(STRIKE, big, List.of("foe:carry-30")); assertEquals(List.of("foe:carry-30"), world.refused, "a " + big + " is more than shoulders take"); }
+            world.fight(SNEAK, "zombie", List.of("hold-5"));
+            assertEquals(List.of("hold-5"), world.refused, "nobody is hung up from the ground");
+            world.fight(SNEAK, "zombie", List.of("give-levitation-10", "hold-5"));
+            assertEquals(List.of("hold-5"), world.refused, "nor by a float that has yet to begin");
+            world.fight(STRIKE, "zombie", List.of("give-levitation-10", "foe:ride-5", "wait-20", "sneak", "hold-5", "wait-1", "hold-5"));
+            assertEquals(List.of("hold-5"), world.refused, "or to lift them out of the saddle they have just left");
+            world.fight(JUMP, "zombie", List.of("hold-10", "far:6:put-10", "hold-5"));
+            assertEquals(List.of("hold-5"), world.refused, "nor again before its time is up, though they were taken elsewhere meanwhile");
+            world.fight(SNEAK, "zombie", List.of("give-levitation-10", "wait-1", "hold-5", "hold-5", "wait-100", "on:ON_JUMP", "hold-5"));
+            assertEquals(List.of("hold-5"), world.refused, "one that has begun will do, or a jump; and whoever hangs already is not hung up again");
+            assertEquals(List.of("moved 3.0"), world.fight(SNEAK, "zombie", List.of("far:9:push-to-3", "where")), "a throw toward a thing goes as far as it is good for");
+            assertEquals(List.of("moved 2.0"), world.fight(SNEAK, "zombie", List.of("far:2:push-to-3", "where")), "and no further than the thing");
+            assertEquals(List.of("moved 9.0"), world.fight(SNEAK, "zombie", List.of("far:9:push-over-3", "where")), "one over it is measured by the way there");
+            world.fight(SNEAK, "zombie", List.of("soar-5"));
+            assertEquals(List.of("soar-5"), world.refused, "nobody glides off the ground");
+            world.fight(JUMP, "zombie", List.of("push-up-3", "soar-5", "push-up-3"));
+            assertEquals(List.of("push-up-3"), world.refused, "a glider is not thrown out of the glide");
+
+            world.fight(SHOOT, "zombie", List.of("shot:hitch-5", "shot:hitch-5", "shot:follow-5"));
+            assertEquals(List.of("shot:hitch-5", "shot:follow-5"), world.refused, "whoever is on a shot is not put on it again, nor given other eyes");
+            world.fight(obtuseloot.abilities.AbilityTrigger.ON_PROJECTILE_LAND, "zombie", List.of("shot:hitch-5"));
+            assertEquals(List.of("shot:hitch-5"), world.refused, "nor on one that is landing");
+            assertEquals(List.of("moved 4.0"), world.fight(SHOOT, "zombie", List.of("shot:hitch-5", "wait-20", "miss", "where")), "they are set down where the shot comes to rest");
+            assertEquals(List.of("moved 0.0"), world.fight(SHOOT, "zombie", List.of("wait-20", "miss", "where")), "which moves nobody who is not on it");
+
+            world.fight(SNEAK, "zombie", List.of("recall-4"));
+            assertEquals(List.of("recall-4"), world.refused, "nothing is remembered yet");
+            assertEquals(List.of("moved 12.0", "moved 0.0", "spared, cannot"), world.fight(SNEAK, "zombie", List.of("walk-4", "walk-4", "walk-4", "where", "recall-4", "where", "look", "recall-4")),
+                    "the way back takes them to where they stood, out of reach for an exchange");
+            world.fight(SNEAK, "zombie", List.of("walk-4", "walk-4", "walk-4", "recall-3", "recall-4"));
+            assertEquals(List.of("recall-4"), world.refused, "and empties the memory");
+            assertEquals(List.of("moved 4.0"), world.fight(SNEAK, "zombie", List.of("walk-4", "walk-4", "walk-4", "recall-3", "where")), "three seconds back is one turn back");
+            world.fight(SNEAK, "zombie", List.of("walk-0", "walk-0", "walk-0", "recall-4"));
+            assertEquals(List.of("recall-4"), world.refused, "whoever stood still has no way back to take");
+            world.fight(SNEAK, "zombie", List.of("walk-4", "walk-4", "recall-15"));
+            assertEquals(List.of("recall-15"), world.refused, "nor is there one from before what is remembered");
+
+            world.fight(SNEAK, "zombie", List.of("window-12-wide-5", "far:20:window-3-narrow-5", "far:6:window-3-narrow-5"));
+            assertEquals(List.of("window-12-wide-5", "far:20:window-3-narrow-5"), world.refused, "a window needs a wall: none before a level look, and the ground behind a thing only where the line reaches it");
+            world.fight(SNEAK, "zombie", List.of("far:20:window-3-wide-5"));
+            assertEquals(List.of(), world.refused, "the wide one has the ground under its line at once");
+            world.fight(STRIKE, "zombie", List.of("foe:window-3-narrow-5", "foe:window-4-narrow-5"));
+            assertEquals(List.of("foe:window-3-narrow-5"), world.refused, "behind a creature the line starts from the middle of its body");
+            world.fight(STRIKE, "enderman", List.of("foe:window-12-narrow-5", "foe:window-5-wide-5", "foe:window-6-wide-5"));
+            assertEquals(List.of("foe:window-12-narrow-5", "foe:window-5-wide-5"), world.refused, "which for a tall one is nearly level with their eyes");
+            for (var up : List.of(SHOOT, obtuseloot.abilities.AbilityTrigger.ON_PROJECTILE_APEX)) { world.fight(up, "zombie", List.of("shot:window-12-wide-5")); assertEquals(List.of("shot:window-12-wide-5"), world.refused, "and behind a shot in the air there is only sky"); }
+        }
+    }
+
     /**
      * One ability opens one bench and pays for one, in the test world as in the plugin (2026-12-28). The first mirror
      * of that rule asked by the act's name, which is another here than on a server, and so never held; nothing drove

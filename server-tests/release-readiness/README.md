@@ -3113,3 +3113,50 @@ split.
 
 The 462 are the 442 of round 20 and the twenty checks R21-1 to R21-9, R21-10 to R21-15 and R21-20 to R21-24. The
 guards runs gained G20 (three checks each). Nothing failed anywhere.
+
+## Round 22 (R22-1 and R22-2; added 2026-12-29, before their first run)
+
+No new act. The evolution test world was read against the plugin act by act (`docs/open-ended-evolution.md`), and two
+small faults of the plugin itself came to light on the way: both acts were paid for at a moment at which the game lets
+them do nothing. These checks hold their fixes, and each was run on the build before its fix as a control, where it
+has to fail.
+
+| check | what it holds |
+| --- | --- |
+| R22-1 | a ride on one's own shot (`hitch`) asked for by an ability that answers the shot's landing: the shot lands, nobody gets on it at any of 25 looks, the holder is where they stood, and the item does not rest |
+| R22-2 | a hang in the air (`hold`) at a crouch: on the ground nothing happens and the item does not rest; three blocks up the same crouch hangs the holder at flying speed 0, the item rests, and after its two seconds they no longer fly |
+
+What these cannot show: what a player's own game does with a hang begun on the ground. That it ends such a flight at
+once is known from the game's rules and from the plugin's own handling of it (`Stage.onStopFlying`), not seen: the test client
+goes on flying until it says otherwise, which is why the control's holder "flies" on the ground.
+
+### 2026-12-29: the first runs
+
+- **R22-1, first run: a mistake of the script.** It failed on the build with the fix and on the one before: the other
+  test player stood in the line of the shot, which struck them and never landed (`play-yaml-r22-first-run-landing-shot`,
+  `play-yaml-r22-control-on-round-21`). The shooter was moved to where nobody is in the way, with a dated note in the script.
+- **R22-1, second run:** on round 21's build it fails as it must: the shot landed, the item rested and the holder stood
+  where they had (`play-yaml-r22-second-control-on-round-21`). With the fix it passes, 2 of 2
+  (`play-yaml-r22-second-run-landing-shot`).
+- **R22-2, first run:** on the build with only the first fix it fails as it must: the item rested after a crouch on the
+  ground (`play-yaml-r22-control-hold-before-its-fix`). With the fix it passes, with R22-1 beside it 3 of 3
+  (`play-yaml-r22-hold-after-its-fix`).
+- The earlier checks of a ride (R12-1, R12-2, R12-6) passed on the build with the first fix.
+
+### 2026-12-29: the whole kit on the final build of round 22
+
+One build, nothing running beside it. Between the first and the last file of the play run on files lie 2,552 seconds
+(round 21's run: 2,566 by the same measure), against a limit of 3,000.
+
+| Run | Result |
+|---|---|
+| play, files | 464 of 464, restart 8 of 8 |
+| storage, files | passed |
+| play, SQLite | 464 of 464, restart 8 of 8 |
+| storage, SQLite | passed |
+| play, MySQL | 464 of 464, restart 8 of 8 |
+| storage, MySQL | passed |
+| guards beside WorldGuard | 66 of 66, restart 8 of 8 |
+| guards beside GriefPrevention | 63 of 63, restart 8 of 8 |
+
+The 464 are the 462 of round 21 and R22-1 and R22-2. Nothing failed anywhere.

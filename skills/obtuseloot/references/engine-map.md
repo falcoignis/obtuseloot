@@ -293,11 +293,15 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
 - **Any line can come by any verb** (`AbilityRegistry.skills`, since the first server run): the verbs are offered to
   every `SenseMutation` beside what the line's own base abilities do. `withoutVerbs()` leaves them out for a world that
   cannot bring about what they do; `ModeledWorld` uses it until it models them.
-- **What the test world lets the verbs do** (`ModeledWorld.verb`, test code; 2026-12-28): thirteen of the 33 earn
-  something there (push, toss, put, recall, lure, tether, carry, hold, give in a fight or by an effect; soar, bounce
-  and a lighter weight at a hard landing, `ModeledWorld.falls`; beacon shows the way to a wanted thing as words do,
-  `ModeledWorld.shows`). The other twenty are places on an item that do nothing it counts. A new verb is given what it physically does there when it is added, wherever the test world has
-  the means, and that is written into `docs/open-ended-evolution.md` before the next registered run. A hard landing
+- **What the test world lets the verbs do** (`ModeledWorld.verb`, test code; corrected 2026-12-29 after every act was
+  read against the plugin and the game): push, toss, put, recall, lure, give, ride, view, follow and a hold on a
+  creature can change a fight; soar, bounce, a lighter weight and what some creatures lend (mimic) a hard landing
+  (`ModeledWorld.falls`); beacon shows the way to a wanted thing as words do (`ModeledWorld.shows`). A tie, a carry and
+  a hang in the air earned safety there until that day which the game does not give. What the plugin refuses is not
+  done there either (`refused`, and the test hook `fight`, a small script of steps, to look at a rule by itself).
+  Times a holder is kept still are kept one by one (`Player.stills`): folded into one they got in each other's way.
+  The other verbs are places on an item that do nothing it counts. A new verb is given what it physically does there
+  when it is added, wherever the test world has the means, and that is written into `docs/open-ended-evolution.md` before the next registered run. A hard landing
   goes in the server's order there: what spares it first, then a waiting spring, then a ward, which if it takes the
   landing whole leaves nothing for anyone else to answer, and whatever an evolved ability does in answer comes too
   late for that landing (`ReactionAbilityListener.hurt`, `Stage.onSpring`, `ModeledWorld.input`). Have a new model

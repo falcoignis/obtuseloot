@@ -3576,3 +3576,225 @@ given to any item that can ask. "Springkeeper" is drawn for tools and "Ariadne's
 
 Given what the fifteenth run showed, this is three more acts of the kind whose step is being measured: I expect
 nothing of them in the test world but that step.
+
+### The test world is checked against the plugin act by act: fixed before it is changed (2026-12-29)
+
+The fifteenth run's record said what comes next: before another registered run, look at whether the test world can
+be given what the acts that are there already really do in the game. One reader went through all 48 acts, the
+plugin's code beside the test world's (`ModeledWorld.verb`), and I then read each of its claims myself in the
+plugin and in the server's own code (26.2, by `javap`). The test world turns out to be wrong in both directions,
+and in a third way that is neither: **it does, and charges for, acts the plugin would refuse.** This section fixes
+what is changed before any of it is measured. Nothing in the plugin changes, and no measure, row or rule. (Two things
+in the plugin did, and some rules below were wrong: see the next section.)
+
+**A. Not done, and so not paid for or counted, where the plugin refuses.**
+
+1. *What lasts is not done again while it lasts.* The plugin refuses a lantern while one is lit, and likewise a sky
+   of one's own, a hush, a tint, a longer reach, a view from further back, a window (each one to a holder); a slide,
+   a stride or a weight on a body that has one; a bar for a creature whose bar is shown; a tether on a creature
+   that is tied; a hold on what is held; a ride while riding, a carry while carrying, a seat while seated, a ride
+   on a shot while on one. The test world had this only for a hold and a weight on the holder, a view, a spring, a
+   dot and a trail. A following of a creature or a shot is refused while the holder looks from elsewhere, as a view is
+   (`Stage.mayView`); until now it was done for nothing whenever asked. An effect given to a creature is not given
+   again unless it would last longer, the game's own rule, which the test world had for the holder only.
+2. *Whoever sits on something.* A holder who rides, sits or is on their shot is in a vehicle, and the plugin then
+   refuses to throw them, take them elsewhere, swap them, take them back, hang them in the air, let them look from
+   elsewhere, put them on a shot or on another mount. A creature on the holder's shoulders is in a vehicle too:
+   it is not thrown, swapped, held, tied, ridden or lifted again.
+3. *Taking after a creature (`mimic`)* is done only where the kind has something to lend (`Mimic.LENDS`: of the
+   test world's eight kinds of foe a spider, a drowned and a slime) and the effect would be given at all. Until now
+   it was done for nothing on anything alive.
+4. *A higher step (`stride`)* is never put on what hunts players (`Stride.refused`).
+5. *A carry* takes nothing wider than a block or taller than two (`Bonds.liftable`): not a spider (1.4 wide) or an
+   enderman.
+6. *A ride on a shot (`hitch`)* is refused once the shot has landed (`Stage.mayHitch`). Where it is done, the holder
+   is set down where the shot comes to rest, which the test world now does for a shot that misses.
+7. *A throw of the holder (`push`)* is refused while they glide.
+8. *The way back (`recall`)* goes to where the holder stood so many seconds ago, and is refused when that is within
+   a block of where they stand or was not remembered; a way back taken empties the memory
+   (`Bonds.stood`, `Bonds.recall`). The test world gave it to anyone at any time and left them where they were. It
+   now remembers a place a turn (the plugin: a place a second, sixteen of them) and takes the holder back there.
+9. *A window* opens only where a wall lies on the line (`Bonds.walled`). In a level field that is the ground
+   behind the thing looked at: always for the wide one, and for the narrow one when the line from the eyes through
+   the middle of the thing goes under the ground within its depth (the thing nearer than about 2.2 times the
+   depth). Before a holder who looks level across the field there is no wall, so that one is not done.
+10. *A likeness (`lure`)* is not left further than 48 blocks away, and a new one takes the old one's place even when
+    it lasts shorter (`Bonds.lure`); the test world kept the longer of the two.
+
+**B. Credit the game does not give, taken away.** These are my own errors, from rounds 6 and 7 ("a creature that
+goes for a likeness, is tied or is carried is kept busy as a held one is"; "while the holder hangs or floats in the
+air"). For a likeness that sentence is right (`Bonds.drawnTo`). For the others it is not:
+
+1. *A tied creature* is only drawn back when it strays beyond the rope's length; nothing else about it changes
+   (`Bonds`, the tether's tick). One that is at its holder strikes as before. The test world counted it out of the
+   fight for as long as the rope lasted.
+2. *A carried creature* is a passenger and nothing more. A zombie on the shoulders sits 1.1 blocks up (the
+   player's seat at 1.8, the zombie's riding offset 0.7: `EntityTypes`), so its reach, which is measured from its
+   own height (`Mob.getAttackBoundingBox`), still covers its carrier; a skeleton and a witch need no reach and a
+   creeper only nearness. The plugin sets the creature down at the first hurt (`Bonds.hurt`). The test world
+   counted it out of the fight for up to a minute. Not settled from the code: a slime, which I count like the
+   others.
+3. *A holder hung in the air (`hold` on the holder)* hangs where they are (`Stage.hover`: flight at no speed),
+   which is the ground or at most a jump's height, within a creature's reach either way. The test world counted
+   them out of reach, and let them go on walking and jumping. Now they are struck and strike as on the ground, and
+   for as long as they hang they go nowhere, jump nowhere and have no hard landing.
+4. *A holder who floats (`give` levitation)* rises at the game's pace (`LivingEntity.travel`: 0.045 blocks a tick
+   once under way), so a creature two blocks tall reaches them for the first 47 ticks, and they it. When the
+   floating ends they come down from as high as it took them, and the game takes the whole blocks over three: a
+   float of ten seconds ends in a landing of 8.9 blocks and five points, one of thirty seconds kills. The test
+   world counted them out of reach from the first tick and never brought them down. The landing is spared by
+   whatever spares any landing; a glide begun while floating brings the holder to the ground unhurt and the float
+   starts again from there. While afloat nobody jumps or has another hard landing. A creature made to float is in
+   reach for its first 47 ticks likewise.
+5. *A hold on one creature* does not keep the next one busy: the test world carried the time over to the next
+   fight.
+
+**C. What the game gives and the test world did not.**
+
+1. *Looking from elsewhere (`view`, `follow`)* makes the holder a spectator for as long as it lasts and thirty
+   ticks more (`Stage.look`), and a spectator is nobody's enemy (`LivingEntity.canBeSeenByAnyone`); the likeness
+   that stands in for them is no player and is not hunted. So for that long nothing strikes them, they strike
+   nothing, go nowhere, and nothing else happens to them; the creature is still there afterwards. The test world
+   counted a view as nothing in a fight and a following as nothing at all.
+2. *A higher jump (from a slime, a rabbit, a frog or a goat by `mimic`)* is in the game one more block of safe fall
+   (`MobEffects`: the effect adds one to `safe_fall_distance`), so a landing takes one point less.
+
+**Not changed, and known to be wrong or missing.** A foe is one creature that strikes from near, whatever its
+name: a skeleton's arrows and a witch's potions reach a holder the test world calls out of reach, so every "out of
+reach" that is left still flatters the plugin a little. A creature that was thrown up or floated is not hurt by its own fall. Players of the test
+world never cut a view short by sneaking. Nothing here burns, drowns, is dark, raids or gets lost, so the acts
+about those still earn nothing (`douse`, `rest`, `hush`, `lantern`, `sky`, `peal`, `trail` and what a creature of
+the water lends). A change of size still changes nothing.
+
+**How it is checked.** Each rule above gets a check in `OpenEndedEvolutionTest` that fails when the rule is undone.
+One independent reviewer reads the change against the plugin's code before it is committed, and what it finds is
+listed here. A rule above is changed after this commit only where a review or my own reading shows it disagrees
+with the plugin or the game, never because of a number, and each such change is listed.
+
+**How it is measured, fixed now.** As a change to the measuring and not as a gain or a loss of the plugin's: the
+same state of the plugin (48 acts, `main` at `8658b66`) in the test world as it was and as it is after this, on
+development seeds 221 to 226 (used up long ago; nothing registered), 24,000 turns, the changing, the living and the
+steady world, last third, three arms: the plugin with its aids, the plugin without, and the hand-made kit. Read:
+trips led, health lost and deaths, for each arm before and after with the difference seed by seed and its error,
+and the plugin against the kit before and after. The kit's numbers must be the same to the last digit both ways, as
+in round 15: its items only tell, and none of them acts. I expect the plugin's health lost to go up, and with it
+what it loses against the kit, since four of the eight deeds that "helped" most often in the fifteenth run were a
+tie, a carry, a hold on the holder and a slide that changes nothing; by how much I do not know, and what a view
+now spares goes the other way. Nothing is required of the result and nothing is tuned by it. Every registered run so far was made with these faults and stands as what that test world
+gave; what they say about safety against the kit is weaker than it read, in a direction I cannot give until this
+is measured.
+
+The sixteenth registered run is made with this in the test world, with the 45-act state on the same seeds in the
+same test world, and says so where it is fixed beforehand. A step from 45 acts to 48 measured there is not
+comparable with the steps measured in the old test world, and the sum of the steps will say so.
+
+### The test world corrected: what the reviews changed, and how it was checked (2026-12-29)
+
+The change was made as fixed above (plan pushed as `22e0797`), and read by two fresh readers one after the other, the
+second on the state after the first one's findings, and by a third on what was changed after the second. Each finding
+was read in the plugin's and the game's code by me before anything followed from it. Nothing was measured before all
+of this was in.
+
+**Rules of the plan that were wrong or said too little**, each because the plugin or the game says otherwise:
+
+- *A likeness (A10)* draws only what is within sixteen blocks of it (`Bonds.draw`); until now, and in the plan, one put
+  anywhere within 48 blocks drew the creature. What it drew stays after it, but one the holder strikes turns on them
+  as the game has it, until the likeness draws it again from as near (but for a slime, which goes for no one because
+  of a blow).
+- *A window (A9)*: the line goes through the middle of the thing, half a block up for a block and half its height for a
+  creature, not through its foot; the wide one is a block wider and does not always find ground; it closes for a tick
+  a block after its time; and behind a shot leaving the bow there is no wall.
+- *A slime (A5)* that is big enough to hurt is wider than a block and is not carried.
+- *A sneak* ends a carrying, a ride and a seat, which the plan left out.
+- *A following of a shot (C1)* is over thirty ticks after the shot has come to rest, not when its time is up.
+- *A float (B4)*: reach is not the same both ways: a creature reaches as high as it stands, a blade three blocks from the
+  eyes. Whoever hangs in the air, looks from elsewhere, or sits on something is not lifted meanwhile; whoever is
+  taken to the ground floats from there; one made to float again in mid-fall goes on from where they have fallen to,
+  and one who was down already owes that landing.
+- *A hang (B3)*: whoever stands on the ground is not hung there at all, in the game (it ends a flight on the ground) and
+  since this round in the plugin, which refuses it. It takes a jump or a float, and one begun high up in a float keeps
+  its holder that high, out of reach, also when the float has run out. It is over when its holder is taken elsewhere.
+- *Riding the creature one fights* was not in the plan. The game lets no blow and no shot strike what sits in the same
+  saddle, and a rider sits above what most of these creatures reach (a zombie's seat is at 2.01 blocks, its own
+  height 1.95); a spider, an enderman and a slime reach theirs. So a ride takes both out of the fight while it lasts,
+  or, on those three, only the rider's blows.
+- *A throw toward a thing* goes as many blocks as its dial says, up to the thing. Until now it always ended there.
+- *One rope to a holder*: a second creature takes the first one's place.
+- *A spectator's items do nothing* also within one occasion: once one of them has begun a view, the rest say nothing.
+- Whoever sits on something jumps nowhere and has no hard landing.
+
+**The plugin was changed after all, in two places.** The plan said nothing in it would be. Reading the acts against
+the game showed two that were paid for at a moment at which they do nothing: a ride on a shot asked for as the shot
+lands, and a hang in the air asked for on the ground. The second was no rarity: in the seventh run's records a hang
+at a sneak is among the things done most often, in one run 18 percent of all that was done; the test world paid for it
+with safety the game does not give. Both are now refused and cost nothing (R22-1 and R22-2 in the kit's README,
+each failing on the build before its fix). Neither changes what is measured below, which uses the test world's own
+model of the acts; a line that only ever hangs its holder at a sneak will now earn nothing there, as on a server.
+
+**Known to be wrong or missing, besides what the plan lists.** A swap with a creature that floats takes the holder to
+the ground here and to the creature's height in the game. A holder whose float has run out comes down at their next
+turn, not over the second and more the fall takes. In the game a hang begun as a blast or another player's blow hurts
+its holder on the ground may until now have caught them on the way up; the plugin gives that up with its refusal, and
+this world has neither blasts nor blows between players.
+
+**How it is checked.** Seven tests in `OpenEndedEvolutionTest`. Every rule was then undone in a copy, one at a time, and
+the seven run against it: all 162 fail. After the second reader's findings, thirteen rules had no check that noticed.
+Writing those checks showed two mistakes of mine that neither reader had seen: in what a creature's end does for
+whoever rode it, and in the sums of a float begun in mid-fall (nearly half a block too high for one who had hung
+there), where an older check had allowed a whole block either way. The third reader then found that several times of
+being kept still, one after or over another, were folded into one and got in each other's way in four different ways;
+each is now kept on its own.
+
+### The test world before and after: what was measured (2026-12-29)
+
+As fixed above: the 48-act state in the test world as it was (`8658b66`) and as corrected (`bf70a0f`, committed before
+any of these numbers was seen), seeds 221 to 226, 24,000 turns, last third, for each player in 1,000 turns. The
+difference is seed by seed, with its standard error. All 36 jobs ended cleanly, and the kit's rows are the same to
+the last digit. Data: `docs/data/open-ended-evolution/development-2026-12-29-test-world/`.
+
+| World, arm | Trips led | Difference | Health lost | Difference |
+|---|---|---|---|---|
+| changing, with the aids | 4.98, then 4.04 | -0.93 ± 0.54 | 84.8, then 78.6 | -6.2 ± 8.0 |
+| changing, without | 5.09, then 3.51 | **-1.59 ± 0.40** | 92.4, then 86.4 | -6.0 ± 4.6 |
+| living, with the aids | 1.09, then 0.90 | -0.19 ± 0.21 | 74.9, then 70.9 | -4.1 ± 6.8 |
+| living, without | 1.27, then 0.69 | **-0.58 ± 0.19** | 77.6, then 81.7 | +4.2 ± 5.9 |
+| steady, with the aids | 8.00, then 8.63 | +0.63 ± 0.77 | 92.3, then 79.4 | **-12.9 ± 6.3** |
+| steady, without | 9.51, then 8.59 | -0.92 ± 0.94 | 89.6, then 87.1 | -2.4 ± 7.1 |
+
+Bold: more than twice its error (the last only just). Deaths moved nowhere by twice their error. Against the
+hand-made kit:
+
+| World, arm | Trips led, before | after | Health lost, before | after |
+|---|---|---|---|---|
+| changing, with the aids | -7% (-1.7) | **-24%** (-2.5) | **-25%** (-4.0) | **-30%** (-12.6) |
+| changing, without | -5% (-1.3) | **-34%** (-3.7) | **-18%** (-3.7) | **-23%** (-6.2) |
+| living, with the aids | **-33%** (-2.8) | **-45%** (-3.6) | **-34%** (-5.9) | **-37%** (-6.3) |
+| living, without | **-22%** (-2.4) | **-58%** (-4.9) | **-31%** (-6.9) | **-28%** (-4.3) |
+| steady, with the aids | -9% (-1.1) | -2% (-0.2) | **-18%** (-8.7) | **-29%** (-6.2) |
+| steady, without | +8% (+0.7) | -3% (-0.5) | **-20%** (-6.9) | **-22%** (-5.3) |
+
+In brackets the difference in its own errors; less health lost than the kit is better.
+
+**What it says.**
+
+- **I expected the plugin's lead in safety to shrink. That was not seen.** Taking away what a tie, a carry, a hang and
+  an early float earned did not make its holders lose more health in any row by twice the error, though errors of
+  five to eight points in some eighty leave room for a loss of a tenth. Lines that evolve without that credit come
+  to other things that spare their holders (likenesses, throws, views, blinks).
+- **What it lost is finding**, clearly in two rows of six, both without the aids, and it moves the plugin further
+  behind the kit at finding in the changing and the living world. That was not expected either. Part of it has a
+  known cause: whoever looks from elsewhere goes nowhere meanwhile, as in the game, where the old test world let
+  them walk on. Counted in a copy that changes nothing else (its rows are identical), holders spent between 1 and
+  20 percent of the last third's turns that way, 7 percent on average. That does not account for all of it: in the
+  living world without the aids views take under 3 percent of the turns and trips fell by 46 percent. A throw
+  toward a wanted thing no longer always ends at it, which may take trips too. **How much each rule costs was not
+  measured,** and six seeds are few.
+- By the rule against the kit (both finding and safety count) no world is "behind" after the change: behind at
+  finding and ahead in safety is "not behind" in the changing and the living world, and the steady one is ahead. On
+  six development seeds that is a look and no verdict.
+- The registered runs before this stand as what the old test world gave. For safety against the kit this look gives
+  no ground to doubt them. For finding it does: they probably read better than this test world would have shown.
+
+**What follows.** Nothing is tuned by it. The sixteenth registered run uses this test world and is fixed in writing
+first. A view that begins unasked costs its holder their walk in the game as here; players can end one by sneaking,
+which nobody in this test world does, so in that respect the cost here is more than a player's.

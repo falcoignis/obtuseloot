@@ -2549,6 +2549,25 @@ async function play() {
     expect('R21-24:whoever-is-denied-the-act-has-no-way-marked', !rests(s, 'denied') && dust(A, a).length === 0, { rests: rests(s, 'denied'), lights: dust(A, a).length });
     await request('case', { role: 'r21-trail' });
   });
+  // R22-1, added 2026-12-29 before its first run (README): the game tells of a landing before it marks the shot as landed, so a ride begun there would be paid for and over at once.
+  await scenario('r22-landing', async () => {
+    // 2026-12-29: the first run stood the other test player in the line of the shot, which struck them and never landed (script mistake).
+    await request('case', { role: 'r22-landing' }); await place(14.5, -4.5); await request('state', { health: 20 }); await feat('late', 'on_projectile_land tell target.do-hitch-10', { type: 'bow' }); await request('stock', { type: 'ARROW', amount: 16, slot: 'OFF_HAND' }); await sleep(900);
+    let s = await request('snapshot'); const from = me(s).x; await shoot(A); const on = []; for (let i = 0; i < 25; i++) { on.push(me(await request('snapshot')).vehicle); await sleep(80); }
+    s = await request('snapshot'); const landed = s.notes.landed;
+    expect('R22-1:nobody-gets-on-a-shot-that-is-landing-and-nothing-is-paid', !!landed && landed.block && landed.listens && landed.x > from + 4 && !rests(s, 'late') && on.every(v => v === null) && near(me(s).x, from), { landed, from, x: me(s).x, readyAt: s.items.late.readyAt, tick: s.tick, on: on.filter(v => v !== null).length });
+    await request('case', { role: 'r22-landing' });
+  });
+  // R22-2, added 2026-12-29 before its first run (README): the game ends a flight on the ground at once, so whoever stands there is not hung in the air and nothing is paid; in the air the same crouch hangs them.
+  await scenario('r22-halt', async () => {
+    const climb = async blocks => { A.jumping = true; for (let i = 0; i < blocks * 2; i++) { A.y += .5; await sleep(50); } }, crouch = async () => { A.client.write('player_input', { inputs: { shift: true } }); await sleep(150); A.client.write('player_input', { inputs: { shift: false } }); await sleep(600); };
+    await request('case', { role: 'r22-halt' }); await place(.5, 4.5); await request('state', { health: 20 }); await feat('halt', 'on_sneak tell holder.do-hold-2'); await sleep(900);
+    await crouch(); let s = await request('snapshot'); const below = { rests: rests(s, 'halt'), flying: me(s).flying, ground: me(s).y };
+    await climb(3); await crouch(); s = await request('snapshot'); const above = { rests: rests(s, 'halt'), flying: me(s).flying, speed: me(s).flySpeed, y: me(s).y };
+    await sleep(2200); s = await request('snapshot'); const after = me(s).flying; await A.fall(64);
+    expect('R22-2:nobody-is-hung-up-from-the-ground-and-nothing-is-paid-but-in-the-air-they-are', !below.rests && !below.flying && above.rests && above.flying === true && above.speed === 0 && after === false, { below, above, after });
+    await request('case', { role: 'r22-halt' });
+  });
   await scenario('r19-dye', async () => {
     const creature = async (type, name, extra = {}) => (await request('mob', { type, health: 100, name, ...extra })).notes['mob:' + name];
     await request('case', { role: 'r19-dye' }); await place(.5, 30.5); await feat('brush', 'on_entity_inspect tell target.do-dye-red'); let id = await creature('SHEEP', 'sheep', { colour: 'WHITE' }); await sleep(900);

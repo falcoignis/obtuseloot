@@ -123,10 +123,25 @@ final class ModeledWorld implements AutoCloseable {
      * after things until they are back above fourteen, and one with none left is away for {@code away} turns and comes back
      * whole. A creature strikes only when it can reach the holder. It cannot for one exchange after the holder was thrown
      * up, back or over it, or taken elsewhere, or after it was thrown up or back itself (two exchanges if thrown four
-     * blocks or more). It cannot while it is held where it is, while it floats, or while the holder hangs or floats in
-     * the air. A holder in the air, or whose creature is out of reach, cannot strike it either, unless they hold a bow;
-     * a creature that is held can be struck. Slow falling takes the harm out of a landing, as the soft landing does.
-     * Nothing else an item does changes a fight here: not a change of size, not a view from elsewhere, not a glow.
+     * blocks or more). It cannot while it is held where it is or is after a likeness, or once it or the holder has
+     * floated out of reach. A holder who has floated out of reach, or whose creature is out of reach, cannot strike it
+     * either, unless they hold a bow; a creature that is held or after a likeness can be struck. Slow falling takes
+     * the harm out of a landing, as the soft landing does. Nothing else an item does changes a fight here: not a
+     * change of size, not a glow.
+     *
+     * <p>Since 2026-12-29 this follows the plugin and the game more closely, after every act was read against both
+     * ({@code docs/open-ended-evolution.md}, "The test world is checked against the plugin act by act"). A creature
+     * that is tied or carried is in the fight as before: until then it counted as held. A holder hung in the air hangs
+     * where they are, within reach, and goes and jumps nowhere: until then they counted as out of reach. Nobody is hung
+     * up from the ground: it takes a jump or a float. Whoever floats is in reach until they have risen above the
+     * creature's head ({@link #reached}), strikes it a while longer ({@link #reaches}), and at the end comes down from
+     * as high as it took them ({@link #comesDown}); a creature made to float likewise. A likeness draws what is within sixteen blocks of it ({@link #drawn}): until then one put
+     * anywhere drew everything. Whoever looks from elsewhere ({@code view}, {@code follow}) is a spectator: nothing
+     * strikes them, they strike nothing and do nothing, and their items do nothing, for as long as it lasts. A higher
+     * jump lent by a creature takes a point off a landing. Whoever rides what they fight cannot strike it, and most of
+     * what is fought here cannot strike its rider. A sneak ends a carrying, a ride and a seat. And an act the
+     * plugin would refuse is not done here ({@link #verb}): what lasts is not done again while it lasts, whoever sits
+     * on something is not moved by an act, a way back needs somewhere to go back to, a window needs a wall.
      *
      * <p>Since 2026-12-28 three more acts take the harm out of a hard landing, each as the plugin has it. A glide
      * begins at a jump, or while the holder floats, and ends at the ground, so it spares the landing of the turn it
@@ -139,7 +154,8 @@ final class ModeledWorld implements AutoCloseable {
      *
      * <p>Also from that day, a dot on the holder's own locator bar ({@code beacon}) shows them the way to the thing as
      * words would: where the thing is of the kind they want, they set out for it ({@link #shows}). A wall not seen
-     * ({@code window}) changes nothing here: whether the holder happens to look that way is not something this world has.
+     * ({@code window}) changes nothing here: whether the holder happens to look that way is not something this world has,
+     * and one opened before the holder themselves is taken to be opened by somebody who looks level.
      *
      * <p>From the same day a hard landing goes as on a server ({@link #falls}). A fall that something spares hurts
      * nobody, so no item is asked about it; one that a spring waits for is the spring's, and no ward is spent on it.
@@ -247,11 +263,56 @@ final class ModeledWorld implements AutoCloseable {
         String markedAt; long markedUntil;
         /** Until when the way they came is marked behind them. */
         long trailUntil;
+        /** What lasts and is not done again while it lasts, by act and by whom it is on (2026-12-29). */
+        final Map<String, Lasting> lasting = new HashMap<>();
+        /** Until when a likeness of them stands, and where; from when and until when their creature floats. */
+        long lureUntil, foeFloatsFrom, foeFloatsUntil;
+        double lureX, lureZ;
+        /** Whether their creature is after the likeness; what their eyes go along with; a landing they owe. */
+        boolean drawn; String following; double owed;
+        /** The times a float does not lift them: while they hang, look from elsewhere or sit on something. */
+        final List<Still> stills = new ArrayList<>();
+        /** Where they stood, a place a turn and newest first: enough for the longest way back. */
+        final ArrayDeque<double[]> stood = new ArrayDeque<>();
         /** Whether something took the harm out of the landing at hand. */
         boolean landedSoftly;
         Player(UUID id, Site site, int number) { this.id = id; this.site = site; this.number = number; }
     }
-    private EquipmentArchetype kind(Player player, int slot) { return slot == 0 && terms.doing != null ? HANDS.get(player.number % HANDS.size()) : SLOTS.get(slot); }
+    /** Something that lasts: on whom or what, and until which tick. */
+    private record Lasting(String on, long until) { }
+    private static boolean runs(Player player, String key, long tick) { var lasting = player.lasting.get(key); return lasting != null && tick < lasting.until(); }
+    private void getsUp(Player player) { player.lasting.remove("perch"); ended(player, "perch", now()); }
+    private static Runnable lasts(Player player, String key, String on, long until) { return () -> player.lasting.put(key, new Lasting(on, until)); }
+    /** How many places are remembered: a turn is two seconds, and the plugin remembers sixteen seconds. */
+    private static final int REMEMBERED = 8;
+    private void remember(Player player) {
+        player.stood.addFirst(new double[] {player.x, player.z});
+        while (player.stood.size() > REMEMBERED) player.stood.removeLast();
+    }
+    /**
+     * A turn's going after things. Where they stand is remembered first, for the way back. Whoever hangs in the air or
+     * looks from elsewhere goes nowhere, and whoever walks on has got up from their seat.
+     */
+    private void goes(Player player) {
+        remember(player);
+        if (!player.resting && !hangs(player) && !elsewhere(player)) { getsUp(player); act(player); }
+    }
+    /** One player's turn: going after things, and then what players do besides. */
+    private void turn(Player player) {
+        later = 0;
+        goes(player);
+        if (terms.doing != null) deeds(player);
+    }
+    /** Where a shot that misses comes to rest, four blocks on; whoever is on it is set down there. */
+    private double rests(Player player) {
+        double rests = player.x + 4;
+        var ride = player.lasting.get("hitch");
+        if (ride != null && now() <= ride.until()) player.x = Math.clamp(rests, 0, terms.size - 1);
+        return rests;
+    }
+    private EquipmentArchetype kind(Player player, int slot) { return slot == 0 && player == armed ? EquipmentArchetype.BOW : slot == 0 && terms.doing != null ? HANDS.get(player.number % HANDS.size()) : SLOTS.get(slot); }
+    /** For tests: the player who holds a bow whatever their number says. */
+    private Player armed;
     private static final UUID WORLD = new UUID(0, 77);
 
     private final Runnable restoreFounders = obtuseloot.abilities.AbilityChoiceFixture.forgetEarlierFounders();
@@ -271,7 +332,7 @@ final class ModeledWorld implements AutoCloseable {
     private String filing; private int later;
     /** A hurt that is looked at twice, as on a server: true while what may change it is asked, false while the rest is, null otherwise. */
     private Boolean amending;
-    /** For tests: the acts of the last {@link #landings} that found nothing to do. */
+    /** For tests: the acts of the last {@link #landings} or {@link #fight} that found nothing to do. */
     final List<String> refused = new ArrayList<>();
     private int nextFoe;
     private final Store store = new Store();
@@ -533,8 +594,7 @@ final class ModeledWorld implements AutoCloseable {
                 for (int slot = 0; slot < SLOTS.size(); slot++)
                     if (random.nextDouble() < terms.loss) { deaths.put(player.worn[slot].number, turn); equip(player, slot); }
                 if (player.away > 0) { player.away--; continue; }
-                if (!player.resting) act(player);
-                if (terms.doing != null) deeds(player);
+                turn(player);
             }
         }
     }
@@ -760,26 +820,33 @@ final class ModeledWorld implements AutoCloseable {
         player.health = Math.min(20, player.health + doing.mend);
         if (player.health < 10) player.resting = true; else if (player.health >= 14) player.resting = false;
         player.gliding = false;
-        if (chance.nextDouble() < doing.jump) deed(player, AbilityTrigger.ON_JUMP, null, "jump");
-        if (chance.nextDouble() < doing.sneak) deed(player, AbilityTrigger.ON_SNEAK, null, "sneak");
-        if (chance.nextDouble() < doing.fall && falls(player, () -> deed(player, AbilityTrigger.ON_HURT, null, "fall"))) return;
+        if (comesDown(player)) return;
+        // Whoever looks from elsewhere is a spectator: nothing happens to them and they do nothing. Whoever hangs or
+        // floats in the air jumps nowhere and has no other landing, and so it is with whoever sits on
+        // something. The dice for a jump, a sneak and a fall are thrown all the same; a spectator's turn ends after those,
+        // so a view does move the dice that follow, as a death does.
+        if (chance.nextDouble() < doing.jump && !elsewhere(player) && !inAir(player) && !mounted(player)) deed(player, AbilityTrigger.ON_JUMP, null, "jump");
+        if (chance.nextDouble() < doing.sneak && !elsewhere(player)) sneaks(player);
+        if (chance.nextDouble() < doing.fall && !elsewhere(player) && !inAir(player) && !mounted(player) && lands(player)) return;
+        if (elsewhere(player)) return;
         if (chance.nextDouble() < doing.eat) { String food = pick(player.site.foods); deed(player, AbilityTrigger.ON_EAT, made(food), food); }
         if (chance.nextDouble() < doing.craft) {
             String thing = pick(player.site.made);
             for (var worn : player.worn) worn.item.addExperience(thing + "[]");
             deed(player, AbilityTrigger.ON_CRAFT, made(thing), thing);
         }
+        if (elsewhere(player)) return;
         if (player.foe == null && chance.nextDouble() < doing.fight * (kind(player, 0) == EquipmentArchetype.IRON_PICKAXE ? 1 : 3)) {
-            player.foe = new Thing("foe:" + nextFoe++, pick(player.site.foes), new TreeMap<>(Map.of("health", "20")), player.x + 2, 64, player.z);
+            meets(player, pick(player.site.foes));
             player.exchanges = doing.exchanges;
             deed(player, AbilityTrigger.ON_NOTICED, player.foe, player.foe.kind());
         }
-        if (player.foe == null) return;
+        if (player.foe == null || elsewhere(player)) return;
         // It stays at them while they go on with what they were doing.
         var foe = player.foe = new Thing(player.foe.id(), player.foe.kind(), player.foe.state(), player.x + 2, 64, player.z);
         boolean bow = kind(player, 0) == EquipmentArchetype.BOW;
-        // Whoever is in the air, or whose creature is out of reach, cannot strike it; an arrow still can.
-        if (!bow && (aloft(player) || now() <= player.safeUntil && now() > player.foeHeldUntil)) { later = 30; strikesBack(player, foe); later = 0; return; }
+        // Whoever has floated out of reach, or whose creature is out of reach, cannot strike it; an arrow still can.
+        if (!reaches(player, bow)) { later = 30; strikesBack(player, foe); later = 0; return; }
         if (bow) {
             // A shot is half a second in the air before it is highest and as long again before it comes down.
             String id = "shot:" + nextFoe++;
@@ -788,7 +855,7 @@ final class ModeledWorld implements AutoCloseable {
             deed(player, AbilityTrigger.ON_PROJECTILE_APEX, new Thing(id, "arrow", new TreeMap<>(), player.x + 1, 66, player.z), ActionTarget.SHOT);
             later = 20;
             if (chance.nextDouble() < doing.hit) { dealtWith(player, foe); deed(player, AbilityTrigger.ON_PROJECTILE_HIT, foe, foe.kind()); player.exchanges--; }
-            else deed(player, AbilityTrigger.ON_PROJECTILE_LAND, new Thing(id, "arrow", new TreeMap<>(), player.x + 4, 64, player.z), ActionTarget.SHOT);
+            else misses(player, id);
         } else {
             dealtWith(player, foe);
             deed(player, AbilityTrigger.ON_STRIKE, foe, foe.kind());
@@ -796,17 +863,207 @@ final class ModeledWorld implements AutoCloseable {
         }
         later = 30;
         if (strikesBack(player, foe)) { later = 0; return; }
-        if (player.exchanges <= 0) { deed(player, AbilityTrigger.ON_SLAY, foe, foe.kind()); player.foe = null; }
+        if (player.exchanges <= 0) { deed(player, AbilityTrigger.ON_SLAY, foe, foe.kind()); player.foe = null; gone(player); }
         later = 0;
+    }
+    /**
+     * A sneak. As the plugin and the game have it, it then sets down what the holder carries and gets them off what
+     * they ride or sit on. None of those begins at a sneak.
+     */
+    private void sneaks(Player player) {
+        deed(player, AbilityTrigger.ON_SNEAK, null, "sneak");
+        getsUp(player);
+        player.lasting.remove("ride"); ended(player, "ride", now());
+        player.lasting.remove("carry");
+    }
+    /** A creature of that kind comes at them. */
+    private void meets(Player player, String kind) {
+        player.foe = new Thing("foe:" + nextFoe++, kind, new TreeMap<>(Map.of("health", "20")), player.x + 2, 64, player.z);
+    }
+    /** For tests: how many hard landings chance has brought about. */
+    int landings;
+    /** A hard landing that chance brings about; true when that was the end of them. */
+    private boolean lands(Player player) {
+        landings++;
+        return falls(player, () -> deed(player, AbilityTrigger.ON_HURT, null, "fall"));
+    }
+    /** A shot that misses comes to rest, and that is an occasion. */
+    private void misses(Player player, String shot) {
+        deed(player, AbilityTrigger.ON_PROJECTILE_LAND, new Thing(shot, "arrow", new TreeMap<>(), rests(player), 64, player.z), ActionTarget.SHOT);
+    }
+    /**
+     * The creature is no more: what was done to it, or to a shot at it, is over, and so is whatever kept it from the
+     * holder, which the next one is not kept by. Eyes that went along with it come home, thirty ticks on as the plugin
+     * has it. A likeness stands on, and so does what is one to a holder.
+     */
+    private void gone(Player player) {
+        player.foeHeldUntil = player.foeFloatsFrom = player.foeFloatsUntil = player.safeUntil = 0;
+        player.drawn = false;
+        if (player.following != null && player.following.startsWith("foe:")) { player.viewUntil = Math.min(player.viewUntil, now() + 30); ended(player, "view", now() + 30); }
+        player.following = null;
+        // By its name and not by who the foe is: the foe has been forgotten by now.
+        if (runs(player, "ride", now()) && player.lasting.get("ride").on().startsWith("foe:")) ended(player, "ride", now());
+        player.lasting.values().removeIf(lasting -> lasting.on().startsWith("foe:") || lasting.on().startsWith("shot:"));
     }
     private long now() { return ecosystem.pool().gameTick() + later; }
     /** What an ability does, without names and numbers: its occasion and its verbs. */
-    private boolean aloft(Player player) { return now() <= player.heldUntil || now() <= player.effects.getOrDefault("levitation", 0L); }
+    private boolean aloft(Player player) { return hangs(player) || now() <= player.effects.getOrDefault("levitation", 0L); }
+    /** Hangs in the air where they are: the ground, or a jump's height, and a creature's reach covers both. */
+    private boolean hangs(Player player) { return player.stills.stream().anyMatch(still -> still.why.equals("hang") && still.from <= now() && now() < still.until); }
+    /** In a saddle, on a seat or on a shot of their own: in a vehicle, as the game has it. */
+    private static boolean mounted(Player player, long tick) { return runs(player, "ride", tick) || runs(player, "perch", tick) || runs(player, "hitch", tick); }
+    private boolean mounted(Player player) { return mounted(player, now()); }
+    /** Rides the very creature they fight. */
+    private boolean rides(Player player) { return player.foe != null && runs(player, "ride", now()) && player.lasting.get("ride").on().equals(player.foe.id()); }
+    /** Looks from elsewhere: a spectator, whom nothing strikes and who strikes nothing. */
+    private boolean elsewhere(Player player) { return now() < player.viewUntil; }
+    /** In the air by hanging or by floating, once the float has lifted them at all. */
+    private boolean inAir(Player player) { return hangs(player) || afloat(player, now()); }
+    /**
+     * The game lifts a floating body by {@code v = (v + (0.05 - v) * 0.2) * 0.98} blocks a tick
+     * ({@code LivingEntity.travel}), which is {@link #RISE} blocks a tick once under way: 1.95 blocks after 47 ticks.
+     */
+    static final double RISE = 0.04537;
+    /** How high a float of so many ticks takes a body: the pace once under way, less what the start loses. */
+    static double risen(long ticks) { return Math.max(0, RISE * ticks - 0.165); }
+    /**
+     * How far a body has fallen so many ticks after it began to, and how fast it then falls: the game moves it, then
+     * adds 0.08 to its pace and takes two hundredths of that. One that was still rising begins with that pace.
+     */
+    static double[] fallen(long ticks, double rising) {
+        double pace = -rising, way = 0;
+        for (long tick = 0; tick < ticks && way < 64; tick++) { way += pace; pace = (pace + 0.08) * 0.98; }
+        return new double[] {way, pace};
+    }
+    /**
+     * How tall what is fought here stands, by the game's own table of sizes. A slime is as wide as it is tall, and one
+     * that hurts is of the second size at least, which is what is taken here.
+     */
+    private static final Map<String, Double> TALL = Map.of("zombie", 1.95, "skeleton", 1.99, "spider", 0.9, "creeper", 1.7, "drowned", 1.95, "slime", 1.04, "witch", 1.95, "enderman", 2.9);
+    static double tall(String kind) { return TALL.getOrDefault(kind, 1.95); }
+    private static double tall(Player player) { return player.foe == null ? 1.95 : tall(player.foe.kind()); }
+    private static final Set<String> LOW_SEATS = Set.of("spider", "enderman", "slime");
+    /** A player's eyes above their feet and how tall they stand, as the game has them. */
+    static final double EYES = 1.62, BODY = 1.8;
+    /**
+     * How far above or below their eyes a holder's blade still reaches a creature two blocks before them: the game
+     * lets a player strike what is within three blocks of their eyes ({@code entity_interaction_range}), and the
+     * creature's side is 1.7 blocks off.
+     */
+    static final double REACH_UP = Math.sqrt(3 * 3 - 1.7 * 1.7);
+    /**
+     * For how many ticks a float has lifted the holder by then. It does not lift whoever hangs in the air, whom the
+     * game slows to a stop as it does anyone who flies ({@code Player.travel}), nor a spectator, who is put back where
+     * they were, nor whoever sits on something.
+     */
+    private static long floated(Player player, long by) { return by - player.floatsFrom - stood(player, player.floatsFrom, by); }
+    /** Why, from when and until when a float does not lift them. Several of these may lie over each other. */
+    private record Still(String why, long from, long until) { }
+    private static void still(Player player, String why, long tick, long until) {
+        ended(player, why, tick);
+        player.stills.removeIf(still -> still.until <= (player.floatsFrom > 0 ? player.floatsFrom : tick));
+        player.stills.add(new Still(why, tick, until));
+    }
+    /** What kept them still is over by then, if it was not over before; whatever else keeps them still goes on. */
+    private static void ended(Player player, String why, long tick) {
+        player.stills.replaceAll(still -> still.why.equals(why) && still.until > tick ? new Still(why, still.from, Math.max(still.from, tick)) : still);
+    }
+    /** For how many of the ticks between these two something kept them still, whatever it was and however many at a time. */
+    private static long stood(Player player, long from, long to) {
+        long sum = 0, reached = from;
+        for (var still : player.stills.stream().sorted(Comparator.comparingLong(Still::from)).toList()) {
+            long begin = Math.max(reached, still.from), end = Math.min(to, still.until);
+            if (end > begin) { sum += end - begin; reached = end; }
+        }
+        return sum;
+    }
+    private static boolean floats(Player player, long tick) { return player.floatsFrom > 0 && tick <= player.effects.getOrDefault("levitation", 0L); }
+    /** Off the ground by a float: it has begun, is not over, and has lifted them for a tick at least. */
+    private static boolean afloat(Player player, long tick) { return floats(player, tick) && floated(player, tick) > 0; }
+    /**
+     * How high a float that ran out at {@code had} had taken them, less what they have fallen since, and how fast they
+     * fall. Whoever hung in the air, or looked from elsewhere, when it ran out begins to fall only after that.
+     */
+    private static double[] left(Player player, long had, long tick) {
+        double was = player.floatsFrom > 0 ? risen(floated(player, had)) : 0;
+        boolean hung = player.stills.stream().anyMatch(still -> still.from <= had && had < still.until);
+        var fell = fallen(tick - had - stood(player, had, tick), hung ? 0 : RISE);
+        return new double[] {was - fell[0], fell[1], was};
+    }
+    /**
+     * They are taken somewhere on the ground, with nothing left of any fall: they hang no more, a float they are in
+     * starts again from there, and one that ran out while they were still up is over without a landing.
+     */
+    private static void grounded(Player player, long tick) {
+        ended(player, "hang", tick);
+        if (floats(player, tick)) player.floatsFrom = tick;
+        else if (player.floatsFrom > 0 && left(player, player.effects.getOrDefault("levitation", 0L), tick)[0] > 0) player.floatsFrom = 0;
+    }
+    /** How high the holder has floated, or their creature: nothing once the float is over, unless they hang there still. */
+    private double up(Player player) {
+        if (floats(player, now())) return risen(floated(player, now()));
+        return player.floatsFrom > 0 && hangs(player) ? Math.max(0, left(player, player.effects.getOrDefault("levitation", 0L), now())[0]) : 0;
+    }
+    private double foeUp(Player player) { return now() <= player.foeFloatsUntil ? risen(now() - player.foeFloatsFrom) : 0; }
+    /** How many blocks each way a likeness draws from, as the plugin has it ({@code Bonds.DRAWS}). */
+    static final double DRAWS = 16;
+    /**
+     * Whether the creature is after the holder's likeness. A likeness draws what is after the holder from within
+     * sixteen blocks of itself each way, when it is set up and every half second after, and what it drew stays after
+     * it for as long as it stands ({@code Bonds.draw}, {@code Bonds.drawnTo}), unless the holder strikes it: then it
+     * turns on them, as the game has it ({@code HurtByTargetGoal}, which all but the slime have), until the likeness draws it again, which it does
+     * only from as near ({@link #dealtWith}). So one set up further off draws nothing until the fight comes near it.
+     */
+    private boolean drawn(Player player) {
+        if (now() >= player.lureUntil || player.foe == null) return false;
+        if (!player.drawn && Math.abs(player.foe.x() - player.lureX) <= DRAWS && Math.abs(player.foe.z() - player.lureZ) <= DRAWS) player.drawn = true;
+        return player.drawn;
+    }
+    /** Whether the creature is held where it is or is after a likeness: it strikes nobody, and can be struck. */
+    private boolean busy(Player player) { return now() <= player.foeHeldUntil || drawn(player); }
+    /**
+     * Whether the creature can strike the holder now. Whoever floats is struck until their feet are above its head,
+     * and a creature that floats strikes until its feet are above theirs: what a creature strikes with is as tall as
+     * it is ({@code Mob.getAttackBoundingBox}). One that is ridden reaches its rider only where they sit lower than it
+     * is tall: the game takes a rider for no lower than their seat ({@code LivingEntity.getHitbox}), which is within a
+     * spider, an enderman and a slime, and on top of the others.
+     */
+    private boolean reached(Player player) {
+        return !elsewhere(player) && !(rides(player) && !LOW_SEATS.contains(player.foe.kind())) && up(player) < tall(player) && foeUp(player) < BODY && now() > player.safeUntil && !busy(player);
+    }
+    /**
+     * Whether the holder can strike the creature now: with a bow always, with a blade as far as a blade reaches from
+     * their eyes, which is further up and down than the creature reaches them; not one that is away from them unless it
+     * is kept busy, never as a spectator, and never what they ride: neither a blow nor a shot strikes what sits in the
+     * same saddle ({@code ProjectileUtil.getEntityHitResult}, {@code Projectile.canHitEntity}).
+     */
+    private boolean reaches(Player player, boolean bow) {
+        if (elsewhere(player) || rides(player)) return false;
+        if (bow) return true;
+        return up(player) + EYES - tall(player) <= REACH_UP && (now() > player.safeUntil && foeUp(player) - EYES <= REACH_UP || busy(player));
+    }
+    /**
+     * A float that has run out ends in a landing from as high as it took them, and the game takes the whole blocks
+     * over three; true when that was the end of them. Whoever hangs in the air or looks from elsewhere is put back
+     * where they were and comes down after that. A landing owed from a float that ended unseen is taken first
+     * ({@link #given}).
+     */
+    private boolean comesDown(Player player) {
+        if (hangs(player) || elsewhere(player)) return false;
+        Runnable hurt = () -> deed(player, AbilityTrigger.ON_HURT, null, "fall");
+        if (player.owed > 0) { double owed = player.owed; player.owed = 0; if (falls(player, owed, hurt)) return true; }
+        long until = player.effects.getOrDefault("levitation", 0L);
+        if (player.floatsFrom <= 0 || now() <= until) return false;
+        double fell = risen(floated(player, until));
+        player.floatsFrom = 0;
+        return falls(player, Math.floor(fell + 1e-6 - 3), hurt);
+    }
     /** The creature's answer in an exchange, if it can reach the holder; true when that was the end of them. */
     private boolean strikesBack(Player player, Thing foe) {
-        // Drawn whether or not it can reach, so that what items do changes the fight and not the dice.
+        // Drawn whether or not it can reach, so that what items do changes the fight and not the dice (but for a
+        // spectator, whose turn ends before this).
         boolean strikes = chance.nextDouble() < terms.doing.hurt, shield = chance.nextInt(3) == 0;
-        if (!strikes || aloft(player) || now() <= player.safeUntil || now() <= player.foeHeldUntil) return false;
+        if (!strikes || !reached(player)) return false;
         deed(player, shield ? AbilityTrigger.ON_BLOCKED : AbilityTrigger.ON_HURT, foe, foe.kind());
         return !shield && harm(player, terms.doing.blow);
     }
@@ -815,12 +1072,16 @@ final class ModeledWorld implements AutoCloseable {
         player.health -= amount;
         boolean died = player.health <= 0;
         harms.add(new Harm(turn, amount, died));
+        // As the plugin has it: whoever is hurt sets down what they carry and is on their feet.
+        player.lasting.remove("carry"); getsUp(player);
         if (!died) return false;
         ecosystem.died(player.id);
         player.away = terms.doing.away; player.health = 20; player.resting = false; player.foe = null; player.need = null; player.goal = null;
         player.effects.clear(); player.heldUntil = player.viewUntil = player.safeUntil = player.foeHeldUntil = 0;
         player.gliding = false; player.weighedUntil = player.softUntil = player.springUntil = player.floatsFrom = 0; player.springs = 0;
         player.markedAt = null; player.trailUntil = 0;
+        player.lasting.clear(); player.stood.clear(); player.lureUntil = player.foeFloatsFrom = player.foeFloatsUntil = 0;
+        player.drawn = false; player.following = null; player.owed = 0; player.stills.clear();
         return true;
     }
     /**
@@ -831,16 +1092,24 @@ final class ModeledWorld implements AutoCloseable {
      * and may take the harm out, and then nothing else hears of it; whatever else answers comes after, too late for this
      * landing.
      */
-    private boolean falls(Player player, Runnable hurt) {
+    private boolean falls(Player player, Runnable hurt) { return falls(player, terms.doing.landing, hurt); }
+    /**
+     * The same for a landing that would take so many points. Whoever jumps higher by an effect has one more block of
+     * safe fall ({@code MobEffects}: it adds one to {@code safe_fall_distance}), so theirs takes a point less, and a
+     * landing that takes nothing is no hurt.
+     */
+    private boolean falls(Player player, double points, Runnable hurt) {
         player.landedSoftly = false;
+        double takes = points - (now() <= player.effects.getOrDefault("jump_boost", 0L) ? 1 : 0);
+        if (takes <= 0) return false;
         if (player.gliding || now() <= player.effects.getOrDefault("slow_falling", 0L) || now() <= player.softUntil) return false;
         if (player.springs > 0 && now() <= player.springUntil) {
-            player.springs -= springsFor(terms.doing.landing, player.springs);
+            player.springs -= springsFor(takes, player.springs);
             if (player.springs > 0) player.springUntil = Math.max(player.springUntil, now() + 200);
             return false;
         }
         hurt.run();
-        return !player.landedSoftly && harm(player, terms.doing.landing);
+        return !player.landedSoftly && harm(player, takes);
     }
     /**
      * For tests of what the acts about falls do here. The first player, whole and with nothing in effect, goes through
@@ -852,10 +1121,7 @@ final class ModeledWorld implements AutoCloseable {
      */
     List<Double> landings(AbilityTrigger on, List<String> steps, List<String> answers) {
         var player = players.getFirst();
-        player.health = 20; player.effects.clear(); player.landedSoftly = player.gliding = false;
-        player.heldUntil = player.viewUntil = player.weighedUntil = player.softUntil = player.springUntil = player.floatsFrom = 0; player.springs = 0;
-        later = 0; refused.clear();
-        for (var worn : player.worn) for (String rested : List.copyOf(worn.item.abilityRecoverySnapshot().keySet())) worn.item.setAbilityReadyAt(rested, 0);
+        fresh(player);
         var taken = new ArrayList<Double>();
         for (String step : steps) {
             if (step.startsWith("wait-")) { later += Integer.parseInt(step.substring(5)); player.gliding = false; continue; }
@@ -868,11 +1134,109 @@ final class ModeledWorld implements AutoCloseable {
         later = 0;
         return taken;
     }
+    /** For tests: whole, with nothing in effect, nothing lasting, nothing remembered and nobody to fight. */
+    private void fresh(Player player) {
+        player.health = 20; player.effects.clear(); player.landedSoftly = player.gliding = player.resting = false;
+        player.heldUntil = player.viewUntil = player.weighedUntil = player.softUntil = player.springUntil = player.floatsFrom = 0; player.springs = 0;
+        player.safeUntil = player.foeHeldUntil = player.lureUntil = player.foeFloatsFrom = player.foeFloatsUntil = player.trailUntil = 0;
+        player.lasting.clear(); player.stood.clear(); player.markedAt = null; player.foe = null;
+        player.drawn = false; player.following = null; player.owed = 0; player.stills.clear(); armed = null;
+        later = 0; refused.clear();
+        for (var worn : player.worn) for (String rested : List.copyOf(worn.item.abilityRecoverySnapshot().keySet())) worn.item.setAbilityReadyAt(rested, 0);
+    }
+    /**
+     * For tests of what acts do in a fight here. The first player, whole and with nothing in effect, has a creature of
+     * that kind two blocks before them, which no number of blows ends, and goes through {@code steps} in turn. A step
+     * is one of these, or else an act done at that occasion.
+     *
+     * <p>What happens: {@code wait-40} lets that many ticks pass. {@code walk-4} is a turn of two seconds in which they
+     * go so many blocks on, their place remembered first. {@code goes} is a turn's going after things as a run has it,
+     * {@code deeds-30} so many turns of what players do besides, whole before each and all in the same moment, and
+     * {@code turns-3} so many whole turns as a run has them, two seconds each. {@code land} is a hard landing,
+     * {@code down} the end of a float, if one has run out, {@code hurt} a point of harm, {@code dies} the end of them,
+     * {@code sneak} a sneak, {@code blow} a blow of theirs that strikes the creature, {@code struck} the occasion of one of its own and {@code miss} a shot of theirs
+     * coming to rest. {@code slain} ends the creature,
+     * {@code next} brings another after that, and {@code until-next} is deeds, with one blow to spare for this
+     * creature, until another has come by itself. {@code bow} puts a bow in their hand. {@code on:ON_JUMP} changes the
+     * occasion at which the acts after it are done.
+     *
+     * <p>What is returned: {@code look} adds whether the creature can strike them now ("struck" or "spared") and they
+     * it with a blade ("strikes" or "cannot"), {@code aim} whether they can with a bow, {@code air} whether they are in
+     * the air, {@code where} how far they are from where they began, and {@code did} what has come about at all in what
+     * they did besides. {@code land} and {@code down} add the health they took, {@code turns-3} each loss of health.
+     *
+     * <p>An act is done to themselves; after {@code foe:} to the creature; after {@code other:} to a second one; after
+     * {@code shot:} to a shot of theirs in the air; after {@code there:} toward a place beside them; after
+     * {@code far:9:} toward the ground so many blocks off. {@link #refused} has the acts that found nothing to do.
+     */
+    List<String> fight(AbilityTrigger on, String kind, List<String> steps) {
+        var player = players.getFirst();
+        fresh(player);
+        player.x = player.z = 10;
+        double began = player.x;
+        meets(player, kind);
+        player.exchanges = Integer.MAX_VALUE;
+        var seen = new ArrayList<String>();
+        var before = new EnumMap<AbilityTrigger, Integer>(AbilityTrigger.class); before.putAll(occasions);
+        int landed = landings;
+        for (String step : steps) {
+            double whole = player.health;
+            if (step.startsWith("wait-")) { passes(Integer.parseInt(step.substring(5))); player.gliding = false; }
+            else if (step.startsWith("walk-")) { remember(player); player.x += Integer.parseInt(step.substring(5)); passes(TICKS); player.gliding = false; getsUp(player); }
+            else if (step.startsWith("on:")) on = AbilityTrigger.valueOf(step.substring(3));
+            else if (step.equals("bow")) armed = player;
+            else if (step.equals("look")) seen.add((reached(player) ? "struck, " : "spared, ") + (reaches(player, false) ? "strikes" : "cannot"));
+            else if (step.equals("aim")) seen.add(reaches(player, true) ? "shoots" : "cannot");
+            else if (step.equals("land")) { falls(player, () -> deed(player, AbilityTrigger.ON_HURT, null, "fall")); seen.add("took " + (whole - player.health)); player.gliding = false; }
+            else if (step.equals("down")) seen.add(comesDown(player) ? "died" : "took " + (whole - player.health));
+            else if (step.equals("miss")) misses(player, "shot:test");
+            else if (step.equals("air")) seen.add(inAir(player) ? "in the air" : "on the ground");
+            else if (step.equals("goes")) goes(player);
+            else if (step.equals("sneak")) sneaks(player);
+            else if (step.equals("blow")) dealtWith(player, player.foe);
+            else if (step.equals("struck")) deed(player, AbilityTrigger.ON_HURT, player.foe, player.foe.kind());
+            else if (step.startsWith("deeds-")) for (int n = Integer.parseInt(step.substring(6)); n > 0; n--) { player.health = 20; deeds(player); }
+            else if (step.startsWith("turns-")) {
+                int had = harms.size();
+                for (int n = Integer.parseInt(step.substring(6)); n > 0; n--) { passes(TICKS); turn(player); }
+                harms.subList(had, harms.size()).forEach(harm -> seen.add("took " + harm.lost()));
+            }
+            else if (step.equals("until-next")) { var last = player.foe; player.exchanges = 1; while (player.foe == null || player.foe.id().equals(last.id())) { player.health = 20; deeds(player); } player.exchanges = Integer.MAX_VALUE; }
+            else if (step.equals("did")) {
+                var did = new ArrayList<String>();
+                for (var one : List.of(Map.entry(AbilityTrigger.ON_JUMP, "jumps"), Map.entry(AbilityTrigger.ON_SNEAK, "sneaks"), Map.entry(AbilityTrigger.ON_EAT, "eats"), Map.entry(AbilityTrigger.ON_CRAFT, "makes"),
+                        Map.entry(AbilityTrigger.ON_STRIKE, "strikes"), Map.entry(AbilityTrigger.ON_SHOOT, "shoots"), Map.entry(AbilityTrigger.ON_BLOCKED, "is struck")))
+                    if (occasions.getOrDefault(one.getKey(), 0) > before.getOrDefault(one.getKey(), 0)) did.add(one.getValue());
+                if (landings > landed) did.add("lands");
+                seen.add(String.join(", ", did));
+            }
+            else if (step.equals("where")) seen.add("moved " + Math.hypot(player.x - began, player.z - began));
+            else if (step.equals("hurt")) harm(player, 1);
+            else if (step.equals("dies")) { harm(player, player.health); player.away = 0; meets(player, kind); }
+            else if (step.equals("slain")) { player.foe = null; gone(player); }
+            else if (step.equals("next")) { player.foe = null; gone(player); meets(player, kind); }
+            else does(player, on, step);
+            if (player.foe != null) player.foe = new Thing(player.foe.id(), player.foe.kind(), player.foe.state(), player.x + 2, 64, player.z);
+        }
+        armed = null;
+        return seen;
+    }
+    private void passes(int ticks) { for (int tick = 0; tick < ticks; tick++) ecosystem.advanceTick(); }
     private void does(Player player, AbilityTrigger on, String step) {
-        boolean there = step.startsWith("there:");
-        var words = List.of((there ? step.substring(6) : step).split("-"));
-        var around = new Around(player, null, null, false, on);
-        var done = around.act(words.getFirst(), words.subList(1, words.size()), there ? around.at(player.x + 1, 65, player.z) : holder(player));
+        String where = Set.of("there", "foe", "other", "shot", "far").stream().filter(each -> step.startsWith(each + ":")).findFirst().orElse("");
+        String act = where.isEmpty() ? step : step.substring(where.length() + 1);
+        int off = 1;
+        if (where.equals("far")) { off = Integer.parseInt(act.substring(0, act.indexOf(':'))); act = act.substring(act.indexOf(':') + 1); }
+        var words = List.of(act.split("-"));
+        Thing target = switch (where) {
+            case "foe" -> player.foe;
+            case "other" -> new Thing("foe:other", "zombie", new TreeMap<>(Map.of("health", "20")), player.x, 64, player.z + 2);
+            case "shot" -> new Thing("shot:test", "arrow", new TreeMap<>(), player.x + 1, on == AbilityTrigger.ON_SHOOT ? 65 : 66, player.z);
+            default -> null;
+        };
+        var around = new Around(player, null, target, false, on);
+        var done = around.act(words.getFirst(), words.subList(1, words.size()), target != null ? target : where.equals("there") ? around.at(player.x + 1, 65, player.z)
+                : where.equals("far") ? around.at(player.x + off, 64, player.z) : holder(player));
         if (done == null) refused.add(step); else done.commit().run();
     }
     /**
@@ -923,8 +1287,10 @@ final class ModeledWorld implements AutoCloseable {
         for (double fell = harm + 3; spent < springs && Math.floor(fell + 1e-6 - 3) >= 1; fell = Math.min(12, fell * 0.6)) spent++;
         return spent;
     }
-    /** A blow or a shot that strikes is a use of the creature, as the server has it: whatever told of it is thanked, and items come to know its kind. */
+    /** A blow or a shot that strikes is a use of the creature, as the server has it: whatever told of it is thanked, and items come to know its kind. It also turns the creature on whoever struck it. */
     private void dealtWith(Player player, Thing foe) {
+        // But for a slime, which goes for no one because of a blow.
+        if (!foe.kind().equals("slime")) player.drawn = false;
         String circumstances = holder(player).words(), words = new Thing("", foe.kind(), new TreeMap<>(), 0, 0, 0).words();
         for (var worn : player.worn) { worn.item.addExperience(circumstances); worn.item.addExperience(words); }
         founding.acted(player.id, foe, false, player.site.position(player.x, player.z));
@@ -997,10 +1363,27 @@ final class ModeledWorld implements AutoCloseable {
         Runnable commit = () -> { };
         // One exchange of a fight, in which the creature cannot reach the holder.
         Runnable safe = () -> player.safeUntil = Math.max(player.safeUntil, tick + TICKS);
-        switch (verb.name()) {
+        String name = verb.name(), whom = at.id();
+        // As the plugin asks before anything else (2026-12-29). Whoever rides, sits or is on their shot is in a vehicle:
+        // they are not thrown, taken elsewhere, swapped, taken back, hung in the air, given a glide, a view, a seat, a
+        // shot or another mount, and make no camp. What is on the holder's shoulders is in one too, and what they ride
+        // has a rider.
+        boolean mounted = mounted(player, tick);
+        if (mounted && (Set.of("push", "put", "swap", "recall", "soar", "view", "follow", "hitch", "ride", "perch", "camp").contains(name) || self && name.equals("hold"))) return null;
+        var carried = player.lasting.get("carry"); var ridden = player.lasting.get("ride");
+        if (!self && carried != null && tick < carried.until() && carried.on().equals(whom) && Set.of("toss", "swap", "hold", "tether", "ride", "carry").contains(name)) return null;
+        if (name.equals("carry") && ridden != null && tick < ridden.until() && ridden.on().equals(whom)) return null;
+        switch (name) {
             case "push" -> {
+                // Not out of a glide.
+                if (player.gliding) return null;
                 String way = skill.value("way", args);
-                Runnable move = !self && (way.equals("to") || way.equals("over")) ? () -> { player.x = Math.clamp(at.x(), 0, terms.size - 1); player.z = Math.clamp(at.z(), 0, terms.size - 1); } : () -> { };
+                // Over a thing they are thrown as far as it is; toward it as many blocks as the throw is good for.
+                double part = way.equals("over") ? 1 : Math.min(1, skill.count("far", args) / Math.max(far, 1e-6));
+                Runnable move = !self && (way.equals("to") || way.equals("over")) ? () -> {
+                    player.x = Math.clamp(player.x + (at.x() - player.x) * part, 0, terms.size - 1);
+                    player.z = Math.clamp(player.z + (at.z() - player.z) * part, 0, terms.size - 1);
+                } : () -> { };
                 commit = way.equals("to") ? move : () -> { move.run(); safe.run(); };
             }
             case "toss" -> {
@@ -1010,52 +1393,119 @@ final class ModeledWorld implements AutoCloseable {
             }
             case "put" -> {
                 if (far > skill.count("within", args) || far < 1) return null;
-                commit = () -> { player.x = Math.clamp(at.x(), 0, terms.size - 1); player.z = Math.clamp(at.z(), 0, terms.size - 1); if (!foe(at)) safe.run(); };
+                commit = () -> { player.x = Math.clamp(at.x(), 0, terms.size - 1); player.z = Math.clamp(at.z(), 0, terms.size - 1); grounded(player, tick); if (!foe(at)) safe.run(); };
             }
+            // They stand where the creature stood, and it where they did, which in a fight here is no change.
+            case "swap" -> commit = () -> grounded(player, tick);
             // Round 7's verbs, by what they are physically: a holder taken back to where they were is out of reach for
-            // one exchange, and a creature that goes for a likeness, is tied or is carried is kept busy as a held one
-            // is. Riding, guiding a shot, drawing drops in, light and flowers have no value here.
-            case "recall" -> commit = safe;
-            case "lure" -> {
-                long until = tick + skill.count("lasts", args) * 20L;
-                commit = () -> player.foeHeldUntil = Math.max(player.foeHeldUntil, until);
+            // one exchange, and a creature that goes for a likeness is kept busy as a held one is. Guiding a shot,
+            // drawing drops in, light and flowers have no value here. Until 2026-12-29 a creature that was tied or
+            // carried counted as kept busy too. It is not: a rope only draws back what strays beyond its length, and what
+            // sits on the holder's shoulders still reaches them, until the first hurt sets it down. Both are done and paid
+            // for, one at a time, and change nothing in a fight. Riding does, if it is the creature one fights
+            // ({@link #reached}, {@link #reaches}).
+            //
+            // The way back goes to where the holder stood so many seconds ago, a place a turn of two seconds, and is
+            // refused where that is within a block of them or is not remembered; taking it empties the memory.
+            case "recall" -> {
+                int back = (int) skill.count("ago", args) / 2;
+                if (player.stood.size() <= back) return null;
+                double[] then = player.stood.stream().skip(back).findFirst().orElseThrow();
+                if (Math.hypot(then[0] - player.x, then[1] - player.z) < 1) return null;
+                commit = () -> { player.x = then[0]; player.z = then[1]; player.stood.clear(); grounded(player, tick); safe.run(); };
             }
-            case "tether", "carry" -> {
+            // One likeness to a holder: a new one takes the old one's place, also when it lasts shorter. Not further than
+            // 48 blocks off; what it draws is said at {@link #drawn}.
+            case "lure" -> {
+                if (far > 48) return null;
                 long until = tick + skill.count("lasts", args) * 20L;
-                if (!self && foe(at)) commit = () -> player.foeHeldUntil = Math.max(player.foeHeldUntil, until);
+                commit = () -> { player.lureUntil = until; player.lureX = at.x(); player.lureZ = at.z(); player.drawn = false; drawn(player); };
+            }
+            // One line to a holder: another creature takes the first one's place on it.
+            case "tether" -> {
+                var tied = player.lasting.get("tether");
+                if (tied != null && tick < tied.until() && tied.on().equals(whom)) return null;
+                commit = lasts(player, "tether", whom, tick + skill.count("lasts", args) * 20L);
+            }
+            // A pair of shoulders takes nothing wider than a block or taller than two: of what is fought here, not a
+            // spider, an enderman, or a slime big enough to hurt.
+            case "carry" -> {
+                if (Set.of("spider", "enderman", "slime").contains(at.kind()) || runs(player, "carry", tick)) return null;
+                commit = lasts(player, "carry", whom, tick + skill.count("lasts", args) * 20L);
+            }
+            case "ride" -> {
+                long until = tick + skill.count("lasts", args) * 20L;
+                commit = () -> { player.lasting.put("ride", new Lasting(whom, until)); grounded(player, tick); still(player, "ride", tick, until); };
             }
             case "hold" -> {
                 long until = tick + skill.count("lasts", args) * 20L;
-                if (!self) { if (foe(at)) commit = () -> player.foeHeldUntil = Math.max(player.foeHeldUntil, until); break; }
-                // Whoever glides by an item is not hung in the air out of that glide (2026-12-28, as the plugin refuses it).
-                if (tick < player.heldUntil || player.gliding) return null;
-                commit = () -> player.heldUntil = until;
+                if (!self) {
+                    // What is held is not held again.
+                    if (runs(player, "hold:" + whom, tick)) return null;
+                    commit = () -> { player.lasting.put("hold:" + whom, new Lasting(whom, until)); if (foe(at)) player.foeHeldUntil = Math.max(player.foeHeldUntil, until); };
+                    break;
+                }
+                // Whoever glides by an item is not hung in the air out of that glide (2026-12-28, as the plugin refuses it),
+                // nor is whoever stands on the ground (2026-12-29, likewise): it takes a jump, or a float. They hang
+                // where they are, within a creature's reach, and go nowhere for so long (2026-12-29: until then they
+                // counted as out of reach).
+                if (tick < player.heldUntil || player.gliding || on != AbilityTrigger.ON_JUMP && !afloat(player, tick)) return null;
+                // An ability that does both weighs them before either begins: a hang that begins under a view ends with
+                // it, when the holder is no longer a spectator ({@code Stage.onViewerChanged}).
+                commit = () -> { player.heldUntil = tick < player.viewUntil ? Math.min(until, player.viewUntil) : until; still(player, "hang", tick, player.heldUntil); };
             }
-            case "view" -> {
+            // Looking from elsewhere, at a place or along with a creature or a shot: the holder is a spectator for so
+            // long, whom nothing strikes and who does nothing (2026-12-29: until then a view changed nothing in a
+            // fight and a following was done for nothing whenever asked).
+            case "view", "follow" -> {
                 // Nor taken out of a glide to look from elsewhere. A spring's minute does not run while its holder does.
                 if (tick < player.viewUntil || far > 96 || player.gliding) return null;
                 // The eyes' way out and back is thirty ticks on top of what the view lasts, as on a server (2026-12-28).
-                long until = tick + skill.count("lasts", args) * 20L + 30;
-                commit = () -> { player.viewUntil = until; if (tick <= player.springUntil) player.springUntil += until - tick; };
+                long whole = tick + skill.count("lasts", args) * 20L + 30;
+                // Eyes that go along with a shot come home thirty ticks after it has come to rest, a second after it
+                // left the bow; the plugin looks at that from the second tick on ({@code Stage.views}).
+                boolean along = name.equals("follow");
+                long until = along && shot(at) ? Math.min(whole, Math.max(ecosystem.pool().gameTick() + 20, tick + 2) + 30) : whole;
+                // Whoever hangs in the air is let down first.
+                commit = () -> {
+                    player.viewUntil = until; player.following = along ? whom : null; player.heldUntil = 0;
+                    ended(player, "hang", tick); still(player, "view", tick, until);
+                    if (tick <= player.springUntil) player.springUntil += until - tick;
+                };
             }
             case "give" -> {
                 String what = skill.value("what", args);
                 long until = tick + skill.count("lasts", args) * 20L;
-                // A creature that floats is out of reach, and so is the holder from it.
-                if (!self) { if (foe(at) && what.equals("levitation")) commit = () -> player.safeUntil = Math.max(player.safeUntil, until); break; }
-                // As the game has it: an effect that would not last longer than the one already there is not given.
-                if (player.effects.getOrDefault(what, 0L) >= until) return null;
-                // Whoever is made to float stands on the ground for that tick still.
-                commit = () -> { if (what.equals("levitation") && tick > player.effects.getOrDefault(what, 0L)) player.floatsFrom = tick; player.effects.put(what, until); };
+                if (!self) {
+                    // As the game has it for anybody: an effect that would not last longer than the one already there is not given.
+                    String key = "give:" + what + ":" + whom;
+                    var has = player.lasting.get(key);
+                    if (has != null && has.until() >= until) return null;
+                    // A creature that floats is out of reach once it has risen, and so is the holder from it.
+                    commit = () -> {
+                        player.lasting.put(key, new Lasting(whom, until));
+                        if (foe(at) && what.equals("levitation")) { if (tick > player.foeFloatsUntil) player.foeFloatsFrom = tick; player.foeFloatsUntil = until; }
+                    };
+                    break;
+                }
+                commit = given(player, what, until, tick);
+                if (commit == null) return null;
+            }
+            // Taking after a creature: only where its kind has something to lend, and that is given as any effect is.
+            case "mimic" -> {
+                String lends = obtuseloot.abilities.verbs.Verbs.lends(at.kind());
+                if (lends == null) return null;
+                commit = given(player, lends, tick + skill.count("lasts", args) * 20L, tick);
+                if (commit == null) return null;
             }
             // Three acts about falls (2026-12-28), each refused where the plugin refuses it. A glide begins at a jump
             // or in the air, and nobody here is in the air but one who floats, from the tick after they were made to;
             // whoever glides already has nothing to gain, and whoever hangs in the air or looks from elsewhere is not
             // theirs to move.
             case "soar" -> {
-                boolean floats = tick > player.floatsFrom && tick <= player.effects.getOrDefault("levitation", 0L);
-                if (on != AbilityTrigger.ON_JUMP && !floats || player.gliding || tick <= player.heldUntil || tick < player.viewUntil) return null;
-                commit = () -> player.gliding = true;
+                if (on != AbilityTrigger.ON_JUMP && !afloat(player, tick) || player.gliding || tick <= player.heldUntil || tick < player.viewUntil) return null;
+                // A glide begun while floating brings them to the ground, and the float starts again from there.
+                commit = () -> { player.gliding = true; grounded(player, tick); };
             }
             // A spring waits a minute for a landing, not counting what its holder spends looking from elsewhere, and one
             // that is there and no emptier has nothing to gain.
@@ -1068,7 +1518,11 @@ final class ModeledWorld implements AutoCloseable {
             // until the weight is back, twelve ticks after it ran out. Heavier, falls hurt again once the weight has got
             // there: twelve ticks on, if the holder was light still. On a creature it changes nothing that is counted here.
             case "weight" -> {
-                if (!self) break;
+                if (!self) {
+                    if (runs(player, "weight:" + whom, tick)) return null;
+                    commit = lasts(player, "weight:" + whom, whom, tick + skill.count("lasts", args) * 20L);
+                    break;
+                }
                 if (tick < player.weighedUntil) return null;
                 long until = tick + skill.count("lasts", args) * 20L;
                 boolean less = Set.of("quarter", "third", "half").contains(skill.value("as", args));
@@ -1093,7 +1547,12 @@ final class ModeledWorld implements AutoCloseable {
             // Round 20 (2026-12-29). No bell hangs here and nobody here goes without sleep: neither is done. A seat is
             // taken on a click by whoever stands on the ground, and paid for; sitting earns nothing here.
             case "peal", "rest" -> { return null; }
-            case "perch" -> { if (aloft(player) || player.gliding) return null; }
+            // Seated until the time is up, a hurt, or the next step they walk (2026-12-29); not while looking from elsewhere.
+            case "perch" -> {
+                if (aloft(player) || player.gliding || tick < player.viewUntil) return null;
+                long until = tick + skill.count("lasts", args) * 20L;
+                commit = () -> { player.lasting.put("perch", new Lasting(whom, until)); still(player, "perch", tick, until); };
+            }
             // Round 21 (2026-12-29). Nothing here is young, so nothing is kept young. The ender chest is opened on a
             // click and the way is marked, each paid for as a bench or a seat is; neither earns anything here.
             case "keep" -> { return null; }
@@ -1103,9 +1562,72 @@ final class ModeledWorld implements AutoCloseable {
                 long until = tick + skill.count("lasts", args) * 20L;
                 commit = () -> player.trailUntil = until;
             }
+            // 2026-12-29: what lasts is not done again while it lasts, as the plugin refuses it. One to a holder:
+            case "lantern", "sky", "hush", "tint", "reach", "vantage" -> {
+                if (runs(player, name, tick)) return null;
+                commit = lasts(player, name, whom, tick + skill.count("lasts", args) * 20L);
+            }
+            // One to a body, and a higher step never on what hunts players.
+            case "slide", "stride" -> {
+                if (name.equals("stride") && foe(at) || runs(player, name + ":" + whom, tick)) return null;
+                commit = lasts(player, name + ":" + whom, whom, tick + skill.count("lasts", args) * 20L);
+            }
+            // The bar stands for one creature, and is not shown again for the one it stands for.
+            case "gauge" -> {
+                var bar = player.lasting.get("gauge");
+                if (bar != null && tick < bar.until() && bar.on().equals(whom)) return null;
+                commit = lasts(player, "gauge", whom, tick + skill.count("lasts", args) * 20L);
+            }
+            // Not on a shot that has landed, nor by whoever looks from elsewhere or glides. They are on it until it
+            // comes to rest, a second after it left the bow, and are set down there.
+            case "hitch" -> {
+                if (on == AbilityTrigger.ON_PROJECTILE_LAND || tick < player.viewUntil || player.gliding) return null;
+                long until = ecosystem.pool().gameTick() + 20;
+                // Whoever hangs in the air is let down first.
+                commit = () -> { player.lasting.put("hitch", new Lasting(whom, until)); player.heldUntil = 0; grounded(player, tick); still(player, "hitch", tick, until); };
+            }
+            // A window opens only where a wall lies on the line, and in this level field that is the ground behind the
+            // thing. The line runs from the holder's eyes through the middle of the thing: half a block up for what
+            // lies there, half its height for a creature, a player or a shot. The plugin looks along it a block at a
+            // time from that middle on, as deep as the window is ({@code Bonds.shaft}): the narrow one finds ground
+            // where the line is under it, the wide one, a block wider each way, where the line is within a block of it.
+            // Before a holder who looks level there is none. One window to a holder whatever it is behind, and it is
+            // still closing for a tick a block after its time is up ({@code Bonds.windowed}).
+            case "window" -> {
+                // A shot that leaves the bow is level with the eyes, and the line behind it runs on into the sky.
+                if (runs(player, "window", tick) || self || on == AbilityTrigger.ON_SHOOT && shot(at)) return null;
+                boolean wide = skill.value("size", args).equals("wide");
+                long deep = skill.count("deep", args);
+                double middle = at.y() - 64 + (foe(at) ? tall(at.kind()) / 2 : shot(at) ? 0.25 : at.kind().equals("player") ? BODY / 2 : 0.5), drop = EYES - middle;
+                if (drop <= 0 || deep <= (wide ? middle - 1 : middle) * Math.hypot(far, drop) / drop) return null;
+                commit = lasts(player, "window", "", tick + skill.count("lasts", args) * 20L + deep - 1);
+            }
             default -> { }
         }
         return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());
+    }
+    /**
+     * An effect on the holder, as the game has it: one that would not last longer than the one already there is not
+     * given, and then this is null. Whoever is made to float stands on the ground for that tick still. Whoever is made
+     * to float again after a float ran out, before anything here looked at how it ended, is either still falling or
+     * down. The game forgets a fall while a body floats ({@code LivingEntity.aiStep}), so one still falling floats on
+     * from where they have fallen to, less what the fall still takes them before the float has stopped it (4.63
+     * ticks' worth of its pace, since each tick leaves 0.784 of it); one who is down owes that landing
+     * ({@link #comesDown}) and floats from the ground.
+     */
+    private static Runnable given(Player player, String what, long until, long tick) {
+        long had = player.effects.getOrDefault(what, 0L);
+        if (had >= until) return null;
+        return () -> {
+            if (what.equals("levitation") && tick > had) {
+                var left = left(player, had, tick);
+                if (left[0] <= 0) player.owed = Math.max(player.owed, Math.floor(left[2] + 1e-6 - 3));
+                player.floatsFrom = left[0] <= 0 ? tick : tick - Math.round(Math.max(0, left[0] - 4.63 * left[1]) / RISE);
+                // What kept them still until now is no part of this float; what still does is, from here on.
+                player.stills.replaceAll(still -> new Still(still.why, Math.max(still.from, tick), still.until));
+            }
+            player.effects.put(what, until);
+        };
     }
     /**
      * What an act of this world is one of, as the plugin answers it ({@code ServerSurroundings.single}). An act is
@@ -1182,6 +1704,10 @@ final class ModeledWorld implements AutoCloseable {
         for (var ability : worn.abilities.stream().filter(ability -> ability.trigger() == trigger && !claimed.contains(ability.id()) && (amending == null || amends(ability) == amending))
                 .sorted(Comparator.comparingLong(ability -> item.abilityReadyAt(ability.id()))).toList()) {
             boolean harvest = ability.id().equals("survival.gentle_harvest");
+            // A spectator is not there for anyone: their items tell nothing and do nothing, also about a shot that was in
+            // the air when they began to look, and also when what the last one did has only now made them one
+            // ({@code MeasuredUtilityEffect}). A charge that returns by something they do is still watched for.
+            if (terms.doing != null && elsewhere(player)) break;
             if (terms.doing != null && !click(trigger) && !hears(ability, trigger, slot)) continue;
             // An ability with charges of its own pays with those, and one that is only for show has nothing to pay for.
             // The worlds without deeds keep the rules they were run with: every ability there waits for its item.
