@@ -1,0 +1,19 @@
+changing-doing
+  selection n=6 | trips_led: 4.98 -> 4.04; -0.93 ± 0.54 (-1.7) | health_lost: 84.84 -> 78.63; -6.21 ± 8.02 (-0.8) | deaths: 0.07 -> 0.06; -0.01 ± 0.02 (-0.4)
+  unaided   n=6 | trips_led: 5.09 -> 3.51; -1.59 ± 0.40 (-4.0) | health_lost: 92.39 -> 86.44; -5.95 ± 4.57 (-1.3) | deaths: 0.07 -> 0.11; +0.04 ± 0.02 (+1.7)
+  kit       n=6 | trips_led: 5.34 -> 5.34; +0.00 ± 0.00 (+0.0) | health_lost: 112.89 -> 112.89; +0.00 ± 0.00 (+0.0) | deaths: 0.13 -> 0.13; +0.00 ± 0.00 (+0.0)
+  selection against the kit | trips_led before: -7% (-0.37 ± 0.21, -1.7) | trips_led after: -24% (-1.30 ± 0.51, -2.5) | health_lost before: -25% (-28.05 ± 6.95, -4.0) | health_lost after: -30% (-34.26 ± 2.72, -12.6)
+  unaided   against the kit | trips_led before: -5% (-0.25 ± 0.18, -1.3) | trips_led after: -34% (-1.83 ± 0.49, -3.7) | health_lost before: -18% (-20.50 ± 5.55, -3.7) | health_lost after: -23% (-26.45 ± 4.28, -6.2)
+living-doing
+  selection n=6 | trips_led: 1.09 -> 0.90; -0.19 ± 0.21 (-0.9) | health_lost: 74.93 -> 70.86; -4.07 ± 6.80 (-0.6) | deaths: 0.06 -> 0.08; +0.02 ± 0.02 (+0.9)
+  unaided   n=6 | trips_led: 1.27 -> 0.69; -0.58 ± 0.19 (-3.1) | health_lost: 77.56 -> 81.74; +4.18 ± 5.89 (+0.7) | deaths: 0.07 -> 0.07; +0.00 ± 0.00 (+1.0)
+  kit       n=6 | trips_led: 1.63 -> 1.63; +0.00 ± 0.00 (+0.0) | health_lost: 112.89 -> 112.89; +0.00 ± 0.00 (+0.0) | deaths: 0.14 -> 0.14; +0.00 ± 0.00 (+0.0)
+  selection against the kit | trips_led before: -33% (-0.54 ± 0.19, -2.8) | trips_led after: -45% (-0.74 ± 0.20, -3.6) | health_lost before: -34% (-37.96 ± 6.46, -5.9) | health_lost after: -37% (-42.03 ± 6.67, -6.3)
+  unaided   against the kit | trips_led before: -22% (-0.36 ± 0.15, -2.4) | trips_led after: -58% (-0.94 ± 0.19, -4.9) | health_lost before: -31% (-35.32 ± 5.14, -6.9) | health_lost after: -28% (-31.15 ± 7.25, -4.3)
+steady-doing
+  selection n=6 | trips_led: 8.00 -> 8.63; +0.63 ± 0.77 (+0.8) | health_lost: 92.32 -> 79.44; -12.88 ± 6.34 (-2.0) | deaths: 0.08 -> 0.07; -0.01 ± 0.01 (-0.4)
+  unaided   n=6 | trips_led: 9.51 -> 8.59; -0.92 ± 0.94 (-1.0) | health_lost: 89.58 -> 87.15; -2.43 ± 7.14 (-0.3) | deaths: 0.08 -> 0.08; +0.00 ± 0.01 (+0.5)
+  kit       n=6 | trips_led: 8.84 -> 8.84; +0.00 ± 0.00 (+0.0) | health_lost: 112.33 -> 112.33; +0.00 ± 0.00 (+0.0) | deaths: 0.14 -> 0.14; +0.00 ± 0.00 (+0.0)
+  selection against the kit | trips_led before: -9% (-0.84 ± 0.78, -1.1) | trips_led after: -2% (-0.21 ± 1.08, -0.2) | health_lost before: -18% (-20.00 ± 2.29, -8.7) | health_lost after: -29% (-32.89 ± 5.27, -6.2)
+  unaided   against the kit | trips_led before: +8% (+0.67 ± 0.96, +0.7) | trips_led after: -3% (-0.25 ± 0.48, -0.5) | health_lost before: -20% (-22.74 ± 3.27, -6.9) | health_lost after: -22% (-25.17 ± 4.74, -5.3)
+the kit, row for row: the same to the last digit

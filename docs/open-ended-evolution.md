@@ -3687,3 +3687,114 @@ is measured.
 The sixteenth registered run is made with this in the test world, with the 45-act state on the same seeds in the
 same test world, and says so where it is fixed beforehand. A step from 45 acts to 48 measured there is not
 comparable with the steps measured in the old test world, and the sum of the steps will say so.
+
+### The test world corrected: what the reviews changed, and how it was checked (2026-12-29)
+
+The change was made as fixed above (plan pushed as `22e0797`), and read by two fresh readers one after the other, the
+second on the state after the first one's findings, and by a third on what was changed after the second. Each finding
+was read in the plugin's and the game's code by me before anything followed from it. Nothing was measured before all
+of this was in.
+
+**Rules of the plan that were wrong or said too little**, each because the plugin or the game says otherwise:
+
+- *A likeness (A10)* draws only what is within sixteen blocks of it (`Bonds.draw`); until now, and in the plan, one put
+  anywhere within 48 blocks drew the creature. What it drew stays after it, but one the holder strikes turns on them
+  as the game has it, until the likeness draws it again from as near (but for a slime, which goes for no one because
+  of a blow).
+- *A window (A9)*: the line goes through the middle of the thing, half a block up for a block and half its height for a
+  creature, not through its foot; the wide one is a block wider and does not always find ground; it closes for a tick
+  a block after its time; and behind a shot leaving the bow there is no wall.
+- *A slime (A5)* that is big enough to hurt is wider than a block and is not carried.
+- *A sneak* ends a carrying, a ride and a seat, which the plan left out.
+- *A following of a shot (C1)* is over thirty ticks after the shot has come to rest, not when its time is up.
+- *A float (B4)*: reach is not the same both ways: a creature reaches as high as it stands, a blade three blocks from the
+  eyes. Whoever hangs in the air, looks from elsewhere, or sits on something is not lifted meanwhile; whoever is
+  taken to the ground floats from there; one made to float again in mid-fall goes on from where they have fallen to,
+  and one who was down already owes that landing.
+- *A hang (B3)*: whoever stands on the ground is not hung there at all, in the game (it ends a flight on the ground) and
+  since this round in the plugin, which refuses it. It takes a jump or a float, and one begun high up in a float keeps
+  its holder that high, out of reach, also when the float has run out. It is over when its holder is taken elsewhere.
+- *Riding the creature one fights* was not in the plan. The game lets no blow and no shot strike what sits in the same
+  saddle, and a rider sits above what most of these creatures reach (a zombie's seat is at 2.01 blocks, its own
+  height 1.95); a spider, an enderman and a slime reach theirs. So a ride takes both out of the fight while it lasts,
+  or, on those three, only the rider's blows.
+- *A throw toward a thing* goes as many blocks as its dial says, up to the thing. Until now it always ended there.
+- *One rope to a holder*: a second creature takes the first one's place.
+- *A spectator's items do nothing* also within one occasion: once one of them has begun a view, the rest say nothing.
+- Whoever sits on something jumps nowhere and has no hard landing.
+
+**The plugin was changed after all, in two places.** The plan said nothing in it would be. Reading the acts against
+the game showed two that were paid for at a moment at which they do nothing: a ride on a shot asked for as the shot
+lands, and a hang in the air asked for on the ground. The second was no rarity: in the seventh run's records a hang
+at a sneak is among the things done most often, in one run 18 percent of all that was done; the test world paid for it
+with safety the game does not give. Both are now refused and cost nothing (R22-1 and R22-2 in the kit's README,
+each failing on the build before its fix). Neither changes what is measured below, which uses the test world's own
+model of the acts; a line that only ever hangs its holder at a sneak will now earn nothing there, as on a server.
+
+**Known to be wrong or missing, besides what the plan lists.** A swap with a creature that floats takes the holder to
+the ground here and to the creature's height in the game. A holder whose float has run out comes down at their next
+turn, not over the second and more the fall takes. In the game a hang begun as a blast or another player's blow hurts
+its holder on the ground may until now have caught them on the way up; the plugin gives that up with its refusal, and
+this world has neither blasts nor blows between players.
+
+**How it is checked.** Seven tests in `OpenEndedEvolutionTest`. Every rule was then undone in a copy, one at a time, and
+the seven run against it: all 162 fail. After the second reader's findings, thirteen rules had no check that noticed.
+Writing those checks showed two mistakes of mine that neither reader had seen: in what a creature's end does for
+whoever rode it, and in the sums of a float begun in mid-fall (nearly half a block too high for one who had hung
+there), where an older check had allowed a whole block either way. The third reader then found that several times of
+being kept still, one after or over another, were folded into one and got in each other's way in four different ways;
+each is now kept on its own.
+
+### The test world before and after: what was measured (2026-12-29)
+
+As fixed above: the 48-act state in the test world as it was (`8658b66`) and as corrected (`bf70a0f`, committed before
+any of these numbers was seen), seeds 221 to 226, 24,000 turns, last third, for each player in 1,000 turns. The
+difference is seed by seed, with its standard error. All 36 jobs ended cleanly, and the kit's rows are the same to
+the last digit. Data: `docs/data/open-ended-evolution/development-2026-12-29-test-world/`.
+
+| World, arm | Trips led | Difference | Health lost | Difference |
+|---|---|---|---|---|
+| changing, with the aids | 4.98, then 4.04 | -0.93 ± 0.54 | 84.8, then 78.6 | -6.2 ± 8.0 |
+| changing, without | 5.09, then 3.51 | **-1.59 ± 0.40** | 92.4, then 86.4 | -6.0 ± 4.6 |
+| living, with the aids | 1.09, then 0.90 | -0.19 ± 0.21 | 74.9, then 70.9 | -4.1 ± 6.8 |
+| living, without | 1.27, then 0.69 | **-0.58 ± 0.19** | 77.6, then 81.7 | +4.2 ± 5.9 |
+| steady, with the aids | 8.00, then 8.63 | +0.63 ± 0.77 | 92.3, then 79.4 | **-12.9 ± 6.3** |
+| steady, without | 9.51, then 8.59 | -0.92 ± 0.94 | 89.6, then 87.1 | -2.4 ± 7.1 |
+
+Bold: more than twice its error (the last only just). Deaths moved nowhere by twice their error. Against the
+hand-made kit:
+
+| World, arm | Trips led, before | after | Health lost, before | after |
+|---|---|---|---|---|
+| changing, with the aids | -7% (-1.7) | **-24%** (-2.5) | **-25%** (-4.0) | **-30%** (-12.6) |
+| changing, without | -5% (-1.3) | **-34%** (-3.7) | **-18%** (-3.7) | **-23%** (-6.2) |
+| living, with the aids | **-33%** (-2.8) | **-45%** (-3.6) | **-34%** (-5.9) | **-37%** (-6.3) |
+| living, without | **-22%** (-2.4) | **-58%** (-4.9) | **-31%** (-6.9) | **-28%** (-4.3) |
+| steady, with the aids | -9% (-1.1) | -2% (-0.2) | **-18%** (-8.7) | **-29%** (-6.2) |
+| steady, without | +8% (+0.7) | -3% (-0.5) | **-20%** (-6.9) | **-22%** (-5.3) |
+
+In brackets the difference in its own errors; less health lost than the kit is better.
+
+**What it says.**
+
+- **I expected the plugin's lead in safety to shrink. That was not seen.** Taking away what a tie, a carry, a hang and
+  an early float earned did not make its holders lose more health in any row by twice the error, though errors of
+  five to eight points in some eighty leave room for a loss of a tenth. Lines that evolve without that credit come
+  to other things that spare their holders (likenesses, throws, views, blinks).
+- **What it lost is finding**, clearly in two rows of six, both without the aids, and it moves the plugin further
+  behind the kit at finding in the changing and the living world. That was not expected either. Part of it has a
+  known cause: whoever looks from elsewhere goes nowhere meanwhile, as in the game, where the old test world let
+  them walk on. Counted in a copy that changes nothing else (its rows are identical), holders spent between 1 and
+  20 percent of the last third's turns that way, 7 percent on average. That does not account for all of it: in the
+  living world without the aids views take under 3 percent of the turns and trips fell by 46 percent. A throw
+  toward a wanted thing no longer always ends at it, which may take trips too. **How much each rule costs was not
+  measured,** and six seeds are few.
+- By the rule against the kit (both finding and safety count) no world is "behind" after the change: behind at
+  finding and ahead in safety is "not behind" in the changing and the living world, and the steady one is ahead. On
+  six development seeds that is a look and no verdict.
+- The registered runs before this stand as what the old test world gave. For safety against the kit this look gives
+  no ground to doubt them. For finding it does: they probably read better than this test world would have shown.
+
+**What follows.** Nothing is tuned by it. The sixteenth registered run uses this test world and is fixed in writing
+first. A view that begins unasked costs its holder their walk in the game as here; players can end one by sneaking,
+which nobody in this test world does, so in that respect the cost here is more than a player's.
