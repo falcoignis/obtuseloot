@@ -3142,3 +3142,21 @@ goes on flying until it says otherwise, which is why the control's holder "flies
   ground (`play-yaml-r22-control-hold-before-its-fix`). With the fix it passes, with R22-1 beside it 3 of 3
   (`play-yaml-r22-hold-after-its-fix`).
 - The earlier checks of a ride (R12-1, R12-2, R12-6) passed on the build with the first fix.
+
+### 2026-12-29: the whole kit on the final build of round 22
+
+One build, nothing running beside it. Between the first and the last file of the play run on files lie 2,552 seconds
+(round 21's run: 2,566 by the same measure), against a limit of 3,000.
+
+| Run | Result |
+|---|---|
+| play, files | 464 of 464, restart 8 of 8 |
+| storage, files | passed |
+| play, SQLite | 464 of 464, restart 8 of 8 |
+| storage, SQLite | passed |
+| play, MySQL | 464 of 464, restart 8 of 8 |
+| storage, MySQL | passed |
+| guards beside WorldGuard | 66 of 66, restart 8 of 8 |
+| guards beside GriefPrevention | 63 of 63, restart 8 of 8 |
+
+The 464 are the 462 of round 21 and R22-1 and R22-2. Nothing failed anywhere.
