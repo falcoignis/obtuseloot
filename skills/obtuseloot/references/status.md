@@ -1,5 +1,39 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-29: the fourteenth registered evolution run: every row passes with 42 acts; not behind the kit in any world; a look on the same seeds shows the safety "drift" was mostly the seeds
+
+No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.
+
+- **What was run:** fixed in writing and pushed first (`00e141f`), then made once on the classes of `0bfeed6`
+  (round 19 on `main`): seeds 1701 to 1712 at 24,000 turns, three worlds, all eight arms (36 jobs), and seeds 1701
+  to 1706 at 72,000 turns for row 7 (18 jobs). All 54 jobs ended cleanly. Rows and the rule against the kit are
+  those of the seventh to thirteenth runs. Recorded in `docs/open-ended-evolution.md` ("The fourteenth registered
+  run"), data and the code's own verdict in `docs/data/open-ended-evolution/registered-2026-12-29-fourteenth/`.
+- **Why:** round 19 gave evolution three more acts (`soak`, `dye`, `camp`: 42 acts, 50 starters), none of which
+  earns anything in the test world; twenty-nine of the 42 earn nothing there.
+- **Result by the criteria fixed beforehand:** rows 1 to 6 pass in all three worlds, with the aids and without; row
+  7 passes in the long run in all three (new working shapes in the last third: 130, 116 and 154 for each 1,000
+  turns against 37, 28 and 41 with random parents). Against the kit with the aids: changing world "ahead" by the
+  rule (finding 12 percent behind and within twice its error, health lost 21 percent ahead), living world "not
+  behind" (39 behind, 32 ahead), steady world "ahead" (23 ahead, 24 ahead). Players of the plugin die about half
+  as often as the kit's. Everything I had written down as expected came true.
+- **The two named readings:** safety without the aids, drift not shown (above the thirteenth's in one world of
+  three, past twice its error in none); finding in the living world, fall not shown (0.85 ± 0.11, no few seeds
+  carrying it).
+- **What the rule did not catch:** in the changing world alone, health lost rose over the last three registered
+  runs (78.7, 83.4, 89.5 with the aids; 80.7, 88.1, 92.8 without), clear against the twelfth. I chose that
+  comparison after seeing the numbers, so I ran a development look that decides nothing: the twelfth's and the
+  thirteenth's classes on the fourteenth's seeds, and the fourteenth's on the twelfth's, changing world only (36
+  jobs, `same-seeds-look/` beside the data). **With the aids the rise was almost all the seeds** (the twelfth's
+  own classes lose 88.3 on the fourteenth's seeds). Pooled over both sets of seeds and both arms, the 42-act state
+  loses 5.9 ± 2.9 more health than the 36-act state and leads 0.55 ± 0.24 more trips, each at about two errors: a
+  possible small shift from safety toward finding, at the edge of what 48 pairs show. Nothing was tuned.
+- **Changed in how the runs are made:** from the next registered run on, the state before is also run on the new
+  seeds (every world, with the aids and without), and what is read from the pairs is fixed beforehand. A run set
+  beside the last one on other seeds has twice sent me after what was mostly luck.
+- **Seeds:** 1701 to 1712 are used up (and 1501 to 1512 were run once more under other classes for the look). The
+  next registered run starts at 1801 and is the first with round 20's acts.
+
 ## 2026-12-29: round 19: farmland watered, a creature dyed, and a camp to wake at; reviewed twice before anything was run on a server
 
 No tag. Nothing here was asked of the owner and nothing waits on them.
