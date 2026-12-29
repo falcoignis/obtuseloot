@@ -44,7 +44,7 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED, SOAKED, DYED, CAMPED, CAMP_OVER, WOKE }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -74,6 +74,31 @@ public final class Bonds {
         List<Block> burning(Player player, int wide);
         /** That fire is out, if it still burned; false when it no longer did. */
         boolean douse(Block fire);
+        /**
+         * The farmland within that many blocks of the player that is not as wet as it gets, the nearest first and no
+         * more than {@link #PLOTS}. Only ground that is there already: looking never makes the world fetch any.
+         */
+        List<Block> dry(Player player, int wide);
+        /** That plot is as wet as it gets; false when it was already, is farmland no more, or another plugin would not have it. */
+        boolean soak(Block plot);
+        /**
+         * Whether a hand with that dye could colour the creature for this player and it has another colour now: a
+         * sheep that is not shorn, or a wolf or a cat that is the player's own.
+         */
+        boolean dyeable(Player by, LivingEntity body, String colour);
+        /** Its wool or its collar takes the colour; false when another plugin would not have it. */
+        boolean dye(Player by, LivingEntity body, String colour);
+        /**
+         * Whether somebody could stand at that place and come to no harm by standing there: its world is there,
+         * ground under it, room for a body, and nothing in it or under it that burns, drowns or stings.
+         */
+        boolean restful(Location place);
+        /** Whether the player stands on their own feet on the ground: not riding, flying, gliding or swimming. */
+        boolean afoot(Player player);
+        /** A wisp of smoke at that place, for that player's eyes alone. */
+        void wisp(Player viewer, Location at);
+        /** How far the player is from that place; endlessly far when it lies in another world, or in one that is gone. */
+        double apart(Player player, Location place);
         /** A line of particles from one place to another. */
         void line(Player source, Location from, Location to, Cue as);
         /** One particle, as of a trail. */
@@ -171,7 +196,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges(); camping();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -190,7 +215,7 @@ public final class Bonds {
         // A grindstone opened here would stay open wherever its holder went, with nobody left to close it.
         for (var grind : List.copyOf(grinding.values())) if (grind.player().isOnline() && server.benched(grind.player(), GRINDSTONE)) server.shut(grind.player());
         for (var gauge : gauges.values()) if (gauge.player.isOnline()) server.ungauge(gauge.player);
-        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear(); gauges.clear();
+        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear(); gauges.clear(); camps.clear(); woken.clear();
         if (live == this) live = null;
     }
     /** The player died or went to another world: what was going on about them is over; what their item keeps up is not. */
@@ -247,6 +272,8 @@ public final class Bonds {
         skies.remove(player.getUniqueId());
         tints.remove(player.getUniqueId());
         hushes.remove(player.getUniqueId()); grinding.remove(player.getUniqueId());
+        // A camp is not kept for somebody who left: it is over, as everything that runs out is.
+        camps.remove(player.getUniqueId()); woken.remove(player.getUniqueId());
     }
     /** Something hurt the player: nobody fights with a sheep on their shoulders. */
     public void hurt(Player player) {
@@ -1079,6 +1106,97 @@ public final class Bonds {
         int out = 0;
         for (Block fire : fires) if (server.douse(fire)) out++;
         if (out > 0) server.cue(player, player.getLocation(), Cue.DOUSED, 1);
+    }
+
+    // ------------------------------------------------------------------ farmland watered
+
+    /** No more plots than this are watered at once, or asked about. */
+    public static final int PLOTS = 24;
+    public List<Block> dry(Player player, int wide) { return server.dry(player, wide); }
+    /** Those plots are watered, as far as they are still dry; it shows once, and only when one was. */
+    public void soak(Player player, List<Block> plots) {
+        int wet = 0;
+        for (Block plot : plots) if (server.soak(plot)) wet++;
+        if (wet > 0) server.cue(player, player.getLocation(), Cue.SOAKED, 0.3);
+    }
+
+    // ------------------------------------------------------------------ a creature dyed
+
+    public boolean dyeable(Player by, LivingEntity body, String colour) { return body.isValid() && server.dyeable(by, body, colour); }
+    public void dye(Player by, LivingEntity body, String colour) {
+        if (!dyeable(by, body, colour)) return;
+        if (server.dye(by, body, colour)) server.cue(by, body.getLocation(), Cue.DYED, body.getHeight());
+    }
+
+    // ------------------------------------------------------------------ a camp to wake at
+
+    private static final class Camp {
+        final Player player; final Location place; final long until;
+        Camp(Player player, Location place, long until) { this.player = player; this.place = place; this.until = until; }
+    }
+    private final Map<UUID, Camp> camps = new HashMap<>();
+    /** Whoever woke at their camp, until the next tick shows it: they are not there yet while the game still asks where. */
+    private final Map<UUID, Player> woken = new HashMap<>();
+    /** A camp shows itself to its holder from no farther off than this. */
+    public static final double CAMP_SEEN = 48;
+    /**
+     * Where the player could make camp now: where they stand, when they stand on the ground on their own feet and
+     * the place is one to wake at unharmed. Null otherwise. A camp made where one is already begins its time anew.
+     */
+    public Location campsite(Player player) {
+        if (!player.isOnline() || player.isDead() || !server.afoot(player)) return null;
+        Location here = player.getLocation();
+        return server.restful(here) ? here : null;
+    }
+    /** Where the player's camp is while its time is not up, or null. */
+    public Location camped(Player player) {
+        var camp = camps.get(player.getUniqueId());
+        return camp == null || now >= camp.until ? null : camp.place.clone();
+    }
+    /** The player's camp is there for that long, in place of one they had. */
+    public void camp(Player player, Location place, long lasts) {
+        if (!player.isOnline() || player.isDead()) return;
+        camps.put(player.getUniqueId(), new Camp(player, place.clone(), now + lasts));
+        server.cue(player, place, Cue.CAMPED, 1);
+    }
+    /**
+     * Where the player would wake after a death, or null: their camp, if its time is not up, the place can still be
+     * stood at unharmed, and nobody who listens to this plugin's own question refuses the arrival. Asking uses nothing
+     * up; see {@link #woke}.
+     */
+    public Location waking(Player player) {
+        var camp = camps.get(player.getUniqueId());
+        if (camp == null || now >= camp.until) return null;
+        if (!server.restful(camp.place) || !Ask.enter(player, camp.place)) return null;
+        return camp.place.clone();
+    }
+    /** The player did wake at their camp: it is used up, and it shows once they are there. */
+    public void woke(Player player) {
+        if (camps.remove(player.getUniqueId()) != null) woken.put(player.getUniqueId(), player);
+    }
+    private void camping() {
+        if (!woken.isEmpty()) {
+            for (var each = woken.values().iterator(); each.hasNext(); ) {
+                Player player = each.next();
+                if (!player.isOnline()) { each.remove(); continue; }
+                if (player.isDead()) continue;
+                server.cue(player, player.getLocation(), Cue.WOKE, player.getHeight());
+                each.remove();
+            }
+        }
+        if (now % 20 != 0 || camps.isEmpty()) return;
+        for (var each = camps.values().iterator(); each.hasNext(); ) {
+            Camp camp = each.next();
+            if (now < camp.until) {
+                // Its holder sees where it is, and nobody else: where somebody will wake is theirs to know.
+                Player holder = camp.player;
+                if (now % 40 == 0 && holder.isOnline() && !holder.isDead() && server.apart(holder, camp.place) <= CAMP_SEEN) server.wisp(holder, camp.place);
+                continue;
+            }
+            each.remove();
+            // Told where they are: the camp itself may be a world away.
+            if (camp.player.isOnline() && !camp.player.isDead()) server.cue(camp.player, camp.player.getLocation(), Cue.CAMP_OVER, 1);
+        }
     }
 
     private static final String GRINDSTONE = "grindstone";

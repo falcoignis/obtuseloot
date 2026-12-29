@@ -1082,6 +1082,12 @@ final class ModeledWorld implements AutoCloseable {
             // Nothing burns here, and the plugin does and spends nothing where no fire is in reach (2026-12-28, found by
             // a review before any registered run had this act).
             case "douse" -> { return null; }
+            // Round 19 (2026-12-28). No field lies here to be watered and nothing here wears wool or a collar: neither is
+            // done. A camp is made on a click and paid for, as a bench is opened (a review found it left undone here for
+            // a reason that was not true: players of this world do click). Where the dead wake is not part of this world.
+            case "soak", "dye" -> { return null; }
+            // Only by somebody who stands on the ground, as the plugin has it (a second review): not held up, afloat or gliding.
+            case "camp" -> { if (aloft(player) || player.gliding) return null; }
             default -> { }
         }
         return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());

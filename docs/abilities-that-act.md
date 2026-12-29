@@ -1110,6 +1110,165 @@ The first two have checks that fail on the build before these fixes (R18-15, G13
 - Gauge shows the creature's health as the server has it. A plugin that gives creatures health of its own kind, kept
   somewhere else, is not read.
 
+## Farmland watered, a creature dyed, and a camp to wake at (2026-12-28)
+
+Three more plain acts, each done with something the game itself has: the wetness of its farmland, the dye its
+sheep and its pets' collars take, and its own question of where somebody wakes after they die. Nothing has to be
+downloaded. Each was first held against the 41 hand-made abilities and the 39 acts there were, and none of them
+does any of this.
+
+**soak** (Dew Step, boots, as the holder goes about). Dry farmland within 1 to 4 blocks of the holder is watered:
+every plot that is not as wet as it gets, the nearest first and no more than 24 at once, from two blocks below
+where the holder stands to one above. Each plot is asked about as a block the holder would change by
+hand, and one they may not touch stays dry; a holder in adventure mode waters nothing. Each plot is then announced as
+the game announces farmland that got wet, and a plugin that would not have it wet is obeyed. Where nothing is dry
+within reach, or nothing the holder may touch, nothing is done and nothing is spent, so an ability that answers
+every look around costs only where there was a dry field. The ground dries again as any farmland does that has no
+water near: the act stands in for a pond for a while, not for good. Each plot splashes, and the act is sounded and
+shown once. It looks only at ground that is already there and never makes the world fetch any.
+
+**dye** (Shepherd's Mark, a tool, on a click). A creature the holder met takes one of the game's sixteen colours
+where a hand with dye could give it one: a sheep's wool, unless it is shorn, and the collar of a wolf or a cat that
+is the holder's own. Nothing else takes a colour, and what has that colour already is left alone and costs nothing.
+Whoever guards the creature is asked as for a helping hand, except after a blow the game let pass; so in somebody
+else's pen a click dyes nothing, and nobody's pet but the holder's is ever dyed. It is announced as the game
+announces a creature dyed by hand, and a plugin that would not have it dyed is obeyed. The colour is one of the
+things an ability inherits and that changes by mutation, so a family of items may come to mark its flocks its own
+way. No dye is used up and none is needed.
+
+**camp** (Wayfarer's Rest, on a click). The holder makes camp where they stand. Should they die within 5 to 60
+minutes, they wake there and not where the game would have put them, once. A camp that is not used is over when its
+time is up; a new camp takes the place of the old. Nothing of the player's own is changed: their bed and their
+anchor are what they were, and an anchor keeps the charge it would have spent, because the game itself spends it
+only where its own place is kept.
+
+It is only ever made when asked for by a click, since where somebody wakes is theirs to choose: an ability that
+answers a blow or a step and names it does nothing and costs nothing, and an item whose every click the game takes
+(a bow, a crossbow, a trident, a spear, a shield) neither begins with it nor inherits it. It is made only where the
+holder stands on the ground on their own feet, in a place somebody can wake at unharmed: room for a body, ground
+under it, and nothing there that burns, drowns, stings or holds fast. It is asked about as something the holder
+would set down there by hand, as a bed is, though it changes no block: so none is pitched on ground that is
+somebody else's, and none in adventure mode.
+
+When they die the place is looked at again: a camp whose ground has gone, or has become no place to wake at, is
+not woken at, and stays for its time in case it mends. The camp stands in for the game's own place and for no
+other. A plugin that has its own place for the dead (a jail, an arena, a spawn) is obeyed whenever it speaks: if
+it spoke before this plugin was heard, the camp is not put over its choice, and if it speaks after, it has the last
+word. Either way the camp is not used up. Whoever dies in adventure mode wakes where the game says, their camp
+kept: there the server decides what is set down where. A respawn that a plugin carries out for somebody dead (one
+that skips the death screen) is a waking like any other; leaving the End is not.
+
+Its holder sees a wisp of smoke at the camp from up to 48 blocks off, and nobody else does; making it, waking at it
+and its running out are sounded and shown as any act's are. It ends when its holder leaves the server and when the
+plugin stops.
+
+Each has a permission of its own (`obtuseloot.verb.soak`, `obtuseloot.verb.dye`, `obtuseloot.verb.camp`), which
+everybody has unless it is taken away, and a rest that a server may set (`verb_soak`, `verb_dye`, `verb_camp`).
+
+### Set by me, for the owner to change
+
+- Soak waters at most 24 plots at once, reaches no further than 4 blocks, and wets a plot fully.
+- Dye colours sheep and the holder's own wolves and cats, and nobody else's pets even where their guard would allow
+  it.
+- A camp lasts 5 to 60 minutes, is used once, and ends when its holder leaves the server.
+- A camp is asked about as something set down by hand. A bed asks less of a guard: whoever may use a bed in a
+  claim may sleep there.
+- **A camp never overrules another plugin's place for the dead.** The cost: beside a plugin that names a place at
+  every death (a spawn plugin that sends everybody to the spawn or to a home does), no camp is ever woken at, and
+  the ability does nothing there but show its smoke. The other way round, a camp would take players out of arenas
+  and jails whose plugins speak early. Which a server wants is the owner's to say; it is one condition in one
+  listener.
+- No camp is made or woken at in adventure mode.
+- The costs: soak 60 ticks and twenty for every block of reach, dye 40, camp 200 and ten for every minute.
+
+### Known limits
+
+- A watering or a dyeing that another plugin calls off when it is announced has been paid for by then: the act is
+  weighed before it is announced, and announcing it earlier would announce what might not happen. WorldGuard's
+  `moisture-change` flag is such a case (read in its code, not tried).
+- The test world of the evolution runs has no farmland and no wool, so soak and dye are not done there. A camp is
+  made there on a click by whoever stands on the ground, and paid for, and earns nothing: where the dead wake is
+  not part of that world ([open-ended evolution](open-ended-evolution.md)).
+- A plugin that makes up a respawn event for somebody who is dead, only to read where they would wake, and then
+  respawns them, uses the camp up with the made-up event; they then wake where the game says. No plugin is known
+  to me that does this. An event made up for somebody alive uses nothing up.
+- Where the holder's own bed is gone, the game tells them so when they wake, also when they wake at a camp.
+- Not tried beside any plugin that sets where the dead wake (a spawn plugin, a jail, an arena) other than the
+  kit's own stand-ins, one that speaks before this plugin is heard and one that speaks after. A plugin that speaks
+  at the very first priority and was started before this one is taken for the game's own place.
+- Nobody is asked about the waking itself except through this plugin's own question (`ArtifactActEvent`): no guard
+  has a rule for where the dead wake. Somebody who pitched a camp in a claim they were trusted in, and lost that
+  trust within the hour, wakes there once more, as they would at a bed they had slept in.
+- A camp on a fence or a wall, one on farmland or a path beside water (allowed: the water stands lower than the
+  feet), and the refusal of one on a sea bed among kelp, were worked out from the game's code and are not seen on
+  a server: the test players only ever stand on the floor.
+- A camp's time running out, and a camp ending when its holder leaves, are covered by unit tests only: the shortest
+  camp lasts five minutes.
+
+### Seen on a server
+
+On Purpur 26.2 with two protocol players, on the build after both reviews (the kit's README has each check and
+each run):
+
+- **Watering:** three dry plots within two blocks became as wet as farmland gets, a fourth five blocks off stayed
+  dry, the game's own announcement of wet farmland went out three times, splashes were shown and nothing was said.
+  Nothing dry in reach: nothing spent. A plugin that lets no farmland get wet: every plot stayed dry.
+- **Dyeing:** a white sheep clicked became red, announced as the game announces a sheep dyed by hand; a red one
+  clicked again, a cow and a shorn sheep cost nothing; somebody else's wolf kept its collar and the holder's own
+  took the colour; a plugin that lets nothing be dyed was obeyed.
+- **A camp:** made by a click, smoke shown to both players at the making and to the holder alone afterwards; the
+  holder died fourteen blocks off and woke at the camp with full health, their own place to wake untouched; died
+  again and woke at their own place. A plugin with its own place for the dead was obeyed whether it spoke after
+  this plugin or before it, and the camp was there for the next death. A cobweb where the holder would stand: not
+  woken at, and woken at once it was gone. Respawned by a plugin: woke at the camp. In adventure mode: no camp
+  made, none woken at, and the camp was there for the next death in survival mode.
+- **Beside WorldGuard and beside GriefPrevention,** on ground that is somebody else's: no plot watered, no sheep
+  dyed, no camp made, nothing spent. For the sheep it was the guard that refused the click and spoke; for the camp
+  the plugin said its one line; a sneak that waters nothing says nothing.
+- The three checks added with the first review's fixes each failed on the build before them.
+
+Not seen on a server: a camp's time running out and its end when the holder leaves (unit tests), a camp on a fence,
+on farmland beside water or among kelp (the game's code), a real screen, an anticheat, any real spawn, jail or
+arena plugin.
+
+### What the reviews found
+
+Two reviews, each by somebody who had not written the code: the first of the whole round, by two readers, before
+anything had been run on a server; the second of the fixes, by one.
+
+The first found fifteen things. Those that changed what a player meets:
+
+- **A respawn that a plugin carries out for somebody dead was not taken for a death,** so a camp was not woken at
+  beside a plugin that skips the death screen. Shown in the server's code; now R19-21.
+- **A camp overruled a plugin that had chosen its place earlier** (an arena, a jail), since it spoke late and
+  looked at nothing. Now it stands in for the game's own place only; R19-20.
+- **A camp could be pitched in adventure mode,** where the server decides what is set down. Now it is asked about
+  as something set down by hand, and nobody who dies in adventure mode is woken at one; R19-22.
+- **"Wayfarer's Rest" could be the first ability of a bow, a crossbow, a trident, a spear or a shield,** which can
+  never ask for it. Shown by a draw. No starting ability with an act that is only asked for is drawn for such an
+  item any more, whichever act it is; a unit test that fails on the code before.
+- Kelp and seagrass were not counted as water; a body's full width was not looked at for what burns or drowns;
+  nobody could camp on top of a fence or a wall.
+- The test world left a camp undone for a reason that was not true (see open-ended evolution).
+- The item's line had two colons. It reads "makes camp where you stand for 20 min, where you wake once should
+  you die".
+- Three live checks could not have passed as written, and were put right before they were first run (the kit's
+  README has which).
+
+The second found four, all small: an event that a plugin makes up for somebody alive would have used the camp up
+(now only the dead are answered); no camp could be made on farmland or a path within a third of a block of water
+beside it, though the feet stand above that water (now water counts where it stands higher than the feet); the
+test world made and charged a camp for somebody in the air, where the plugin refuses (now it refuses too); and one
+sentence here contradicted the other document.
+
+What both read and found sound: a respawn anchor keeps its charge when a camp is woken at; the player is the same
+after waking; leaving the End is left alone; leaving the server during a respawn leaves nothing behind; a death
+another plugin calls off keeps the camp; a camp in a world or chunk that is not loaded is handled; ordinary ground
+of every shape tried by hand (slabs, stairs, farmland, paths, soul sand, carpets, snow, beds, chests, scaffolding,
+a corridor one block wide, a ceiling two blocks up) is a place to camp; watering follows the server's own way of
+wetting farmland and dyeing its way of dyeing by hand, and nothing a hand can dye is left out; nothing is changed
+before an act is committed.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

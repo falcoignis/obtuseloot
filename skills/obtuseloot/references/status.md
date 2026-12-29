@@ -1,5 +1,52 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-29: round 19: farmland watered, a creature dyed, and a camp to wake at; reviewed twice before anything was run on a server
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **What:** three more plain acts. `soak` (starter "Dew Step", boots, as the holder goes about): dry farmland
+  within 1 to 4 blocks is watered, at most 24 plots, each asked about as a block changed by hand and announced as
+  the game announces wet farmland. `dye` ("Shepherd's Mark", a tool, on a click): a sheep, or a wolf or a cat of
+  the holder's own, takes one of sixteen colours, announced as the game announces a dyeing by hand. `camp`
+  ("Wayfarer's Rest", on a click only): the holder makes camp where they stand, and should they die within 5 to 60
+  minutes they wake there, once. The grammar has 42 acts and 50 starters.
+- **How a camp treats other plugins** (`docs/abilities-that-act.md`, `docs/protection.md`): it stands in for the
+  game's own place to wake and for no other. A plugin that names a place for the dead is obeyed whether it speaks
+  before this plugin or after, and the camp is kept. It is asked about as something set down by hand, so none is
+  made on somebody else's ground and none in adventure mode; nobody who dies in adventure mode is woken at one. A
+  respawn anchor keeps its charge.
+- **What the reviews changed beyond the three acts** ("What the reviews found" in the same document):
+  - **No starting ability whose act is only ever asked for by a click is drawn for an item that cannot ask** (a bow,
+    a crossbow, a trident, a spear, a shield). A review showed a bow drawing "Wayfarer's Rest". The rule is general
+    (`AbilityInheritance.draw`); new parts and inheritance had it since round 17.
+  - In the test world soak and dye are never done; a camp is made on a click by whoever stands on the ground, paid
+    for, and earns nothing (`docs/open-ended-evolution.md`, the round-19 note).
+- **Verified:** quick tier 1,301 tests, slow tier 56, both passing. On Purpur 26.2 with two protocol players: 22
+  new checks alone (R19-1 to R19-22) and G15 to G17 beside WorldGuard and GriefPrevention, all passing on the final
+  build; the three checks added with the first review's fixes (R19-20 to R19-22) each failed on the build before
+  them. The whole kit on the final build: files, SQLite and MySQL 421 of 421 each with storage passing on all
+  three, WorldGuard 51 of 51, GriefPrevention 55 of 55. `C3:entities`, the one failure of round 18's whole run,
+  passed everywhere this time.
+- **Script mistakes, written down in the kit's README:** three checks that could not have passed as written were
+  corrected before their first run (found by the first review); R19-21 counted a death by a packet the server
+  never sends when a plugin respawns at once, and was corrected after its first run; one run beside GriefPrevention
+  is void because I left out the scenario that makes the claim. Nothing in the plugin was changed for any of them.
+- **Not verified:** how any of it looks on a real screen; anything beside an anticheat or GriefDefender; a camp
+  beside a real spawn, jail or arena plugin (only the kit's two stand-ins); a camp's time running out and its end
+  when the holder leaves (unit tests only); a camp on a fence, on farmland beside water, or its refusal among kelp
+  (from the game's code only).
+- **Set by me, for the owner to change:** soak at most 24 plots, at most 4 blocks, to full wetness; dye only sheep
+  and the holder's own wolves and cats; a camp for 5 to 60 minutes, once, ended by leaving the server, asked about
+  as something set down, refused in adventure mode; the three costs. **And the one with a cost on some servers: a
+  camp never overrules another plugin's place for the dead,** so beside a plugin that names a place at every death
+  (a spawn plugin that sends everybody to the spawn or a home) no camp is ever woken at. The other way round it
+  would take players out of arenas and jails. One condition in one listener (`Stage.onWake`).
+- **Known limits:** a watering or dyeing that another plugin calls off when announced has been paid for; a plugin
+  that makes up a respawn event for somebody dead only to read the place, and then respawns them, uses the camp up.
+- **For the fourteenth registered run:** it would be the first on a state with these three acts and with the
+  change to which starters a bow, crossbow, trident, spear or shield can begin with. Seeds from 1701. From the
+  thirteenth: without the aids the plugin lost more health than in the twelfth in two worlds; look again.
+
 ## 2026-12-28: the thirteenth registered evolution run: every row passes with 39 acts; not behind the kit in any world; the slide in the living world did not go on
 
 No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.

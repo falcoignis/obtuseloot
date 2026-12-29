@@ -1313,6 +1313,41 @@ public final class Stage implements Listener {
         aloft.left(player, spared);
         borders.remove(player.getUniqueId());
     }
+    /** Where the game itself would have each player wake, as it stood before any plugin was heard. */
+    private final Map<UUID, Location> proposed = new HashMap<>();
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onWaking(org.bukkit.event.player.PlayerRespawnEvent event) {
+        proposed.put(event.getPlayer().getUniqueId(), event.getRespawnLocation().clone());
+    }
+    /**
+     * Whoever made camp and died wakes there, in place of the game's own place and of no other. A plugin that has
+     * its own place for the dead (an arena, a jail, a spawn) is obeyed whenever it speaks: one that spoke before
+     * this has changed the game's place, and the camp is not put over it; one that speaks after has the last word.
+     * Either way the camp is not used up. Whoever dies in adventure mode wakes where the game says: there the
+     * server, and not its players, decides what is set down where. Leaving the End is no death; a respawn that a
+     * plugin carries out for somebody dead is one. An event that a plugin makes up for somebody alive, to learn
+     * where they would wake, is none, and uses no camp up.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onWake(org.bukkit.event.player.PlayerRespawnEvent event) {
+        Player player = event.getPlayer();
+        Location games = proposed.remove(player.getUniqueId());
+        if (event.getRespawnReason() == org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL) return;
+        if (games == null || !player.isDead() || !games.equals(event.getRespawnLocation()) || player.getGameMode() == GameMode.ADVENTURE) return;
+        Location camp = bonds.waking(player);
+        if (camp == null) return;
+        event.setRespawnLocation(camp);
+        waking.put(player.getUniqueId(), camp);
+    }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWoken(org.bukkit.event.player.PlayerRespawnEvent event) {
+        Location camp = waking.remove(event.getPlayer().getUniqueId());
+        if (camp == null) return;
+        Location at = event.getRespawnLocation();
+        if (at.isWorldLoaded() && at.getWorld().equals(camp.getWorld()) && at.distanceSquared(camp) < 0.01) bonds.woke(event.getPlayer());
+    }
+    /** The camp each player was sent to wake at, between the two listeners of one respawn. */
+    private final Map<UUID, Location> waking = new HashMap<>();
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());
         if (viewing != null) end(viewing, false);
@@ -1446,6 +1481,11 @@ public final class Stage implements Listener {
             case BENCH -> new Look(Particle.WAX_ON, "ring", Sound.BLOCK_WOODEN_TRAPDOOR_OPEN, 1.2f);
             case GAUGED -> new Look(Particle.SCRAPE, "halo", Sound.BLOCK_NOTE_BLOCK_HAT, 1.4f);
             case DOUSED -> new Look(Particle.CLOUD, "ring", Sound.BLOCK_FIRE_EXTINGUISH, 1.0f);
+            case SOAKED -> new Look(Particle.FALLING_WATER, "ring", Sound.WEATHER_RAIN, 1.4f);
+            case DYED -> new Look(Particle.WAX_OFF, "halo", Sound.ITEM_DYE_USE, 1.0f);
+            case CAMPED -> new Look(Particle.CAMPFIRE_COSY_SMOKE, "column", Sound.BLOCK_CAMPFIRE_CRACKLE, 1.0f);
+            case CAMP_OVER -> new Look(Particle.SMOKE, "column", Sound.BLOCK_CAMPFIRE_CRACKLE, 0.6f);
+            case WOKE -> new Look(Particle.END_ROD, "ring", Sound.BLOCK_CAMPFIRE_CRACKLE, 1.4f);
         };
     }
     /** The border each player is shown in place of the world's while the edges of their sight are red. */
@@ -1720,6 +1760,121 @@ public final class Stage implements Listener {
                 fire.setType(Material.AIR);
                 fire.getWorld().spawnParticle(Particle.LARGE_SMOKE, fire.getLocation().add(0.5, 0.4, 0.5), 4, 0.2, 0.2, 0.2, 0.01);
                 return true;
+            }
+            @Override public List<Block> dry(Player player, int wide) {
+                var here = player.getLocation();
+                var world = here.getWorld();
+                int x = here.getBlockX(), y = here.getBlockY(), z = here.getBlockZ();
+                var found = new ArrayList<Block>();
+                for (int dx = -wide; dx <= wide; dx++) for (int dz = -wide; dz <= wide; dz++) {
+                    // Never ground that is not there: looking must not make the world fetch it.
+                    if (!world.isChunkLoaded((x + dx) >> 4, (z + dz) >> 4)) continue;
+                    // A field lies about where its farmer stands: a little below, as under their feet, and a step up.
+                    for (int dy = -2; dy <= 1; dy++) {
+                        if (y + dy < world.getMinHeight() || y + dy >= world.getMaxHeight()) continue;
+                        var block = world.getBlockAt(x + dx, y + dy, z + dz);
+                        if (block.getType() == Material.FARMLAND && block.getBlockData() instanceof org.bukkit.block.data.type.Farmland soil
+                                && soil.getMoisture() < soil.getMaximumMoisture()) found.add(block);
+                    }
+                }
+                found.sort(java.util.Comparator.comparingDouble(block -> block.getLocation().add(0.5, 0.5, 0.5).distanceSquared(here)));
+                return found.size() > Bonds.PLOTS ? List.copyOf(found.subList(0, Bonds.PLOTS)) : found;
+            }
+            @Override public boolean soak(Block plot) {
+                if (plot.getType() != Material.FARMLAND || !(plot.getBlockData() instanceof org.bukkit.block.data.type.Farmland soil)
+                        || soil.getMoisture() >= soil.getMaximumMoisture()) return false;
+                soil.setMoisture(soil.getMaximumMoisture());
+                // Announced as the game announces a plot that got wet, so that whoever rules on that has their say.
+                var wet = plot.getState();
+                wet.setBlockData(soil);
+                var change = new org.bukkit.event.block.MoistureChangeEvent(plot, wet);
+                Bukkit.getPluginManager().callEvent(change);
+                if (change.isCancelled()) return false;
+                plot.setBlockData(soil, false);
+                plot.getWorld().spawnParticle(Particle.SPLASH, plot.getLocation().add(0.5, 1.05, 0.5), 3, 0.25, 0.02, 0.25, 0);
+                return true;
+            }
+            private org.bukkit.DyeColor dyeOf(String colour) {
+                try { return org.bukkit.DyeColor.valueOf(colour.toUpperCase(java.util.Locale.ROOT)); } catch (IllegalArgumentException unknown) { return null; }
+            }
+            @Override public boolean dyeable(Player by, LivingEntity body, String colour) {
+                var dye = dyeOf(colour);
+                if (dye == null || body.isDead()) return false;
+                if (body instanceof org.bukkit.entity.Sheep sheep) return !sheep.isSheared() && sheep.getColor() != dye;
+                if (body instanceof org.bukkit.entity.Wolf wolf) return wolf.isTamed() && by.getUniqueId().equals(wolf.getOwnerUniqueId()) && wolf.getCollarColor() != dye;
+                if (body instanceof org.bukkit.entity.Cat cat) return cat.isTamed() && by.getUniqueId().equals(cat.getOwnerUniqueId()) && cat.getCollarColor() != dye;
+                return false;
+            }
+            @Override public boolean dye(Player by, LivingEntity body, String colour) {
+                var dye = dyeOf(colour);
+                if (dye == null) return false;
+                // Announced as the game announces a creature dyed by hand.
+                var dyed = body instanceof org.bukkit.entity.Sheep sheep ? new org.bukkit.event.entity.SheepDyeWoolEvent(sheep, dye, by)
+                        : new io.papermc.paper.event.entity.EntityDyeEvent(body, dye, by);
+                Bukkit.getPluginManager().callEvent(dyed);
+                if (dyed.isCancelled()) return false;
+                if (body instanceof org.bukkit.entity.Sheep sheep) sheep.setColor(dyed.getColor());
+                else if (body instanceof org.bukkit.entity.Wolf wolf) wolf.setCollarColor(dyed.getColor());
+                else if (body instanceof org.bukkit.entity.Cat cat) cat.setCollarColor(dyed.getColor());
+                else return false;
+                return true;
+            }
+            @Override public boolean restful(Location place) {
+                if (!place.isWorldLoaded()) return false;
+                var world = place.getWorld();
+                double x = place.getX(), y = place.getY(), z = place.getZ(), half = 0.29, whole = 0.3;
+                if (y < world.getMinHeight() + 1 || y + 2 > world.getMaxHeight() || !world.getWorldBorder().isInside(place)) return false;
+                // Asked of the blocks of the place's own world, not of a body: whoever is asked about may lie dead in another.
+                // A body is stopped by what a slightly narrower one would touch, and hurt or wetted by every cell its full width reaches into.
+                var body = new BoundingBox(x - half, y + 0.01, z - half, x + half, y + 1.8, z + half);
+                var reach = new BoundingBox(x - whole, y, z - whole, x + whole, y + 1.8, z + whole);
+                var under = new BoundingBox(x - half, y - 0.1, z - half, x + half, y - 0.001, z + half);
+                // Water counts where it stands higher than the feet, as the game counts it: not in the ditch beside the farmland or the path stood on.
+                for (Block in : within(world, reach)) if (wet(in) && in.getY() + 8.0 / 9 > y || harms(in.getType()) || touches(in, body)) return false;
+                boolean ground = false;
+                // A fence or a wall carries whoever stands on it from the cell below the one under their feet.
+                for (Block below : within(world, new BoundingBox(x - whole, y - 0.6, z - whole, x + whole, y - 0.001, z + whole))) {
+                    if (!touches(below, under)) continue;
+                    if (harms(below.getType())) return false;
+                    ground = true;
+                }
+                return ground;
+            }
+            private List<Block> within(World world, BoundingBox box) {
+                var found = new ArrayList<Block>();
+                for (int bx = (int) Math.floor(box.getMinX()); bx <= (int) Math.floor(box.getMaxX()); bx++)
+                    for (int by = (int) Math.floor(box.getMinY()); by <= (int) Math.floor(box.getMaxY()); by++)
+                        for (int bz = (int) Math.floor(box.getMinZ()); bz <= (int) Math.floor(box.getMaxZ()); bz++) found.add(world.getBlockAt(bx, by, bz));
+                return found;
+            }
+            /** Whether the block's own shape, as a body is stopped by it, reaches into the box. */
+            private boolean touches(Block block, BoundingBox box) {
+                if (block.isPassable()) return false;
+                var local = box.clone().shift(-block.getX(), -block.getY(), -block.getZ());
+                for (BoundingBox part : block.getCollisionShape().getBoundingBoxes()) if (part.overlaps(local)) return true;
+                return false;
+            }
+            private boolean wet(Block block) {
+                // Kelp and seagrass are water all through, though the game calls them neither a liquid nor waterlogged.
+                Material what = block.getType();
+                return block.isLiquid() || what == Material.KELP || what == Material.KELP_PLANT || what == Material.SEAGRASS || what == Material.TALL_SEAGRASS
+                        || block.getBlockData() instanceof org.bukkit.block.data.Waterlogged soaked && soaked.isWaterlogged();
+            }
+            private boolean harms(Material what) {
+                return org.bukkit.Tag.FIRE.isTagged(what) || org.bukkit.Tag.CAMPFIRES.isTagged(what) || what == Material.MAGMA_BLOCK || what == Material.CACTUS
+                        || what == Material.SWEET_BERRY_BUSH || what == Material.WITHER_ROSE || what == Material.POWDER_SNOW || what == Material.POINTED_DRIPSTONE
+                        || what == Material.NETHER_PORTAL || what == Material.END_PORTAL || what == Material.END_GATEWAY || what == Material.COBWEB;
+            }
+            @Override public double apart(Player player, Location place) {
+                if (!place.isWorldLoaded() || !place.getWorld().equals(player.getWorld())) return Double.POSITIVE_INFINITY;
+                return place.distance(player.getLocation());
+            }
+            @Override public void wisp(Player viewer, Location at) {
+                viewer.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, at.clone().add(0, 0.2, 0), 0, 0, 1, 0, 0.04);
+            }
+            @Override public boolean afoot(Player player) {
+                return !player.isInsideVehicle() && !player.isFlying() && !player.isGliding() && !player.isSwimming() && !player.isSleeping()
+                        && ((Entity) player).isOnGround();
             }
             @Override public boolean borderMoves(Player player) {
                 var seen = borderSeen.get(player.getWorld().getUID());

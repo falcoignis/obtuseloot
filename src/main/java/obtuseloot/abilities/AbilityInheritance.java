@@ -104,7 +104,9 @@ public final class AbilityInheritance {
                 .filter(template -> template.id().equals(SenseEffect.ID) || held.stream().noneMatch(entry -> entry.id().equals(template.id()))).toList();
         // A starting ability that is written as an evolved one is drawn like any base ability, and is from then on its line's to change.
         var occasions = inputs(item);
-        var starters = registry.templateById(SenseEffect.ID) == null ? List.<StoredAbilities.Entry>of() : registry.starters().stream().filter(starter -> occasions.contains(starter.sense().input()) && starter.fits(item))
+        boolean asks = AbilityActivationPolicy.asks(item);
+        var starters = registry.templateById(SenseEffect.ID) == null ? List.<StoredAbilities.Entry>of() : registry.starters().stream()
+                .filter(starter -> occasions.contains(starter.sense().input()) && starter.fits(item) && (asks || !asked(starter.sense())))
                 .map(starter -> sense(starter.sense())).filter(starter -> held.stream().noneMatch(entry -> entry.id().equals(starter.id()))).toList();
         if (open.isEmpty() && starters.isEmpty()) return null;
         int drawn = random.nextInt(open.size() + starters.size());
@@ -113,6 +115,14 @@ public final class AbilityInheritance {
         return template.id().equals(SenseEffect.ID) ? sense(change.begin()) : StoredAbilities.entry(template);
     }
 
+    /** Whether the ability names an act that is only ever done when asked for by a click, which some items can never be ({@link AbilityActivationPolicy#asks}). */
+    private boolean asked(Sense sense) {
+        for (var reading : sense.tell()) {
+            var verb = reading.act() == null ? null : registry.verbs().get(reading.act());
+            if (verb != null && verb.skill().reaches().equals(java.util.Set.of(Sense.Reach.ASKED))) return true;
+        }
+        return false;
+    }
     private StoredAbilities.Entry sense(Sense sense) { return StoredAbilities.entry(registry.templateById(SenseEffect.ID), sense, registry.name(sense)); }
     private static void add(List<StoredAbilities.Entry> entries, StoredAbilities.Entry added) {
         if (entries.stream().noneMatch(entry -> entry.id().equals(added.id()))) entries.add(added);

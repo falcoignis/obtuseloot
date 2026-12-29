@@ -352,6 +352,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         switch (action) {
             case "case" -> { // clean slate: both players empty-handed in chunk 0, survival, visible, not OP
                 role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000); refused.clear(); upright.clear(); silenced = 0; offered.clear();
+                undyed = unwetted = false; elsewhere.clear(); earlier.clear(); respawns.clear(); dyed.clear(); wetted = 0; // round 19
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
@@ -396,6 +397,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 if (request.getProperty("scale") != null) mob.getAttribute(Attribute.SCALE).setBaseValue(Double.parseDouble(request.getProperty("scale"))); // added 2026-12-28, third review of round 17
                 if (Boolean.parseBoolean(request.getProperty("led"))) mob.setLeashHolder(player); // added 2026-12-28, fourth review of round 17: on the player's lead
                 if (Boolean.parseBoolean(request.getProperty("angry")) && mob instanceof Wolf wolf) wolf.setAngry(true);
+                // Added 2026-12-28 for round 19: the colour of its wool or its collar, and a sheep that was shorn.
+                if (request.getProperty("colour") != null) { var colour = DyeColor.valueOf(request.getProperty("colour"));
+                    if (mob instanceof Sheep sheep) sheep.setColor(colour); else if (mob instanceof Wolf wolf) wolf.setCollarColor(colour); else if (mob instanceof Cat cat) cat.setCollarColor(colour); }
+                if (Boolean.parseBoolean(request.getProperty("shorn")) && mob instanceof Sheep sheep) sheep.setSheared(true);
                 if (request.getProperty("target") != null) mob.setTarget(Bukkit.getPlayerExact(request.getProperty("target")));
                 mobs.put(name, mob); notes.put("mob:" + name, mob.getEntityId());
             }
@@ -572,6 +577,14 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "flat" -> { if (Boolean.parseBoolean(request.getProperty("value"))) flattened.add(player.getName()); else flattened.remove(player.getName()); }
             // Added 2026-12-27 for R13-43: the server's own push by another thing, 0.2 upward, once a tick for some ticks, as a perched dragon's wing gives whoever is near. Nobody tells the pushed player's game.
             case "wing" -> wing(player, mobs.get(request.getProperty("by")), Integer.parseInt(request.getProperty("ticks", "6")));
+            // Added 2026-12-28 for round 19. Another plugin that lets nothing be dyed, or no farmland get wet; one that has its own place for whoever dies; a bed of the player's own.
+            case "undyed" -> undyed = Boolean.parseBoolean(request.getProperty("value"));
+            case "unwetted" -> unwetted = Boolean.parseBoolean(request.getProperty("value"));
+            case "elsewhere" -> { var places = Boolean.parseBoolean(request.getProperty("early")) ? earlier : elsewhere; // early: said at the ordinary priority, before most plugins are heard (added after a review)
+                if (request.getProperty("x") == null) places.remove(player.getName()); else places.put(player.getName(), new Location(world, Double.parseDouble(request.getProperty("x")), 64, .5, -90, 0)); }
+            // Added 2026-12-28 after a review of round 19: a plugin that does the respawning itself for whoever dies, a tick after the death, as one that skips the death screen does.
+            case "respawns" -> { if (Boolean.parseBoolean(request.getProperty("value"))) respawns.add(player.getName()); else respawns.remove(player.getName()); }
+            case "bed" -> player.setRespawnLocation(request.getProperty("x") == null ? null : new Location(world, Double.parseDouble(request.getProperty("x")), 64, .5), true);
             case "undying" -> { if (Boolean.parseBoolean(request.getProperty("value"))) undying.add(player.getName()); else undying.remove(player.getName()); } // added 2026-12-27 for round 14
             case "mount" -> mobs.get(request.getProperty("name")).addPassenger(player); // added 2026-12-27 for round 14: the player rides that creature
             case "border" -> { // added 2026-12-27 for round 14: a border of some other plugin's, shown to this player alone, or taken away again
@@ -801,6 +814,21 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH) public void calledOff(org.bukkit.event.entity.PlayerDeathEvent event) {
         if (undying.contains(event.getEntity().getName())) { event.setCancelled(true); event.setReviveHealth(10); }
     }
+    /** Added 2026-12-28 for round 19: what another plugin would not have dyed or wetted, where it has the dead wake, and what was dyed and wetted in the end. */
+    private boolean undyed, unwetted; private int wetted; private final List<String> dyed = new ArrayList<>(); private final Map<String, Location> elsewhere = new HashMap<>();
+    @EventHandler(priority = EventPriority.HIGH) public void dyeRefused(io.papermc.paper.event.entity.EntityDyeEvent event) { if (undyed) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR) public void dyeSeen(io.papermc.paper.event.entity.EntityDyeEvent event) {
+        dyed.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getType().name() + ":" + event.getColor() + ":" + (event.getPlayer() == null ? null : event.getPlayer().getName()) + ":" + event.getClass().getSimpleName()); }
+    @EventHandler(priority = EventPriority.HIGH) public void wetRefused(org.bukkit.event.block.MoistureChangeEvent event) { if (unwetted) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void wetSeen(org.bukkit.event.block.MoistureChangeEvent event) { wetted++; }
+    @EventHandler(priority = EventPriority.HIGHEST) public void wakesElsewhere(org.bukkit.event.player.PlayerRespawnEvent event) {
+        var place = elsewhere.get(event.getPlayer().getName()); if (place != null) event.setRespawnLocation(place); }
+    private final Map<String, Location> earlier = new HashMap<>(); private final Set<String> respawns = new HashSet<>();
+    @EventHandler public void wakesElsewhereEarly(org.bukkit.event.player.PlayerRespawnEvent event) {
+        var place = earlier.get(event.getPlayer().getName()); if (place != null) event.setRespawnLocation(place); }
+    @EventHandler(priority = EventPriority.MONITOR) public void respawnSeen(org.bukkit.event.player.PlayerRespawnEvent event) { notes.put("respawned", event.getRespawnReason().name()); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void respawnsThem(org.bukkit.event.entity.PlayerDeathEvent event) {
+        var dead = event.getEntity(); if (respawns.contains(dead.getName())) Bukkit.getScheduler().runTask(this, () -> { if (dead.isOnline() && dead.isDead()) dead.spigot().respawn(); }); }
     private final Set<String> vetoed = new HashSet<>();
     @EventHandler public void gateVetoed(obtuseloot.protection.ArtifactActEvent event) { if (vetoed.contains(event.getActor().getName())) event.setCancelled(true); }
     /** The gate's own event: one for each question that got past the plain rules of the game, for a player without the bypass. */
@@ -935,6 +963,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("equipped", core().getEquipmentAbilities().equipped(player.getUniqueId()).keySet().toString());
             row.put("fleetfootAllowed", player.hasPermission("obtuseloot.ability.mobility.fleetfoot")); row.put("speed", player.getAttribute(Attribute.MOVEMENT_SPEED).getValue()); row.put("chunkPlayers",
                     obtuseloot.abilities.effects.WitnessImprintEffect.playersInSameChunk(player).size());
+            var bed = player.getRespawnLocation(); row.put("bed", bed == null ? null : List.of(bed.getBlockX(), bed.getBlockY(), bed.getBlockZ())); // round 19: the player's own place to wake, which a camp leaves alone
             row.put("health", player.getHealth()); row.put("food", player.getFoodLevel()); row.put("air", player.getRemainingAir()); row.put("fire", player.getFireTicks());
             row.put("y", player.getLocation().getY()); row.put("z", player.getLocation().getZ()); row.put("mode", player.getGameMode().name()); row.put("scale", player.getAttribute(Attribute.SCALE).getValue());
             row.put("velocity", List.of(player.getVelocity().getX(), player.getVelocity().getY(), player.getVelocity().getZ())); row.put("fall", player.getFallDistance());
@@ -990,6 +1019,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("leash", mob.isLeashed() ? mob.getLeashHolder().getType().name() : null); // added 2026-12-28, fourth review of round 17: what holds its lead
             row.put("target", mob.getTarget() == null ? null : mob.getTarget().getName()); row.put("sitting", mob instanceof Sittable sits && sits.isSitting());
             row.put("angry", mob instanceof Wolf wolf && wolf.isAngry());
+            row.put("colour", mob instanceof Sheep sheep ? String.valueOf(sheep.getColor()) : mob instanceof Wolf wolf ? String.valueOf(wolf.getCollarColor()) : mob instanceof Cat cat ? String.valueOf(cat.getCollarColor()) : null); // round 19
             // Added 2026-12-27 for round 14: the game's own measures of the creature, and how far it has fallen so far.
             row.put("weight", mob.getAttribute(Attribute.GRAVITY).getValue()); row.put("grip", mob.getAttribute(Attribute.FRICTION_MODIFIER).getValue());
             row.put("step", mob.getAttribute(Attribute.STEP_HEIGHT).getValue()); // added 2026-12-28 for round 17
@@ -1003,6 +1033,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             var path = mob.getPathfinder().getCurrentPath(); var to = path == null ? null : path.getFinalPoint();
             row.put("goals", Bukkit.getMobGoals().getRunningGoals(mob).stream().map(goal -> goal.getKey().getNamespacedKey().getKey()).sorted().toList());
             row.put("z", mob.getLocation().getZ()); row.put("to", to == null ? null : List.of(to.getBlockX(), to.getBlockZ())); seen.put(entry.getKey(), row); }
+        result.put("dyed", List.copyOf(dyed)); result.put("wetted", wetted); // round 19
         result.put("mobs", seen); result.put("young", world.getEntitiesByClass(Cow.class).stream().filter(a -> !a.isAdult() && Math.abs(a.getLocation().getX()) < 45 && Math.abs(a.getLocation().getZ()) < 8).map(Animals::getAge).toList());
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());

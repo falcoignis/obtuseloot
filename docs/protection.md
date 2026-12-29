@@ -35,8 +35,8 @@ The first refusal is the answer. Nobody later in the list is asked.
    holder cannot see. Nothing is done to what is not really a creature: an armour stand, a display, a marker, a mannequin, a figure another plugin put there
    (anything marked `NPC`), or anything invulnerable. Nothing is built or used inside the server's spawn protection by
    somebody who is not an operator. No block is changed or taken away by a holder in adventure mode, in which the
-   game lets a hand place and break nothing (2026-12-28). That is douse, Kindle, Nurture and whatever else lights,
-   grows, sets down or takes away a block. A door or a lever is still used there, and the two acts that ask about
+   game lets a hand place and break nothing (2026-12-28). That is douse, soak, Kindle, Nurture and whatever else lights,
+   grows, wets, sets down or takes away a block, and a camp, which is asked about as something set down. A door or a lever is still used there, and the two acts that ask about
    building only to learn whose ground it is and change none of it, a likeness set down (lure) and loose things
    drawn in (gather), work there as anywhere.
 2. **The plugin's own event**, `obtuseloot.protection.ArtifactActEvent`. See [below](#for-other-plugins).
@@ -144,6 +144,9 @@ The plain acts of evolved abilities:
 | hush, bench | nothing in the world: the game is answered no when it asks whether sculk or a warden may hear the holder; one of the game's own bench screens opens before the holder | none. A hush stops nothing of anybody else's but their sculk from hearing the holder. A bench is asked of every plugin as the game asks of any screen (`InventoryOpenEvent`), and one that is refused is not shown |
 | vantage, gauge | nothing in the world: where the holder's own view from behind stands; a bar at the top of the holder's own screen for the health of a creature they met | none: nothing is done to the creature, and only the holder is shown anything. Never another player's health, and nothing of a creature the holder may not see |
 | douse | fires burning in the open near the holder, which go out | build, asked as a block broken (above), for every fire by itself: one the holder may not break burns on, and where none may be broken nothing is done or spent |
+| soak | farmland within reach of the holder that is not as wet as it gets | build, as a block changed by hand, once for each plot; it is then announced as the game announces farmland that got wet (`MoistureChangeEvent`), and a plugin that calls that off is obeyed (WorldGuard's `moisture-change` flag does) |
+| dye | a sheep the holder met, or a wolf or a cat of the holder's own | tend, unless a blow set the ability off; it is then announced as the game announces a creature dyed by hand (`EntityDyeEvent`, for a sheep `SheepDyeWoolEvent`), and a plugin that calls that off is obeyed. Both guards tried cancel a stranger's click on a farm animal in guarded ground themselves, and then no ability is asked for at all |
+| camp | the holder: where they wake, once, should they die before its time is up | build, as a block changed by hand, for the place where they stand when it is made, though no block is changed: no camp on ground that is somebody else's, and none in adventure mode. The waking itself is put to `ArtifactActEvent` as an arrival (enter) and to nobody else, since no guard has a rule for where the dead wake. A plugin that chose its own place for the dead, before or after, is obeyed, and the camp is kept |
 | any act on the holder or on a shot of their own | | none |
 
 "A blow between the two" is one the holder struck, was struck by or blocked, or a shot of theirs that landed. A click is

@@ -115,6 +115,22 @@ class MoreVerbsTest {
         int looked;
         @Override public List<org.bukkit.block.Block> burning(Player player, int wide) { looked = wide; return List.copyOf(fires); }
         @Override public boolean douse(org.bukkit.block.Block fire) { if (!cold.contains(fire)) f.did.add("douse " + fire); return !cold.contains(fire); }
+        /** The dry plots about the bearer, nearest first, and those that got wet by themselves meanwhile. */
+        final List<org.bukkit.block.Block> plots = new ArrayList<>();
+        final java.util.Set<org.bukkit.block.Block> wet = new java.util.HashSet<>();
+        @Override public List<org.bukkit.block.Block> dry(Player player, int wide) { looked = wide; return List.copyOf(plots); }
+        @Override public boolean soak(org.bukkit.block.Block plot) { if (!wet.contains(plot)) f.did.add("soak " + plot); return !wet.contains(plot); }
+        /** The colour each creature that can be dyed has now, and whether another plugin lets a dyeing pass. */
+        final Map<LivingEntity, String> coloured = new HashMap<>();
+        boolean dyes = true;
+        @Override public boolean dyeable(Player by, LivingEntity body, String colour) { return coloured.containsKey(body) && !coloured.get(body).equals(colour); }
+        @Override public boolean dye(Player by, LivingEntity body, String colour) { if (dyes) { coloured.put(body, colour); f.did.add("dye " + body + " " + colour); } return dyes; }
+        /** Whether the ground is fit to wake on and the bearer stands on it. */
+        boolean restful = true, afoot = true;
+        @Override public boolean restful(Location place) { return restful; }
+        @Override public boolean afoot(Player player) { return afoot; }
+        @Override public void wisp(Player viewer, Location at) { f.did.add("wisp " + Fixture.show(at)); }
+        @Override public double apart(Player player, Location place) { return place.distance(player.getLocation()); }
     }
 
     /** A player who can move about, sneak, carry and ride. */
@@ -1184,6 +1200,230 @@ class MoreVerbsTest {
         }
     }
 
+    /**
+     * Round 19. Dry farmland near the holder is watered, each plot asked about as a block the holder would change;
+     * where nothing is dry, or nothing they may touch, nothing is done or spent.
+     */
+    @Test void dryFarmlandNearTheHolderIsWateredOnlyWhereItsKeeperAllows() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var soak = f.registry.verbs().get("soak");
+            assertEquals(java.util.Set.of(Sense.Reach.HOLDER), soak.skill().reaches());
+            assertEquals("waters the farmland within 2 blocks of you", soak.says(List.of("2"), true, false));
+            assertEquals("waters the farmland within 1 block of you", soak.says(List.of("1"), true, false));
+            assertEquals("Watering", soak.noun(List.of("2")));
+            assertEquals(List.of("1"), soak.skill().settled(List.of("40")), "a reach it cannot have is its nearest");
+            assertEquals(List.of("4"), soak.skill().settled(List.of("4")), "and four blocks is its widest");
+            assertFalse(soak.skill().keeps() || soak.skill().show());
+            assertTrue(soak.once(), "a second in the same ability would find the plots wet already");
+
+            assertNull(act(f, "soak", body.player, AbilityTrigger.ON_WORLD_SCAN, SELF, body.player, Sense.Reach.HOLDER, "2"), "nothing is dry: nothing is done or spent");
+            assertEquals(2, shown.looked);
+            assertEquals(List.of(), f.asked);
+
+            for (int at = 1; at <= 3; at++) shown.plots.add(f.block("plot " + at, Material.FARMLAND, at, 0));
+            var act = act(f, "soak", body.player, AbilityTrigger.ON_WORLD_SCAN, SELF, body.player, Sense.Reach.HOLDER, "2");
+            assertEquals(60 + 20 * 2, act.ticks(), "a base and a second for every block of reach");
+            assertEquals(List.of("change", "change", "change"), f.asked, "each plot is asked about as a block the holder would change");
+            assertEquals(List.of(), f.did, "nothing changes before the act is carried out");
+            // One of them got wet by itself meanwhile: the others are watered, and it shows once.
+            shown.wet.add(shown.plots.get(1));
+            act.commit().run();
+            assertEquals(List.of("soak plot 1", "soak plot 3", "cue SOAKED"), f.did);
+            f.did.clear(); f.asked.clear();
+
+            // Only some of the field is the holder's to touch: those plots are watered and the others are left.
+            f.guards = (kind, about) -> !String.valueOf(about).equals("plot 3");
+            shown.wet.clear();
+            act(f, "soak", body.player, AbilityTrigger.ON_WORLD_SCAN, SELF, body.player, Sense.Reach.HOLDER, "2").commit().run();
+            assertEquals(List.of("soak plot 1", "soak plot 2", "cue SOAKED"), f.did);
+            f.did.clear(); f.asked.clear();
+
+            // Where the ground is somebody else's the field is theirs, and nothing is spent on it.
+            f.guards = (kind, about) -> false;
+            assertNull(act(f, "soak", body.player, AbilityTrigger.ON_WORLD_SCAN, SELF, body.player, Sense.Reach.HOLDER, "2"));
+            assertEquals(3, f.asked.size());
+            f.guards = (kind, about) -> true; f.asked.clear();
+
+            // Every one of them got wet meanwhile: nothing is shown.
+            shown.wet.addAll(shown.plots);
+            act(f, "soak", body.player, AbilityTrigger.ON_WORLD_SCAN, SELF, body.player, Sense.Reach.HOLDER, "2").commit().run();
+            assertEquals(List.of(), f.did);
+            body.dead = true;
+            assertNull(act(f, "soak", body.player, AbilityTrigger.ON_WORLD_SCAN, SELF, body.player, Sense.Reach.HOLDER, "2"));
+            body.dead = false;
+        }
+    }
+
+    /**
+     * Round 19. A creature that a hand with dye could colour takes a colour: asked about as a helping hand, never
+     * done to a player or to what cannot be dyed, and never to what has that colour already.
+     */
+    @Test void aCreatureTakesAColourOnlyWhereAHandWithDyeCouldGiveItOne() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var dye = f.registry.verbs().get("dye");
+            assertEquals(java.util.Set.of(Sense.Reach.MET), dye.skill().reaches());
+            assertEquals("dyes its wool, or the collar of a pet of yours, light blue", dye.says(List.of("light_blue"), false, false));
+            assertEquals("Light Blue Dye", dye.noun(List.of("light_blue")));
+            assertEquals("Red Dye", dye.noun(List.of("red")));
+            assertEquals(List.of("white"), dye.skill().settled(List.of("mauve")), "a colour the game has not is its first");
+            assertEquals(16, dye.skill().dials().get(0).words().size(), "every colour of the game's dyes");
+            assertFalse(dye.skill().keeps() || dye.skill().show());
+            assertTrue(dye.once(), "a second in the same ability would dye over the first, which would have been paid for");
+
+            var sheep = f.creature("sheep", Sheep.class, EntityType.SHEEP, 2, 0, "isValid", true, "getLocation", new Location(f.world, 2, 64, 0), "getHeight", 1.3);
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 2, 0, "isValid", true);
+            var other = f.player("Other", 2, 0, "isValid", true);
+            shown.coloured.put(sheep, "white");
+
+            assertNull(act(f, "dye", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), cow, Sense.Reach.MET, "red"), "nothing a dye would take on");
+            assertNull(act(f, "dye", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), other, Sense.Reach.MET, "red"), "never a player");
+            assertNull(act(f, "dye", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), sheep, Sense.Reach.MET, "white"), "the colour it has already");
+            assertEquals(List.of(), f.asked, "and nobody is asked about what would not be done anyway");
+
+            var act = act(f, "dye", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), sheep, Sense.Reach.MET, "red");
+            assertEquals(40, act.ticks());
+            assertEquals(List.of("tend"), f.asked, "asked about as a helping hand");
+            assertEquals(List.of(), f.did, "nothing changes before the act is carried out");
+            act.commit().run();
+            assertEquals(List.of("dye sheep red", "cue DYED"), f.did);
+            f.did.clear(); f.asked.clear();
+            assertNull(act(f, "dye", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), sheep, Sense.Reach.MET, "red"), "red already: nothing is spent");
+
+            // A blow the game let pass needs no second leave.
+            assertNotNull(act(f, "dye", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), sheep, Sense.Reach.MET, "blue"));
+            assertEquals(List.of(), f.asked);
+
+            // Somebody else's flock stays the colour it is.
+            f.allow = false;
+            assertNull(act(f, "dye", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), sheep, Sense.Reach.MET, "blue"));
+            assertEquals(List.of("tend"), f.asked);
+            f.allow = true; f.asked.clear();
+
+            // It took that colour by another hand between the weighing and the doing: nothing is done or shown.
+            act = act(f, "dye", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), sheep, Sense.Reach.MET, "blue");
+            shown.coloured.put(sheep, "blue");
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+
+            // Another plugin would not have it dyed: nothing is shown.
+            act = act(f, "dye", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), sheep, Sense.Reach.MET, "green");
+            shown.dyes = false;
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            assertEquals("blue", shown.coloured.get(sheep));
+        }
+    }
+
+    /**
+     * Round 19. A camp is made only when asked for by a click, only on ground to wake on unharmed, and only where the
+     * holder may be. Whoever dies before its time is up wakes there once; asking where they would wake uses nothing up.
+     */
+    @Test void aCampIsWokenAtOnceAndOnlyWhileItsTimeIsNotUp() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var camp = f.registry.verbs().get("camp");
+            assertEquals(java.util.Set.of(Sense.Reach.ASKED), camp.skill().reaches());
+            assertEquals("makes camp where you stand for 20 min, where you wake once should you die", camp.says(List.of("20"), true, false));
+            assertFalse(camp.says(List.of("20"), true, false).contains(":"), "an item's line is 'occasion: what it does', and takes no second colon");
+            assertEquals("Camp", camp.noun(List.of("20")));
+            assertEquals(List.of("5"), camp.skill().settled(List.of("600")), "a length it cannot have is its shortest");
+            assertFalse(camp.skill().keeps() || camp.skill().show());
+            assertTrue(camp.once(), "one camp for one holder");
+            var holder = new Sense.Place(Sense.Origin.HOLDER, List.of());
+            assertTrue(camp.skill().can(holder, AbilityTrigger.ON_BLOCK_INSPECT));
+            for (var unasked : List.of(AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_SNEAK, AbilityTrigger.ON_WORLD_SCAN, Sense.WORN))
+                assertFalse(camp.skill().can(holder, unasked), "never by itself: " + unasked);
+
+            assertNull(act(f, "camp", body.player, AbilityTrigger.ON_HURT, SELF, body.player, Sense.Reach.HOLDER, "5"), "not for a reach it does not have");
+            shown.afoot = false;
+            assertNull(act(f, "camp", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "5"), "not in the air, in the water or in a saddle");
+            shown.afoot = true; shown.restful = false;
+            assertNull(act(f, "camp", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "5"), "not where waking would hurt");
+            shown.restful = true;
+            assertEquals(List.of(), f.asked, "and nobody is asked about what would not be done anyway");
+            f.allow = false;
+            assertNull(act(f, "camp", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "5"), "not on ground that is somebody else's");
+            assertEquals(List.of("change"), f.asked, "asked about as something set down by hand, which is refused in adventure mode too");
+            f.allow = true; f.asked.clear();
+            assertNull(shown.bonds.waking(body.player), "no camp: the game's own place");
+
+            body.x = 3;
+            var act = act(f, "camp", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "5");
+            assertEquals(200 + 10 * 5, act.ticks(), "a base and half a second for every minute it lasts");
+            assertEquals(List.of("change"), f.asked);
+            assertEquals(List.of(), f.did, "nothing changes before the act is carried out");
+            assertNull(shown.bonds.camped(body.player));
+            act.commit().run();
+            assertEquals(List.of("cue CAMPED"), f.did);
+            assertEquals(3, shown.bonds.camped(body.player).getX());
+            f.did.clear(); f.asked.clear();
+
+            // Its holder sees where it is while they are near, and nothing is shown from far off.
+            body.x = 10;
+            shown.ticks(80);
+            assertEquals(2, f.did.stream().filter(did -> did.startsWith("wisp")).count(), "a wisp every two seconds: " + f.did);
+            f.did.clear();
+            body.x = 3 + Bonds.CAMP_SEEN + 1;
+            shown.ticks(80);
+            assertEquals(List.of(), f.did);
+
+            // Asking where they would wake uses nothing up, and it is asked about as an arrival.
+            assertEquals(3, shown.bonds.waking(body.player).getX());
+            assertEquals(3, shown.bonds.waking(body.player).getX());
+            assertEquals(List.of("enter", "enter"), f.asked);
+            f.allow = false;
+            assertNull(shown.bonds.waking(body.player), "the ground became somebody else's meanwhile");
+            f.allow = true; shown.restful = false;
+            assertNull(shown.bonds.waking(body.player), "the ground became lava meanwhile");
+            shown.restful = true;
+            assertNotNull(shown.bonds.camped(body.player), "and a camp that was not woken at is still there");
+
+            // They wake there: it is used up, and it shows once they are on their feet.
+            body.dead = true;
+            shown.bonds.ended(body.player);
+            assertNotNull(shown.bonds.waking(body.player), "dying does not end it");
+            shown.bonds.woke(body.player);
+            assertNull(shown.bonds.camped(body.player));
+            shown.ticks(3);
+            assertEquals(List.of(), f.did, "not before they are up");
+            body.dead = false;
+            shown.ticks(1);
+            assertEquals(List.of("cue WOKE"), f.did);
+            shown.ticks(100);
+            assertEquals(List.of("cue WOKE"), f.did, "once");
+            assertNull(shown.bonds.waking(body.player));
+            shown.bonds.woke(body.player);
+            shown.ticks(2);
+            assertEquals(List.of("cue WOKE"), f.did, "and nothing is shown for a camp that was not there");
+            f.did.clear();
+
+            // One that is not used is over when its time is up, and its holder is told.
+            body.x = 0;
+            act(f, "camp", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "5").commit().run();
+            shown.ticks(5 * 1200 - 100);
+            assertNotNull(shown.bonds.camped(body.player), "a hundred ticks before its time is up");
+            // A camp made where one is already begins its time anew: the old one's end passes and it stands.
+            act(f, "camp", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "5").commit().run();
+            f.did.clear();
+            shown.ticks(5 * 1200 - 100);
+            assertEquals(List.of(), f.did.stream().filter(did -> !did.startsWith("wisp")).toList(), "the first camp's time has passed and nothing is over");
+            assertNotNull(shown.bonds.waking(body.player));
+            f.did.clear();
+            shown.ticks(120);
+            assertEquals(List.of("cue CAMP_OVER"), f.did.stream().filter(did -> !did.startsWith("wisp")).toList());
+            assertNull(shown.bonds.camped(body.player));
+            assertNull(shown.bonds.waking(body.player));
+            f.did.clear();
+
+            // Whoever leaves has no camp when they are back.
+            act(f, "camp", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "5").commit().run();
+            shown.bonds.gone(body.player);
+            assertNull(shown.bonds.camped(body.player));
+        }
+    }
+
     @Test void aBenchOpensOnlyWhenAskedByAClickAndOnlyBeforeFreeEyes() throws Exception {
         try (var f = new Fixture(); var shown = new Shown(f)) {
             var body = bearer(f);
@@ -1426,7 +1666,8 @@ class MoreVerbsTest {
             assertEquals(java.util.Set.of("Shepherd's Shoulders", "Borrowed Legs", "Drover's Line", "Shed Skin", "Second Thoughts", "Falconer's Arrow", "Gravity Well",
                     "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air",
                     "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye", "Hunter's Bearing", "Thin Walls",
-                    "Goat Path", "Held Breath", "Journeyman's Bench", "Crow's Nest", "Farrier's Eye", "Cold Hearth"), names);
+                    "Goat Path", "Held Breath", "Journeyman's Bench", "Crow's Nest", "Farrier's Eye", "Cold Hearth",
+                    "Dew Step", "Shepherd's Mark", "Wayfarer's Rest"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
         }
