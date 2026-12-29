@@ -692,4 +692,78 @@ final class MoreVerbs {
             return fires.isEmpty() ? null : doing(doing, args, () -> bonds.douse(player, List.copyOf(fires)));
         }
     }
+
+    /**
+     * Dry farmland near the holder is watered: every plot within reach that is not as wet as it gets, the nearest
+     * first and no more than {@link Bonds#PLOTS} at once. Each is asked about as a block the holder would change, and
+     * one they may not touch stays dry. Where nothing is dry nothing is done and nothing is spent. The ground dries
+     * again by itself, as any farmland does that has no water near.
+     */
+    static final class Soak extends Verb {
+        Soak() { super(new Sense.Skill("soak", Set.of(Reach.HOLDER), List.of(Dial.count("wide", 1, 4)), false, false, false), 60, 20, "wide"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "waters the farmland within " + blocks(count("wide", args)) + " of you"; }
+        @Override public String noun(List<String> args) { return "Watering"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || player.isDead()) return null;
+            var plots = new ArrayList<Block>();
+            for (Block plot : bonds.dry(player, count("wide", args))) if (Ask.change(player, plot)) plots.add(plot);
+            return plots.isEmpty() ? null : doing(doing, args, () -> bonds.soak(player, List.copyOf(plots)));
+        }
+    }
+
+    /**
+     * A creature the holder met takes a colour, where a hand with dye could give it one: a sheep's wool, and the
+     * collar of a wolf or a cat that is the holder's own. Nothing else, nothing that has that colour already, and no
+     * sheep that is shorn. Whoever guards the creature is asked as for a helping hand.
+     */
+    static final class Dye extends Verb {
+        static final List<String> COLOURS = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan",
+                "purple", "blue", "brown", "green", "red", "black");
+        Dye() { super(new Sense.Skill("dye", Set.of(Reach.MET), List.of(Dial.of("colour", COLOURS)), false, false, false), 40, 0, null); }
+        private static String plain(String colour) { return colour.replace('_', ' '); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "dyes its wool, or the collar of a pet of yours, " + plain(value("colour", args)); }
+        @Override public String noun(List<String> args) {
+            var named = new StringBuilder();
+            for (String word : plain(value("colour", args)).split(" ")) named.append(Character.toUpperCase(word.charAt(0))).append(word, 1, word.length()).append(' ');
+            return named + "Dye";
+        }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            String colour = value("colour", args);
+            if (bonds == null || !(doing.subject() instanceof LivingEntity body) || body instanceof Player || !bonds.dyeable(player, body, colour)) return null;
+            if (!may(doing, body, false)) return null;
+            return doing(doing, args, () -> bonds.dye(player, body, colour));
+        }
+    }
+
+    /**
+     * The holder makes camp where they stand. Should they die before its time is up, they wake there and not where
+     * the game would have put them, once. Nothing of the player's own is changed: their bed and their anchor are what
+     * they were, and a camp that is not used is simply over. Only when they ask for it by a click, since where
+     * somebody wakes is theirs to choose, and only on ground somebody can stand on unharmed. A camp is asked about
+     * as something the holder would set down there by hand, as a bed is, though it changes no block: so none is
+     * pitched on ground that is somebody else's, and none in adventure mode. The waking is put to whoever listens
+     * to this plugin's own question ({@code ArtifactActEvent}); no guard has a rule for where the dead wake.
+     */
+    static final class Camp extends Verb {
+        Camp() { super(new Sense.Skill("camp", Set.of(Reach.ASKED), List.of(Dial.count("lasts", 5, 60)), false, false, false), 200, 10, "lasts"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return "makes camp where you stand for " + count("lasts", args) + " min, where you wake once should you die";
+        }
+        @Override public String noun(List<String> args) { return "Camp"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || doing.reach() != Reach.ASKED) return null;
+            Location place = bonds.campsite(player);
+            if (place == null || !Ask.change(player, place.getBlock())) return null;
+            return doing(doing, args, () -> bonds.camp(player, place, count("lasts", args) * 1200L));
+        }
+    }
 }

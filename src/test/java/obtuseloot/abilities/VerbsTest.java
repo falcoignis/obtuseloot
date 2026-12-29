@@ -261,8 +261,11 @@ class VerbsTest {
                 assertTrue(stands(settled) && settled.tell().stream().noneMatch(reading -> reading.act() != null), kind + ": " + settled.encode());
                 var left = settled.tell().getFirst().of();
                 assertTrue(left.origin() == Sense.Origin.HOLDER && left.steps().isEmpty(), "and it stays where it was: only a new part is turned outward, " + settled.encode());
+                // Nor any other act that is only ever asked for by a click: a starting ability with one (a camp, round 19)
+                // was drawn for them until a review found that only new parts and inheritance were kept from it.
                 for (var entry : inheritance.draw(item(kind), List.of(), 2, new Random(seed))) if (entry.sense() != null)
-                    assertFalse(entry.sense().tell().stream().anyMatch(reading -> "bench".equals(reading.act())), kind + " drew " + entry.sense().encode());
+                    assertFalse(entry.sense().tell().stream().anyMatch(reading -> reading.act() != null && catalog.verbs().get(reading.act()) != null
+                            && catalog.verbs().get(reading.act()).skill().reaches().equals(java.util.Set.of(Sense.Reach.ASKED))), kind + " drew " + entry.sense().encode());
                 assertTrue(inheritance.skills(item(kind), parent.getAbilities()).stream().noneMatch(skill -> skill.name().equals("bench")), kind.toString());
             }
             var same = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed));

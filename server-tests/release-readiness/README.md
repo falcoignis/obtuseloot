@@ -2716,3 +2716,138 @@ what it is (`ITEM:EGG`), so the next time names its cause. The scenario was run 
 itself and passed each time (`play-sqlite-r18-commands-scenario-again-…`), which shows little: run by itself the
 world has no animals at all. If an egg is ever named, the check should stop counting eggs; until then it stays
 strict.
+
+## Round 19 (R19-1 to R19-22 and G15 to G17; added 2026-12-28, before their first run)
+
+Three new acts: `soak` (dry farmland near the holder is watered), `dye` (a sheep, or a wolf or a cat of the holder's
+own, takes a colour) and `camp` (asked for by a click; should the holder die before its time is up they wake there,
+once). They do not exist on the jar from before, so R19-1 to R19-19 and G15 to G17 have no control run on it.
+
+The probe now tells the colour of a sheep's wool and of a wolf's or a cat's collar, can make one of that colour or
+shorn, counts each time farmland was announced as wet, lists each dyeing that was announced, and tells where a
+player's own place to wake is. It stands in for four other plugins: one that lets nothing be dyed (`undyed`), one
+that lets no farmland get wet (`unwetted`), one that has its own place for whoever dies (`elsewhere`, said last, at
+the highest priority; with `early` said at the ordinary one), and one that does the respawning itself a tick after a
+death (`respawns`). `bed` gives a player a place of their own to wake at, as a bed would. The client can be told to
+stay on the death screen (`stays`).
+
+A review read these checks before their first run and found three that could not pass as written: R19-5 read a
+field that the reset before it had taken away, R19-18 met the camp that R19-17 leaves unused, and G16 put its sheep
+outside the guarded ground. All three were put right before the first run, so no run of the faulty ones exists.
+
+- **R19-1** Dry farmland two blocks from the holder on two sides and two blocks to the side, a fourth plot five
+  blocks off, a wet plot beside them; with `on_sneak tell holder.do-soak-2`, a sneak: the first three are as wet as
+  farmland gets, the fourth is dry, the item rests, and farmland was announced as wet three times.
+- **R19-2** The holder's game was shown at least three splashes and was told nothing.
+- **R19-3** A second item with the same act and a sneak, with nothing dry within two blocks: the item does not rest,
+  the plot five blocks off is still dry, and nothing more was announced.
+- **R19-4** With a plugin that lets no farmland get wet: every plot stays dry, nothing was announced as wet and no
+  splash was shown. (The act is paid for; the evidence says so. A known limit, see the document.)
+- **R19-5** With `obtuseloot.verb.soak` taken away: every plot stays dry and the item does not rest.
+- **R19-6** With `on_entity_inspect tell target.do-dye-red`, a white sheep is clicked: it is red, the item rests,
+  one dyeing was announced, as the game announces a sheep dyed by this player by hand, and the holder was told
+  nothing.
+- **R19-7** A second item with the same act, the red sheep clicked: it is red, the item does not rest, nothing more
+  was announced.
+- **R19-8** A cow is clicked, and a white sheep that is shorn: the sheep is white, the item does not rest, nothing
+  was announced.
+- **R19-9** With `do-dye-lime`: a tamed wolf of the other player's is clicked, and its collar is red as before, the
+  item does not rest and nothing was announced; a tamed wolf of the holder's own is clicked, and its collar is lime,
+  the item rests, and one dyeing was announced as the game announces a collar dyed by hand.
+- **R19-10** With a plugin that lets nothing be dyed: the sheep stays white, and the one dyeing that was announced
+  was called off. (Paid for, as R19-4.)
+- **R19-11** With `obtuseloot.verb.dye` taken away: the sheep stays white, the item does not rest, nothing was
+  announced.
+- **R19-12** The holder has a place of their own to wake at, at block 2. With `on_block_inspect tell
+  holder.do-camp-5`, a click on the floor at block 20.5: the item rests, both players' games were shown campfire
+  smoke, the holder was told nothing, and their own place to wake is what it was.
+- **R19-13** Over the next six and a half seconds the holder's game is shown two to five more wisps of that smoke
+  and the other player's, two blocks from the camp, none.
+- **R19-14** The holder dies fourteen blocks off: they wake at 20.5 with full health, and their own place to wake is
+  what it was.
+- **R19-15** They die again: they wake at their own place.
+- **R19-16** A camp is made, and a plugin has its own place for the dead at block 10.5, said last: the holder dies
+  and wakes at 10.5. That plugin falls silent and they die again: they wake at the camp.
+- **R19-17** A camp is made, and a cobweb is put where its holder would stand: they die and wake at their own place.
+  The cobweb is taken away and they die again: they wake at the camp.
+- **R19-18** With a cobweb where the holder stands, a click: the item does not rest and no smoke is shown. With
+  `on_sneak tell holder.do-camp-5` and a sneak: the same. They die and wake at their own place.
+- **R19-19** With `obtuseloot.verb.camp` taken away, a click: the item does not rest; they die and wake at their own
+  place.
+- **R19-20** (added with a fix, see below) A camp is made, and a plugin has its own place for the dead at block
+  10.5, said at the ordinary priority, before this plugin is heard: the holder dies and wakes at 10.5. That plugin
+  falls silent and they die again: they wake at the camp.
+- **R19-21** (added with a fix) A camp is made; the holder's game stays on the death screen and a plugin does the
+  respawning a tick after the death: they wake at the camp with full health, and the server gave that respawn the
+  reason `PLUGIN`.
+- **R19-22** (added with a fix) In adventure mode, a click: the item does not rest and no smoke is shown. In survival
+  mode the same click makes the camp. In adventure mode again they die: they wake at their own place. In survival
+  mode they die again: they wake at the camp.
+- **G15** (beside WorldGuard or GriefPrevention, in the `guards` run) Dry farmland two blocks from the holder, and a
+  sneak with `on_sneak tell holder.do-soak-2`. On guarded ground: the plot is dry and the item does not rest.
+  Outside: the plot is wet and the item rests. The holder is told nothing either way, by anybody.
+- **G16** A white sheep in the guarded ground, clicked from just outside it with `on_entity_inspect tell
+  target.do-dye-red`: the sheep is white and the item does not rest. Both guards cancel a stranger's click on a farm
+  animal themselves, so it is the guard and not the plugin that refuses here, and the check does not count who said
+  what. Outside: the sheep is red, the item rests, and the holder is told nothing.
+- **G17** A click with `on_block_inspect tell holder.do-camp-5`. Standing on guarded ground: the item does not rest,
+  no smoke is shown, and the holder is told once. Outside: the item rests, smoke is shown and they are told nothing.
+
+What these do not show: a camp's time running out and a camp ending when its holder leaves (unit tests only: the
+shortest camp lasts five minutes); a camp on a fence or a wall, and the refusal of one among kelp (the test players
+only stand on the floor); anything beside a real spawn, jail or arena plugin, or beside an anticheat; how any of it
+looks on a real screen.
+
+### 2026-12-28: the first runs
+
+Two reviews had been made and their fixes were in before anything of round 19 was run on a server, so the first
+run of R19-1 to R19-19 and G15 to G17 is on the build after both reviews. The build as it was before any review is
+kept, and is where the three checks added with the fixes (R19-20 to R19-22) are run first.
+
+- **Control on the build before the review fixes** (`play-yaml-r19-control-1-camp-checks-on-the-build-before-the-review-fixes`,
+  the camp scenario alone): 9 of 12. R19-12 to R19-19 pass there. R19-20, R19-21 and R19-22 fail, as they have to:
+  the holder woke at their camp though another plugin had named its place first (20.5 where 10.5 was named, and the
+  camp was gone at the next death); whoever a plugin respawned woke at their own place and not at the camp; and a
+  click in adventure mode made a camp, which a death in adventure mode was then woken at.
+- **First run on the build after both reviews** (`play-yaml-r19-first-run-on-the-build-after-two-reviews`, the three
+  scenarios): 22 of 23 and 8 of 8 after a restart. R19-21 failed, and the mistake was the script's: the holder had
+  woken at the camp (20.5, full health, the respawn's reason `PLUGIN`), but the check also counted the death by the
+  health the player's game is told of. The server tells of health once a tick, and by then the stand-in plugin has
+  respawned them, so no game is ever told of this death. Corrected with a dated comment in the script: that the
+  death took place is shown by the reason the server gives the respawn, which it gives only for somebody dead, and
+  by where they stand. Nothing in the plugin was changed for it. (The control above was made with the check as
+  first written; R19-21 failed there by where the holder woke as well.)
+- **With R19-21 corrected:** the control again (`play-yaml-r19-control-2-…`): 9 of 12, the same three failing, R19-21
+  now only by where the holder woke (2.5, their own place). The build after both reviews
+  (`play-yaml-r19-second-run-of-the-camp-checks-with-R19-21-corrected`): 12 of 12 and 8 of 8 after a restart.
+- **Beside WorldGuard** (`play-yaml-companions-r19-first-run-beside-WorldGuard`): 7 of 7. G16 on guarded ground:
+  the sheep stayed white, nothing was spent, and it was WorldGuard that spoke ("Hey! Sorry, but you can't use that
+  here."), as the check's description says it would be. G17 on guarded ground: the plugin's own line, once.
+- **Beside GriefPrevention:** the first try (`play-yaml-companions-r19-void-run-beside-GriefPrevention-without-the-scenario-that-makes-the-claim`)
+  is void, by a mistake in how I started it: the run was limited to the three new scenarios, and the claim is made
+  by the scenario `guards-found`, which was left out. There was no guarded ground, all three acts were done on
+  it, and GriefPrevention itself said so ("Other players can build here, too. Consider creating a land claim").
+  Kept as it is. Run again with `guards-found`
+  (`play-yaml-companions-r19-first-run-beside-GriefPrevention-with-its-claim`): 10 of 10. G16 on the claim: the
+  sheep stayed white, nothing was spent, and GriefPrevention spoke ("That belongs to OLBeta.").
+
+Whoever runs single scenarios beside GriefPrevention has to include `guards-found`.
+
+### 2026-12-29: the whole kit on the final build of round 19
+
+One build (after the second review; the same one the runs above were made on), nothing running beside it.
+
+| Run | Result |
+|---|---|
+| play, files | 421 of 421, restart 8 of 8 |
+| storage, files | passed |
+| play, SQLite | 421 of 421, restart 8 of 8 |
+| storage, SQLite | passed |
+| play, MySQL | 421 of 421, restart 8 of 8 |
+| storage, MySQL | passed |
+| guards beside WorldGuard | 51 of 51, restart 8 of 8 |
+| guards beside GriefPrevention | 55 of 55, restart 8 of 8 |
+
+The 421 are the 399 of round 18 and R19-1 to R19-22; the guards runs gained G15 to G17, two checks each.
+`C3:entities`, which failed once on SQLite in round 18's whole run and was kept as a finding, passed in all three
+runs this time. That is one more pass and says nothing new about its cause.

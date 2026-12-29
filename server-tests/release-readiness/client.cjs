@@ -57,7 +57,7 @@ class Player {
     c.on('spawn_entity', p => this.made.add(p.entityId));
     c.on('entity_status', p => { if (p.entityStatus === 3) this.gone.add(p.entityId); if (p.entityStatus === 17) { if (this.made.has(p.entityId) && !this.gone.has(p.entityId)) this.bursts++; else this.strays++; } });
     c.on('entity_destroy', p => p.entityIds.forEach(id => this.gone.add(id)));
-    c.on('update_health', p => { if (p.health <= 0) { this.fallen = true; this.deaths++; c.write('client_command', { actionId: 'perform_respawn' }); } });
+    c.on('update_health', p => { if (p.health <= 0) { this.fallen = true; this.deaths++; if (!this.stays) c.write('client_command', { actionId: 'perform_respawn' }); } }); // stays: left on the death screen, for a check where a plugin does the respawning (R19-21)
     c.on('respawn', () => c.write('player_loaded', {}));
     c.on('tab_complete', p => { this.offers = p.matches.map(m => m.match); });
     c.on('error', e => console.error('CLIENT_ERROR', this.name, e.message.slice(0, 300)));
@@ -793,6 +793,42 @@ async function play() {
       expect('G14:where-nobody-builds-outside-a-claim-a-refused-likeness-says-nothing', likeness === 0 && !cost && said.line.length === 0 && told.length === 0 && mode[1] === 'SurvivalRequiringClaims'
         && asked['gate:build'] === 1 && !asked['asked:place'] && then.likeness === 1 && then.cost, { likeness, cost, mode, asked, then, told, ...said });
     } finally { if (mode) await request('gpmode', { value: mode[0] }); }
+  });
+  // G15 to G17, added 2026-12-28 before their first run (round 19). Farmland on guarded ground is its keeper's and is asked about as a block the holder would change; a creature there is asked about
+  // as for a helping hand; and no camp is pitched on ground the holder may not build on. A sneak is no click, so a refused watering tells the holder nothing; a refused click tells them once.
+  await guards('guards-soak', async (g, at) => {
+    for (const [where, x] of [['in', at.in.build], ['out', at.out.build]]) {
+      await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: x + .5 });
+      await request('at', { x: x + 2, y: 63, z: 0, data: 'minecraft:farmland[moisture=0]' }); await feat('guard-soak', 'on_sneak tell holder.do-soak-2', { player: A.name }); await sleep(900);
+      const bar = A.bar.length, chat = A.chat.length, all = A.chat.length; await A.sneak(true); await A.sneak(false); await sleep(900);
+      const s = await request('look', { x: x + 2, y: 63, z: 0 }), plot = s.notes.look, said = heard(A, bar, chat), told = A.chat.slice(all).map(strip), cost = rests(s, 'guard-soak');
+      if (where === 'in') expect('G15:refused-soak', /moisture=0/.test(plot) && !cost && said.line.length === 0 && told.length === 0, { plot, cost, told, ...said });
+      else expect('G15:outside-soak', /moisture=7/.test(plot) && cost && said.line.length === 0 && told.length === 0, { plot, cost, told, ...said });
+      await request('at', { x: x + 2, y: 63, z: 0, data: 'minecraft:stone' });
+    }
+  });
+  // G16 as corrected before its first run (a review): the sheep stands in the guarded ground and is clicked from just outside it. Both guards cancel a stranger's click on a farm animal themselves
+  // (README, "The guarded ground"), so no ability is asked for at all and it is the guard that speaks, if anybody does; what the check holds is that nothing is dyed and nothing spent.
+  await guards('guards-dye', async (g, at) => {
+    for (const [where, x] of [['in', 26], ['out', at.out.tend]]) {
+      await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: x + .5 });
+      await feat('guard-dye', 'on_entity_inspect tell target.do-dye-red', { player: A.name }); const id = (await request('mob', { type: 'SHEEP', name: 'dyed', health: 100, colour: 'WHITE', x: x + 2.5 })).notes['mob:dyed']; await sleep(900);
+      const bar = A.bar.length, chat = A.chat.length; A.client.write('use_entity', { target: id, hand: 'main_hand', location: { x: 0, y: .7, z: 0 }, sneaking: false }); await sleep(1500);
+      const s = await request('snapshot'), colour = s.mobs.dyed.colour, said = heard(A, bar, chat), cost = rests(s, 'guard-dye');
+      if (where === 'in') expect('G16:refused-dye', colour === 'WHITE' && !cost && s.mobs.dyed.x > 28, { colour, cost, x: s.mobs.dyed.x, ...said });
+      else expect('G16:outside-dye', colour === 'RED' && cost && said.line.length === 0, { colour, cost, ...said });
+    }
+  });
+  await guards('guards-camp', async (g, at) => {
+    const smoke = () => A.kinds.campfire_cosy_smoke || 0;
+    for (const [where, x] of [['in', at.in.build], ['out', at.out.build]]) {
+      await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: x + .5 });
+      await feat('guard-camp', 'on_block_inspect tell holder.do-camp-5', { player: A.name }); await sleep(900);
+      const bar = A.bar.length, chat = A.chat.length, seen = smoke(); await A.click(x + 2, 63, 0); await sleep(1500);
+      const s = await request('snapshot'), said = heard(A, bar, chat), cost = rests(s, 'guard-camp'), shown = smoke() - seen;
+      if (where === 'in') expect('G17:refused-camp', !cost && shown === 0 && said.line.length === 1, { cost, shown, ...said });
+      else expect('G17:outside-camp', cost && shown > 0 && said.line.length === 0, { cost, shown, ...said });
+    }
   });
   await guards('guards-measures', async (g, at) => {
     for (const [verb, key, own] of [['weight-quarter-5', 'weight', .08], ['slide-ice-5', 'grip', 1]]) for (const [where, x] of [['in', at.in.harm], ['out', at.out.harm]]) {
@@ -2219,6 +2255,123 @@ async function play() {
     await request('mode', { mode: 'ADVENTURE' }); await sleep(900); s = await request('snapshot'); const none = s.likeness.length; await request('hurt', { type: 'generic', amount: 1 }); await sleep(500); s = await request('snapshot');
     expect('R18-15:in-adventure-mode-a-likeness-is-still-set-down', none === 0 && s.likeness.length === 1 && rests(s, 'skin'), { none, likeness: s.likeness.length, rests: rests(s, 'skin') });
     await request('mode', { mode: 'SURVIVAL' }); await request('case', { role: 'r18-reviewed' }); await sleep(2500);
+  });
+  // ---- round 19 (2026-12-28): dry farmland watered, a creature dyed, a camp to wake at. R19-1 to R19-19, added before their first run (README). A review read them before that run and found three
+  // that could not pass as written (R19-5 read a field that was gone, R19-18 met the camp R19-17 had left, G16 put its sheep outside the guarded ground); they were put right before the run. ----
+  await scenario('r19-soak', async () => {
+    // Farmland in the floor of the lane. Nothing wets or dries it by itself here: the kit's world has no random ticks. The holder stands at block 24; the fourth dry plot is five blocks off.
+    const look = async (x, z) => (await request('look', { x, y: 63, z })).notes.look, wet = b => /farmland/.test(b) ? Number(/moisture=(\d)/.exec(b)[1]) : -1;
+    const PLOTS = [[22, 0], [26, 0], [24, 2], [29, 0]], field = async () => { const got = []; for (const [x, z] of PLOTS) got.push(wet(await look(x, z))); return got; };
+    const dry = async () => { for (const [x, z] of PLOTS) await request('at', { x, y: 63, z, data: 'minecraft:farmland[moisture=0]' }); }, splashes = () => A.kinds.splash || 0;
+    await request('case', { role: 'r19-soak' }); await place(24.5, -4.5); await dry(); await request('at', { x: 23, y: 63, z: 0, data: 'minecraft:farmland[moisture=7]' });
+    await feat('dew', 'on_sneak tell holder.do-soak-2'); await sleep(900); const before = await field(); let seen = splashes(), from = mark(A);
+    await A.sneak(true); await A.sneak(false); await sleep(900); let s = await request('snapshot'); const after = await field();
+    expect('R19-1:dry-farmland-within-two-blocks-of-the-holder-is-watered-and-none-further-off', before.every(m => m === 0) && after.slice(0, 3).every(m => m === 7) && after[3] === 0 && rests(s, 'dew') && s.wetted === 3,
+      { before, after, rests: rests(s, 'dew'), announced: s.wetted });
+    expect('R19-2:it-is-seen-and-not-told', splashes() - seen >= 3 && quiet(A, from).length === 0, { splashes: splashes() - seen, kinds: A.kinds, said: quiet(A, from) });
+    // Nothing is dry within reach any more: another is not begun and costs nothing, and the plot further off stays dry.
+    await feat('again', 'on_sneak tell holder.do-soak-2'); await sleep(900); await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); const still = wet(await look(29, 0));
+    expect('R19-3:where-nothing-is-dry-within-reach-nothing-is-done-or-spent', !rests(s, 'again') && still === 0 && s.wetted === 3, { rests: rests(s, 'again'), still, announced: s.wetted });
+    // Another plugin lets no farmland get wet: the plots stay dry and nothing is shown. (The act was weighed before that plugin was heard, and is paid for: a known limit.)
+    await request('case', { role: 'r19-soak-refused' }); await place(24.5, -4.5); await dry(); await request('unwetted', { value: 'true' }); await feat('barred', 'on_sneak tell holder.do-soak-2'); await sleep(900); seen = splashes();
+    await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); const refused = await field();
+    expect('R19-4:what-another-plugin-would-not-have-wet-stays-dry-and-nothing-is-shown', refused.every(m => m === 0) && s.wetted === 0 && splashes() === seen, { refused, announced: s.wetted, splashes: splashes() - seen, paid: rests(s, 'barred') });
+    // Whoever is denied the act: nothing is watered and nothing is paid.
+    await request('case', { role: 'r19-soak-denied' }); await place(24.5, -4.5); await dry(); await feat('denied', 'on_sneak tell holder.do-soak-2'); await request('permit', { node: 'obtuseloot.verb.soak', value: 'false' }); await sleep(1200);
+    await A.sneak(true); await A.sneak(false); await sleep(900); s = await request('snapshot'); const denied = await field(); await request('permit', { node: 'obtuseloot.verb.soak', value: 'true' });
+    expect('R19-5:whoever-is-denied-the-act-waters-nothing', denied.every(m => m === 0) && !rests(s, 'denied'), { denied, rests: rests(s, 'denied') });
+    for (const [x, z] of [...PLOTS, [23, 0]]) await request('at', { x, y: 63, z, data: 'minecraft:stone' }); await request('case', { role: 'r19-soak' });
+  });
+  await scenario('r19-dye', async () => {
+    const creature = async (type, name, extra = {}) => (await request('mob', { type, health: 100, name, ...extra })).notes['mob:' + name];
+    await request('case', { role: 'r19-dye' }); await place(.5, 30.5); await feat('brush', 'on_entity_inspect tell target.do-dye-red'); let id = await creature('SHEEP', 'sheep', { colour: 'WHITE' }); await sleep(900);
+    let from = mark(A); await A.touch(id); await sleep(600); let s = await request('snapshot');
+    expect('R19-6:a-sheep-clicked-with-the-item-takes-the-colour-as-if-dyed-by-hand', s.mobs.sheep.colour === 'RED' && rests(s, 'brush') && s.dyed.length === 1 && s.dyed[0] === 'SHEEP:RED:OLAlpha:SheepDyeWoolEvent' && quiet(A, from).length === 0,
+      { colour: s.mobs.sheep.colour, rests: rests(s, 'brush'), announced: s.dyed, said: quiet(A, from) });
+    // Red already: another is not begun and costs nothing.
+    await feat('again', 'on_entity_inspect tell target.do-dye-red'); await sleep(900); await A.touch(id); await sleep(600); s = await request('snapshot');
+    expect('R19-7:what-has-the-colour-already-is-left-and-nothing-is-spent', s.mobs.sheep.colour === 'RED' && !rests(s, 'again') && s.dyed.length === 1, { colour: s.mobs.sheep.colour, rests: rests(s, 'again'), announced: s.dyed });
+    // Nothing a dye would take on: a cow, and a sheep that is shorn.
+    await request('case', { role: 'r19-dye-not' }); await place(.5, 30.5); await feat('brush', 'on_entity_inspect tell target.do-dye-red'); const cow = await cowAt(); const shorn = await creature('SHEEP', 'shorn', { colour: 'WHITE', shorn: 'true', x: 2.5, z: 1.5 }); await sleep(900);
+    await A.touch(cow); await sleep(500); await A.touch(shorn); await sleep(600); s = await request('snapshot');
+    expect('R19-8:a-cow-and-a-shorn-sheep-take-no-colour-and-nothing-is-spent', s.mobs.shorn.colour === 'WHITE' && !rests(s, 'brush') && s.dyed.length === 0, { shorn: s.mobs.shorn.colour, rests: rests(s, 'brush'), announced: s.dyed });
+    // The collar of the holder's own wolf, and not the collar of somebody else's.
+    await request('case', { role: 'r19-dye-collar' }); await place(.5, 4.5); await feat('brush', 'on_entity_inspect tell target.do-dye-lime'); const theirs = await creature('WOLF', 'theirs', { owned: 'true', player: B.name, x: 2.5, z: 1.5 }); await sleep(900);
+    await A.touch(theirs); await sleep(600); s = await request('snapshot'); const other = { colour: s.mobs.theirs.colour, rests: rests(s, 'brush'), announced: s.dyed };
+    const mine = await creature('WOLF', 'mine', { owned: 'true' }); await sleep(600); await A.touch(mine); await sleep(600); s = await request('snapshot');
+    expect('R19-9:the-collar-of-the-holders-own-wolf-takes-the-colour-and-no-other-wolfs', other.colour === 'RED' && !other.rests && other.announced.length === 0 && s.mobs.mine.colour === 'LIME' && s.mobs.theirs.colour === 'RED' && rests(s, 'brush')
+      && s.dyed.length === 1 && s.dyed[0] === 'WOLF:LIME:OLAlpha:EntityDyeEvent', { other, mine: s.mobs.mine.colour, theirs: s.mobs.theirs.colour, rests: rests(s, 'brush'), announced: s.dyed });
+    // Another plugin lets nothing be dyed: the sheep keeps its colour. (Paid for, as R19-4.)
+    await request('case', { role: 'r19-dye-refused' }); await place(.5, 30.5); await request('undyed', { value: 'true' }); await feat('brush', 'on_entity_inspect tell target.do-dye-red'); id = await creature('SHEEP', 'sheep', { colour: 'WHITE' }); await sleep(900);
+    await A.touch(id); await sleep(600); s = await request('snapshot');
+    expect('R19-10:what-another-plugin-would-not-have-dyed-keeps-its-colour', s.mobs.sheep.colour === 'WHITE' && s.dyed.length === 1 && s.dyed[0].startsWith('refused:SHEEP:RED'), { colour: s.mobs.sheep.colour, announced: s.dyed, paid: rests(s, 'brush') });
+    // Whoever is denied the act: nothing is dyed and nothing is paid.
+    await request('case', { role: 'r19-dye-denied' }); await place(.5, 30.5); await feat('brush', 'on_entity_inspect tell target.do-dye-red'); await request('permit', { node: 'obtuseloot.verb.dye', value: 'false' }); id = await creature('SHEEP', 'sheep', { colour: 'WHITE' }); await sleep(1200);
+    await A.touch(id); await sleep(600); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.dye', value: 'true' });
+    expect('R19-11:whoever-is-denied-the-act-dyes-nothing', s.mobs.sheep.colour === 'WHITE' && !rests(s, 'brush') && s.dyed.length === 0, { colour: s.mobs.sheep.colour, rests: rests(s, 'brush'), announced: s.dyed });
+    await request('case', { role: 'r19-dye' });
+  });
+  await scenario('r19-camp', async () => {
+    // The holder has a place of their own to wake at, at block 2, as a bed would give them. Camp is made at 20.5; they die somewhere else.
+    const smoke = p => p.kinds.campfire_cosy_smoke || 0, die = async () => { const deaths = A.deaths; await request('hurt', { type: 'generic', amount: 1000 }); await sleep(2500); const s = await request('snapshot'); return { s, died: A.deaths - deaths, x: me(s).x, health: me(s).health, bed: me(s).bed }; };
+    const BED = '[2,64,0]', at = (v, w) => Math.abs(v - w) < .01, bedside = x => Math.abs(x - 2.5) < 1.6;
+    await request('case', { role: 'r19-camp' }); await place(20.5, 18.5); await request('bed', { x: 2 }); await feat('tent', 'on_block_inspect tell holder.do-camp-5'); await sleep(900);
+    let seen = [smoke(A), smoke(B)], from = mark(A); await A.click(22, 63, 0); await sleep(600); let s = await request('snapshot');
+    expect('R19-12:a-click-with-the-item-makes-camp-which-is-seen-and-not-told', rests(s, 'tent') && smoke(A) > seen[0] && smoke(B) > seen[1] && quiet(A, from).length === 0 && JSON.stringify(me(s).bed) === BED,
+      { rests: rests(s, 'tent'), smoke: [smoke(A) - seen[0], smoke(B) - seen[1]], said: quiet(A, from), bed: me(s).bed });
+    // Its holder sees where it is from then on, and nobody else does.
+    seen = [smoke(A), smoke(B)]; await sleep(6500); const wisps = [smoke(A) - seen[0], smoke(B) - seen[1]];
+    expect('R19-13:the-camp-shows-itself-to-its-holder-alone', wisps[0] >= 2 && wisps[0] <= 5 && wisps[1] === 0, { wisps });
+    // They die fourteen blocks off: they wake at the camp, with their own place to wake what it was.
+    await request('goto', { player: A.name, x: 6.5 }); await sleep(500); let woke = await die();
+    expect('R19-14:whoever-dies-wakes-at-their-camp-and-their-own-bed-is-what-it-was', woke.died === 1 && at(woke.x, 20.5) && woke.health === 20 && JSON.stringify(woke.bed) === BED, { ...woke, s: undefined });
+    // Once: the next death is the game's own.
+    await request('goto', { player: A.name, x: 12.5 }); await sleep(500); woke = await die();
+    expect('R19-15:once', woke.died === 1 && bedside(woke.x), { ...woke, s: undefined });
+    // Another plugin has its own place for the dead: they wake there, and the camp is not used up by it.
+    await request('case', { role: 'r19-camp-elsewhere' }); await place(20.5, -4.5); await feat('tent', 'on_block_inspect tell holder.do-camp-5'); await sleep(900); await A.click(22, 63, 0); await sleep(600);
+    await request('elsewhere', { x: 10.5 }); await request('goto', { player: A.name, x: 6.5 }); await sleep(500); const sent = await die();
+    await request('elsewhere', {}); await request('goto', { player: A.name, x: 6.5 }); await sleep(500); const then = await die();
+    expect('R19-16:a-plugin-with-its-own-place-for-the-dead-is-obeyed-and-the-camp-is-kept', sent.died === 1 && at(sent.x, 10.5) && then.died === 1 && at(then.x, 20.5), { sent: { ...sent, s: undefined }, then: { ...then, s: undefined } });
+    // The ground of the camp is no place to wake at any more (a cobweb where they would stand): the game's own place, and nobody is put in the web.
+    await request('case', { role: 'r19-camp-spoiled' }); await place(20.5, -4.5); await feat('tent', 'on_block_inspect tell holder.do-camp-5'); await sleep(900); await A.click(22, 63, 0); await sleep(600);
+    await request('goto', { player: A.name, x: 6.5 }); await sleep(500); await request('at', { x: 20, y: 64, z: 0, data: 'minecraft:cobweb' }); const spoiled = await die(); await request('at', { x: 20, y: 64, z: 0, data: 'minecraft:air' });
+    // It was not used up: with the web gone it is a place to wake at again, and the next death wakes there.
+    await request('goto', { player: A.name, x: 6.5 }); await sleep(500); const mended = await die();
+    expect('R19-17:a-camp-that-is-no-place-to-wake-at-is-not-woken-at-and-is-kept-for-when-it-is', spoiled.died === 1 && bedside(spoiled.x) && mended.died === 1 && at(mended.x, 20.5), { spoiled: { ...spoiled, s: undefined }, mended: { ...mended, s: undefined } });
+    // No camp where waking would hurt, and none that was not asked for by a click: nothing is made and nothing is paid.
+    await request('case', { role: 'r19-camp-not' }); await place(20.5, -4.5); await request('at', { x: 20, y: 64, z: 0, data: 'minecraft:cobweb' }); await feat('tent', 'on_block_inspect tell holder.do-camp-5'); await sleep(900);
+    seen = [smoke(A)]; await A.click(22, 63, 0); await sleep(600); s = await request('snapshot'); const web = { rests: rests(s, 'tent'), smoke: smoke(A) - seen[0] }; await request('at', { x: 20, y: 64, z: 0, data: 'minecraft:air' });
+    await feat('pushy', 'on_sneak tell holder.do-camp-5'); await sleep(900); seen = [smoke(A)]; await A.sneak(true); await A.sneak(false); await sleep(600); s = await request('snapshot'); const unasked = { rests: rests(s, 'pushy'), smoke: smoke(A) - seen[0] };
+    await request('goto', { player: A.name, x: 6.5 }); await sleep(500); const none = await die();
+    expect('R19-18:no-camp-where-waking-would-hurt-and-none-by-itself', !web.rests && web.smoke === 0 && !unasked.rests && unasked.smoke === 0 && none.died === 1 && bedside(none.x), { web, unasked, none: { ...none, s: undefined } });
+    // Whoever is denied the act: no camp and nothing paid.
+    await request('case', { role: 'r19-camp-denied' }); await place(20.5, -4.5); await feat('tent', 'on_block_inspect tell holder.do-camp-5'); await request('permit', { node: 'obtuseloot.verb.camp', value: 'false' }); await sleep(1200);
+    await A.click(22, 63, 0); await sleep(600); s = await request('snapshot'); const barred = { rests: rests(s, 'tent') }; await request('permit', { node: 'obtuseloot.verb.camp', value: 'true' });
+    await request('goto', { player: A.name, x: 6.5 }); await sleep(500); const denied = await die();
+    expect('R19-19:whoever-is-denied-the-act-has-no-camp', !barred.rests && denied.died === 1 && bedside(denied.x), { barred, denied: { ...denied, s: undefined } });
+    // R19-20 to R19-22, added 2026-12-28 with the fixes a review asked for; each is first run on the build before them, where it has to fail (README).
+    // A plugin that chose its place for the dead before this one was heard (at the ordinary priority, as an arena does) is obeyed too, and the camp is kept.
+    await request('case', { role: 'r19-camp-earlier' }); await place(20.5, -4.5); await feat('tent', 'on_block_inspect tell holder.do-camp-5'); await sleep(900); await A.click(22, 63, 0); await sleep(600);
+    await request('elsewhere', { x: 10.5, early: 'true' }); await request('goto', { player: A.name, x: 6.5 }); await sleep(500); const early = await die();
+    await request('elsewhere', { early: 'true' }); await request('goto', { player: A.name, x: 6.5 }); await sleep(500); const after = await die();
+    expect('R19-20:a-plugin-that-chose-its-place-before-is-obeyed-as-well-and-the-camp-is-kept', early.died === 1 && at(early.x, 10.5) && after.died === 1 && at(after.x, 20.5), { early: { ...early, s: undefined }, after: { ...after, s: undefined } });
+    // A plugin does the respawning for somebody dead (as one that skips the death screen): they wake at the camp all the same.
+    await request('case', { role: 'r19-camp-respawned' }); await place(20.5, -4.5); await feat('tent', 'on_block_inspect tell holder.do-camp-5'); await sleep(900); await A.click(22, 63, 0); await sleep(600);
+    await request('goto', { player: A.name, x: 6.5 }); await sleep(500); await request('respawns', { value: 'true' }); A.stays = true; let raised;
+    try { raised = await die(); } finally { A.stays = false; await request('respawns', { value: 'false' }); }
+    // Corrected 2026-12-28 after its first run (README): the check counted the death by the health the player's game is told of, and the server tells of health once a tick, by which time the plugin has respawned
+    // them: no game is ever told of this death. That it took place is shown by the reason of the respawn, which the server gives only for somebody dead, and by where they stand: they died at 6.5.
+    expect('R19-21:whoever-a-plugin-respawns-wakes-at-their-camp', at(raised.x, 20.5) && raised.health === 20 && raised.s.notes.respawned === 'PLUGIN', { ...raised, s: undefined, reason: raised.s.notes.respawned });
+    // In adventure mode no camp is made, and whoever dies in adventure mode wakes where the game says, their camp kept.
+    await request('case', { role: 'r19-camp-adventure' }); await place(20.5, -4.5); await feat('tent', 'on_block_inspect tell holder.do-camp-5'); await request('mode', { mode: 'ADVENTURE' }); await sleep(900);
+    seen = [smoke(A)]; await A.click(22, 63, 0); await sleep(600); s = await request('snapshot'); const adventure = { rests: rests(s, 'tent'), smoke: smoke(A) - seen[0], mode: me(s).mode };
+    await request('mode', { mode: 'SURVIVAL' }); await sleep(300); await A.click(22, 63, 0); await sleep(600); s = await request('snapshot'); const made = rests(s, 'tent');
+    await request('goto', { player: A.name, x: 6.5 }); await request('mode', { mode: 'ADVENTURE' }); await sleep(500); const bound = await die();
+    await request('mode', { mode: 'SURVIVAL' }); await request('goto', { player: A.name, x: 6.5 }); await sleep(500); const free = await die();
+    expect('R19-22:no-camp-in-adventure-mode-and-none-woken-at-from-it', adventure.mode === 'ADVENTURE' && !adventure.rests && adventure.smoke === 0 && made && bound.died === 1 && bedside(bound.x) && free.died === 1 && at(free.x, 20.5),
+      { adventure, made, bound: { ...bound, s: undefined }, free: { ...free, s: undefined } });
+    await request('bed', {}); await request('case', { role: 'r19-camp' });
   });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);

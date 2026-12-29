@@ -2981,3 +2981,27 @@ owner wants growth as more different abilities, which rows 5 and 7 measure. I di
 the seeds this time, as I said I would not. And this is a model: a player's game is not in it.
 
 Seeds 1601 to 1612 are used up. The next registered run starts at 1701.
+
+### Round 19 adds three acts: two are not done in the test world and one is done for nothing (2026-12-28)
+
+Round 19 adds `soak`, `dye` and `camp`, so the grammar has 42 acts and 50 starters. The thirteenth registered run
+was made on the state before them (the classes of `7089204`); what they do to the measures is for a later run to
+say. Thirteen of the 42 acts earn something in the test world and twenty-nine earn nothing.
+
+- **Soak and dye are not done there at all** (`ModeledWorld.verb` answers nothing for them), as douse is not: no
+  field lies there to be watered and nothing there wears wool or a collar, and where there is nothing to water or
+  to dye the plugin does and spends nothing.
+- **Camp is done there on a click and paid for,** as a bench is, and earns nothing: where the dead wake is not
+  part of the test world, in which a player who dies starts again where every player does. As first written the
+  test world left it undone, with a comment that nobody there asks for anything by a click. A review showed that
+  was not true (players of that world do click, and a bench is done and paid for there), so the plugin would have
+  paid for an act the test world gave away. It was put right before any run had these acts.
+- All three are one at a time (`Verb.once`), as the six of round 18 are.
+
+One change of this round reaches further than the three acts. A starting ability whose act is only ever done when
+asked for by a click (a camp; the bench of round 17 is such an act too, and its starter is given to tools only) is no longer
+drawn for an item that can never ask: a bow, a crossbow, a trident, a spear, a shield. New parts and inheritance
+were kept from such acts since round 17; the first draw for a new item was not, and a review of this round showed
+a bow drawing "Wayfarer's Rest". In the test world this changes which starting abilities those five kinds of item
+can begin with, by that one starter and no other.
+
