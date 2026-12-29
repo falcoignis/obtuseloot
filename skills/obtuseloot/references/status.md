@@ -1,5 +1,26 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-29: the sixteenth registered evolution run, the first in the corrected test world: every row passes with 48 acts; not behind the kit in any world; the three newest acts are not shown to cost anything
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **What:** the run fixed in writing beforehand (`e1de5ae`), made once: the classes of `8000715` (48 acts), seeds 1901
+  to 1912, three worlds, 24,000 turns; 72,000 turns on seeds 1901 to 1906 for row 7; and the 45-act state before on
+  the same twelve seeds in the same test world. 90 jobs, all ended cleanly. Record in
+  `docs/open-ended-evolution.md` ("The sixteenth registered run"), data, the code's own verdict and the pairs in
+  `docs/data/open-ended-evolution/registered-2026-12-29-sixteenth/`.
+- **Rows 1 to 6 pass in all three worlds, with the selection aids and without; row 7 passes in the long run.** The
+  aids remain on in the plugin, and a release must say so.
+- **Against the hand-made kit (finding and safety both count):** changing "ahead" (finding 14% less, level by the
+  rule; 31% less health lost), living "not behind" (55% less found, 27% less health lost), steady "ahead" (finding
+  level, 26% less health lost).
+- **The step from 45 acts to 48 on the same seeds:** health lost -2.9 ± 2.4, trips led -0.22 ± 0.16; neither is shown.
+  The small cost in safety the fifteenth run showed for the three acts before these was not borne out by a second
+  step; one step that shows nothing does not settle it either.
+- **Weakest point, unchanged:** finding things in the living world, now measured without the credit the old test
+  world gave.
+- **Not comparable** with the fifteen runs before it: the test world was corrected in between (round 22).
+
 ## 2026-12-29: round 22: the test world of the evolution runs corrected against the plugin and the game, act by act; two small faults in the plugin found on the way
 
 No tag. Nothing here was asked of the owner and nothing waits on them.
