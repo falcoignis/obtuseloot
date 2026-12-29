@@ -502,7 +502,7 @@ public final class Stage implements Listener {
     }
     /** Another world has its own rules for who flies there. */
     @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) {
-        drop(event.getPlayer()); bonds.ended(event.getPlayer()); bonds.sightEnded(event.getPlayer()); aloft.gone(event.getPlayer()); measures.ended(event.getPlayer());
+        drop(event.getPlayer()); bonds.ended(event.getPlayer()); bonds.elsewhere(event.getPlayer()); bonds.sightEnded(event.getPlayer()); aloft.gone(event.getPlayer()); measures.ended(event.getPlayer());
     }
 
     // ------------------------------------------------------------------ being thrown
@@ -1348,6 +1348,21 @@ public final class Stage implements Listener {
     }
     /** The camp each player was sent to wake at, between the two listeners of one respawn. */
     private final Map<UUID, Location> waking = new HashMap<>();
+    /** Whether a young creature is kept young, by the game's own word for it; null for one that is not young or cannot be kept. */
+    private static Boolean kept(LivingEntity body) {
+        if (body instanceof org.bukkit.entity.Tadpole tadpole) return tadpole.getAgeLock();
+        if (body instanceof org.bukkit.entity.Ageable young && !young.isAdult()) return young.getAgeLock();
+        return null;
+    }
+    /** For how many ticks the game takes no second use of its golden dandelion on a creature, and when each was last kept young or let grow. */
+    private static final int AGE_SET = 40;
+    private final Map<UUID, Long> ageSet = new HashMap<>();
+    /** Every keeping-young and letting-grow that took place, the game's own and this plugin's, which announces its own the same way. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onAgeLock(io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent event) {
+        ageSet.values().removeIf(at -> now - at >= AGE_SET);
+        ageSet.put(event.getEntity().getUniqueId(), now);
+    }
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         var viewing = views.get(event.getEntity().getUniqueId());
         if (viewing != null) end(viewing, false);
@@ -1491,6 +1506,12 @@ public final class Stage implements Listener {
             case RESTED -> new Look(Particle.WHITE_ASH, "column", Sound.BLOCK_WOOL_FALL, 0.6f);
             case SEATED -> new Look(Particle.POOF, "ring", Sound.BLOCK_WOOL_PLACE, 0.9f);
             case ROSE -> new Look(Particle.POOF, "ring", Sound.BLOCK_WOOL_BREAK, 1.1f);
+            // The game's own sounds for its golden dandelion, which this does the work of.
+            case KEPT_YOUNG -> new Look(Particle.WAX_ON, "halo", Sound.ITEM_GOLDEN_DANDELION_USE, 1.0f);
+            case GROWS_ON -> new Look(Particle.HAPPY_VILLAGER, "column", Sound.ITEM_GOLDEN_DANDELION_UNUSE, 1.0f);
+            case STASHED -> new Look(Particle.PORTAL, "ring", Sound.BLOCK_ENDER_CHEST_OPEN, 1.0f);
+            case TRAIL -> new Look(Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.2f);
+            case TRAIL_OVER -> new Look(Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_BREAK, 0.8f);
         };
     }
     /** The border each player is shown in place of the world's while the edges of their sight are red. */
@@ -1835,6 +1856,49 @@ public final class Stage implements Listener {
             }
             private org.bukkit.DyeColor dyeOf(String colour) {
                 try { return org.bukkit.DyeColor.valueOf(colour.toUpperCase(java.util.Locale.ROOT)); } catch (IllegalArgumentException unknown) { return null; }
+            }
+            @Override public boolean keepable(Player by, LivingEntity body, String way) {
+                // The game's own rule for its golden dandelion, as far as a plugin can ask it: young, not of a kind the
+                // game will not keep young, and one for whom the keeping is real. A young zombie, piglin or zoglin says
+                // it can be kept and cannot (the server answers for them and does nothing), so no monster is. A young
+                // sulfur cube is, as by the flower: to the game it grows as any creature does.
+                if (body.isDead() || body instanceof org.bukkit.entity.Monster || org.bukkit.Tag.ENTITY_TYPES_CANNOT_BE_AGE_LOCKED.isTagged(body.getType())) return false;
+                Boolean kept = kept(body);
+                if (kept == null) return false;
+                // The game takes no second use of its flower on a creature for two seconds. So neither does this: a
+                // flower in the other hand at the same click is not undone a tick later.
+                Long set = ageSet.get(body.getUniqueId());
+                if (set != null && now - set < AGE_SET) return false;
+                return switch (way) { case "young" -> !kept; case "grow" -> kept; default -> true; };
+            }
+            @Override public Boolean keep(Player by, LivingEntity body) {
+                Boolean kept = kept(body);
+                if (kept == null) return null;
+                boolean keep = !kept;
+                // Announced as the game announces its flower's use, with a copy of what is in the hand where the flower would be.
+                var asked = new io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent(by, body, by.getInventory().getItemInMainHand().clone(),
+                        org.bukkit.inventory.EquipmentSlot.HAND, keep);
+                if (!asked.callEvent() || !body.isValid()) return null;
+                // As the game does at every use of its flower: kept or let go, and its youth begun again.
+                if (body instanceof org.bukkit.entity.Tadpole tadpole) tadpole.setAgeLock(keep);
+                else ((org.bukkit.entity.Ageable) body).setAgeLock(keep);
+                if (!Boolean.valueOf(keep).equals(kept(body))) return null;
+                if (body instanceof org.bukkit.entity.Tadpole tadpole) tadpole.setAge(0);
+                else ((org.bukkit.entity.Ageable) body).setAge(body instanceof org.bukkit.entity.Sniffer ? -48000 : -24000);
+                // As the game does for a creature its flower keeps young: the world does not let go of it.
+                if (keep) body.setRemoveWhenFarAway(false);
+                return keep;
+            }
+            @Override public boolean stash(Player player) {
+                player.openInventory(player.getEnderChest());
+                // As with a bench: what is open now says what happened, whatever another plugin made of it.
+                return player.isOnline() && player.getOpenInventory().getType() == org.bukkit.event.inventory.InventoryType.ENDER_CHEST;
+            }
+            @Override public boolean borne(Player player) { return player.isInsideVehicle(); }
+            @Override public void crumb(Player viewer, Location at, boolean bright) {
+                var over = at.clone().add(0, 0.35, 0);
+                if (bright) viewer.spawnParticle(Particle.END_ROD, over, 1, 0, 0, 0, 0);
+                else viewer.spawnParticle(Particle.DUST, over, 1, 0, 0, 0, 0, new Particle.DustOptions(org.bukkit.Color.fromRGB(190, 225, 255), 0.7f));
             }
             @Override public boolean dyeable(Player by, LivingEntity body, String colour) {
                 var dye = dyeOf(colour);

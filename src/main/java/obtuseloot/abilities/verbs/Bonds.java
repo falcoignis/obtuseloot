@@ -44,7 +44,7 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED, SOAKED, DYED, CAMPED, CAMP_OVER, WOKE, PEALED, RESTED, SEATED, ROSE }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED, SOAKED, DYED, CAMPED, CAMP_OVER, WOKE, PEALED, RESTED, SEATED, ROSE, KEPT_YOUNG, GROWS_ON, STASHED, TRAIL, TRAIL_OVER }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -108,6 +108,23 @@ public final class Bonds {
         boolean dyeable(Player by, LivingEntity body, String colour);
         /** Its wool or its collar takes the colour; false when another plugin would not have it. */
         boolean dye(Player by, LivingEntity body, String colour);
+        /**
+         * Whether the game's golden dandelion would do that to the creature in a hand: it is young, of a kind that
+         * can be kept young, and keeps it by the game's own means; and, by {@code way}, growing still ("young"), kept
+         * young already ("grow"), or either.
+         */
+        boolean keepable(Player by, LivingEntity body, String way);
+        /**
+         * The creature is kept young if it was growing, or grows on if it was kept: true for kept young, false for
+         * growing on, null when another plugin would not have it or nothing changed.
+         */
+        Boolean keep(Player by, LivingEntity body);
+        /** The player's own ender chest opens before them; false when it did not. */
+        boolean stash(Player player);
+        /** Whether the player rides something: a boat, a saddle, a seat. */
+        boolean borne(Player player);
+        /** One small light at that place, for that player's eyes alone; the brighter one is the one that runs back. */
+        void crumb(Player viewer, Location at, boolean bright);
         /**
          * Whether somebody could stand at that place and come to no harm by standing there: its world is there,
          * ground under it, room for a body, and nothing in it or under it that burns, drowns or stings.
@@ -216,7 +233,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges(); camping(); sittings();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges(); camping(); sittings(); trails();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -236,7 +253,7 @@ public final class Bonds {
         for (var grind : List.copyOf(grinding.values())) if (grind.player().isOnline() && server.benched(grind.player(), GRINDSTONE)) server.shut(grind.player());
         for (var gauge : gauges.values()) if (gauge.player.isOnline()) server.ungauge(gauge.player);
         for (var seat : List.copyOf(seats.values())) rise(seat, false);
-        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear(); gauges.clear(); camps.clear(); woken.clear();
+        lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear(); gauges.clear(); camps.clear(); woken.clear(); trails.clear();
         if (live == this) live = null;
     }
     /** The player died or went to another world: what was going on about them is over; what their item keeps up is not. */
@@ -249,15 +266,23 @@ public final class Bonds {
         var pull = pulls.get(id); if (pull != null) settle(pull);
         guided.values().removeIf(shot -> shot.player.equals(player));
         stood.remove(id);
-        var light = lights.get(id);
-        if (light != null) { dark(light); light.until = -1; light.timed = 0; if (light.keeps.isEmpty()) lights.remove(id); }
         strewn.removeIf(patch -> { if (!patch.player.equals(player)) return false; wilt(patch); return true; });
         var mark = marks.get(id); if (mark != null) unmark(mark, false);
         var pane = panes.get(id); if (pane != null) shut(pane, false);
         if (gauges.remove(id) != null) server.ungauge(player);
         // Whoever died or is elsewhere sits nowhere, and their seat is not left behind.
         var seat = seats.get(id); if (seat != null) rise(seat, false);
-        // Another world has another sky: the one that runs out is over, the one an item keeps comes again there.
+    }
+    /**
+     * What ends with a death that took place and with another world, and not with a death another plugin called off
+     * (a review of round 21: {@link #ended} is called for those too, and whoever lives on where they stand keeps the
+     * light and the sky they had). A light that runs out is over and its blocks are taken back; another world has
+     * another sky. What an item keeps comes again by itself.
+     */
+    public void elsewhere(Player player) {
+        UUID id = player.getUniqueId();
+        var light = lights.get(id);
+        if (light != null) { dark(light); light.until = -1; light.timed = 0; if (light.keeps.isEmpty()) lights.remove(id); }
         var sky = skies.get(id);
         if (sky != null) { sky.until = -1; sky.timed = -1; if (sky.shown >= 0 && player.isOnline()) server.sky(player, null); sky.shown = -1; if (sky.keeps.isEmpty()) skies.remove(id); }
     }
@@ -284,6 +309,11 @@ public final class Bonds {
         UUID id = player.getUniqueId();
         var hush = hushes.get(id);
         if (hush != null) { hush.until = -1; hush.on = false; if (hush.keeps == 0) hushes.remove(id); }
+        elsewhere(player);
+        // The way somebody came ends where they died: one that runs out is over, with no word to somebody who is dead,
+        // and one an item keeps begins again from where they are next. Another world wipes the way by itself.
+        var trail = trails.get(id);
+        if (trail != null) { trail.crumbs.clear(); trail.until = -1; trail.timed = 0; if (trail.keeps.isEmpty()) trails.remove(id); }
     }
     /** The player left the server. */
     public void gone(Player player) {
@@ -297,6 +327,7 @@ public final class Bonds {
         hushes.remove(player.getUniqueId()); grinding.remove(player.getUniqueId());
         // A camp is not kept for somebody who left: it is over, as everything that runs out is.
         camps.remove(player.getUniqueId()); woken.remove(player.getUniqueId());
+        trails.remove(player.getUniqueId());
     }
     /** Something hurt the player: nobody fights with a sheep on their shoulders. */
     public void hurt(Player player) {
@@ -1209,6 +1240,120 @@ public final class Bonds {
         int wet = 0;
         for (Block plot : plots) if (server.soak(plot)) wet++;
         if (wet > 0) server.cue(player, player.getLocation(), Cue.SOAKED, 0.3);
+    }
+
+    // ------------------------------------------------------------------ a young creature kept young
+
+    public boolean keepable(Player by, LivingEntity body, String way) { return body.isValid() && server.keepable(by, body, way); }
+    /** What the game's golden dandelion does, without one. Announced as the game announces it; a plugin that refuses is obeyed. */
+    public void keep(Player by, LivingEntity body, String way) {
+        if (!keepable(by, body, way)) return;
+        Boolean young = server.keep(by, body);
+        if (young != null) server.cue(by, body.getLocation(), young ? Cue.KEPT_YOUNG : Cue.GROWS_ON, body.getHeight());
+    }
+
+    // ------------------------------------------------------------------ one's own ender chest, anywhere
+
+    /** The game's own chest and the game's own screen: what is in it is the player's, and closing it is all it takes. */
+    public void stash(Player player) {
+        if (!mayBench(player)) return;
+        if (server.stash(player)) server.cue(player, player.getLocation(), Cue.STASHED, player.getHeight());
+    }
+
+    // ------------------------------------------------------------------ the way one came
+
+    /**
+     * A crumb is dropped every so many blocks; in the air only once the last lies this far behind; and whoever is this
+     * far from the last within half a second did not go there but was taken there, and the way begins again.
+     */
+    static final double CRUMB = 2, LEAP = 8, TAKEN = 64;
+    /** The way is looked at and shown this often, in ticks, and no crumb is shown from further off than this. */
+    static final int TRAIL_EVERY = 10, TRAIL_SEEN = 32;
+    private static final class Trail {
+        final Player player;
+        int timed;
+        long until = -1;
+        /** What each worn item that marks the way wants; the longest has its way, and each takes back only its own. */
+        final List<Integer> keeps = new ArrayList<>();
+        /** Where the holder went, the oldest first. */
+        final java.util.ArrayDeque<Location> crumbs = new java.util.ArrayDeque<>();
+        /** Which of the crumbs that are shown, counted back from the nearest, the brighter light is at. */
+        int spark;
+        Trail(Player player) { this.player = player; }
+        int kept() { int most = 0; for (int one : keeps) most = Math.max(most, one); return most; }
+        int wanted() { return Math.max(kept(), until >= 0 ? timed : 0); }
+    }
+    private final Map<UUID, Trail> trails = new HashMap<>();
+    /** Whether a marking of the way that runs out is with the player now. */
+    public boolean trailed(Player player) {
+        var trail = trails.get(player.getUniqueId());
+        return trail != null && trail.until >= 0;
+    }
+    /**
+     * Whether marking so much of the way would change nothing: one that runs out is with the player, or an item they
+     * wear keeps as many lights already (a review: that was paid for and changed nothing; a second: counted in
+     * lights, as the way is, since a block more is no light more).
+     */
+    public boolean trailed(Player player, int far) {
+        var trail = trails.get(player.getUniqueId());
+        return trail != null && (trail.until >= 0 || lights(trail.kept()) >= lights(far));
+    }
+    /** How many lights mark so many blocks of the way. */
+    private static int lights(int far) { return far <= 0 ? 0 : Math.max(1, (int) (far / CRUMB)); }
+    /** How many crumbs lie behind the player now. */
+    public int crumbs(Player player) {
+        var trail = trails.get(player.getUniqueId());
+        return trail == null ? 0 : trail.crumbs.size();
+    }
+    public void trail(Player player, int far, long ticks) {
+        if (!player.isOnline() || player.isDead()) return;
+        var trail = trails.computeIfAbsent(player.getUniqueId(), first -> new Trail(player));
+        boolean none = trail.wanted() == 0;
+        trail.timed = far; trail.until = now + ticks;
+        if (none) server.cue(player, player.getLocation(), Cue.TRAIL, player.getHeight());
+    }
+    /** For as long as an item is worn. Of two that mark the way, the longer has its way. */
+    public Runnable keepTrail(Player player, int far) {
+        UUID id = player.getUniqueId();
+        var trail = trails.computeIfAbsent(id, first -> new Trail(player));
+        boolean none = trail.wanted() == 0;
+        trail.keeps.add(far);
+        if (none && player.isOnline()) server.cue(player, player.getLocation(), Cue.TRAIL, player.getHeight());
+        var taken = new boolean[1];
+        return () -> { var held = trails.get(id); if (held != null && !taken[0]) { taken[0] = true; held.keeps.remove(Integer.valueOf(far)); } };
+    }
+    private void trails() {
+        for (var each = trails.values().iterator(); each.hasNext();) {
+            var trail = each.next();
+            Player player = trail.player;
+            if (trail.until >= 0 && now >= trail.until) { trail.until = -1; trail.timed = 0; }
+            int want = trail.wanted();
+            if (want == 0 || !player.isOnline()) {
+                each.remove();
+                if (player.isOnline()) server.cue(player, player.getLocation(), Cue.TRAIL_OVER, player.getHeight());
+                continue;
+            }
+            if (now % TRAIL_EVERY != 0 || player.isDead()) continue;
+            Location here = player.getLocation(), last = trail.crumbs.peekLast();
+            if (last != null && (!Objects.equals(last.getWorld(), here.getWorld()) || last.distance(here) > TAKEN)) { trail.crumbs.clear(); last = null; }
+            double behind = last == null ? Double.MAX_VALUE : last.distance(here);
+            // On the ground, in a boat, in the saddle: where they are. In the air a crumb is dropped only when the
+            // last is far behind, so a jump leaves none in mid-air and a long fall or flight does not break the line.
+            if (behind >= CRUMB && (behind >= LEAP || server.afoot(player) || server.borne(player))) trail.crumbs.addLast(here.clone());
+            while (trail.crumbs.size() > lights(want)) trail.crumbs.removeFirst();
+            // The two newest are underfoot and are not shown, nor is any from further off than can be seen. Among
+            // those that are, the brighter light runs from the nearest back to the furthest and begins again.
+            int seen = 0, back = 0;
+            for (var crumb = trail.crumbs.descendingIterator(); crumb.hasNext(); back++) if (server.apart(player, crumb.next()) <= TRAIL_SEEN && back >= 2) seen++;
+            if (trail.spark >= seen) trail.spark = 0;
+            int nth = 0; back = 0;
+            for (var crumb = trail.crumbs.descendingIterator(); crumb.hasNext(); back++) {
+                Location at = crumb.next();
+                if (back < 2 || server.apart(player, at) > TRAIL_SEEN) continue;
+                server.crumb(player, at, nth++ == trail.spark);
+            }
+            trail.spark += 2;
+        }
     }
 
     // ------------------------------------------------------------------ a creature dyed

@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], bars: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, motes: [], pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], bars: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     // Corrected 2026-12-27: a new connection looks through the player's own eyes. The view the last connection ended with named that connection's entity number, so a player who came back after any view said nothing more of where they were (R13-15 in the whole run).
     this.camera = undefined;
@@ -28,7 +28,8 @@ class Player {
     c.on('boss_bar', p => { if (p.title !== undefined && p.title !== null) { this.top.push(text(p.title)); keep('bossbar', styled(p.title), 60); } }); // a bar at the top of the screen, when it appears and when its words change
     // Round 18 (2026-12-28): everything this game is told of bars at the top of the screen. Action 0 a bar appears, 1 it goes, 2 how full it is, 4 its colour and notches.
     c.on('boss_bar', p => this.bars.push({ at: Date.now(), id: String(p.entityUUID), action: p.action, health: p.health, color: p.color, dividers: p.dividers, title: p.title !== undefined && p.title !== null ? text(p.title) : undefined }));
-    c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1; });
+    c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1;
+      if (kind === 'dust' || kind === 'end_rod') this.motes.push([kind, p.x, p.y, p.z]); }); // motes, added 2026-12-29 for round 21: where each small light of a marked way was shown
     c.on('sound_effect', p => { this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]); this.notes.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100, Date.now(), JSON.stringify(p.sound ?? p.soundId ?? null)]); }); // notes: also when, and which of the game's sounds
     c.on('camera', p => { this.camera = p.cameraId; this.cameras.push(p.cameraId); });
     c.on('update_time', p => { this.clocks.push((p.clockUpdates || []).map(u => [u.id, Number(u.totalTicks), u.rate])); }); // what each of the game's clocks is said to show, every time the server says it
@@ -818,6 +819,23 @@ async function play() {
       if (where === 'in') expect('G16:refused-dye', colour === 'WHITE' && !cost && s.mobs.dyed.x > 28, { colour, cost, x: s.mobs.dyed.x, ...said });
       else expect('G16:outside-dye', colour === 'RED' && cost && said.line.length === 0, { colour, cost, ...said });
     }
+  });
+  // G20, added 2026-12-29 for round 21 before its first run. A calf stands in the guarded ground, and another outside it: a stranger's item keeps the one outside young and the one inside is left.
+  // As G16: both guards call off a stranger's click on a farm animal themselves, so inside no ability is asked for at all, and what the check holds is that nothing is kept and nothing spent.
+  // The plugin's own question about the calf is held by unit tests only (a review said so before the first run). The holder's own ender chest is nobody's ground: it opens for a stranger in the guarded ground as anywhere.
+  await guards('guards-keep', async (g, at) => {
+    for (const [where, x] of [['in', 26], ['out', at.out.tend]]) {
+      await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: x + .5 });
+      await feat('guard-keep', 'on_entity_inspect tell target.do-keep-either', { player: A.name }); const id = (await request('mob', { type: 'COW', name: 'calf', health: 100, baby: 'true', x: x + 2.5 })).notes['mob:calf']; await sleep(900);
+      const bar = A.bar.length, chat = A.chat.length; A.client.write('use_entity', { target: id, hand: 'main_hand', location: { x: 0, y: .7, z: 0 }, sneaking: false }); await sleep(1500);
+      const s = await request('snapshot'), kept = s.mobs.calf.kept, said = heard(A, bar, chat), cost = rests(s, 'guard-keep');
+      if (where === 'in') expect('G20:refused-keep', !kept && !cost && s.aged.length === 0 && s.mobs.calf.x > 28, { kept, cost, announced: s.aged, x: s.mobs.calf.x, ...said });
+      else expect('G20:outside-keep', kept && cost && said.line.length === 0, { kept, cost, announced: s.aged, ...said });
+    }
+    await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: 30.5 });
+    await feat('guard-stash', 'on_block_inspect tell holder.do-stash', { player: A.name }); await sleep(900);
+    A.window = null; await A.click(32, 63, 0); await sleep(900); const s = await request('snapshot'), open = s.players.OLAlpha.open; if (A.window) await A.close();
+    expect('G20:their-own-ender-chest-opens-in-the-guarded-ground', open === 'ENDER_CHEST' && rests(s, 'guard-stash'), { open, cost: rests(s, 'guard-stash') });
   });
   // G18, added 2026-12-29 for round 20 before its first run. A bell stands in the guarded ground, and another outside it. What a guard makes of a stranger's hand on a bell differs from guard to guard,
   // so the check holds the ability to the hand: the stranger first clicks the bell themselves, and the ability may ring it only if the hand did.
@@ -2431,6 +2449,105 @@ async function play() {
     s = await sit(); await request('permit', { node: 'obtuseloot.verb.perch', value: 'true' });
     expect('R20-20:whoever-is-denied-the-act-is-not-sat-down', me(s).vehicle === null && s.seats === 0 && !rests(s, 'denied'), { vehicle: me(s).vehicle, seats: s.seats, rests: rests(s, 'denied') });
     await request('case', { role: 'r20-perch' });
+  });
+  // Round 21, added 2026-12-29 before its first run: a young creature kept young, the holder's own ender chest wherever they stand, and the way they came marked behind them.
+  await scenario('r21-keep', async () => {
+    const creature = async (type, name, extra = {}) => (await request('mob', { type, health: 100, name, ...extra })).notes['mob:' + name];
+    // The calf is made loose: the probe pins every other creature it makes to the world, and this check is about who pins it.
+    await request('case', { role: 'r21-keep' }); await place(.5, 30.5); await feat('flower', 'on_entity_inspect tell target.do-keep-either'); let id = await creature('COW', 'calf', { baby: 'true', loose: 'true' }); await sleep(900);
+    let from = mark(A), wax = A.kinds.wax_on || 0, loose = !(await request('snapshot')).mobs.calf.stays; await A.touch(id); await sleep(600); let s = await request('snapshot');
+    expect('R21-1:a-young-creature-clicked-with-the-item-is-kept-young-as-if-by-the-games-flower', loose && s.mobs.calf.young && s.mobs.calf.kept && s.mobs.calf.stays && rests(s, 'flower') && s.aged.length === 1 && s.aged[0] === 'COW:young:OLAlpha'
+      && (A.kinds.wax_on || 0) > wax && quiet(A, from).length === 0,
+      { loose, young: s.mobs.calf.young, kept: s.mobs.calf.kept, stays: s.mobs.calf.stays, rests: rests(s, 'flower'), announced: s.aged, shown: (A.kinds.wax_on || 0) - wax, said: quiet(A, from) });
+    // Two seconds from grown, and it does not grow.
+    await request('age', { name: 'calf', ticks: -40 }); await sleep(3500); s = await request('snapshot');
+    expect('R21-2:kept-young-it-does-not-grow-up', s.mobs.calf.young && s.mobs.calf.kept && s.mobs.calf.age === -40, { young: s.mobs.calf.young, kept: s.mobs.calf.kept, age: s.mobs.calf.age });
+    // The same touch from another item lets it grow again with its youth begun again, as the flower does; and two seconds from grown, it grows up.
+    await feat('again', 'on_entity_inspect tell target.do-keep-either'); await sleep(900); await A.touch(id); await sleep(600); s = await request('snapshot'); const let_go = { kept: s.mobs.calf.kept, age: s.mobs.calf.age, rests: rests(s, 'again'), announced: s.aged };
+    await request('age', { name: 'calf', ticks: -40 }); await sleep(3500); s = await request('snapshot');
+    expect('R21-3:touched-again-it-grows-on-from-the-beginning-of-its-youth-and-grows-up', !let_go.kept && let_go.rests && let_go.announced.length === 2 && let_go.announced[1] === 'COW:grows:OLAlpha' && let_go.age < -23000 && !s.mobs.calf.young, { let_go, young: s.mobs.calf.young });
+    // Nothing the flower would do: a grown cow, a young villager, a young zombie, and (by an item that only lets grow) a calf that grows already.
+    await request('case', { role: 'r21-keep-not' }); await place(.5, 30.5); await feat('flower', 'on_entity_inspect tell target.do-keep-either'); const cow = await cowAt(); const child = await creature('VILLAGER', 'child', { baby: 'true', x: 2.5, z: 1.5 });
+    const imp = await creature('ZOMBIE', 'imp', { baby: 'true', x: 1.5, z: -1.5 }); await sleep(900);
+    await A.touch(cow); await sleep(500); await A.touch(child); await sleep(500); await A.touch(imp); await sleep(600); s = await request('snapshot'); const either = { child: s.mobs.child.kept, imp: s.mobs.imp.young, rests: rests(s, 'flower'), announced: s.aged, open: me(s).open };
+    await feat('season', 'on_entity_inspect tell target.do-keep-grow'); id = await creature('COW', 'calf', { baby: 'true', x: 2.5, z: -.5 }); await sleep(900); await A.touch(id); await sleep(600); s = await request('snapshot');
+    expect('R21-4:a-grown-cow-a-young-villager-a-young-zombie-and-a-calf-that-grows-already-are-left-and-nothing-is-spent', !either.child && either.imp && !either.rests && either.announced.length === 0 && !s.mobs.calf.kept && !rests(s, 'season') && s.aged.length === 0,
+      { either, calf: s.mobs.calf.kept, rests: rests(s, 'season'), announced: s.aged });
+    // Only young: by an item that only keeps young, a calf kept young already is left.
+    await request('case', { role: 'r21-keep-kept' }); await place(.5, 30.5); await feat('youth', 'on_entity_inspect tell target.do-keep-young'); id = await creature('COW', 'calf', { baby: 'true', kept: 'true' }); await sleep(900);
+    await A.touch(id); await sleep(600); s = await request('snapshot');
+    expect('R21-5:one-kept-young-already-is-left-by-an-item-that-only-keeps-young', s.mobs.calf.kept && !rests(s, 'youth') && s.aged.length === 0, { kept: s.mobs.calf.kept, rests: rests(s, 'youth'), announced: s.aged });
+    // Another plugin lets nothing be kept young: the calf (loose, as in R21-1) grows as before and the world may still let go of it. (Paid for, as R19-4.)
+    await request('case', { role: 'r21-keep-refused' }); await place(.5, 30.5); await request('unkept', { value: 'true' }); await feat('flower', 'on_entity_inspect tell target.do-keep-either'); id = await creature('COW', 'calf', { baby: 'true', loose: 'true' }); await sleep(900);
+    const sparks = A.kinds.wax_on || 0; await A.touch(id); await sleep(600); s = await request('snapshot');
+    expect('R21-6:what-another-plugin-would-not-have-kept-young-grows-as-before-and-nothing-is-shown', !s.mobs.calf.kept && !s.mobs.calf.stays && s.aged.length === 1 && s.aged[0] === 'refused:COW:young:OLAlpha' && (A.kinds.wax_on || 0) === sparks,
+      { kept: s.mobs.calf.kept, stays: s.mobs.calf.stays, announced: s.aged, shown: (A.kinds.wax_on || 0) - sparks, paid: rests(s, 'flower') });
+    await request('case', { role: 'r21-keep-denied' }); await place(.5, 30.5); await feat('denied', 'on_entity_inspect tell target.do-keep-either'); id = await creature('COW', 'calf', { baby: 'true' }); await request('permit', { node: 'obtuseloot.verb.keep', value: 'false' }); await sleep(1200);
+    await A.touch(id); await sleep(600); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.keep', value: 'true' });
+    expect('R21-7:whoever-is-denied-the-act-keeps-nothing-young', !s.mobs.calf.kept && !rests(s, 'denied') && s.aged.length === 0, { kept: s.mobs.calf.kept, rests: rests(s, 'denied'), announced: s.aged });
+    // R21-8 and R21-9, added 2026-12-29 after the review of round 21, before any run. The other young the game's flower keeps: a tadpole (kept its own way) and a young hoglin.
+    await request('case', { role: 'r21-keep-others' }); await place(.5, 30.5); await feat('flower', 'on_entity_inspect tell target.do-keep-either'); id = await creature('TADPOLE', 'tadpole'); await sleep(900);
+    await A.touch(id); await sleep(600); s = await request('snapshot'); const tadpole = { kept: s.mobs.tadpole.kept, rests: rests(s, 'flower'), announced: s.aged };
+    await request('case', { role: 'r21-keep-hoglin' }); await place(.5, 30.5); await feat('flower', 'on_entity_inspect tell target.do-keep-either'); id = await creature('HOGLIN', 'piglet', { baby: 'true', difficulty: 'easy' }); await sleep(900);
+    await A.touch(id); await sleep(600); s = await request('snapshot');
+    expect('R21-8:a-tadpole-and-a-young-hoglin-are-kept-young-as-the-flower-keeps-them', tadpole.kept && tadpole.rests && tadpole.announced.length === 1 && tadpole.announced[0] === 'TADPOLE:young:OLAlpha' && s.mobs.piglet.kept && rests(s, 'flower') && s.aged.length === 1 && s.aged[0] === 'HOGLIN:young:OLAlpha',
+      { tadpole, piglet: s.mobs.piglet.kept, rests: rests(s, 'flower'), announced: s.aged });
+    // The game's flower in the other hand at the same click: the game uses it and keeps the calf young, and the ability does not undo that a tick later (the game takes no second use for two seconds).
+    await request('case', { role: 'r21-keep-flower' }); await place(.5, 30.5); await feat('either', 'on_entity_inspect tell target.do-keep-either'); await request('offhand', { type: 'GOLDEN_DANDELION' }); id = await creature('COW', 'calf', { baby: 'true' }); await sleep(900);
+    // Both hands' clicks go out together, as a game sends them when the first hand's item does nothing to the creature.
+    for (const hand of ['main_hand', 'off_hand']) A.client.write('use_entity', { target: id, hand, location: { x: 0, y: .7, z: 0 }, sneaking: false });
+    await sleep(1000); s = await request('snapshot');
+    expect('R21-9:a-flower-in-the-other-hand-at-the-same-click-is-not-undone-by-the-ability', s.mobs.calf.kept && s.aged.length === 1 && s.aged[0] === 'COW:young:OLAlpha' && !rests(s, 'either'), { kept: s.mobs.calf.kept, announced: s.aged, rests: rests(s, 'either'), flowers: has(s, 'OLAlpha', 'GOLDEN_DANDELION') });
+    await request('case', { role: 'r21-keep' });
+  });
+  await scenario('r21-stash', async () => {
+    await request('case', { role: 'r21-stash' }); await place(.5, 30.5); await feat('pocket', 'on_block_inspect tell holder.do-stash'); await sleep(900);
+    A.window = null; B.window = null; let from = mark(A), ring = A.kinds.portal || 0; await A.click(2, 63, 0); await sleep(600); let s = await request('snapshot');
+    expect('R21-10:a-click-with-the-item-opens-the-holders-ender-chest-before-them-alone', me(s).open === 'ENDER_CHEST' && A.window !== null && s.players.OLBeta.open === 'CRAFTING' && B.window === null && rests(s, 'pocket') && (A.kinds.portal || 0) > ring && quiet(A, from).length === 0,
+      { open: me(s).open, shown: A.window?.type ?? null, other: s.players.OLBeta.open, otherShown: B.window?.type ?? null, rests: rests(s, 'pocket'), ring: (A.kinds.portal || 0) - ring, said: quiet(A, from) });
+    // It is their own chest: what is laid in it lies in their ender chest when it is closed, and nowhere else.
+    await request('grid', { type: 'STICK', amount: 3 }); await A.close(); await sleep(400); s = await request('snapshot');
+    expect('R21-11:what-is-laid-in-it-lies-in-their-own-ender-chest', me(s).open === 'CRAFTING' && me(s).ender.length === 1 && me(s).ender[0] === 'STICK:3' && s.players.OLBeta.ender.length === 0 && has(s, 'OLAlpha', 'STICK') === 0 && has(s, 'ground', 'STICK') === 0,
+      { open: me(s).open, ender: me(s).ender, other: s.players.OLBeta.ender, carried: has(s, 'OLAlpha', 'STICK'), ground: has(s, 'ground', 'STICK') });
+    // Never by itself: the same act in an ability that answers a sneak does nothing and costs nothing.
+    await request('case', { role: 'r21-stash-unasked' }); await place(.5, 30.5); await feat('pushy', 'on_sneak tell holder.do-stash'); await sleep(900);
+    A.window = null; await A.sneak(true); await A.sneak(false); await sleep(600); s = await request('snapshot');
+    expect('R21-12:it-never-opens-by-itself', me(s).open === 'CRAFTING' && A.window === null && !rests(s, 'pushy'), { open: me(s).open, shown: A.window?.type ?? null, rests: rests(s, 'pushy') });
+    // A click on a block that opens something of its own opens that, and the ender chest neither takes its place nor costs anything.
+    await request('case', { role: 'r21-stash-chest' }); await place(.5, 30.5); await request('at', { x: 2, y: 64, z: 0, data: 'minecraft:chest' }); await feat('polite', 'on_block_inspect tell holder.do-stash'); await sleep(900);
+    await A.click(2, 64, 0); await sleep(600); s = await request('snapshot'); const chest = { open: me(s).open, rests: rests(s, 'polite') }; await A.close(); await sleep(300);
+    expect('R21-13:a-chest-that-was-clicked-opens-and-no-ender-chest-over-it', chest.open === 'CHEST' && !chest.rests, chest);
+    // Another plugin lets the holder open nothing: nothing opens and nothing is shown to have opened. (Paid for, as a refused bench is.)
+    await request('case', { role: 'r21-stash-refused' }); await place(.5, 30.5); await feat('pocket', 'on_block_inspect tell holder.do-stash'); await request('refuse'); await sleep(900);
+    A.window = null; const rings = A.kinds.portal || 0; await A.click(2, 63, 0); await sleep(600); s = await request('snapshot'); await request('refuse', { on: 'false' });
+    expect('R21-14:what-another-plugin-would-not-have-opened-stays-shut-and-nothing-is-shown', me(s).open === 'CRAFTING' && A.window === null && (A.kinds.portal || 0) === rings, { open: me(s).open, window: A.window?.type ?? null, shown: (A.kinds.portal || 0) - rings, paid: rests(s, 'pocket') });
+    await request('case', { role: 'r21-stash-barred' }); await place(.5, 30.5); await feat('barred-pocket', 'on_block_inspect tell holder.do-stash'); await request('permit', { node: 'obtuseloot.verb.stash', value: 'false' }); await sleep(1200);
+    A.window = null; await A.click(2, 63, 0); await sleep(600); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.stash', value: 'true' });
+    expect('R21-15:whoever-is-denied-the-act-gets-no-ender-chest', me(s).open === 'CRAFTING' && A.window === null && !rests(s, 'barred-pocket'), { open: me(s).open, rests: rests(s, 'barred-pocket') });
+    await request('case', { role: 'r21-stash' });
+  });
+  await scenario('r21-trail', async () => {
+    const dust = (p, from) => p.motes.slice(from).filter(m => m[0] === 'dust'), bright = (p, from) => p.motes.slice(from).filter(m => m[0] === 'end_rod');
+    // Boots that mark the way for as long as they are worn. The other player stands by the way and is shown none of it.
+    await request('case', { role: 'r21-trail' }); await place(.5, 20.5); await feat('thread', 'on_worn tell holder.do-trail-32-60', { slot: 'FEET' }); await sleep(1500);
+    let a = A.motes.length, b = B.motes.length; await A.walk(16); await sleep(1500); let s = await request('snapshot');
+    const lights = dust(A, a), ahead = lights.filter(m => m[1] > me(s).x - 2), off = lights.filter(m => Math.abs(m[2] - 64.35) > .01 || Math.abs(m[3] - .5) > .3);
+    expect('R21-20:the-way-the-holder-came-is-marked-behind-them-for-their-eyes-alone', near(me(s).x, 16.5) && lights.length >= 6 && bright(A, a).length >= 1 && dust(B, b).length === 0,
+      { x: me(s).x, lights: lights.length, bright: bright(A, a).length, other: dust(B, b).length, first: lights.slice(0, 4) });
+    expect('R21-21:the-lights-lie-on-the-way-and-none-under-their-feet', lights.length >= 6 && ahead.length === 0 && off.length === 0 && Math.min(...lights.map(m => m[1])) < 3, { ahead, off, from: Math.min(...lights.map(m => m[1])), to: Math.max(...lights.map(m => m[1])) });
+    // Taken off, it is over: no light more.
+    await request('clear', { slot: 'FEET' }); await sleep(1200); a = A.motes.length; await sleep(1500);
+    expect('R21-22:taken-off-it-is-over', dust(A, a).length === 0, { lights: dust(A, a).length });
+    // Asked for by a sneak, it is paid for, and it ends with a death: nothing marks the way after it.
+    await request('case', { role: 'r21-trail-death' }); await place(.5, 20.5); await feat('crumbs', 'on_sneak tell holder.do-trail-32-60'); await sleep(900);
+    await A.sneak(true); await A.sneak(false); await sleep(600); s = await request('snapshot'); const paid = rests(s, 'crumbs');
+    a = A.motes.length; await A.walk(12); await sleep(1200); const before = dust(A, a).length;
+    await request('hurt', { type: 'generic', amount: 1000 }); await sleep(2500); await place(.5, 20.5); a = A.motes.length; await A.walk(12); await sleep(1200);
+    expect('R21-23:one-asked-for-is-paid-for-and-ends-with-a-death', paid && before >= 3 && dust(A, a).length === 0, { paid, before, after: dust(A, a).length });
+    await request('case', { role: 'r21-trail-denied' }); await place(.5, 20.5); await request('permit', { node: 'obtuseloot.verb.trail', value: 'false' }); await feat('denied', 'on_sneak tell holder.do-trail-32-60'); await sleep(1200);
+    await A.sneak(true); await A.sneak(false); await sleep(600); s = await request('snapshot'); a = A.motes.length; await A.walk(12); await sleep(1200); await request('permit', { node: 'obtuseloot.verb.trail', value: 'true' });
+    expect('R21-24:whoever-is-denied-the-act-has-no-way-marked', !rests(s, 'denied') && dust(A, a).length === 0, { rests: rests(s, 'denied'), lights: dust(A, a).length });
+    await request('case', { role: 'r21-trail' });
   });
   await scenario('r19-dye', async () => {
     const creature = async (type, name, extra = {}) => (await request('mob', { type, health: 100, name, ...extra })).notes['mob:' + name];

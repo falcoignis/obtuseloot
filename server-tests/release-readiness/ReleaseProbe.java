@@ -354,11 +354,13 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 role = request.getProperty("role"); world.setGameRule(GameRules.RANDOM_TICK_SPEED, 0); world.setTime(6000); refused.clear(); upright.clear(); silenced = 0; offered.clear();
                 undyed = unwetted = false; elsewhere.clear(); earlier.clear(); respawns.clear(); dyed.clear(); wetted = 0; // round 19
                 unrung = unseated = false; rung.clear(); mounts.clear(); // round 20
+                unkept = false; aged.clear(); // round 21
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
                     if (!online.isDead()) { online.setHealth(20); online.setFoodLevel(20); online.setFireTicks(0); }
                     online.closeInventory(); online.getInventory().clear(); online.setGameMode(GameMode.SURVIVAL); online.setOp(false);
+                    online.getEnderChest().clear(); // round 21
                     online.getActivePotionEffects().forEach(e -> online.removePotionEffect(e.getType()));
                     for (var other : Bukkit.getOnlinePlayers()) online.showPlayer(this, other);
                     core().getEquipmentAbilities().reconcile(online);
@@ -392,7 +394,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 var type = EntityType.valueOf(request.getProperty("type")); String name = request.getProperty("name", type.name());
                 var at = new Location(world, Double.parseDouble(request.getProperty("x", "2.5")), Double.parseDouble(request.getProperty("y", "64")), Double.parseDouble(request.getProperty("z", "0.5")));
                 if (Monster.class.isAssignableFrom(type.getEntityClass()) || type == EntityType.PHANTOM || request.getProperty("difficulty") != null) world.setDifficulty(Difficulty.EASY); // nothing is after a player in peaceful
-                var mob = (Mob) world.spawnEntity(at, type); mob.setAware(Boolean.parseBoolean(request.getProperty("aware", "false"))); mob.setRemoveWhenFarAway(false);
+                var mob = (Mob) world.spawnEntity(at, type); mob.setAware(Boolean.parseBoolean(request.getProperty("aware", "false")));
+                // loose, added 2026-12-29 for round 21 after its review: every creature made here was pinned to the world, so no check could tell whether the plugin had pinned one.
+                if (!Boolean.parseBoolean(request.getProperty("loose"))) mob.setRemoveWhenFarAway(false);
+                if (mob instanceof org.bukkit.entity.Hoglin hoglin) hoglin.setImmuneToZombification(true);
                 if (request.getProperty("health") != null) { mob.getAttribute(Attribute.MAX_HEALTH).setBaseValue(Double.parseDouble(request.getProperty("health"))); mob.setHealth(Double.parseDouble(request.getProperty("health"))); }
                 if (Boolean.parseBoolean(request.getProperty("owned")) && mob instanceof Tameable pet) pet.setOwner(player);
                 if (request.getProperty("scale") != null) mob.getAttribute(Attribute.SCALE).setBaseValue(Double.parseDouble(request.getProperty("scale"))); // added 2026-12-28, third review of round 17
@@ -402,6 +407,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 if (request.getProperty("colour") != null) { var colour = DyeColor.valueOf(request.getProperty("colour"));
                     if (mob instanceof Sheep sheep) sheep.setColor(colour); else if (mob instanceof Wolf wolf) wolf.setCollarColor(colour); else if (mob instanceof Cat cat) cat.setCollarColor(colour); }
                 if (Boolean.parseBoolean(request.getProperty("shorn")) && mob instanceof Sheep sheep) sheep.setSheared(true);
+                // Added 2026-12-29 for round 21: a young one, and one that is kept young already.
+                if (Boolean.parseBoolean(request.getProperty("baby")) && mob instanceof org.bukkit.entity.Ageable young) { young.setBaby(); if (Boolean.parseBoolean(request.getProperty("kept"))) young.setAgeLock(true); }
                 if (request.getProperty("target") != null) mob.setTarget(Bukkit.getPlayerExact(request.getProperty("target")));
                 mobs.put(name, mob); notes.put("mob:" + name, mob.getEntityId());
             }
@@ -589,6 +596,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             // Added 2026-12-29 for round 20. Another plugin that lets no bell be rung, or nobody be seated on a display; and how long the player has gone without sleep.
             case "unrung" -> unrung = Boolean.parseBoolean(request.getProperty("value"));
             case "unseated" -> unseated = Boolean.parseBoolean(request.getProperty("value"));
+            // Added 2026-12-29 for round 21. Another plugin that lets no creature be kept young or let grow.
+            case "unkept" -> unkept = Boolean.parseBoolean(request.getProperty("value"));
+            case "age" -> ((org.bukkit.entity.Ageable) mobs.get(request.getProperty("name"))).setAge(Integer.parseInt(request.getProperty("ticks"))); // below nought: so many ticks from grown
             case "awake" -> player.setStatistic(org.bukkit.Statistic.TIME_SINCE_REST, Integer.parseInt(request.getProperty("ticks")));
             case "undying" -> { if (Boolean.parseBoolean(request.getProperty("value"))) undying.add(player.getName()); else undying.remove(player.getName()); } // added 2026-12-27 for round 14
             case "mount" -> mobs.get(request.getProperty("name")).addPassenger(player); // added 2026-12-27 for round 14: the player rides that creature
@@ -834,6 +844,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.HIGH) public void seatRefused(org.bukkit.event.entity.EntityMountEvent event) { if (unseated && event.getMount() instanceof org.bukkit.entity.Display) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR) public void seatSeen(org.bukkit.event.entity.EntityMountEvent event) {
         if (event.getMount() instanceof org.bukkit.entity.Display) mounts.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getName()); }
+    // Round 21: what the game announces when its golden dandelion is used, and a plugin that will not have it.
+    private boolean unkept; private final List<String> aged = new ArrayList<>();
+    @EventHandler(priority = EventPriority.HIGH) public void keepRefused(io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent event) { if (unkept) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR) public void keepSeen(io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent event) {
+        aged.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getType().name() + ":" + (event.isAgeLocked() ? "young" : "grows") + ":" + event.getPlayer().getName()); }
     @EventHandler(priority = EventPriority.HIGHEST) public void wakesElsewhere(org.bukkit.event.player.PlayerRespawnEvent event) {
         var place = elsewhere.get(event.getPlayer().getName()); if (place != null) event.setRespawnLocation(place); }
     private final Map<String, Location> earlier = new HashMap<>(); private final Set<String> respawns = new HashSet<>();
@@ -998,6 +1013,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("hurtBy", hurt == null ? null : hurt.getCause().name() + (hurt instanceof org.bukkit.event.entity.EntityDamageByEntityEvent by ? ":" + by.getDamager().getType().name() : "") + ":" + hurt.getFinalDamage());
             var read = new TreeMap<String, Double>(); for (var name : READ) read.put(name, player.getAttribute(Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name))).getValue()); row.put("attributes", read);
             row.put("hook", player.getFishHook() != null); // added 2026-12-28 after the second review of round 17: whether a rod of theirs is cast
+            { var ender = new ArrayList<String>(); for (var stack : player.getEnderChest().getContents()) if (stack != null && !stack.isEmpty()) ender.add(stack.getType().name() + ":" + stack.getAmount());
+              row.put("ender", ender); } // added 2026-12-29 for round 21: what lies in their own ender chest
             row.put("open", player.getOpenInventory().getType().name()); // added 2026-12-28 for round 17: the screen the server has open before the player; CRAFTING is their own pockets, which is none
             // Added 2026-12-27 for round 14: for how many ticks more the plugin has the player marked as moved by it, and the border they alone are shown, if any.
             var marked = obtuseloot.movement.Moved.marked(player); row.put("markedFor", marked == null ? 0 : Math.max(0, marked - obtuseloot.movement.Moved.now()));
@@ -1033,6 +1050,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("leash", mob.isLeashed() ? mob.getLeashHolder().getType().name() : null); // added 2026-12-28, fourth review of round 17: what holds its lead
             row.put("target", mob.getTarget() == null ? null : mob.getTarget().getName()); row.put("sitting", mob instanceof Sittable sits && sits.isSitting());
             row.put("angry", mob instanceof Wolf wolf && wolf.isAngry());
+            // Added 2026-12-29 for round 21: whether it is young, whether it is kept so, and whether the world may let go of it.
+            row.put("young", mob instanceof org.bukkit.entity.Tadpole || mob instanceof org.bukkit.entity.Ageable aging && !aging.isAdult());
+            row.put("kept", mob instanceof org.bukkit.entity.Tadpole tadpole ? tadpole.getAgeLock() : mob instanceof org.bukkit.entity.Ageable aging && aging.getAgeLock());
+            row.put("age", mob instanceof org.bukkit.entity.Tadpole tadpole ? tadpole.getAge() : mob instanceof org.bukkit.entity.Ageable aging ? aging.getAge() : 0);
+            row.put("stays", !mob.getRemoveWhenFarAway());
             row.put("colour", mob instanceof Sheep sheep ? String.valueOf(sheep.getColor()) : mob instanceof Wolf wolf ? String.valueOf(wolf.getCollarColor()) : mob instanceof Cat cat ? String.valueOf(cat.getCollarColor()) : null); // round 19
             // Added 2026-12-27 for round 14: the game's own measures of the creature, and how far it has fallen so far.
             row.put("weight", mob.getAttribute(Attribute.GRAVITY).getValue()); row.put("grip", mob.getAttribute(Attribute.FRICTION_MODIFIER).getValue());
@@ -1049,6 +1071,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("z", mob.getLocation().getZ()); row.put("to", to == null ? null : List.of(to.getBlockX(), to.getBlockZ())); seen.put(entry.getKey(), row); }
         result.put("dyed", List.copyOf(dyed)); result.put("wetted", wetted); // round 19
         result.put("rung", List.copyOf(rung)); result.put("mounts", List.copyOf(mounts)); result.put("seats", world.getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).size()); // round 20
+        result.put("aged", List.copyOf(aged)); // round 21
         result.put("mobs", seen); result.put("young", world.getEntitiesByClass(Cow.class).stream().filter(a -> !a.isAdult() && Math.abs(a.getLocation().getX()) < 45 && Math.abs(a.getLocation().getZ()) < 8).map(Animals::getAge).toList());
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());

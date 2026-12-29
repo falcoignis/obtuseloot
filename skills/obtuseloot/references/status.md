@@ -1,5 +1,46 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-29: round 21: a young creature kept young, the ender chest anywhere, and the way back; reviewed three times before anything was run on a server
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **What:** three more plain acts. `keep` (starter "Springkeeper", tools, on a click at a creature): a young
+  creature is kept young as the game's golden dandelion keeps it, or lets one that is kept grow on, announced as
+  the game announces its flower so that other plugins can call it off, and never for a monster. `stash` ("Deep
+  Pockets", on a click only): the holder's own ender chest opens before them where they stand. `trail`
+  ("Ariadne's Thread", boots, or for a time): the way the holder came is marked behind them with small lights for
+  their eyes alone, 16 to 128 blocks of it. 48 acts, 56 starters.
+- **Reviews before the first server run:** two readers (the plugin's code against the game's; the checks and the
+  documents against the code), then a third on what the fixes changed. Found and put right: a timed trail beside
+  boots that keep as much was paid for and changed nothing; a death another plugin calls off wiped the trail, and
+  had ended a lantern and a sky of one's own since rounds 9 and 11; the brighter light was missing on a long
+  trail; keep left out that the creature's youth begins again and that the game takes no second use for two
+  seconds; the announcement carried the holder's live item; tadpoles could be kept and were not; one server check
+  could not pass and half of another could not fail. **One fix I made on a reviewer's word was wrong** (leaving
+  out sulfur cubes, which the flower does keep young); the third review caught it and I had not read the game's
+  code myself. They are kept again.
+- **Checked:** unit tier 1,309 run, none failed (5 skipped as before); slow tier 56 run, none failed (8 skipped as
+  before). On a server (Purpur 26.2, two protocol players), every check written before its first run: first run
+  of the three scenarios 21 of 21; beside WorldGuard and beside GriefPrevention G20 passed. Whole kit on the final
+  build: play 462 of 462 on files, SQLite and MySQL, storage passed on all three, guards 66 of 66 beside
+  WorldGuard and 63 of 63 beside GriefPrevention. Details in `docs/abilities-that-act.md` and the kit's README.
+- **Set by me, for the owner to change:** keep for tools, asked about as tending a creature; the ender chest only
+  ever on a click; a trail's light every two blocks, shown within 32 blocks, wiped by a jump of more than 64; the
+  three costs (40, 200, 100 and one a second).
+- **Known limits:** a keeping or an opening that another plugin calls off when the game announces it has been paid
+  for (shown by two checks); both guards refuse a stranger's click on a farm animal themselves, so the plugin's
+  own question about a calf is held by unit tests only; a trail across worlds is held by no check; nothing of it
+  was seen on a real screen.
+- **In the test world of the evolution runs** keep is never done; stash and trail are done, paid for and earn
+  nothing. Thirty-five of the 48 acts earn nothing there. The fifteenth run (entry below) showed, only just, that
+  the three acts before these cost a little measured safety; these three are of the same kind.
+- **Next:** before the sixteenth registered run, the test world is checked against the plugin act by act. A first
+  reading (one reader, the claims I have checked so far hold) says it does and charges for acts the plugin
+  refuses for nothing (a light, a hush, a longer reach and others while they still run; a window where there is no
+  wall), and that it counts a tied or carried creature, and a holder hung in the air, as out of the fight where
+  the game does not. If that stands, part of the plugin's measured safety is credit the game would not give, and
+  the measuring is corrected first, in writing and with both states measured.
+
 ## 2026-12-29: the fifteenth registered evolution run: every row passes with 45 acts; not behind the kit in any world; on the same seeds the three newest acts cost a little safety, shown only just
 
 No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.

@@ -389,8 +389,8 @@ highest block; `LocalInheritancePool.prune` runs once a tick.
 
 ## 3d. Where the later verbs keep what they do (rounds 9 to 14, 2026-12-27)
 
-Section 3b describes round 6 and its counts are history. As of round 20 `Verbs` registers 45 verbs and
-`AbilityRegistry.starters()` has 53 programs; the status file has each round. Most verbs added after round 6 are in
+Section 3b describes round 6 and its counts are history. As of round 21 `Verbs` registers 48 verbs and
+`AbilityRegistry.starters()` has 56 programs; the status file has each round. Most verbs added after round 6 are in
 `abilities/verbs/MoreVerbs`. What they begin is kept by three classes, each written against a small `Server`
 interface of its own so that it is tested without a server, and each implemented by `Stage`, which is still the
 only class that touches the server for a verb:
