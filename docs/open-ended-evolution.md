@@ -3576,3 +3576,113 @@ given to any item that can ask. "Springkeeper" is drawn for tools and "Ariadne's
 
 Given what the fifteenth run showed, this is three more acts of the kind whose step is being measured: I expect
 nothing of them in the test world but that step.
+
+### The test world is checked against the plugin act by act: fixed before it is changed (2026-12-29)
+
+The fifteenth run's record said what comes next: before another registered run, look at whether the test world can
+be given what the acts that are there already really do in the game. One reader went through all 48 acts, the
+plugin's code beside the test world's (`ModeledWorld.verb`), and I then read each of its claims myself in the
+plugin and in the server's own code (26.2, by `javap`). The test world turns out to be wrong in both directions,
+and in a third way that is neither: **it does, and charges for, acts the plugin would refuse.** This section fixes
+what is changed before any of it is measured. Nothing in the plugin changes, and no measure, row or rule.
+
+**A. Not done, and so not paid for or counted, where the plugin refuses.**
+
+1. *What lasts is not done again while it lasts.* The plugin refuses a lantern while one is lit, and likewise a sky
+   of one's own, a hush, a tint, a longer reach, a view from further back, a window (each one to a holder); a slide,
+   a stride or a weight on a body that has one; a bar for a creature whose bar is shown; a tether on a creature
+   that is tied; a hold on what is held; a ride while riding, a carry while carrying, a seat while seated, a ride
+   on a shot while on one. The test world had this only for a hold and a weight on the holder, a view, a spring, a
+   dot and a trail. A following of a creature or a shot is refused while the holder looks from elsewhere, as a view is
+   (`Stage.mayView`); until now it was done for nothing whenever asked. An effect given to a creature is not given
+   again unless it would last longer, the game's own rule, which the test world had for the holder only.
+2. *Whoever sits on something.* A holder who rides, sits or is on their shot is in a vehicle, and the plugin then
+   refuses to throw them, take them elsewhere, swap them, take them back, hang them in the air, let them look from
+   elsewhere, put them on a shot or on another mount. A creature on the holder's shoulders is in a vehicle too:
+   it is not thrown, swapped, held, tied, ridden or lifted again.
+3. *Taking after a creature (`mimic`)* is done only where the kind has something to lend (`Mimic.LENDS`: of the
+   test world's eight kinds of foe a spider, a drowned and a slime) and the effect would be given at all. Until now
+   it was done for nothing on anything alive.
+4. *A higher step (`stride`)* is never put on what hunts players (`Stride.refused`).
+5. *A carry* takes nothing wider than a block or taller than two (`Bonds.liftable`): not a spider (1.4 wide) or an
+   enderman.
+6. *A ride on a shot (`hitch`)* is refused once the shot has landed (`Stage.mayHitch`). Where it is done, the holder
+   is set down where the shot comes to rest, which the test world now does for a shot that misses.
+7. *A throw of the holder (`push`)* is refused while they glide.
+8. *The way back (`recall`)* goes to where the holder stood so many seconds ago, and is refused when that is within
+   a block of where they stand or was not remembered; a way back taken empties the memory
+   (`Bonds.stood`, `Bonds.recall`). The test world gave it to anyone at any time and left them where they were. It
+   now remembers a place a turn (the plugin: a place a second, sixteen of them) and takes the holder back there.
+9. *A window* opens only where a wall lies on the line (`Bonds.walled`). In a level field that is the ground
+   behind the thing looked at: always for the wide one, and for the narrow one when the line from the eyes through
+   the middle of the thing goes under the ground within its depth (the thing nearer than about 2.2 times the
+   depth). Before a holder who looks level across the field there is no wall, so that one is not done.
+10. *A likeness (`lure`)* is not left further than 48 blocks away, and a new one takes the old one's place even when
+    it lasts shorter (`Bonds.lure`); the test world kept the longer of the two.
+
+**B. Credit the game does not give, taken away.** These are my own errors, from rounds 6 and 7 ("a creature that
+goes for a likeness, is tied or is carried is kept busy as a held one is"; "while the holder hangs or floats in the
+air"). For a likeness that sentence is right (`Bonds.drawnTo`). For the others it is not:
+
+1. *A tied creature* is only drawn back when it strays beyond the rope's length; nothing else about it changes
+   (`Bonds`, the tether's tick). One that is at its holder strikes as before. The test world counted it out of the
+   fight for as long as the rope lasted.
+2. *A carried creature* is a passenger and nothing more. A zombie on the shoulders sits 1.1 blocks up (the
+   player's seat at 1.8, the zombie's riding offset 0.7: `EntityTypes`), so its reach, which is measured from its
+   own height (`Mob.getAttackBoundingBox`), still covers its carrier; a skeleton and a witch need no reach and a
+   creeper only nearness. The plugin sets the creature down at the first hurt (`Bonds.hurt`). The test world
+   counted it out of the fight for up to a minute. Not settled from the code: a slime, which I count like the
+   others.
+3. *A holder hung in the air (`hold` on the holder)* hangs where they are (`Stage.hover`: flight at no speed),
+   which is the ground or at most a jump's height, within a creature's reach either way. The test world counted
+   them out of reach, and let them go on walking and jumping. Now they are struck and strike as on the ground, and
+   for as long as they hang they go nowhere, jump nowhere and have no hard landing.
+4. *A holder who floats (`give` levitation)* rises at the game's pace (`LivingEntity.travel`: 0.045 blocks a tick
+   once under way), so a creature two blocks tall reaches them for the first 47 ticks, and they it. When the
+   floating ends they come down from as high as it took them, and the game takes the whole blocks over three: a
+   float of ten seconds ends in a landing of 8.9 blocks and five points, one of thirty seconds kills. The test
+   world counted them out of reach from the first tick and never brought them down. The landing is spared by
+   whatever spares any landing; a glide begun while floating brings the holder to the ground unhurt and the float
+   starts again from there. While afloat nobody jumps or has another hard landing. A creature made to float is in
+   reach for its first 47 ticks likewise.
+5. *A hold on one creature* does not keep the next one busy: the test world carried the time over to the next
+   fight.
+
+**C. What the game gives and the test world did not.**
+
+1. *Looking from elsewhere (`view`, `follow`)* makes the holder a spectator for as long as it lasts and thirty
+   ticks more (`Stage.look`), and a spectator is nobody's enemy (`LivingEntity.canBeSeenByAnyone`); the likeness
+   that stands in for them is no player and is not hunted. So for that long nothing strikes them, they strike
+   nothing, go nowhere, and nothing else happens to them; the creature is still there afterwards. The test world
+   counted a view as nothing in a fight and a following as nothing at all.
+2. *A higher jump (from a slime, a rabbit, a frog or a goat by `mimic`)* is in the game one more block of safe fall
+   (`MobEffects`: the effect adds one to `safe_fall_distance`), so a landing takes one point less.
+
+**Not changed, and known to be wrong or missing.** A foe is one creature that strikes from near, whatever its
+name: a skeleton's arrows and a witch's potions reach a holder the test world calls out of reach, so every "out of
+reach" that is left still flatters the plugin a little. A creature that was thrown up or floated is not hurt by its own fall. Players of the test
+world never cut a view short by sneaking. Nothing here burns, drowns, is dark, raids or gets lost, so the acts
+about those still earn nothing (`douse`, `rest`, `hush`, `lantern`, `sky`, `peal`, `trail` and what a creature of
+the water lends). A change of size still changes nothing.
+
+**How it is checked.** Each rule above gets a check in `OpenEndedEvolutionTest` that fails when the rule is undone.
+One independent reviewer reads the change against the plugin's code before it is committed, and what it finds is
+listed here. A rule above is changed after this commit only where a review or my own reading shows it disagrees
+with the plugin or the game, never because of a number, and each such change is listed.
+
+**How it is measured, fixed now.** As a change to the measuring and not as a gain or a loss of the plugin's: the
+same state of the plugin (48 acts, `main` at `8658b66`) in the test world as it was and as it is after this, on
+development seeds 221 to 226 (used up long ago; nothing registered), 24,000 turns, the changing, the living and the
+steady world, last third, three arms: the plugin with its aids, the plugin without, and the hand-made kit. Read:
+trips led, health lost and deaths, for each arm before and after with the difference seed by seed and its error,
+and the plugin against the kit before and after. The kit's numbers must be the same to the last digit both ways, as
+in round 15: its items only tell, and none of them acts. I expect the plugin's health lost to go up, and with it
+what it loses against the kit, since four of the eight deeds that "helped" most often in the fifteenth run were a
+tie, a carry, a hold on the holder and a slide that changes nothing; by how much I do not know, and what a view
+now spares goes the other way. Nothing is required of the result and nothing is tuned by it. Every registered run so far was made with these faults and stands as what that test world
+gave; what they say about safety against the kit is weaker than it read, in a direction I cannot give until this
+is measured.
+
+The sixteenth registered run is made with this in the test world, with the 45-act state on the same seeds in the
+same test world, and says so where it is fixed beforehand. A step from 45 acts to 48 measured there is not
+comparable with the steps measured in the old test world, and the sum of the steps will say so.
