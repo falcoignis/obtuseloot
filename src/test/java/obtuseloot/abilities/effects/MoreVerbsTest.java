@@ -2390,7 +2390,10 @@ class MoreVerbsTest {
             assertEquals("Raft", skiff.noun(List.of("bamboo")));
             assertFalse(skiff.skill().keeps() || skiff.skill().show());
             assertTrue(skiff.once());
-            shown.boat = f.creature("boat", Cow.class, EntityType.COW, 0, 0, "isValid", now(() -> shown.inBoat));
+            var left = new boolean[1];
+            var behind = (org.bukkit.World) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {org.bukkit.World.class},
+                    (self, method, args) -> method.getName().equals("equals") ? self == args[0] : null);
+            shown.boat = f.creature("boat", Cow.class, EntityType.COW, 0, 0, "isValid", now(() -> shown.inBoat), "getWorld", now(() -> left[0] ? behind : f.world));
 
             assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "on dry land: nothing is spent");
             shown.water = new Location(f.world, 0, 63, 0);
@@ -2456,6 +2459,23 @@ class MoreVerbsTest {
             f.did.clear();
             shown.bonds.stop();
             assertEquals(List.of("sink"), f.did);
+
+            // Sailed into a portal: the game takes its rider over first and the boat itself after them, and what is taken
+            // away in between is announced as a fault (seen on a server, 2026-12-29). So it goes with the next look, or as the server stops.
+            for (Runnable then : List.<Runnable>of(() -> shown.ticks(1), shown.bonds::stop)) {
+                act.commit().run(); shown.ticks(1);
+                f.did.clear();
+                left[0] = true;
+                shown.bonds.ended(body.player);
+                assertEquals(List.of(), f.did, "not while the game is moving it");
+                assertFalse(shown.bonds.aboard(body.player));
+                left[0] = false;
+                then.run();
+                assertEquals(List.of("sink"), f.did);
+                f.did.clear();
+                shown.ticks(2);
+                assertEquals(List.of(), f.did, "once");
+            }
         }
     }
 

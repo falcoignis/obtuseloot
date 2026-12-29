@@ -1086,7 +1086,7 @@ public final class Stage implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBoatMade(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent event) {
         if (launching || !(event.getEntity() instanceof org.bukkit.entity.Boat boat) || !boat.getPersistentDataContainer().has(SKIFF)) return;
-        Bukkit.getScheduler().runTask(plugin, boat::remove);
+        Bukkit.getScheduler().runTask(plugin, () -> { if (!boat.isDead()) boat.remove(); });
     }
     /** A boat is being put under somebody just now. */
     private boolean launching;
@@ -1998,7 +1998,7 @@ public final class Stage implements Listener {
                 if (!boat.isValid() || !boat.addPassenger(player)) { boat.remove(); return null; }
                 return boat;
             }
-            @Override public void sink(Entity boat) { boat.remove(); }
+            @Override public void sink(Entity boat) { if (!boat.isDead()) boat.remove(); }
             @Override public List<org.bukkit.entity.ArmorStand> stands(Player player, int wide) {
                 // Whoever plays in adventure mode looks at what others built and moves nothing of it.
                 if (player.getGameMode() == GameMode.ADVENTURE) return List.of();

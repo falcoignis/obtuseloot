@@ -3167,7 +3167,7 @@ Three acts, `court`, `skiff` and `pose` (`docs/abilities-that-act.md`), and one 
 play run's limit is 3,600 seconds from here on (it was 3,000): these checks add about a minute and a half to a run of
 2,552, and a run that is only slower is no failure of the plugin. Three reviews read them before their first run and
 found some that could not fail and two that could not pass; the table is what they hold since then. As a control they
-are first run on the build before the reviews (R23-11, R23-14, R23-19, R23-27, R23-28 and `refused-skiff` beside
+are also run on the build before the reviews (R23-11, R23-14, R23-19, R23-27, R23-28 and `refused-skiff` beside
 GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` at `8000715`, where both have to fail.
 
 | check | what it holds |

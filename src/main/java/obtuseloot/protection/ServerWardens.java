@@ -263,13 +263,11 @@ public final class ServerWardens implements Wardens {
     }
 
     /**
-     * The two events a hand on an armor stand is: one for the spot on it that was clicked, and one for the stand. A
-     * plugin that guards stands may listen to either.
+     * The event a hand on an armor stand is: one for the spot on it that was clicked. Whoever listens to a hand on
+     * anything hears it as well, since the server keeps one list of listeners for both.
      */
     private boolean arrangedByEvent(Player actor, Entity stand) {
-        var spot = new PlayerInteractAtEntityEvent(actor, stand, new org.bukkit.util.Vector(0, stand.getHeight() / 2, 0), EquipmentSlot.HAND);
-        if (!Questions.ask(spot, events, () -> !spot.isCancelled())) return false;
-        var hand = new PlayerInteractEntityEvent(actor, stand, EquipmentSlot.HAND);
+        var hand = new PlayerInteractAtEntityEvent(actor, stand, new org.bukkit.util.Vector(0, stand.getHeight() / 2, 0), EquipmentSlot.HAND);
         return Questions.ask(hand, events, () -> !hand.isCancelled());
     }
 

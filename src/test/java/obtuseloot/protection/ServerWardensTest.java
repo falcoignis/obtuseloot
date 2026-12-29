@@ -102,20 +102,23 @@ class ServerWardensTest {
                 by -> fake(DamageSource.class, "a blow by " + by));
         return wardens;
     }
-    /** As the server calls an event: everybody else first, and the listener that takes a question back last of all. */
+    /**
+     * As the server calls an event: everybody else first, and the listener that takes a question back last of all. Each
+     * of its methods is called as the server calls it: where it is on the event's own list of listeners and the event is
+     * of the kind it names. (A hand at a spot on something has no list of its own: a second method for it was called
+     * after the first, found the question taken back and heard a no. Every armor stand was refused, seen on a server
+     * 2026-12-29, and this test had each method called by hand.)
+     */
     private void call(Event event) {
         called.add(event);
         if (!(event instanceof ArtifactActEvent)) assertTrue(Questions.asked(event), "our own listeners can tell a question from what happened");
         others.accept(event);
         if (!listening) return;
-        switch (event) {
-            case BlockPlaceEvent build -> questions.onBuild(build);
-            case BlockBreakEvent broken -> questions.onBreak(broken);
-            case PlayerInteractEvent use -> questions.onUse(use);
-            case org.bukkit.event.player.PlayerInteractAtEntityEvent spot -> questions.onTendAt(spot);
-            case PlayerInteractEntityEvent tend -> questions.onTend(tend);
-            case EntityDamageByEntityEvent harm -> questions.onHarm(harm);
-            default -> { }
+        for (var method : Questions.class.getMethods()) {
+            if (!method.isAnnotationPresent(org.bukkit.event.EventHandler.class)) continue;
+            var kind = method.getParameterTypes()[0];
+            try { if (kind.isInstance(event) && kind.getMethod("getHandlerList").invoke(null) == event.getHandlers()) method.invoke(questions, event); }
+            catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
         }
     }
     private List<String> names() { return called.stream().map(event -> event.getClass().getSimpleName()).toList(); }
@@ -663,12 +666,12 @@ class ServerWardensTest {
         hooks.add(hook("Claims", true));
         assertTrue(wardens().mayArrange(actor, stand)); assertTrue(wardens().mayArrange(actor, stand));
         assertEquals(List.of("Claims BUILD"), hooked, "asked once a tick; a plugin with no rule of its own for a stand is asked about building there");
-        assertEquals(List.of("ArtifactActEvent", "PlayerInteractAtEntityEvent", "PlayerInteractEntityEvent"), names());
+        assertEquals(List.of("ArtifactActEvent", "PlayerInteractAtEntityEvent"), names());
         var act = (ArtifactActEvent) called.getFirst();
         assertEquals(Kind.BUILD, act.getKind()); assertSame(stand, act.getEntity()); assertSame(at, act.getBlock());
-        assertTrue(called.stream().skip(1).allMatch(event -> ((Cancellable) event).isCancelled()), "both hands are taken back");
+        assertTrue(called.stream().skip(1).allMatch(event -> ((Cancellable) event).isCancelled()), "the hand is taken back");
         for (var kind : List.of(ArtifactActEvent.class, org.bukkit.event.player.PlayerInteractAtEntityEvent.class, PlayerInteractEntityEvent.class)) {
-            tick++; others = event -> { if (event.getClass() == kind) ((Cancellable) event).setCancelled(true); };
+            tick++; others = event -> refuse(event, kind);
             assertFalse(wardens().mayArrange(actor, stand), "refused by whoever hears " + kind.getSimpleName());
         }
         others = event -> { };

@@ -859,8 +859,9 @@ async function play() {
     expect('G21:outside-court', s.mobs.outside.love > 0 && s.mobs.inside.love > 0 && rests(s, 'guard-court'), { loves: [s.mobs.outside.love, s.mobs.inside.love], cost: rests(s, 'guard-court'), announced: s.loved });
     // A pool in the guarded ground and one before it. Whoever may not build in a region may set no boat down there (WorldGuard has a flag for that and has a stranger off whatever they get into), and a claim wants the trust for things that hold things
     // (GriefPrevention): no boat is begun, nothing is paid, and a sneak is no click, so nothing is said. In the other pool the same holder has one. (Changed after a review, before the first run: only WorldGuard was thought to have a say.)
-    const boatAt = async x => { A.jumping = true; await request('goto', { player: A.name, x, y: 62.9 }); A.x = x; A.y = 62.9; await sleep(1100); bar = A.bar.length; chat = A.chat.length; await A.sneak(true); await A.sneak(false); await sleep(600); s = await request('snapshot');
-      return { vehicle: s.players.OLAlpha.vehicle, wet: s.players.OLAlpha.wet, boats: s.boats.length, cost: rests(s, 'guard-skiff'), ...heard(A, bar, chat) }; };
+    const boatAt = async x => { A.jumping = true; await request('goto', { player: A.name, x, y: 62.9 }); A.x = x; A.y = 62.9; await sleep(1100); const wet = (await request('snapshot')).players.OLAlpha.wet; bar = A.bar.length; chat = A.chat.length; await A.sneak(true); await A.sneak(false); await sleep(600); s = await request('snapshot');
+      // Corrected 2026-12-29 after the first run: whether they swim is asked before the boat comes. Whoever sits in one is not in the water.
+      return { vehicle: s.players.OLAlpha.vehicle, wet, boats: s.boats.length, cost: rests(s, 'guard-skiff'), ...heard(A, bar, chat) }; };
     await request('case', { role: current }); await request('pool', { from: 30, to: 34 }); await request('pool', { from: 20, to: 24 });
     try {
       await feat('guard-skiff', 'on_sneak tell holder.do-skiff-cherry', { player: A.name });
@@ -2658,9 +2659,9 @@ async function play() {
       expect('R23-11:whoever-swims-and-crouches-is-in-a-boat-of-the-items-wood-once-they-let-go-and-stays-in-it', held.none && held.sneaking && held.wet && held.y < 59.6 && held.rests && s.boats[0]?.y > 63 && came === 'CHERRY_BOAT' && me(s).vehicle === 'CHERRY_BOAT' && s.boats.length === 1 && !s.boats[0].kept
         && JSON.stringify(s.boats[0].riders) === JSON.stringify([A.name]) && s.launched.length === 1 && s.launched[0] === 'CHERRY_BOAT:' + A.name + ':WATER' && drops() > wet && quiet(A, from).length === 0, { held, came, then: me(s).vehicle, boats: s.boats, announced: s.launched, shown: drops() - wet, said: quiet(A, from) });
       // It is steered as any boat: the player's game says where it goes. And nobody beside it gets a boat out of it by breaking it.
-      const boat = s.boats[0]; for (let i = 1; i <= 12; i++) { A.client.write('vehicle_move', { x: boat.x + i * .2, y: boat.y, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); } await sleep(300); s = await request('snapshot'); const went = { boat: s.boats[0].x - boat.x, holder: me(s).x - boat.x };
+      const boat = s.boats[0] || { x: 3.5, y: 63.8, id: -1 }; for (let i = 1; i <= 12; i++) { A.client.write('vehicle_move', { x: boat.x + i * .2, y: boat.y, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); } await sleep(300); s = await request('snapshot'); const went = { boat: (s.boats[0]?.x ?? boat.x) - boat.x, holder: me(s).x - boat.x };
       for (let i = 1; i <= 12; i++) { A.client.write('vehicle_move', { x: boat.x + 2.4 - i * .2, y: boat.y, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); }
-      for (let i = 0; i < 8; i++) await B.attack(boat.id); s = await request('snapshot');
+      if (boat.id >= 0) for (let i = 0; i < 8; i++) await B.attack(boat.id); s = await request('snapshot');
       expect('R23-12:the-holder-steers-it-and-nobody-breaks-a-boat-out-of-it', went.boat > 2 && went.holder > 1.5 && s.blows >= 6 && s.boats.length === 1 && me(s).vehicle === 'CHERRY_BOAT' && has(s, 'ground', 'CHERRY_BOAT') === 0, { went, blows: s.blows, boats: s.boats, vehicle: me(s).vehicle, items: has(s, 'ground', 'CHERRY_BOAT') });
       // The next crouch gets them out, and the boat is gone with that.
       await crouch(); await sleep(600); s = await request('snapshot');

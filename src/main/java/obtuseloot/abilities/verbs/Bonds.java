@@ -282,6 +282,7 @@ public final class Bonds {
         for (var seat : List.copyOf(seats.values())) rise(seat, false);
         launches.clear();
         for (var skiff : List.copyOf(skiffs.values())) sink(skiff, false);
+        adrift();
         for (var turn : turning.values()) if (turn.stand.isValid()) finish(turn);
         turning.clear();
         lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear(); gauges.clear(); camps.clear(); woken.clear(); trails.clear();
@@ -304,7 +305,10 @@ public final class Bonds {
         // Whoever died or is elsewhere sits nowhere, and their seat is not left behind.
         var seat = seats.get(id); if (seat != null) rise(seat, false);
         launches.remove(id);
-        var skiff = skiffs.get(id); if (skiff != null) sink(skiff, false);
+        var skiff = skiffs.get(id);
+        // The game may be taking the boat itself to the other world just now, its rider first: it goes when it is there.
+        if (skiff != null && !player.getWorld().equals(skiff.boat.getWorld())) { skiffs.remove(id); adrift.add(skiff.boat); }
+        else if (skiff != null) sink(skiff, false);
     }
     /**
      * What ends with a death that took place and with another world, and not with a death another plugin called off
@@ -1361,8 +1365,12 @@ public final class Bonds {
         server.sink(skiff.boat);
         if (shown && skiff.player.isOnline() && !skiff.player.isDead()) server.cue(skiff.player, skiff.player.getLocation(), Cue.SUNK, 0.6);
     }
+    /** Boats whose holder went to another world, by a portal they sailed into or without the boat. */
+    private final List<Entity> adrift = new ArrayList<>();
+    private void adrift() { adrift.forEach(server::sink); adrift.clear(); }
     /** The boat is gone as soon as its holder is out of it, however they came to be. */
     private void boats() {
+        adrift();
         for (var launch : List.copyOf(launches.values())) {
             if (launch.player.isSneaking()) continue;
             launches.remove(launch.player.getUniqueId());
