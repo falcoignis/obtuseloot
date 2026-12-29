@@ -3005,3 +3005,73 @@ were kept from such acts since round 17; the first draw for a new item was not, 
 a bow drawing "Wayfarer's Rest". In the test world this changes which starting abilities those five kinds of item
 can begin with, by that one starter and no other.
 
+
+### The fourteenth registered run: fixed before it starts (2026-12-29)
+
+**Why another run.** The thirteenth measured `7089204`. Since then round 19 is on `main`, and this run measures the
+plugin with it:
+
+- **Evolution has three more acts to draw from:** `soak`, `dye` and `camp`, 39 acts then and 42 now, and three more
+  starting abilities, 47 then and 50 now. None of the three earns anything in the test world: thirteen of the 42
+  acts earn something there, twenty-nine nothing. Soak and dye are never done there and cost nothing. A camp is
+  made there on a click by whoever stands on the ground, and paid for (the section above).
+- **A bow, a crossbow, a trident, a spear and a shield no longer begin with a starting ability that is only ever
+  asked for by a click.** Among the 50 starters that is the camp's alone, which is new, so against the thirteenth
+  run nothing that those items could draw then is taken from them.
+
+Nothing in selection, in the measures, in the rows or in the rule against the kit has changed since the thirteenth
+run, and nothing changes after this section is committed. No development seeds were run on this state: what
+follows is expected from the runs before and from what changed, not from a look at this code's numbers.
+
+**Two runs on seeds nobody has used,** on the classes of `0bfeed6` (the commit that put round 19 on `main`). Each
+seed once, nothing repeated, nothing tuned.
+
+1. **The run as before:** 24,000 turns, seeds 1701 to 1712, `changing-doing`, `living-doing` and `steady-doing`, all
+   eight arms.
+2. **The long run, for row 7:** 72,000 turns, seeds 1701 to 1706, the same three worlds, the plugin and random
+   parents only. The same row in the short run is printed and decides nothing.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh to thirteenth
+runs, word for word and by the same code. Without the aids everything is reported and the comparison with the kit
+decides nothing, as before. The rows are judged on the twelve seeds together and on nothing else.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the earlier runs showed holds for the plugin with
+42 acts, of which more than two in three earn nothing where this is measured. A failed row or a "behind" is
+reported as it is. The plain reading of one would be that acts the test world cannot value crowd out the ones it
+can; whether that is a fault of the plugin or of the test world's blindness would have to be said with the numbers,
+and what to do about it would be put to the owner.
+
+**Two things this run looks at first,** both readings set beside another run's on other seeds, and neither decides
+a row:
+
+- **Safety without the aids.** In the thirteenth run the plugin without its aids lost more health than in the
+  twelfth in the changing and the living world, by two errors each, and the steady world pointed the same way
+  (88.1, 84.7 and 88.7 for each player in 1,000 turns after 80.7, 71.0 and 81.5). I will call a drift shown if in
+  this run the unaided plugin's health lost is above the *thirteenth's* by more than twice the error of the
+  difference in at least two of the three worlds, and not shown otherwise. If it is back down toward the twelfth's
+  in two worlds or more, the thirteenth's reading was the seeds. If it is shown, I will say so plainly and look for
+  what changed between the twelfth and now before anything else is added; nothing will be tuned for it.
+- **Finding in the living world with the aids,** as in every run: 0.78, 0.69 and 0.99 trips led in the last three,
+  the last carried by three seeds of twelve. I will call a fall shown if it is below the eleventh's 0.78 by more
+  than twice the error of the difference.
+
+**What will be set beside the thirteenth run afterwards,** and decides nothing because the seeds differ: the same
+nine measures in three worlds, with the aids and without.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes in both its parts in every
+world, with the aids and without. Row 7 passes in the long run in all three worlds. The plugin's trips led with the
+aids within twice the error of the thirteenth's in the changing and the steady world (5.06 and 10.08), and between
+0.60 and 1.10 in the living world. Against the kit with the aids: in the changing world, finding between 5 and 25
+percent behind, safety ahead by 20 to 34 percent, and the word "not behind" or "ahead"; in the living world,
+finding between 30 and 55 percent behind, safety ahead by 22 to 38 percent, "not behind"; in the steady world
+finding between level and 30 percent ahead, safety ahead, and the word "ahead" or "not behind". Ways of doing among
+100 abilities that do: within twice the error of the thirteenth's in every world (37.5, 31.8, 35.3), in either
+direction; the camp is one more thing done, which could raise it a little, and I do not expect to see that. Safety
+without the aids: I expect it not shown, with health lost between the twelfth's and the thirteenth's in at least
+two worlds. If any world turns "behind", the likeliest is the living one, and it would take safety no longer
+clearly ahead while finding stays behind.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1701, then 1707
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1701 to 1706
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
