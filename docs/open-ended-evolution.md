@@ -3289,3 +3289,84 @@ for a later run to say. Thirteen of the 45 acts earn something in the test world
 "Wayside Seat" is the second starting ability whose act is only ever done when asked for by a click and that is
 given to any item that can ask (the camp's is the first). Like the camp's it is not drawn for a bow, a crossbow, a
 trident, a spear or a shield.
+
+### The fifteenth registered run: fixed before it starts (2026-12-29)
+
+**Why another run.** The fourteenth measured `0bfeed6`. Since then round 20 is on `main`, and this run measures the
+plugin with it:
+
+- **Evolution has three more acts to draw from:** `peal`, `rest` and `perch`, 42 acts then and 45 now, and three
+  more starting abilities, 50 then and 53 now. None of the three earns anything in the test world: thirteen of the
+  45 acts earn something there, thirty-two nothing. Peal and rest are never done there and cost nothing. A seat is
+  taken there on a click by whoever stands on the ground, and paid for (the section above).
+
+Nothing in selection, in the measures, in the rows or in the rule against the kit has changed since the fourteenth
+run, and nothing changes after this section is committed. No development seeds were run on this state: what
+follows is expected from the runs before and from what changed, not from a look at this code's numbers.
+
+**Three runs on seeds nobody has used.** Each seed once for each state, nothing repeated, nothing tuned.
+
+1. **The run as before,** on the classes of `e74b8e7` (the commit that put round 20 on `main`): 24,000 turns, seeds
+   1801 to 1812, `changing-doing`, `living-doing` and `steady-doing`, all eight arms.
+2. **The long run, for row 7,** on the same classes: 72,000 turns, seeds 1801 to 1806, the same three worlds, the
+   plugin and random parents only. The same row in the short run is printed and decides nothing.
+3. **The state before, on the same seeds,** which is new (the look after the fourteenth run says why): the classes
+   of `0bfeed6`, 42 acts, 24,000 turns, seeds 1801 to 1812, the same three worlds, the plugin with its aids and
+   without. It decides no row. It is there so that what differs between this run and the last can be told from
+   what differs between their seeds.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh to
+fourteenth runs, word for word and by the same code. Without the aids everything is reported and the comparison
+with the kit decides nothing, as before. The rows are judged on the twelve seeds together and on nothing else.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the earlier runs showed holds for the plugin with
+45 acts, of which more than two in three earn nothing where this is measured. A failed row or a "behind" is
+reported as it is. The plain reading of one would be that acts the test world cannot value crowd out the ones it
+can; whether that is a fault of the plugin or of the test world's blindness would have to be said with the numbers,
+and what to do about it would be put to the owner.
+
+**What is read from the pairs, fixed here.** For each seed and world, the 45-act state less the 42-act state, in
+the last third. The two arms of a seed (with the aids, without) share their world's weather and are not two
+independent draws, so they are averaged first: twelve differences for each world, thirty-six in all, and the error
+is taken from those.
+
+- **Two measures are named: health lost and trips led.** The look after the fourteenth run left a lead that six
+  more acts moved the plugin a little from safety toward finding in the changing world (health lost +5.9 ± 2.9,
+  trips led +0.55 ± 0.24, 42 acts less 36). I will call a change in a measure **shown** if its difference over all
+  thirty-six is past twice its error, and **shown in one world** only past three times that world's error, since
+  that is six looks. Anything else is **not shown**.
+- **What this can and cannot see.** If the lead were true and even, three acts would be worth about 3 of health
+  lost and a quarter of a trip in one world. Twelve pairs in one world have an error of about 4 and 0.4, so one
+  run cannot show a step of that size, and "not shown" here will not mean there is none. It can show one two or
+  three times as large. The pairs are kept, and each later run adds its own step; I will give the sum of the steps
+  with its error from the run after this one on.
+- **Printed and deciding nothing:** the same differences for the share of worn items that do unasked something
+  shown to help, deaths, ways of doing among 100 abilities that do, abilities in 100 trips, kinds of want served,
+  lineages born and new working shapes, in each world, with the aids and without. How many of them lie past twice
+  their error is set against what chance gives among that many.
+- **The comparison with the fourteenth run on its own seeds** is still printed (nine measures, three worlds, with
+  the aids and without), and from now on it is read only together with the pairs: a difference between the runs
+  that the pairs do not show is called the seeds.
+
+**One thing more, as in every run: finding in the living world with the aids** (0.69, 0.99 and 0.85 trips led in
+the last three). I will call a fall shown if it is below the eleventh's 0.78 by more than twice the error of the
+difference.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes in both its parts in every
+world, with the aids and without. Row 7 passes in the long run in all three worlds. Against the kit with the aids:
+in the changing world, finding between 5 and 25 percent behind, safety ahead by 15 to 30 percent, and the word
+"not behind" or "ahead"; in the living world, finding between 30 and 55 percent behind, safety ahead by 22 to 38
+percent, "not behind"; in the steady world finding between level and 30 percent ahead, safety ahead, and the word
+"ahead" or "not behind". From the pairs: neither named measure shown, over all thirty-six or in any one world; the
+sign of health lost above nought and of trips led above nought in the changing world, which is all the lead
+predicts at this size and is a coin's toss if the lead is nothing. Ways of doing in the pairs: within twice its
+error of no change in every world; a seat is one more thing done, which could raise it a little, and I do not
+expect to see that. Finding in the living world: a fall not shown, trips led between 0.60 and 1.10. If any world
+turns "behind", the likeliest is the living one, and it would take safety no longer clearly ahead while finding
+stays behind.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=1801, then 1807
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1801 to 1806
+    # the state before: the same call at 24,000 turns with "SELECTION,UNAIDED" on the classes of 0bfeed6
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
