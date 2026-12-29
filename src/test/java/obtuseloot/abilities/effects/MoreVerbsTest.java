@@ -136,6 +136,34 @@ class MoreVerbsTest {
             young.put(body, keep); f.did.add("keep " + body + " " + (keep ? "young" : "growing"));
             return keep;
         }
+        /** Which animals could be put in the mood now, and which of their kind are about; whether another plugin lets it pass. */
+        final java.util.Set<Entity> willing = new java.util.HashSet<>();
+        List<org.bukkit.entity.Animals> mates = List.of();
+        boolean courts = true;
+        @Override public boolean courtable(org.bukkit.entity.Animals body) { return willing.contains(body); }
+        @Override public List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body) { return mates.stream().filter(willing::contains).toList(); }
+        @Override public boolean court(Player by, org.bukkit.entity.Animals body) { if (courts) { willing.remove(body); f.did.add("court " + body); } return courts; }
+        /** Where a boat would lie, if anywhere, and whether another plugin lets one be boarded; the boat there is, and whether the bearer is in it. */
+        Location water;
+        boolean boards = true, inBoat;
+        Entity boat;
+        @Override public Location afloat(Player player) { return water; }
+        @Override public Entity boat(Player player, Location at, String wood) {
+            if (!boards) return null;
+            f.did.add("boat " + wood + " " + Fixture.show(at)); inBoat = true;
+            return boat;
+        }
+        @Override public void sink(Player player, Entity boat) { f.did.add("sink"); inBoat = false; }
+        int within;
+        /** The armor stands about, how each stands, and how each stood before. */
+        final Map<org.bukkit.entity.ArmorStand, double[]> before = new java.util.HashMap<>();
+        final Map<org.bukkit.entity.ArmorStand, double[]> stands = new java.util.LinkedHashMap<>();
+        @Override public List<org.bukkit.entity.ArmorStand> stands(Player player, int wide) { within = wide; return List.copyOf(stands.keySet()); }
+        @Override public double[] posture(org.bukkit.entity.ArmorStand stand) { return stands.get(stand).clone(); }
+        @Override public void posture(org.bukkit.entity.ArmorStand stand, double[] angles) { stands.put(stand, angles.clone()); }
+        @Override public void strike(org.bukkit.entity.ArmorStand stand, double[] pose, boolean turning) { before.putIfAbsent(stand, stands.get(stand)); f.did.add("strike " + stand + (turning ? " turning" : "")); }
+        @Override public double[] before(org.bukkit.entity.ArmorStand stand) { return before.getOrDefault(stand, Bonds.atEase()); }
+        @Override public void eased(org.bukkit.entity.ArmorStand stand) { before.remove(stand); f.did.add("eased " + stand); }
         @Override public boolean stash(Player player) { if (stashes) f.did.add("stash " + player); return stashes; }
         @Override public boolean borne(Player player) { return borne; }
         @Override public void crumb(Player viewer, Location at, boolean bright) { f.did.add((bright ? "bright " : "crumb ") + Fixture.show(at)); }
@@ -160,7 +188,7 @@ class MoreVerbsTest {
         Entity seat;
         boolean seated;
         @Override public Entity seat(Player player) { if (seat != null) { seated = true; f.did.add("seated"); } return seat; }
-        @Override public boolean seated(Player player, Entity seat) { return seated; }
+        @Override public boolean seated(Player player, Entity seat) { return seat == boat ? inBoat : seated; }
         boolean upright = true;
         @Override public boolean upright(Player player) { return upright; }
         @Override public void unseat(Entity seat) { seated = false; f.did.add("unseat"); }
@@ -1929,7 +1957,7 @@ class MoreVerbsTest {
                     "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air",
                     "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye", "Hunter's Bearing", "Thin Walls",
                     "Goat Path", "Held Breath", "Journeyman's Bench", "Crow's Nest", "Farrier's Eye", "Cold Hearth",
-                    "Tocsin", "Nightcap", "Wayside Seat", "Springkeeper", "Deep Pockets", "Ariadne's Thread",
+                    "Tocsin", "Nightcap", "Wayside Seat", "Springkeeper", "Deep Pockets", "Ariadne's Thread", "Matchmaker", "Nutshell", "Living Statues",
                     "Dew Step", "Shepherd's Mark", "Wayfarer's Rest"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
@@ -2212,6 +2240,225 @@ class MoreVerbsTest {
             f.did.clear();
             shown.ticks(20);
             assertEquals(List.of(), f.did);
+        }
+    }
+
+    /**
+     * Round 23. A grown animal is put in the mood only where a hand with food would do it, only one the holder may tend,
+     * and with "2" only together with another of its kind: where there is none, nothing is done and nothing paid.
+     */
+    @Test void anAnimalIsPutInTheMoodOnlyWhereFoodWouldAndAPairOnlyTogether() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var court = f.registry.verbs().get("court");
+            assertEquals(java.util.Set.of(Sense.Reach.MET), court.skill().reaches());
+            assertEquals("puts it in the mood to breed, as if fed", court.says(List.of("1"), false, false));
+            assertEquals("puts it and the nearest other of its kind in the mood to breed, as if fed", court.says(List.of("2"), false, false));
+            assertEquals("Courtship", court.noun(List.of("1")));
+            assertEquals("Matchmaking", court.noun(List.of("2")));
+            assertFalse(court.skill().keeps() || court.skill().show());
+            assertTrue(court.once());
+
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 2, 0, "isValid", true, "getLocation", new Location(f.world, 2, 64, 0), "getHeight", 1.4);
+            var near = f.creature("near", Cow.class, EntityType.COW, 3, 0, "isValid", true, "getLocation", new Location(f.world, 3, 64, 0), "getHeight", 1.4);
+            var far = f.creature("far", Cow.class, EntityType.COW, 6, 0, "isValid", true, "getLocation", new Location(f.world, 6, 64, 0), "getHeight", 1.4);
+            var zombie = f.creature("zombie", org.bukkit.entity.Zombie.class, EntityType.ZOMBIE, 2, 0, "isValid", true);
+            var other = f.player("Other", 2, 0, "isValid", true);
+
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "1"), "not one that food would do nothing for");
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), zombie, Sense.Reach.MET, "1"), "not a monster");
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), other, Sense.Reach.MET, "1"), "never a player");
+            assertEquals(List.of(), f.asked, "and nobody is asked about what would not be done anyway");
+
+            shown.willing.add(cow);
+            var act = act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "1");
+            assertEquals(200, act.ticks());
+            assertEquals(List.of("tend"), f.asked);
+            assertEquals(List.of(), f.did, "nothing changes before the act is carried out");
+            act.commit().run();
+            assertEquals(List.of("court cow", "cue COURTED"), f.did);
+            f.did.clear(); f.asked.clear();
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "1"), "in the mood already: nothing is spent");
+
+            // A pair, or nothing.
+            shown.willing.add(cow);
+            shown.mates = List.of(near, far);
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "2"), "no other that could: nothing is done to the one alone");
+            shown.willing.addAll(List.of(near, far));
+            f.asked.clear();
+            act = act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "2");
+            assertEquals(300, act.ticks());
+            assertEquals(List.of("tend", "tend"), f.asked, "asked about each of the two, and about no third");
+            act.commit().run();
+            assertEquals(List.of("court cow", "cue COURTED", "court near", "cue COURTED"), f.did);
+            f.did.clear(); f.asked.clear();
+
+            // After a blow the one that was struck is not asked about; the other always is.
+            shown.willing.addAll(List.of(cow, near));
+            assertNotNull(act(f, "court", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), cow, Sense.Reach.MET, "2"));
+            assertEquals(List.of("tend"), f.asked);
+            f.asked.clear();
+
+            // Somebody else's herd is left as it is.
+            f.allow = false;
+            assertNull(act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "1"));
+            assertNull(act(f, "court", body.player, AbilityTrigger.ON_STRIKE, thing(2, 0), cow, Sense.Reach.MET, "2"), "nor by way of a blow to one of them");
+            f.allow = true;
+
+            // Another plugin would not have it, or it is past it by then: nothing is shown.
+            act = act(f, "court", body.player, CLICK, thing(2, 0), cow, Sense.Reach.MET, "1");
+            shown.courts = false;
+            act.commit().run();
+            shown.courts = true;
+            shown.willing.clear();
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+        }
+    }
+
+    /**
+     * Round 23. Whoever swims is put in a boat that is gone once they are out of it. The crouch it came of does not get
+     * them out again; the next one does.
+     */
+    @Test void aBoatIsUnderWhoeverSwimsAndIsGoneOnceTheyAreOutOfIt() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var skiff = f.registry.verbs().get("skiff");
+            assertEquals(java.util.Set.of(Sense.Reach.HOLDER), skiff.skill().reaches());
+            assertEquals("puts a cherry boat under you where you swim, until you get out", skiff.says(List.of("cherry"), true, false));
+            assertEquals("puts an oak boat under you where you swim, until you get out", skiff.says(List.of("oak"), true, false));
+            assertEquals("puts an acacia boat under you where you swim, until you get out", skiff.says(List.of("acacia"), true, false));
+            assertEquals("puts a dark oak boat under you where you swim, until you get out", skiff.says(List.of("dark_oak"), true, false));
+            assertEquals("puts a bamboo raft under you where you swim, until you get out", skiff.says(List.of("bamboo"), true, false));
+            assertEquals("Skiff", skiff.noun(List.of("cherry")));
+            assertEquals("Raft", skiff.noun(List.of("bamboo")));
+            assertFalse(skiff.skill().keeps() || skiff.skill().show());
+            assertTrue(skiff.once());
+            shown.boat = f.creature("boat", Cow.class, EntityType.COW, 0, 0, "isValid", now(() -> shown.inBoat));
+
+            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "on dry land: nothing is spent");
+            shown.water = new Location(f.world, 0, 63, 0);
+            f.allow = false;
+            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "where a guard has nobody get onto anything");
+            f.allow = true;
+            f.asked.clear();
+            body.sneaking = true;
+            var act = act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry");
+            assertEquals(100, act.ticks());
+            assertEquals(List.of("sit"), f.asked);
+            assertEquals(List.of(), f.did, "nothing is there before the act is carried out");
+            act.commit().run();
+            assertEquals(List.of("boat cherry " + Fixture.show(shown.water), "cue LAUNCHED"), f.did);
+            f.did.clear();
+            assertNull(act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "cherry"), "in it already");
+            assertTrue(shown.bonds.staysAboard(body.player, shown.boat), "the crouch it came of gets nobody out");
+            assertFalse(shown.bonds.staysAboard(body.player, body.player), "that is about this boat and nothing else");
+            shown.ticks(3);
+            assertTrue(shown.bonds.staysAboard(body.player, shown.boat), "however long it is held");
+            body.sneaking = false;
+            shown.ticks(1);
+            body.sneaking = true;
+            assertFalse(shown.bonds.staysAboard(body.player, shown.boat), "the next one does");
+            assertEquals(List.of(), f.did);
+            shown.inBoat = false;
+            shown.ticks(1);
+            assertEquals(List.of("sink", "cue SUNK"), f.did);
+            assertFalse(shown.bonds.aboard(body.player));
+            f.did.clear();
+
+            // Another plugin will not have them in it: nothing is shown and nothing is left. (Paid for by then.)
+            shown.boards = false;
+            act = act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "oak");
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            assertFalse(shown.bonds.aboard(body.player));
+            shown.boards = true;
+
+            // Weighed in the water and done when they are out of it: no boat.
+            act = act(f, "skiff", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "oak");
+            var water = shown.water;
+            shown.water = null;
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            shown.water = water;
+
+            // Dead, elsewhere or gone, and when the server stops: the boat is not left behind, and nothing is said of it.
+            act.commit().run();
+            f.did.clear();
+            shown.bonds.ended(body.player);
+            assertEquals(List.of("sink"), f.did);
+            act.commit().run();
+            f.did.clear();
+            shown.bonds.stop();
+            assertEquals(List.of("sink"), f.did);
+        }
+    }
+
+    /**
+     * Round 23. Armor stands turn into the ability's own pose over half a second, all of them the same; where all have it
+     * already they stand as each did before, and only once they do is that forgotten.
+     */
+    @Test void armorStandsStrikeTheAbilitysPoseAndStandAsTheyDidBefore() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var pose = f.registry.verbs().get("pose");
+            assertEquals(java.util.Set.of(Sense.Reach.ASKED), pose.skill().reaches());
+            assertEquals("has the armor stands within 4 blocks of you strike its pose (4 4 2 6 4), or stand as they did before", pose.says(List.of("4", "3", "3", "1", "5", "3"), true, false));
+            assertEquals("Tableau", pose.noun(List.of("4", "3", "3", "1", "5", "3")));
+            assertFalse(pose.skill().keeps() || pose.skill().show());
+            assertTrue(pose.once());
+            assertNull(act(f, "pose", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "4", "3", "3", "1", "5", "3"), "no stand: nothing is spent");
+            var first = f.creature("first", org.bukkit.entity.ArmorStand.class, EntityType.ARMOR_STAND, 2, 0, "isValid", true, "getUniqueId", new java.util.UUID(23, 1), "getLocation", new Location(f.world, 2, 64, 0), "getHeight", 1.975);
+            var second = f.creature("second", org.bukkit.entity.ArmorStand.class, EntityType.ARMOR_STAND, 3, 0, "isValid", true, "getUniqueId", new java.util.UUID(23, 2), "getLocation", new Location(f.world, 3, 64, 0), "getHeight", 1.975);
+            // Somebody had the first bow its head.
+            double[] bowed = Bonds.atEase(); bowed[0] = 30;
+            shown.stands.put(first, bowed); shown.stands.put(second, Bonds.atEase());
+            // Head turned aside, body a little too, the left arm a little out, the right one up, and a stride.
+            double[] struck = {0, -30, 0, 0, 12, 0, -15, 0, -20, -10, 0, 170, -20, 0, -6, 20, 0, 6};
+
+            assertNull(act(f, "pose", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "4", "3", "3", "1", "5", "3"), "not by itself");
+            var act = act(f, "pose", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "4", "3", "3", "1", "5", "3");
+            assertEquals(60, act.ticks());
+            assertEquals(4, shown.within);
+            assertEquals(List.of("arrange", "arrange"), f.asked, "asked about each stand as a hand at it");
+            assertEquals(List.of(), f.did);
+            act.commit().run();
+            assertEquals(List.of("strike first", "cue POSED", "strike second", "cue POSED"), f.did);
+            f.did.clear();
+            shown.ticks(5);
+            double[] half = shown.stands.get(first);
+            assertEquals(15, half[0], 1e-6, "half way at half time");
+            assertEquals(-15, half[1], 1e-6);
+            shown.ticks(5);
+            assertArrayEquals(struck, shown.stands.get(first), 1e-9);
+            assertArrayEquals(struck, shown.stands.get(second), 1e-9);
+
+            // One of them stands otherwise: both strike the pose. Then both have it, and stand at ease.
+            shown.stands.put(second, Bonds.atEase());
+            act(f, "pose", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "4", "3", "3", "1", "5", "3").commit().run();
+            assertEquals(List.of("strike first", "cue POSED", "strike second", "cue POSED"), f.did);
+            f.did.clear();
+            // Asked again while they still turn: what they turn into is what counts.
+            shown.ticks(3);
+            act(f, "pose", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "4", "3", "3", "1", "5", "3").commit().run();
+            assertEquals(List.of("cue AT_EASE", "cue AT_EASE"), f.did, "nothing is forgotten before they stand so");
+            f.did.clear();
+            shown.ticks(10);
+            assertArrayEquals(bowed, shown.stands.get(first), 1e-9);
+            assertArrayEquals(Bonds.atEase(), shown.stands.get(second), 1e-9);
+            assertEquals(java.util.Set.of("eased first", "eased second"), java.util.Set.copyOf(f.did));
+            f.did.clear();
+
+            // Somebody else's stands are left as they are.
+            f.allow = false;
+            assertNull(act(f, "pose", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "4", "3", "3", "1", "5", "3"));
+            f.allow = true;
+
+            // The server stops while they turn: they are left in the pose and not between two.
+            act(f, "pose", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED, "4", "3", "3", "1", "5", "3").commit().run();
+            shown.ticks(2);
+            shown.bonds.stop();
+            assertArrayEquals(struck, shown.stands.get(first), 1e-9);
         }
     }
 }

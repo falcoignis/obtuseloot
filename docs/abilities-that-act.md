@@ -1636,6 +1636,106 @@ failure.
 Not seen anywhere: what any of it looks like on a real screen; a trail in the saddle, in a boat, through a fall or
 across worlds; a trail that runs out by its time (unit tests hold these, but for the change of world).
 
+## An animal in the mood, a boat where one swims, and armor stands that strike a pose (2026-12-29)
+
+Three more plain acts, each done with something the game itself has: what the right food does to a grown animal,
+its boats, and the armor stands players put up. Nothing has to be downloaded. Each was first held against the 41
+hand-made abilities and the 48 acts there were. That took one idea out before it was finished: the holder's pets
+sitting down and getting up together, which the hand-made Pack Order already does (what looking at it brought to
+light is below).
+
+**court** (Matchmaker, a tool, on a click on a creature). A grown animal the holder clicks is put in the mood to
+breed, as if they had fed it; or it and the nearest other of its kind within 8 blocks. What follows is the game's:
+two in the mood find each other, have young, and rest as after any breeding, and the holder is who bred them. It is
+done only where the right food in a hand would do it: for a grown animal that is ready, so not for a young one, one
+that has bred lately or one that is in the mood already; not for a tamed one that is hurt, or a wild one of a kind
+that is tamed (food heals the one and tames the other); not for an ocelot that does not trust, a turtle with an
+egg, an armadillo that hides or a horse that carries somebody; never for a mule, a parrot, a polar bear and the
+others that have no young, for a villager, or for a monster. An ability that needs two does nothing where there is
+no other. Where nothing would be done, nothing is spent.
+
+The animal is asked about as one the holder tends, like a hand that feeds it, and so is the other one, each by
+itself. In an evolved ability the same act can answer a blow; the creature struck is then not asked about again,
+and the other one is all the same. Each is then announced exactly as the game announces an animal that was fed
+(`EntityEnterLoveModeEvent`), and a plugin that calls that off is obeyed: that animal is left and nothing is shown.
+No food is needed or used up.
+
+**skiff** (Nutshell, on a sneak). A boat is under the holder where they swim: a cherry one, or whatever wood the
+line has come to. It is the game's own boat and is steered as any boat is, so nothing about how the holder moves is
+the plugin's. It was no item before and is none after. When they are out of it, however they came to be, it is
+gone. It cannot be broken, so nobody takes a boat out of it. Others may get in beside the holder as into any boat,
+and are in the water when the holder leaves.
+
+It is done only for somebody who swims at the top of open water. Whoever has ground under their feet, whoever has
+more than two blocks of water over their feet, and whoever has something over their head or no room for a boat gets
+none, and nothing is spent. The crouch that asks for the boat gets nobody out of it again, however long it is held;
+the next one does. The boat is a seat as far as guards go: one that has a rule for whoever gets onto something is
+asked that rule about the place where the holder swims (`Ask.sit`, WorldGuard), and a plugin that calls off the
+getting in is obeyed: no boat is left behind.
+
+**pose** (Living Statues, on a click on a block). The armor stands within 2 to 8 blocks of the holder, eight of
+them at most, strike a pose, all the same one, and turn into it within half a second before everybody's eyes. The
+pose is the ability's own. Head, body, each arm and the legs are a dial each, with eight or ten places, next to
+each other where the poses are alike. A line hands its pose down, and a birth that turns one dial moves one limb a
+little: so kin stand alike, and two lines stand the less alike the longer they have been apart. There are 51,200
+poses. The item says its pose as five numbers, so that two can be compared.
+
+Where all of them have the pose already, each stands again as it did before any ability's pose was on it. What it
+stood like is kept with the stand and survives a restart of the server; if somebody has arranged it since, that is
+what it goes back to. A stand without arms is given arms, or half the pose could not be seen; they are taken back
+with the pose, unless it has been given something to hold.
+
+It is done only when asked for by a click, and only to stands a hand would be let at. Hidden ones, markers and those
+that cannot be hurt are somebody's machinery and are left, as is any that another plugin has marked as a figure of
+its own; whoever plays in adventure mode poses none. Guards take a hand on an armor stand for building there, so
+each stand is asked about by itself with a question of its own (`Ask.arrange`,
+[protection](protection.md)): one that is refused stands as it stood and the others strike the pose.
+
+Each has a permission of its own (`obtuseloot.verb.court`, `obtuseloot.verb.skiff`, `obtuseloot.verb.pose`), which
+everybody has unless it is taken away, and a rest that a server may set (`verb_court`, `verb_skiff`, `verb_pose`).
+
+**Pack Order,** a hand-made ability from before this round, had a fault that came to light when "muster" was held
+against it. The server gives a pet the order to sit even if another plugin will not have it sit
+(`EntityToggleSitEvent`). Such a pet did not sit, and yet followed its owner no more; it would have sat down as soon
+as it might. Now a pet that does not do as it was told is told to do as it does, and goes on following.
+
+### Set by me, for the owner to change
+
+- Court needs no food and uses none up: the ability stands in for it, at a rest of five seconds, or ten for two. The
+  game's own five minutes between two breedings hold for every animal, so a herd grows no faster than by hand; it
+  grows without wheat.
+- Court is asked about as tending. A guard that lets strangers feed animals lets the ability do it.
+- A boat of one's own is never kept, never an item, and gone when its holder is out of it, passengers or not.
+- The boat's wood is what is inherited and changes nothing but its looks; bamboo is a raft.
+- A pose is asked for by a click only, reaches at most 8 blocks and at most eight stands, and all of them strike the
+  same one.
+- A stand that has no arms is given them for as long as the pose lasts.
+- The costs: court 100 ticks for one and 200 for two, skiff 100, pose 40 and five for every block it reaches.
+
+### Known limits
+
+- A mood or a seat that another plugin calls off when the game announces it has been paid for by then, as with the
+  acts before: the act is weighed before it is announced.
+- Goats, pandas and whatever else has rules of its own for its young keep them: they are put in the mood, and what
+  comes of it is the game's to say (a panda wants bamboo nearby).
+- A hoglin can be bred by hand and is left by this act, since it is a monster to the server.
+- A boat in a current, on a bubble column or under a waterfall does what any boat does there.
+- A stand whose chunk is unloaded, or a server that is killed, in the half second in which it turns leaves it
+  between two poses, and that is then what it goes back to. A server that is stopped finishes the turn first.
+- A plugin that guards armor stands only by the change of what they hold (`PlayerArmorStandManipulateEvent`) is not
+  asked: nothing in a stand's hands changes. A click on the stand is what is asked about.
+- The test world of the evolution runs has no animals to breed, no water and no armor stands, so none of the three
+  is done there ([open-ended evolution](open-ended-evolution.md)).
+- What any of it looks like on a real screen is not seen by me.
+
+### What was found before anything ran
+
+- **Armor stands were refused everywhere.** The pose first asked about a stand as about a creature tended. That
+  question refuses every armor stand by itself, before anybody is asked, because it is no creature: the act would
+  have done nothing on any server. The ability's unit test answers that question itself and passed. I found it while
+  reading the guards' code for the documents. A stand now has a question of its own, held by a unit test that runs
+  the real one.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

@@ -1556,6 +1556,9 @@ final class ModeledWorld implements AutoCloseable {
             // Round 21 (2026-12-29). Nothing here is young, so nothing is kept young. The ender chest is opened on a
             // click and the way is marked, each paid for as a bench or a seat is; neither earns anything here.
             case "keep" -> { return null; }
+            // Round 23 (2026-12-29). Nobody breeds animals here, there is no water to swim in and no armor stand stands
+            // about: none of the three is done.
+            case "court", "skiff", "pose" -> { return null; }
             // A way that is marked is not marked again until it has run out, and a death ends it, as the plugin has it.
             case "trail" -> {
                 if (tick < player.trailUntil) return null;

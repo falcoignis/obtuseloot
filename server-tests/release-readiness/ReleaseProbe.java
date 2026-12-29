@@ -355,6 +355,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 undyed = unwetted = false; elsewhere.clear(); earlier.clear(); respawns.clear(); dyed.clear(); wetted = 0; // round 19
                 unrung = unseated = false; rung.clear(); mounts.clear(); // round 20
                 unkept = false; aged.clear(); // round 21
+                unloved = unsettled = false; blows = 0; loved.clear(); bred.clear(); toggled.clear(); // round 23
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
@@ -399,6 +400,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 if (!Boolean.parseBoolean(request.getProperty("loose"))) mob.setRemoveWhenFarAway(false);
                 if (mob instanceof org.bukkit.entity.Hoglin hoglin) hoglin.setImmuneToZombification(true);
                 if (request.getProperty("health") != null) { mob.getAttribute(Attribute.MAX_HEALTH).setBaseValue(Double.parseDouble(request.getProperty("health"))); mob.setHealth(Double.parseDouble(request.getProperty("health"))); }
+                if (request.getProperty("wounded") != null) mob.setHealth(mob.getHealth() - Double.parseDouble(request.getProperty("wounded"))); // added 2026-12-29 for round 23
                 if (Boolean.parseBoolean(request.getProperty("owned")) && mob instanceof Tameable pet) pet.setOwner(player);
                 if (request.getProperty("scale") != null) mob.getAttribute(Attribute.SCALE).setBaseValue(Double.parseDouble(request.getProperty("scale"))); // added 2026-12-28, third review of round 17
                 if (Boolean.parseBoolean(request.getProperty("led"))) mob.setLeashHolder(player); // added 2026-12-28, fourth review of round 17: on the player's lead
@@ -409,6 +411,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 if (Boolean.parseBoolean(request.getProperty("shorn")) && mob instanceof Sheep sheep) sheep.setSheared(true);
                 // Added 2026-12-29 for round 21: a young one, and one that is kept young already.
                 if (Boolean.parseBoolean(request.getProperty("baby")) && mob instanceof org.bukkit.entity.Ageable young) { young.setBaby(); if (Boolean.parseBoolean(request.getProperty("kept"))) young.setAgeLock(true); }
+                if (Boolean.parseBoolean(request.getProperty("sits")) && mob instanceof Sittable sitter) sitter.setSitting(true); // added 2026-12-29 for round 23
                 if (request.getProperty("target") != null) mob.setTarget(Bukkit.getPlayerExact(request.getProperty("target")));
                 mobs.put(name, mob); notes.put("mob:" + name, mob.getEntityId());
             }
@@ -552,8 +555,23 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "invisible" -> player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 2000, 0, false, false));
             case "hide" -> player.hidePlayer(this, Bukkit.getPlayerExact(request.getProperty("other")));
             case "visible" -> player.removePotionEffect(PotionEffectType.INVISIBILITY); // undoes "invisible" before the two thousand ticks are over
-            case "stand" -> stands.put(request.getProperty("name", "stand"), world.spawn(new Location(world, Double.parseDouble(request.getProperty("x", "2.5")), 64, Double.parseDouble(request.getProperty("z", "0.5"))),
-                    org.bukkit.entity.ArmorStand.class)); // an armour stand on the lane: something that is not alive and that a blast of the game's breaks
+            case "stand" -> { var stand = world.spawn(new Location(world, Double.parseDouble(request.getProperty("x", "2.5")), 64, Double.parseDouble(request.getProperty("z", "0.5"))),
+                    org.bukkit.entity.ArmorStand.class); stands.put(request.getProperty("name", "stand"), stand); // an armour stand on the lane: something that is not alive and that a blast of the game's breaks
+                // Added 2026-12-29 for round 23: one that bows its head, has arms, or is somebody's machinery.
+                if (request.getProperty("bows") != null) stand.setHeadPose(new org.bukkit.util.EulerAngle(Math.toRadians(Double.parseDouble(request.getProperty("bows"))), 0, 0));
+                if (Boolean.parseBoolean(request.getProperty("arms"))) stand.setArms(true); if (Boolean.parseBoolean(request.getProperty("marker"))) stand.setMarker(true);
+                if (Boolean.parseBoolean(request.getProperty("unseen"))) stand.setVisible(false); if (Boolean.parseBoolean(request.getProperty("unhurt"))) stand.setInvulnerable(true); }
+            // Added 2026-12-29 for round 23. The stands made here are taken away; one is arranged anew, as somebody else's plugin would, or is given something to hold, as a hand would.
+            // A pool in the lane, five blocks deep, its water's edge level with the floor; or the ground put back.
+            case "pool" -> { boolean fill = !Boolean.parseBoolean(request.getProperty("gone")); for (int x = Integer.parseInt(request.getProperty("from")); x <= Integer.parseInt(request.getProperty("to")); x++) for (int z = -3; z <= 3; z++) for (int y = 59; y <= 63; y++)
+                world.getBlockAt(x, y, z).setType(fill ? Material.WATER : y == 63 ? Material.STONE : Material.DEEPSLATE, false); }
+            case "unstand" -> { stands.values().forEach(Entity::remove); stands.clear(); }
+            case "arrange" -> { var stand = stands.get(request.getProperty("name"));
+                if (request.getProperty("bows") != null) stand.setHeadPose(new org.bukkit.util.EulerAngle(Math.toRadians(Double.parseDouble(request.getProperty("bows"))), 0, 0));
+                if (request.getProperty("holds") != null) stand.getEquipment().setItemInMainHand(new ItemStack(Material.valueOf(request.getProperty("holds")))); }
+            // Added 2026-12-29 for round 23. Another plugin that lets no animal be put in the mood, or no pet sit or get up.
+            case "unloved" -> unloved = Boolean.parseBoolean(request.getProperty("value"));
+            case "unsettled" -> unsettled = Boolean.parseBoolean(request.getProperty("value"));
             case "console" -> notes.put("console", Bukkit.dispatchCommand(Bukkit.getConsoleSender(), request.getProperty("command")));
             case "wanderer" -> { // an animal that always wants to be somewhere else, as one that has just begun to stroll does
                 var mob = mobs.get(request.getProperty("name")); var to = new Location(world, Double.parseDouble(request.getProperty("x")), 64, Double.parseDouble(request.getProperty("z", "0.5")));
@@ -841,7 +859,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.HIGH) public void ringRefused(org.bukkit.event.block.BellRingEvent event) { if (unrung) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR) public void ringSeen(org.bukkit.event.block.BellRingEvent event) {
         rung.add((event.isCancelled() ? "refused:" : "") + event.getBlock().getX() + ":" + (event.getEntity() == null ? null : event.getEntity().getName())); }
-    @EventHandler(priority = EventPriority.HIGH) public void seatRefused(org.bukkit.event.entity.EntityMountEvent event) { if (unseated && event.getMount() instanceof org.bukkit.entity.Display) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.HIGH) public void seatRefused(org.bukkit.event.entity.EntityMountEvent event) { if (unseated && (event.getMount() instanceof org.bukkit.entity.Display || event.getMount() instanceof org.bukkit.entity.Boat)) event.setCancelled(true); } // boats added 2026-12-29 for round 23
     @EventHandler(priority = EventPriority.MONITOR) public void seatSeen(org.bukkit.event.entity.EntityMountEvent event) {
         if (event.getMount() instanceof org.bukkit.entity.Display) mounts.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getName()); }
     // Round 21: what the game announces when its golden dandelion is used, and a plugin that will not have it.
@@ -849,6 +867,16 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.HIGH) public void keepRefused(io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent event) { if (unkept) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR) public void keepSeen(io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent event) {
         aged.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getType().name() + ":" + (event.isAgeLocked() ? "young" : "grows") + ":" + event.getPlayer().getName()); }
+    // Round 23: what the game announces when an animal was fed and when a pet sits or gets up, plugins that will not have it, and the young that came of it.
+    private boolean unloved, unsettled; private int blows; // blows: how often a player struck at a boat, whatever came of it
+    @EventHandler(priority = EventPriority.MONITOR) public void boatStruck(io.papermc.paper.event.player.PrePlayerAttackEntityEvent event) { if (event.getAttacked() instanceof org.bukkit.entity.Boat) blows++; }
+    private final List<String> loved = new ArrayList<>(), bred = new ArrayList<>(), toggled = new ArrayList<>();
+    @EventHandler(priority = EventPriority.HIGH) public void loveRefused(org.bukkit.event.entity.EntityEnterLoveModeEvent event) { if (unloved) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR) public void loveSeen(org.bukkit.event.entity.EntityEnterLoveModeEvent event) {
+        loved.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getType().name() + ":" + (event.getHumanEntity() == null ? null : event.getHumanEntity().getName()) + ":" + event.getTicksInLove()); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void bredSeen(org.bukkit.event.entity.EntityBreedEvent event) { bred.add(event.getEntity().getType().name() + ":" + (event.getBreeder() == null ? null : event.getBreeder().getName())); }
+    @EventHandler(priority = EventPriority.HIGH) public void sitRefused(io.papermc.paper.event.entity.EntityToggleSitEvent event) { if (unsettled) event.setCancelled(true); }
+    @EventHandler(priority = EventPriority.MONITOR) public void sitSeen(io.papermc.paper.event.entity.EntityToggleSitEvent event) { toggled.add((event.isCancelled() ? "refused:" : "") + event.getEntityType().name() + ":" + (event.getSittingState() ? "sits" : "stands")); }
     @EventHandler(priority = EventPriority.HIGHEST) public void wakesElsewhere(org.bukkit.event.player.PlayerRespawnEvent event) {
         var place = elsewhere.get(event.getPlayer().getName()); if (place != null) event.setRespawnLocation(place); }
     private final Map<String, Location> earlier = new HashMap<>(); private final Set<String> respawns = new HashSet<>();
@@ -1055,6 +1083,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("kept", mob instanceof org.bukkit.entity.Tadpole tadpole ? tadpole.getAgeLock() : mob instanceof org.bukkit.entity.Ageable aging && aging.getAgeLock());
             row.put("age", mob instanceof org.bukkit.entity.Tadpole tadpole ? tadpole.getAge() : mob instanceof org.bukkit.entity.Ageable aging ? aging.getAge() : 0);
             row.put("stays", !mob.getRemoveWhenFarAway());
+            row.put("love", mob instanceof Animals animal ? animal.getLoveModeTicks() : 0); // round 23
             row.put("colour", mob instanceof Sheep sheep ? String.valueOf(sheep.getColor()) : mob instanceof Wolf wolf ? String.valueOf(wolf.getCollarColor()) : mob instanceof Cat cat ? String.valueOf(cat.getCollarColor()) : null); // round 19
             // Added 2026-12-27 for round 14: the game's own measures of the creature, and how far it has fallen so far.
             row.put("weight", mob.getAttribute(Attribute.GRAVITY).getValue()); row.put("grip", mob.getAttribute(Attribute.FRICTION_MODIFIER).getValue());
@@ -1072,6 +1101,15 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         result.put("dyed", List.copyOf(dyed)); result.put("wetted", wetted); // round 19
         result.put("rung", List.copyOf(rung)); result.put("mounts", List.copyOf(mounts)); result.put("seats", world.getEntitiesByClass(org.bukkit.entity.BlockDisplay.class).size()); // round 20
         result.put("aged", List.copyOf(aged)); // round 21
+        // Round 23: what was announced, the young that came of it, and how each stand made here stands: head, body, left arm, right arm, left leg, right leg.
+        result.put("loved", List.copyOf(loved)); result.put("bred", List.copyOf(bred)); result.put("toggled", List.copyOf(toggled)); result.put("blows", blows);
+        result.put("boats", world.getEntitiesByClass(org.bukkit.entity.Boat.class).stream().map(boat -> { var row = new LinkedHashMap<String, Object>(); row.put("type", boat.getType().name()); row.put("id", boat.getEntityId()); row.put("x", boat.getLocation().getX());
+            row.put("y", boat.getLocation().getY()); row.put("kept", boat.isPersistent()); row.put("riders", boat.getPassengers().stream().map(Entity::getName).toList()); return row; }).toList());
+        var poses = new LinkedHashMap<String, Object>(); for (var entry : stands.entrySet()) if (entry.getValue().isValid()) { var stand = entry.getValue(); var row = new LinkedHashMap<String, Object>();
+            row.put("angles", java.util.stream.Stream.of(stand.getHeadPose(), stand.getBodyPose(), stand.getLeftArmPose(), stand.getRightArmPose(), stand.getLeftLegPose(), stand.getRightLegPose())
+                    .flatMap(limb -> java.util.stream.Stream.of(limb.getX(), limb.getY(), limb.getZ())).map(angle -> Math.round(Math.toDegrees(angle) * 100) / 100.0 + 0.0).toList());
+            row.put("arms", stand.hasArms()); row.put("holds", stand.getEquipment().getItemInMainHand().getType().name()); row.put("marked", stand.getPersistentDataContainer().getKeys().stream().map(NamespacedKey::toString).sorted().toList()); poses.put(entry.getKey(), row); }
+        result.put("poses", poses);
         result.put("mobs", seen); result.put("young", world.getEntitiesByClass(Cow.class).stream().filter(a -> !a.isAdult() && Math.abs(a.getLocation().getX()) < 45 && Math.abs(a.getLocation().getZ()) < 8).map(Animals::getAge).toList());
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());

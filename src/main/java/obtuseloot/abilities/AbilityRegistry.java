@@ -641,7 +641,10 @@ public class AbilityRegistry {
             starter("Wayside Seat", "on_block_inspect tell holder.do-perch-120"),
             starter("Springkeeper", "on_entity_inspect tell target.do-keep-either", obtuseloot.artifacts.EquipmentRole.TOOL),
             starter("Deep Pockets", "on_block_inspect tell holder.do-stash"),
-            starter("Ariadne's Thread", "on_worn tell holder.do-trail-64-120", obtuseloot.artifacts.EquipmentRole.BOOTS));
+            starter("Ariadne's Thread", "on_worn tell holder.do-trail-64-120", obtuseloot.artifacts.EquipmentRole.BOOTS),
+            starter("Matchmaker", "on_entity_inspect tell target.do-court-2", obtuseloot.artifacts.EquipmentRole.TOOL),
+            starter("Nutshell", "on_sneak tell holder.do-skiff-cherry"),
+            starter("Living Statues", "on_block_inspect tell holder.do-pose-4-3-3-1-5-3"));
     public List<Starter> starters() { return starters; }
 
     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */

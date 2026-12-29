@@ -112,6 +112,7 @@ class ServerWardensTest {
             case BlockPlaceEvent build -> questions.onBuild(build);
             case BlockBreakEvent broken -> questions.onBreak(broken);
             case PlayerInteractEvent use -> questions.onUse(use);
+            case org.bukkit.event.player.PlayerInteractAtEntityEvent spot -> questions.onTendAt(spot);
             case PlayerInteractEntityEvent tend -> questions.onTend(tend);
             case EntityDamageByEntityEvent harm -> questions.onHarm(harm);
             default -> { }
@@ -644,6 +645,50 @@ class ServerWardensTest {
         assertTrue(hook.allows(Kind.ENTER, actor, null, null));
         assertThrows(NoSuchMethodException.class, () -> Hook.worldGuard(new Object()), "another version, another shape: found out when the plugin starts");
     }
+
+    /**
+     * An armor stand is refused to every ability that tends or harms, as what only looks like a creature. The ability
+     * that turns its limbs has a question of its own, and guards are asked as about a hand on the stand (round 23: asked
+     * as something tended, it was refused everywhere, and no unit test of the ability could tell).
+     */
+    @Test void anArmorStandIsAskedAboutAsAHandOnItAndCountsAsBuilding() throws Exception {
+        var at = block(3, 0);
+        var stand = creature(ArmorStand.class, "getHeight", 2.0, "getLocation", fake(at));
+        hooks.add(hook("Claims", true));
+        assertTrue(wardens().mayArrange(actor, stand)); assertTrue(wardens().mayArrange(actor, stand));
+        assertEquals(List.of("Claims BUILD"), hooked, "asked once a tick; a plugin with no rule of its own for a stand is asked about building there");
+        assertEquals(List.of("ArtifactActEvent", "PlayerInteractAtEntityEvent", "PlayerInteractEntityEvent"), names());
+        var act = (ArtifactActEvent) called.getFirst();
+        assertEquals(Kind.BUILD, act.getKind()); assertSame(stand, act.getEntity()); assertSame(at, act.getBlock());
+        assertTrue(called.stream().skip(1).allMatch(event -> ((Cancellable) event).isCancelled()), "both hands are taken back");
+        for (var kind : List.of(ArtifactActEvent.class, org.bukkit.event.player.PlayerInteractAtEntityEvent.class, PlayerInteractEntityEvent.class)) {
+            tick++; others = event -> { if (event.getClass() == kind) ((Cancellable) event).setCancelled(true); };
+            assertFalse(wardens().mayArrange(actor, stand), "refused by whoever hears " + kind.getSimpleName());
+        }
+        others = event -> { };
+        // The game's own rules, whoever guards the ground: adventure mode, spawn protection, somebody's figure, a stand nobody is meant to touch.
+        called.clear();
+        tick++; mode = GameMode.ADVENTURE; assertFalse(wardens().mayArrange(actor, stand)); mode = GameMode.SURVIVAL;
+        tick++; spawnRadius = 16; assertFalse(wardens().mayArrange(actor, stand)); spawnRadius = 0;
+        assertFalse(wardens().mayArrange(actor, creature(ArmorStand.class, "hasMetadata", true, "getLocation", fake(at))));
+        assertFalse(wardens().mayArrange(actor, creature(ArmorStand.class, "isInvulnerable", true, "getLocation", fake(at))));
+        assertFalse(wardens().mayArrange(actor, null));
+        assertEquals(List.of(), called, "nobody is asked about any of that");
+        // WorldGuard's question about a hand on something knows a stand by itself; GriefPrevention takes one for an item frame hung there.
+        var regions = new Regions();
+        assertTrue(Hook.worldGuard(regions).allowsArranging(actor, stand)); assertEquals(List.of("entity"), regions.asked);
+        regions.allow = false; assertFalse(Hook.worldGuard(regions).allowsArranging(actor, stand));
+        var answering = new AnsweringClaims();
+        assertTrue(Hook.griefPrevention(answering).allowsArranging(actor, stand)); assertEquals(List.of("build 3 ITEM_FRAME"), answering.asked);
+        answering.reason = "no"; assertFalse(Hook.griefPrevention(answering).allowsArranging(actor, stand));
+        var claims = new Claims(); var claim = claims.dataStore.here = new Claim();
+        assertFalse(Hook.griefPrevention(claims).allowsArranging(actor, stand)); assertEquals(List.of("Build"), claim.asked, "a version without that question: the trust to build");
+        // And a guard that says no is the end of it: the hand is not asked about.
+        tick++; hooks.add(hook("Regions", false)); wardens = null; called.clear();
+        assertFalse(wardens().mayArrange(actor, stand)); assertEquals(List.of("ArtifactActEvent"), names());
+    }
+    /** A place whose block is that one. */
+    private Location fake(Block block) { return new Location(world, 3, 64, 0) { @Override public Block getBlock() { return block; } }; }
 
     /** The shape of GriefPrevention's plugin, its store of claims, a claim and the kinds of trust. */
     public static final class Claims {

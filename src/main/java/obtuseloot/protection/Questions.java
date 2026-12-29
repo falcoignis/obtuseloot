@@ -7,6 +7,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 
@@ -63,6 +64,9 @@ public final class Questions implements Listener {
     public void onUse(PlayerInteractEvent event) { if (hear(event, used(event))) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR)
     public void onTend(PlayerInteractEntityEvent event) { if (hear(event, !event.isCancelled())) event.setCancelled(true); }
+    /** The server keeps the listeners to a hand at a spot on something apart from those to a hand on it. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onTendAt(PlayerInteractAtEntityEvent event) { onTend(event); }
     @EventHandler(priority = EventPriority.MONITOR)
     public void onHarm(EntityDamageByEntityEvent event) { if (hear(event, !event.isCancelled())) event.setCancelled(true); }
 

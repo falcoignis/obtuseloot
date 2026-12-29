@@ -3160,3 +3160,38 @@ One build, nothing running beside it. Between the first and the last file of the
 | guards beside GriefPrevention | 63 of 63, restart 8 of 8 |
 
 The 464 are the 462 of round 21 and R22-1 and R22-2. Nothing failed anywhere.
+
+## Round 23 (R23-1 to R23-7, R23-10 to R23-17, R23-20 to R23-26 and G21; added 2026-12-29, before their first run)
+
+Three acts, `court`, `skiff` and `pose` (`docs/abilities-that-act.md`), and one fault of the hand-made Pack Order. The
+play run's limit is 3,600 seconds from here on (it was 3,000): these checks add about a minute and a half to a run of
+2,552, and a run that is only slower is no failure of the plugin.
+
+| check | what it holds |
+| --- | --- |
+| R23-1 | a click on a cow with an item that courts two: both are in the mood for 600 ticks, announced as the game announces an animal fed by that player, hearts and leaves are shown, nothing is said, the item rests |
+| R23-2 | the two, left to themselves, have one calf; the holder is who bred them, and both rest from it |
+| R23-3 | a cow that has just had young, clicked again: not in the mood, nothing announced, the item does not rest |
+| R23-4 | a calf, a villager, a zombie, a wild wolf and somebody's hurt wolf are left, the wolf's health is as it was and nothing is spent; the same item then puts somebody's wolf that is well in the mood |
+| R23-5 | one cow with a calf and a sheep beside it: an item that needs two does and spends nothing, one that needs one does it |
+| R23-6 | another plugin calls the mood off: the cow is not in the mood and nothing is shown (and the item has paid) |
+| R23-7 | whoever is denied `obtuseloot.verb.court` puts nothing in the mood and pays nothing |
+| R23-10 | a crouch on dry land, and one three blocks down in a pool: no boat, nothing spent |
+| R23-11 | a crouch while swimming at the top: the holder is in a cherry boat that the world will not keep, is in it still after 0.9 seconds of crouching and after letting go, a splash is shown, nothing is said, the item rests |
+| R23-12 | the holder steers it two blocks and back as their game would; the other player strikes it eight times (the server hears at least six) and it is there, with its holder and no boat item on the ground |
+| R23-13 | the next crouch: the holder is out, the boat is gone, no boat item |
+| R23-14 | another plugin lets nobody get in: nobody is in a boat, none is left there, nothing is shown (and the item has paid) |
+| R23-15 | a holder who dies on their raft leaves none behind |
+| R23-16 | whoever is denied `obtuseloot.verb.skiff` has no boat and pays nothing |
+| R23-17 | Pack Order where another plugin lets no pet sit: the second wolf is not sitting at any of six looks after that plugin has stopped objecting; and with nobody objecting it sits. Has to fail on the build before (`main` at `8000715`) |
+| R23-20 | a click on the ground: two stands within four blocks have the item's pose and arms, one seven blocks off has not; shown, nothing said, the item rests |
+| R23-21 | looked at every 40 ms, the turn goes one way and is seen between its two ends |
+| R23-22 | a second click with the same pose: each stands as it did before (one of them had its head bowed), the arms lent are gone, nothing of the plugin's is left on them |
+| R23-23 | a second item's pose over the first, one stand's head turned by somebody in between; taken off again, one stands as before either and the other as it was turned |
+| R23-24 | a stand that was given a stick meanwhile keeps its arms and the stick; the other loses the arms it was lent |
+| R23-25 | a hidden stand, a marker and one that cannot be hurt are left and nothing is spent; in adventure mode an ordinary one is left too, and in survival mode the same click poses it |
+| R23-26 | whoever is denied `obtuseloot.verb.pose` poses none and pays nothing |
+| G21 | from just outside the guarded ground, with a click on ground nobody guards: a stand inside is left, nothing is spent and the holder is told once; with another outside, that one strikes the pose and the one inside does not. A cow outside whose only fellow is inside: neither is in the mood and nothing is spent; the fellow brought outside, both are. A stranger who swims in a pool in the guarded ground: beside WorldGuard no boat, nothing spent, nothing said; beside GriefPrevention, which has no rule about it, a boat as anywhere |
+
+The pool is dug into the test lane for these checks and filled in again after them. The test player says where they
+are, as a game does; that a player's own game swims up to the surface and steers a boat is not shown by any of this.

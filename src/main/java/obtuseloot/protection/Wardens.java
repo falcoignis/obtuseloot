@@ -39,6 +39,11 @@ public interface Wardens {
      */
     default boolean maySit(Player actor, Location place) { return true; }
     /**
+     * Arrange a thing that stands about: turn an armor stand's limbs. No creature and no block, but whoever guards the
+     * ground takes a hand at one for building there (WorldGuard and GriefPrevention both do), and is asked that.
+     */
+    default boolean mayArrange(Player actor, Entity stand) { return mayBuild(actor, stand.getLocation().getBlock()); }
+    /**
      * Change a block as a hand with an item would: light it, grow it, set one down. Whoever guards the ground is
      * asked as for {@link #mayBuild}; besides, the game's own rule for a hand holds, and in adventure mode a hand
      * changes no block. {@link #mayBuild} by itself asks only whose ground it is, for an act that needs ground the
@@ -58,6 +63,7 @@ public interface Wardens {
         @Override public boolean mayBuild(Player actor, Block block) { return true; }
         @Override public boolean mayUse(Player actor, Block block) { return true; }
         @Override public boolean mayTend(Player actor, Entity creature) { return true; }
+        @Override public boolean mayArrange(Player actor, Entity stand) { return true; }
         @Override public boolean mayHarm(Player actor, Entity target) { return true; }
         @Override public boolean mayEnter(Player actor, Location place) { return true; }
     };

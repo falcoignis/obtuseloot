@@ -42,7 +42,8 @@ public final class Verbs {
                 new MoreVerbs.Vantage(), new MoreVerbs.Gauge(), new MoreVerbs.Douse(),
                 new MoreVerbs.Soak(), new MoreVerbs.Dye(), new MoreVerbs.Camp(),
                 new MoreVerbs.Peal(), new MoreVerbs.Rest(), new MoreVerbs.Perch(),
-                new MoreVerbs.Keep(), new MoreVerbs.Stash(), new MoreVerbs.Trail())) byName.put(verb.name(), verb);
+                new MoreVerbs.Keep(), new MoreVerbs.Stash(), new MoreVerbs.Trail(),
+                new MoreVerbs.Court(), new MoreVerbs.Skiff(), new MoreVerbs.Pose())) byName.put(verb.name(), verb);
     }
     public Verb get(String name) { return byName.get(name); }
     public Collection<Verb> all() { return byName.values(); }

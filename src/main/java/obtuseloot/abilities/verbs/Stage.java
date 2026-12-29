@@ -1067,6 +1067,8 @@ public final class Stage implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAlight(org.bukkit.event.entity.EntityDismountEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
+        var bonds = Bonds.live();
+        if (bonds != null && bonds.staysAboard(player, event.getDismounted())) { event.setCancelled(true); return; }
         var ride = hitched.get(player.getUniqueId());
         if (ride != null && event.getDismounted().equals(ride.shot) && ride.crouched && player.isSneaking() && ride.shot.isValid() && !landed(ride.shot)) event.setCancelled(true);
     }
@@ -1356,6 +1358,16 @@ public final class Stage implements Listener {
     }
     /** For how many ticks the game takes no second use of its golden dandelion on a creature, and when each was last kept young or let grow. */
     private static final int AGE_SET = 40;
+    /** How long an animal that was fed is in the mood, in ticks, as the game sets it. */
+    private static final int IN_LOVE = 600;
+    /** Animals the game never breeds, whatever they are fed. */
+    private static final java.util.Set<String> CHILDLESS = java.util.Set.of("mule", "skeleton_horse", "zombie_horse", "camel_husk", "zombie_nautilus", "happy_ghast", "parrot", "polar_bear");
+    /** On an armor stand: its arms were given it by a pose. */
+    private static final NamespacedKey LENT_ARMS = new NamespacedKey("obtuseloot", "lent_arms");
+    /** On an armor stand: how it stood before it struck a pose, and the pose, eighteen angles each. */
+    private static final NamespacedKey STANCE = new NamespacedKey("obtuseloot", "stance");
+    /** On a boat: it is the plugin's, and is gone when its holder is out of it. */
+    private static final NamespacedKey SKIFF = new NamespacedKey("obtuseloot", "skiff");
     private final Map<UUID, Long> ageSet = new HashMap<>();
     /** Every keeping-young and letting-grow that took place, the game's own and this plugin's, which announces its own the same way. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -1512,6 +1524,12 @@ public final class Stage implements Listener {
             case STASHED -> new Look(Particle.PORTAL, "ring", Sound.BLOCK_ENDER_CHEST_OPEN, 1.0f);
             case TRAIL -> new Look(Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.2f);
             case TRAIL_OVER -> new Look(Particle.END_ROD, "ring", Sound.BLOCK_AMETHYST_BLOCK_BREAK, 0.8f);
+            // The hearts are the game's own, as is the sound of the feeding this stands for.
+            case COURTED -> new Look(Particle.CHERRY_LEAVES, "halo", Sound.ENTITY_GENERIC_EAT, 1.2f);
+            case LAUNCHED -> new Look(Particle.SPLASH, "ring", Sound.ENTITY_BOAT_PADDLE_WATER, 1.0f);
+            case SUNK -> new Look(Particle.BUBBLE_POP, "ring", Sound.ENTITY_PLAYER_SPLASH, 1.4f);
+            case POSED -> new Look(Particle.WAX_ON, "ring", Sound.ENTITY_ARMOR_STAND_PLACE, 1.4f);
+            case AT_EASE -> new Look(Particle.WAX_OFF, "ring", Sound.ENTITY_ARMOR_STAND_PLACE, 0.9f);
         };
     }
     /** The border each player is shown in place of the world's while the edges of their sight are red. */
@@ -1899,6 +1917,131 @@ public final class Stage implements Listener {
                 var over = at.clone().add(0, 0.35, 0);
                 if (bright) viewer.spawnParticle(Particle.END_ROD, over, 1, 0, 0, 0, 0);
                 else viewer.spawnParticle(Particle.DUST, over, 1, 0, 0, 0, 0, new Particle.DustOptions(org.bukkit.Color.fromRGB(190, 225, 255), 0.7f));
+            }
+            @Override public boolean courtable(org.bukkit.entity.Animals body) {
+                // The game's own rules for a hand with food, as far as a plugin can ask them. A monster that can be bred
+                // (a hoglin) has one more, which cannot be asked, and is left out as it is from every tending.
+                if (body.isDead() || body instanceof org.bukkit.entity.Enemy || CHILDLESS.contains(body.getType().getKey().getKey())) return false;
+                if (body.getAge() != 0 || body.isLoveMode()) return false;
+                if (body instanceof org.bukkit.entity.Turtle turtle && turtle.hasEgg()) return false;
+                if (body instanceof org.bukkit.entity.Armadillo armadillo && armadillo.getState() != org.bukkit.entity.Armadillo.State.IDLE) return false;
+                // Food given to a wild one tames it and to a hurt one heals it, and neither wants young.
+                if (body instanceof org.bukkit.entity.Ocelot ocelot && !ocelot.isTrusting()) return false;
+                if (body instanceof org.bukkit.entity.Tameable pet) {
+                    var most = body.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+                    if (!pet.isTamed() || most != null && body.getHealth() < most.getValue()) return false;
+                }
+                // A horse that carries somebody finds no partner.
+                return !(body instanceof org.bukkit.entity.AbstractHorse) || body.getPassengers().isEmpty() && !body.isInsideVehicle();
+            }
+            @Override public List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body) {
+                var here = body.getLocation();
+                var found = new ArrayList<org.bukkit.entity.Animals>();
+                for (Entity near : body.getNearbyEntities(Bonds.COURTING, Bonds.COURTING, Bonds.COURTING))
+                    if (near.getType() == body.getType() && near instanceof org.bukkit.entity.Animals other && near.isValid() && courtable(other)) found.add(other);
+                found.sort(java.util.Comparator.comparingDouble(other -> other.getLocation().distanceSquared(here)));
+                return found.size() > Bonds.MATES ? List.copyOf(found.subList(0, Bonds.MATES)) : found;
+            }
+            @Override public boolean court(Player by, org.bukkit.entity.Animals body) {
+                // Announced as the game announces an animal that was fed: setting the mood itself says nothing to anybody.
+                var asked = new org.bukkit.event.entity.EntityEnterLoveModeEvent(body, by, IN_LOVE);
+                if (!asked.callEvent() || !body.isValid()) return false;
+                body.setLoveModeTicks(Math.max(0, asked.getTicksInLove()));
+                body.setBreedCause(by.getUniqueId());
+                body.playEffect(org.bukkit.EntityEffect.LOVE_HEARTS);
+                return body.isLoveMode();
+            }
+            @Override public Location afloat(Player player) {
+                // Whoever has ground under their feet wades, and whoever has more than two blocks of water over them dives.
+                if (!player.isInWater() || player.isOnGround() || player.isInsideVehicle() || player.isGliding() || player.isFlying() || player.isSleeping()
+                        || player.getGameMode() == GameMode.SPECTATOR) return null;
+                var at = player.getLocation();
+                Block top = at.getBlock();
+                for (int up = 0; up < 2 && top.getRelative(org.bukkit.block.BlockFace.UP).getType() == Material.WATER; up++) top = top.getRelative(org.bukkit.block.BlockFace.UP);
+                if (top.getType() != Material.WATER || !top.getRelative(org.bukkit.block.BlockFace.UP).getType().isAir()) return null;
+                var world = at.getWorld();
+                double surface = top.getY() + world.getFluidData(top.getLocation()).computeHeight(top.getLocation());
+                // A boat is less than a block and a half wide and a little over half a block high.
+                var room = new org.bukkit.util.BoundingBox(at.getX() - 0.6875, surface - 0.1, at.getZ() - 0.6875, at.getX() + 0.6875, surface + 0.4625, at.getZ() + 0.6875);
+                return world.hasCollisionsIn(room) ? null : new Location(world, at.getX(), surface - 0.1, at.getZ(), at.getYaw(), 0);
+            }
+            @Override public Entity boat(Player player, Location at, String wood) {
+                var kind = org.bukkit.entity.EntityType.valueOf(wood.equals("bamboo") ? "BAMBOO_RAFT" : wood.toUpperCase(java.util.Locale.ROOT) + "_BOAT").getEntityClass();
+                // Not to be hurt, so nobody breaks a boat for the taking out of it; not kept, so a stopped server has none.
+                var boat = at.getWorld().spawn(at, kind, made -> {
+                    made.setPersistent(false); made.setInvulnerable(true);
+                    made.getPersistentDataContainer().set(SKIFF, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+                });
+                if (!boat.isValid() || !boat.addPassenger(player)) { boat.remove(); return null; }
+                return boat;
+            }
+            @Override public void sink(Player player, Entity boat) {
+                boat.remove();
+                // Through a portal the game makes another boat of the same kind and mark, and puts them in it.
+                var now = player.getVehicle();
+                if (now != null && now.getPersistentDataContainer().has(SKIFF)) now.remove();
+            }
+            @Override public List<org.bukkit.entity.ArmorStand> stands(Player player, int wide) {
+                // Whoever plays in adventure mode looks at what others built and moves nothing of it.
+                if (player.getGameMode() == GameMode.ADVENTURE) return List.of();
+                var here = player.getLocation();
+                var found = new ArrayList<org.bukkit.entity.ArmorStand>();
+                for (Entity near : player.getNearbyEntities(wide, wide, wide))
+                    if (near instanceof org.bukkit.entity.ArmorStand stand && stand.isValid() && stand.isVisible() && !stand.isMarker() && !stand.isInvulnerable()
+                            && stand.getLocation().distanceSquared(here) <= (double) wide * wide) found.add(stand);
+                found.sort(java.util.Comparator.comparingDouble(stand -> stand.getLocation().distanceSquared(here)));
+                return found.size() > Bonds.FIGURES ? List.copyOf(found.subList(0, Bonds.FIGURES)) : found;
+            }
+            private org.bukkit.util.EulerAngle turned(double[] angles, int limb) {
+                return new org.bukkit.util.EulerAngle(Math.toRadians(angles[3 * limb]), Math.toRadians(angles[3 * limb + 1]), Math.toRadians(angles[3 * limb + 2]));
+            }
+            @Override public double[] posture(org.bukkit.entity.ArmorStand stand) {
+                var limbs = List.of(stand.getHeadPose(), stand.getBodyPose(), stand.getLeftArmPose(), stand.getRightArmPose(), stand.getLeftLegPose(), stand.getRightLegPose());
+                double[] angles = new double[18];
+                for (int limb = 0; limb < limbs.size(); limb++) {
+                    angles[3 * limb] = Math.toDegrees(limbs.get(limb).getX());
+                    angles[3 * limb + 1] = Math.toDegrees(limbs.get(limb).getY());
+                    angles[3 * limb + 2] = Math.toDegrees(limbs.get(limb).getZ());
+                }
+                return angles;
+            }
+            @Override public void posture(org.bukkit.entity.ArmorStand stand, double[] angles) {
+                stand.setHeadPose(turned(angles, 0)); stand.setBodyPose(turned(angles, 1));
+                stand.setLeftArmPose(turned(angles, 2)); stand.setRightArmPose(turned(angles, 3));
+                stand.setLeftLegPose(turned(angles, 4)); stand.setRightLegPose(turned(angles, 5));
+            }
+            /** What is kept with a stand that struck a pose: how it stood before, and the pose. */
+            private double[][] stance(org.bukkit.entity.ArmorStand stand) {
+                var kept = stand.getPersistentDataContainer().get(STANCE, org.bukkit.persistence.PersistentDataType.LIST.floats());
+                if (kept == null || kept.size() != 36) return null;
+                double[][] stance = new double[2][18];
+                for (int at = 0; at < 36; at++) stance[at / 18][at % 18] = kept.get(at);
+                return stance;
+            }
+            @Override public void strike(org.bukkit.entity.ArmorStand stand, double[] pose, boolean turning) {
+                var known = stance(stand);
+                double[] now = posture(stand);
+                // Somebody has arranged it since: that is what it goes back to.
+                double[] before = known != null && (turning || Bonds.same(now, known[1])) ? known[0] : now;
+                var kept = new ArrayList<Float>(36);
+                for (double angle : before) kept.add((float) angle);
+                for (double angle : pose) kept.add((float) angle);
+                stand.getPersistentDataContainer().set(STANCE, org.bukkit.persistence.PersistentDataType.LIST.floats(), kept);
+                if (stand.hasArms()) return;
+                stand.setArms(true);
+                stand.getPersistentDataContainer().set(LENT_ARMS, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            }
+            @Override public double[] before(org.bukkit.entity.ArmorStand stand) {
+                var known = stance(stand);
+                return known == null ? Bonds.atEase() : known[0];
+            }
+            @Override public void eased(org.bukkit.entity.ArmorStand stand) {
+                var data = stand.getPersistentDataContainer();
+                data.remove(STANCE);
+                var held = stand.getEquipment();
+                if (!data.has(LENT_ARMS) || !held.getItemInMainHand().isEmpty() || !held.getItemInOffHand().isEmpty()) return;
+                stand.setArms(false);
+                data.remove(LENT_ARMS);
             }
             @Override public boolean dyeable(Player by, LivingEntity body, String colour) {
                 var dye = dyeOf(colour);

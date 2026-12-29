@@ -21,6 +21,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -53,6 +54,9 @@ import java.util.logging.Logger;
  *
  * A player with {@link #BYPASS} is held to the first step only. Asked from the server thread; an answer is remembered
  * for the rest of the tick, so an ability that looks at the same thing twice asks once.
+ *
+ * <p>An armor stand is no creature and no block. Turning its limbs ({@link #mayArrange}) is asked as building at the
+ * block it stands in, but each claim plugin and each event is asked as about a hand on the stand itself.
  *
  * <p>One question goes another way: a seat ({@link #maySit}). Sitting down is nothing a hand does to a block or a
  * creature, so it has no plain rule, raises no {@link ArtifactActEvent}, is put by no made-up event and is not
@@ -142,10 +146,12 @@ public final class ServerWardens implements Wardens {
      * The three ways a question about building is put. {@code GROUND}: whose ground is it, for an act that changes no
      * block. {@code CHANGED}: a block is changed as a hand would change it, so the game's rule for a hand holds too.
      * {@code BROKEN}: a block is taken away as a hand breaks it, which guards are asked as a break and not a placement.
+     * {@code ARRANGED}: no block is changed but an armor stand in one, which guards are asked as a hand on the stand.
      */
-    private enum Form { GROUND, CHANGED, BROKEN }
+    private enum Form { GROUND, CHANGED, BROKEN, ARRANGED }
     @Override public boolean mayUse(Player actor, Block block) { return block != null && ask(Kind.USE, actor, block, null, null, Form.GROUND); }
     @Override public boolean mayTend(Player actor, Entity creature) { return creature != null && ask(Kind.TEND, actor, null, creature, null, Form.GROUND); }
+    @Override public boolean mayArrange(Player actor, Entity stand) { return stand != null && ask(Kind.BUILD, actor, stand.getLocation().getBlock(), stand, null, Form.ARRANGED); }
     @Override public boolean mayHarm(Player actor, Entity target) { return target != null && ask(Kind.HARM, actor, null, target, null, Form.GROUND); }
     @Override public boolean mayEnter(Player actor, Location place) { return place != null && place.getWorld() != null && ask(Kind.ENTER, actor, null, null, place, Form.GROUND); }
 
@@ -179,19 +185,22 @@ public final class ServerWardens implements Wardens {
     }
 
     private boolean answer(Kind kind, Player actor, Block block, Entity entity, Location place, Form form) {
-        boolean broken = form == Form.BROKEN;
+        boolean broken = form == Form.BROKEN, arranged = form == Form.ARRANGED;
+        // A figure another plugin put there, or a stand nobody is meant to touch.
+        if (arranged && (entity.hasMetadata("NPC") || entity.isInvulnerable())) return false;
         if (!plain(kind, actor, block, entity)) return false;
         // In adventure mode the game lets a hand place and break nothing. (A tool the server made for breaking some
         // block there is not looked at: an ability is not that tool.) An act that only needs ground the holder may
-        // build on, and changes none of it, is not a hand at a block.
+        // build on, and changes none of it, is not a hand at a block. An armor stand is held to the same: the game lets
+        // nobody in adventure mode take one down.
         if (form != Form.GROUND && actor.getGameMode() == GameMode.ADVENTURE) return false;
         if (actor.hasPermission(BYPASS)) return true;
         var own = new ArtifactActEvent(actor, kind, block, entity, place);
         events.accept(own);
         if (own.isCancelled()) return false;
         // Nobody can be asked directly about arriving somewhere; the teleport that follows is that question.
-        if (kind != Kind.ENTER && useHooks.getAsBoolean()) for (Hook hook : hooks) if (!allows(hook, kind, actor, block, entity, broken)) return false;
-        return !(askByEvents.test(kind) || hookLost) || (broken ? brokenByEvent(actor, block) : byEvent(kind, actor, block, entity));
+        if (kind != Kind.ENTER && useHooks.getAsBoolean()) for (Hook hook : hooks) if (!allows(hook, kind, actor, block, entity, form)) return false;
+        return !(askByEvents.test(kind) || hookLost) || (broken ? brokenByEvent(actor, block) : arranged ? arrangedByEvent(actor, entity) : byEvent(kind, actor, block, entity));
     }
 
     /**
@@ -199,8 +208,8 @@ public final class ServerWardens implements Wardens {
      * questions are asked by events whatever the setting says, so that the ground it guarded is not left open.
      */
     private boolean hookLost;
-    private boolean allows(Hook hook, Kind kind, Player actor, Block block, Entity entity, boolean broken) {
-        try { return broken ? hook.allowsBreaking(actor, block) : hook.allows(kind, actor, block, entity); }
+    private boolean allows(Hook hook, Kind kind, Player actor, Block block, Entity entity, Form form) {
+        try { return form == Form.BROKEN ? hook.allowsBreaking(actor, block) : form == Form.ARRANGED ? hook.allowsArranging(actor, entity) : hook.allows(kind, actor, block, entity); }
         catch (Exception | LinkageError failure) { lost(hook, failure); return true; }
     }
     private void lost(Hook hook, Throwable failure) {
@@ -246,6 +255,17 @@ public final class ServerWardens implements Wardens {
     private boolean brokenByEvent(Player actor, Block block) {
         var question = new BlockBreakEvent(block, actor);
         return Questions.ask(question, events, () -> !question.isCancelled());
+    }
+
+    /**
+     * The two events a hand on an armor stand is: one for the spot on it that was clicked, and one for the stand. A
+     * plugin that guards stands may listen to either.
+     */
+    private boolean arrangedByEvent(Player actor, Entity stand) {
+        var spot = new PlayerInteractAtEntityEvent(actor, stand, new org.bukkit.util.Vector(0, stand.getHeight() / 2, 0), EquipmentSlot.HAND);
+        if (!Questions.ask(spot, events, () -> !spot.isCancelled())) return false;
+        var hand = new PlayerInteractEntityEvent(actor, stand, EquipmentSlot.HAND);
+        return Questions.ask(hand, events, () -> !hand.isCancelled());
     }
 
     private boolean byEvent(Kind kind, Player actor, Block block, Entity entity) {

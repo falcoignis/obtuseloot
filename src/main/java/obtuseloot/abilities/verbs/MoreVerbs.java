@@ -915,4 +915,98 @@ final class MoreVerbs {
             return new Sense.Kept(name(), "trail", far, () -> { var bonds = Bonds.live(); return bonds == null ? () -> { } : bonds.keepTrail(player, far); });
         }
     }
+
+    /**
+     * A grown animal the holder met is put in the mood to breed, as if they had fed it; or it and the nearest other of
+     * its kind. Only where the game itself would have a hand with the right food do so, never a monster, and nothing
+     * where nothing would come of it. It is asked about as a creature tended by hand, and announced as the game
+     * announces an animal that was fed, so a plugin that would not have it is obeyed.
+     */
+    static final class Court extends Verb {
+        Court() { super(new Sense.Skill("court", Set.of(Reach.MET), List.of(Dial.count("many", 1, 2)), false, false, false), 100, 100, "many"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return count("many", args) > 1 ? "puts it and the nearest other of its kind in the mood to breed, as if fed" : "puts it in the mood to breed, as if fed";
+        }
+        @Override public String noun(List<String> args) { return count("many", args) > 1 ? "Matchmaking" : "Courtship"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || !(doing.subject() instanceof Animals body) || !bonds.courtable(body) || !may(doing, body, false)) return null;
+            if (count("many", args) == 1) return doing(doing, args, () -> bonds.court(player, List.of(body)));
+            // The nearest that may be tended. A blow traded with the one is no leave to handle the other.
+            for (Animals other : bonds.mates(body)) if (Ask.tend(player, other)) return doing(doing, args, () -> bonds.court(player, List.of(body, other)));
+            return null;
+        }
+    }
+
+    /**
+     * A boat is under the holder where they swim, and is gone once they are out of it. It is the game's own boat and
+     * steered as any boat is, so nothing about how they move is the plugin's; it is no item before and none after, and
+     * nobody can break one out of it. Only for somebody who swims at the top of open water: whoever dives is not pulled
+     * up, and nobody is put in a boat on dry land. A guard that has a rule for getting onto something is asked it
+     * first ({@link Ask#sit}), as for a seat.
+     */
+    static final class Skiff extends Verb {
+        static final List<String> WOODS = List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "bamboo");
+        Skiff() { super(new Sense.Skill("skiff", Set.of(Reach.HOLDER), List.of(Dial.of("wood", WOODS)), false, false, false), 100, 0, null); }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            String wood = value("wood", args).replace('_', ' ');
+            return "puts " + ("oa".indexOf(wood.charAt(0)) >= 0 ? "an " : "a ") + wood + (wood.equals("bamboo") ? " raft" : " boat") + " under you where you swim, until you get out";
+        }
+        @Override public String noun(List<String> args) { return value("wood", args).equals("bamboo") ? "Raft" : "Skiff"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || !bonds.mayBoard(player) || stage != null && stage.viewing(player) || !Ask.sit(player, player.getLocation())) return null;
+            return doing(doing, args, () -> bonds.board(player, value("wood", args)));
+        }
+    }
+
+    /**
+     * The armor stands near the holder strike a pose, all the same one, and turn into it before everybody's eyes. The
+     * pose is the ability's own: each part of the body is a dial, so a line hands its pose down and a birth that
+     * turns one dial moves one limb a little: kin stand alike, and the longer two lines have been apart the less they
+     * do. Where all of them strike it already they stand as they did before. Only when asked for by a click, on stands
+     * the holder may handle, and never on one that is hidden, a marker or not to be hurt: those are somebody's
+     * machinery. A stand without arms is given arms to pose with; they are taken back with the pose, if its hands are
+     * empty.
+     */
+    static final class Pose extends Verb {
+        /** Head, body, left arm, right arm and legs, each in steps from one end to the other, in degrees; neighbours are near each other. */
+        private static final double[][] HEAD = {{35, 0, 0}, {15, 0, 0}, {0, 0, 0}, {0, -30, 0}, {0, -60, 0}, {-25, -30, 0}, {-35, 0, 0}, {-15, 0, 15}};
+        private static final double[][] BODY = {{0, -24, 0}, {0, -12, 0}, {0, 0, 0}, {0, 12, 0}, {0, 24, 0}, {8, 12, 0}, {14, 0, 0}, {-8, 0, 0}};
+        /** The left arm; the right is the same seen in a mirror. */
+        private static final double[][] ARM = {{0, 0, -5}, {-15, 0, -20}, {0, 0, -55}, {0, 0, -90}, {0, 0, -130}, {-10, 0, -170}, {-150, 0, -20}, {-120, 0, 0}, {-85, 0, 0}, {-60, 40, 0}};
+        /** The left leg and the right. */
+        private static final double[][] LEGS = {{0, 0, 0, 0, 0, 0}, {-1, 0, -1, 1, 0, 1}, {0, 0, -12, 0, 0, 12}, {-20, 0, -6, 20, 0, 6}, {-40, 0, 0, 35, 0, 0}, {-75, 0, 0, 10, 0, 0}, {-90, 0, -8, 45, 0, 4}, {-90, -25, 0, -90, 25, 0}};
+        Pose() {
+            super(new Sense.Skill("pose", Set.of(Reach.ASKED), List.of(Dial.count("wide", 2, 8), Dial.count("head", 0, HEAD.length - 1), Dial.count("body", 0, BODY.length - 1),
+                    Dial.count("left", 0, ARM.length - 1), Dial.count("right", 0, ARM.length - 1), Dial.count("legs", 0, LEGS.length - 1)), false, false, false), 40, 5, "wide");
+        }
+        /** The pose as eighteen angles in degrees: head, body, left arm, right arm, left leg, right leg. */
+        double[] angles(List<String> args) {
+            double[] head = HEAD[count("head", args)], body = BODY[count("body", args)], left = ARM[count("left", args)], right = ARM[count("right", args)], legs = LEGS[count("legs", args)];
+            return new double[]{head[0], head[1], head[2], body[0], body[1], body[2], left[0], left[1], left[2], right[0], -right[1], -right[2], legs[0], legs[1], legs[2], legs[3], legs[4], legs[5]};
+        }
+        private String figure(List<String> args) {
+            var figure = new StringBuilder();
+            for (String part : List.of("head", "body", "left", "right", "legs")) figure.append(figure.isEmpty() ? "" : " ").append(count(part, args) + 1);
+            return figure.toString();
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return "has the armor stands within " + blocks(count("wide", args)) + " of you strike its pose (" + figure(args) + "), or stand as they did before";
+        }
+        @Override public String noun(List<String> args) { return "Tableau"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || doing.reach() != Reach.ASKED || player.isDead()) return null;
+            var stands = new ArrayList<org.bukkit.entity.ArmorStand>();
+            for (var stand : bonds.stands(player, count("wide", args))) if (Ask.arrange(player, stand)) stands.add(stand);
+            return stands.isEmpty() ? null : doing(doing, args, () -> bonds.pose(player, List.copyOf(stands), angles(args)));
+        }
+    }
 }

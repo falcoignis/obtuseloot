@@ -34,6 +34,14 @@ interface Hook {
     default boolean allowsBreaking(Player actor, Block block) throws Exception { return allows(ArtifactActEvent.Kind.BUILD, actor, block, null); }
 
     /**
+     * An armor stand arranged by hand. A plugin with a rule of its own for a hand on a stand is asked that one; any
+     * other is asked as for a change of the block the stand is in.
+     */
+    default boolean allowsArranging(Player actor, Entity stand) throws Exception {
+        return allows(ArtifactActEvent.Kind.BUILD, actor, stand.getLocation().getBlock(), null);
+    }
+
+    /**
      * A seat of the plugin's own taken at that place. True for a plugin with no rule about getting onto things.
      * {@link Unasked} means this one question cannot be put any more and the others can: the hook stays.
      */
@@ -142,6 +150,8 @@ interface Hook {
             @Override public boolean allowsBreaking(Player actor, Block block) throws Exception {
                 return block == null || (boolean) broken.invoke(query, actor, block);
             }
+            // Its question about a hand on something takes an armor stand for building by itself (read in its code, 2026-12-29).
+            @Override public boolean allowsArranging(Player actor, Entity stand) throws Exception { return (boolean) tend.invoke(query, actor, stand); }
         };
     }
 
@@ -179,6 +189,11 @@ interface Hook {
             @Override public boolean allowsBreaking(Player actor, Block block) throws Exception {
                 if (block == null) return true;
                 return allowBreak == null ? allows(ArtifactActEvent.Kind.BUILD, actor, block, null) : allowBreak.invoke(plugin, actor, block, block.getLocation()) == null;
+            }
+            // As its own listener asks about a hand on an armor stand: as about an item frame hung there (read in its code, 2026-12-29).
+            @Override public boolean allowsArranging(Player actor, Entity stand) throws Exception {
+                return allowBuild == null ? allows(ArtifactActEvent.Kind.BUILD, actor, stand.getLocation().getBlock(), null)
+                        : allowBuild.invoke(plugin, actor, stand.getLocation(), Material.ITEM_FRAME) == null;
             }
             @Override public boolean allows(ArtifactActEvent.Kind kind, Player actor, Block block, Entity entity) throws Exception {
                 if (kind == ArtifactActEvent.Kind.BUILD && allowBuild != null && block != null)
