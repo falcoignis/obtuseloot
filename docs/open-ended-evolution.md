@@ -3555,3 +3555,24 @@ of an ability) fails as in every run; the owner wants growth as more different a
 measure. And this is a model: a player's game is not in it.
 
 Seeds 1801 to 1812 are used up. The next registered run starts at 1901.
+
+### Round 21 adds three acts: one is not done in the test world and two are done for nothing (2026-12-29)
+
+Round 21 adds `keep`, `stash` and `trail`, so the grammar has 48 acts and 56 starters. It was written before the
+fifteenth run was read. The fifteenth run is made on the state before them (the classes of `e74b8e7`); what they do
+to the measures is for the sixteenth to say, which will have the 45-act state beside it on the same seeds.
+Thirteen of the 48 acts earn something in the test world and thirty-five earn nothing.
+
+- **Keep is not done there at all** (`ModeledWorld.verb` answers nothing for it): nothing there is young, and where
+  no young creature is met the plugin does and spends nothing.
+- **Stash is done there on a click and paid for,** as a bench, a camp and a seat are, and earns nothing: what lies
+  in an ender chest is no part of what the test world counts.
+- **Trail is done there and paid for,** not again while a marked way lasts, ended by a death as the plugin ends
+  it, and earns nothing: nobody there has to find the way back.
+- All three are one at a time (`Verb.once`), and a worn item may keep a trail up.
+
+"Deep Pockets" is the third starting ability whose act is only ever done when asked for by a click and that is
+given to any item that can ask. "Springkeeper" is drawn for tools and "Ariadne's Thread" for boots.
+
+Given what the fifteenth run showed, this is three more acts of the kind whose step is being measured: I expect
+nothing of them in the test world but that step.

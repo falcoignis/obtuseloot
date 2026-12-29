@@ -1461,6 +1461,177 @@ two new refusals (crawling, in water) are held by a unit test's stand-in only.
   WorldGuard changes those parts, or the question fails while it is asked, seats are no longer asked about, the log
   says so, and nothing else is lost.
 
+## A creature kept young, the ender chest anywhere, and the way back (2026-12-29)
+
+Three more plain acts, each done with something the game itself has: what its golden dandelion does to a young
+creature, the ender chest every player owns, and small lights shown to one player alone. Nothing has to be
+downloaded. Each was first held against the 41 hand-made abilities and the 45 acts there were, and none of them
+does any of this.
+
+**keep** (Springkeeper, a tool, on a click on a creature). A young creature the holder clicks is kept young: it
+stops growing, as when the game's golden dandelion is used on it. One that is kept young already grows on again.
+Either way its youth begins again, as with the flower: one let grow has the whole of its growing before it. An
+ability can also be of one way only: it only keeps young (Lasting Youth), or it only lets grow (Growing Season). It
+is done only where the flower in a hand would do it: for a young creature of a kind the game lets be kept young,
+tadpoles, young hoglins and young sulfur cubes among them; so not for a grown one, not for a villager or a skeleton
+or zombie horse (which the game itself excepts), not for a young zombie, piglin or zoglin (to which the flower does
+nothing), and never for a player. Like the flower, it is not used on a creature twice within two seconds, whoever
+used it first: so a flower in the holder's other hand at the same click is used by the game and not undone by the
+ability a moment later. Where nothing would be done, nothing is spent.
+
+The creature is asked about as one the holder tends, like a hand that feeds it, and somebody else's herd in a
+guarded place is left as it is. A click never reaches somebody else's tamed creature at all. In an evolved ability
+the same act can answer a blow; a blow that landed was let through by whoever guards the place, and nobody is asked
+again. It is then announced exactly as the game announces its flower used by a player
+(`PlayerToggleEntityAgeLockEvent`), with a copy of what the holder has in their main hand in the flower's place,
+and a plugin that calls it off is obeyed: nothing changes and nothing is shown. As the game does for a creature its
+flower keeps young, the world no longer lets go of it when nobody is near. No flower is made, needed or used up.
+
+**stash** (Deep Pockets, on a click). The holder's own ender chest opens before them wherever they stand. It is
+the game's own chest and the game's own screen: what is in it is theirs, what they put in or take out is in or out
+of their ender chest, and closing it is all it takes. Like a bench, it only ever opens when asked for by a click
+(a screen that opens by itself takes the game out of somebody's hands), never over another screen, and an item
+whose every click the game takes neither begins with it nor inherits it. A click on something that opens a screen of its own opens that. No block is
+touched and nobody's ground is used, so no guard is asked; a plugin that will not have the screen opened is
+obeyed, and then nothing is shown to have opened.
+
+**trail** (Ariadne's Thread, boots, for as long as they are worn; or for 30 seconds to 5 minutes when an
+ability sets it off). The way the holder came is marked behind them with small lights that only they are shown: a
+pale one for every two blocks or so of the last 16 to 128 blocks, and one brighter light that runs along them from
+the holder back to where they came from, again and again, so the line can be told from its direction. The two
+lights nearest the holder are left out, so nothing glows under their feet, and none is shown from further off than
+32 blocks. Walking, riding and boating leave lights where the holder was; a jump leaves none in mid-air, and a
+long fall or flight leaves one every eight blocks so the line is not broken. Whoever went faster than a walk has
+their lights further apart and so more of the way marked.
+
+Nothing in the world is changed and nobody else sees anything of the way itself, so nobody is asked. The
+beginning and the end are sounded and shown to those near, as any act is; one that ends with its holder's death or
+their leaving ends without a word. A death wipes the way: the lights begin again from where the holder is next, for
+boots still worn, and one that was to run out is over. A death another plugin calls off changes nothing. Another
+world, or being taken more than 64 blocks at once (a teleport), wipes the way too, and whatever marks it goes on
+from there. Leaving the server ends it. Of two worn items that mark the way, the longer has its way; and while an
+item keeps so much marked, marking as much or less for a time is not done and costs nothing. A longer one for a
+time is done: the way is marked further back until it runs out.
+
+Each has a permission of its own (`obtuseloot.verb.keep`, `obtuseloot.verb.stash`, `obtuseloot.verb.trail`), which
+everybody has unless it is taken away, and a rest that a server may set (`verb_keep`, `verb_stash`, `verb_trail`).
+
+### Set by me, for the owner to change
+
+- Keep needs no golden dandelion and uses none up: the ability stands in for the flower.
+- Keep is asked about as tending. A guard that lets strangers feed animals lets the ability keep one young, and one
+  that does not, does not.
+- Keep does all the flower does to a creature (kept or let go, youth begun again, the world's hold on it) and
+  shows its own lights for it, not the flower's.
+- Keep can answer a blow in an evolved ability, and then nobody is asked, as for every act a blow sets off.
+- The ender chest opens only on a click, and the rest after it is long (ten seconds), since it is a chest carried
+  everywhere. A server whose ender chests are meant to be reached only at a block takes the act away with its
+  permission.
+- A trail marks 16 to 128 blocks, a light for every two; it is shown from no further than 32 blocks; a timed one
+  lasts 30 seconds to 5 minutes.
+- A trail is shown to its holder alone.
+- The costs: keep 40 ticks, stash 200, trail 100 and one for every second it may last.
+
+### Known limits
+
+- A keeping-young or a screen that another plugin calls off when the game announces it has been paid for by then,
+  as a watering or a refused bench is: the act is weighed before it is announced.
+- The announcement carries a copy of whatever the holder has in their main hand as the item used, and names the
+  main hand, though the ability's item may be in the other hand or worn. A plugin that reads the item to learn
+  whether a golden dandelion was used sees that item there: the ability's own, another, or none.
+- The game's own two-second wait after its flower cannot be set by a plugin. The ability keeps to it after any use,
+  its own included; the game's flower, used by hand within two seconds after the ability, is not held back.
+- That a young sulfur cube is kept as the flower keeps it, and a young piglin or zoglin left, is read from the
+  game's code; no check has one.
+- The test world of the evolution runs has nothing young, so keep is not done there. The ender chest is opened
+  there on a click and the way is marked, each paid for, and neither earns anything
+  ([open-ended evolution](open-ended-evolution.md)).
+- What the lights of a trail look like on a real screen is not seen by me: the test players have no screen. They
+  are told where each light is, and that is what the checks read.
+- Lights are shown again every half second for as long as the trail lasts: up to 64 small packets each time for
+  the longest trail, to its holder only.
+- The way is not kept over a death, a change of world, a teleport of more than 64 blocks, leaving, or a restart of
+  the server.
+- The brighter light takes the place of the pale one where it is, and moves on by two lights every half second
+  among those near enough to be shown.
+- A light that runs out and a sky of one's own were, until this round, ended by a death another plugin then called
+  off. The review of this round found the trail written the same way; all three now end only with a death that
+  takes place or with another world.
+- A swimmer or somebody climbing is in the air as far as the trail knows, and leaves a light only every eight
+  blocks.
+
+### What the reviews found
+
+Two reviewers read the round before anything of it had run on a server: one the plugin's code against the game's,
+one the server checks and these documents against the code. A third then read what the fixes changed.
+
+- **A trail for a time beside boots that keep at least as much marked was paid for and changed nothing.** The act
+  refused only while another timed one ran. It now also refuses while an item keeps as much or more marked; a
+  longer one is done. Held by a unit test.
+- **A death another plugin calls off wiped the trail**, as it ended a light that runs out and a sky of one's own
+  since rounds 9 and 11: all three were ended where every death is first heard of, called off later or not. They
+  now end only with a death that takes place or with another world; a trail's lights in another world wipe
+  themselves. Held by unit tests for all three.
+- **The brighter light was missing most of the time on a long trail**: it ran on along lights too far off to be
+  shown. It now runs among those that are shown. Held by a unit test.
+- **Keep did less than the flower**: it set the flag and the world's hold and left out that the creature's youth
+  begins again and that the game takes no second use for two seconds. With the game's flower in the other hand at
+  the same click, the game kept the calf young and the ability let it grow again a tick later, the flower spent
+  for nothing. Both are now done as the game does them; R21-3 and R21-9 hold them on a server.
+- **The announcement carried the holder's real item**, which a listener could have changed in their hand. It
+  carries a copy, as the game's does.
+- **What is kept young was described wrongly and one kind too many was kept.** Young hoglins and axolotls were
+  kept all along (they are animals to the server), and tadpoles could have been and now are. R21-8 holds the
+  tadpole and the hoglin.
+- **A fix made on a reviewer's word was wrong, and the next review caught it.** The second reviewer of the first
+  pass read that the flower does nothing to a young sulfur cube, and I left sulfur cubes out without reading it
+  myself. The game reaches the flower for them through the kind they descend from: it does keep one young. They
+  are kept again, as in the first state.
+- **The refusal beside worn boots compared blocks where the way is counted in lights**, so a timed trail one block
+  longer than the boots keep was still paid for and added no light. It compares lights. Held by a unit test.
+- **One server check could not pass and half of another could not fail** (the probe pinned every creature to the
+  world), two "nothing is shown" checks had nothing beside them showing the light is ever seen, and the guard check
+  read as if it held the plugin's own question. All were put right before the first run
+  ([the kit's README](../server-tests/release-readiness/README.md)).
+- Said and not changed: a teleport inside one world joined two places nobody walked between (now wiped beyond 64
+  blocks at once); what the document left out about blows, tamed creatures and which hand the announcement names
+  (now said above).
+
+### Seen on a server
+
+On Purpur 26.2 with two protocol players, on the build after the third review (the kit's README has each check and
+each run). Every check of this round was written, and read by a review, before its first run, and all passed at
+that first run:
+
+- **Kept young:** a calf the world could still let go of, clicked with the item, was young, kept young and held by
+  the world, announced as the game announces its flower, with a halo of wax shown and nothing said. One set two
+  seconds from grown was as far from grown three and a half seconds later. Touched again it grew on from the
+  beginning of its youth and, its age run down, grew up. A grown cow, a young villager, a young zombie and (with an item that only lets grow) a calf that grows already
+  were left, with nothing spent and no window opened. A tadpole and a young hoglin were kept as the flower keeps
+  them. With the game's own flower in the other hand at the same click, the game kept the calf, the flower was
+  spent once, and the ability did not undo it.
+- **The ender chest:** a click opened the holder's own ender chest before them alone, with a ring shown and nothing
+  said; sticks laid in it lay in their ender chest afterwards and in nobody else's. It never opened by itself, and
+  a chest that was clicked opened as a chest with no ender chest over it.
+- **The way back:** boots that mark the way showed their holder, after sixteen blocks walked, pale lights along the
+  line walked a third of a block over the ground and a brighter one running along them, none within two blocks of
+  their feet, and showed the player beside the way none. The boots taken off, no light more. One set off by a sneak
+  was paid for, marked the way, and marked nothing after its holder died.
+- **A plugin that will not have it:** the calf went on growing and nothing was shown; nothing opened, no screen was
+  sent and nothing was shown. Both had been paid for (the limit above).
+- **Whoever is denied one of the three permissions** keeps nothing young, gets no ender chest and has no way
+  marked, and pays nothing.
+- **Beside WorldGuard and beside GriefPrevention:** a stranger's click on a calf in guarded ground kept nothing
+  young, cost nothing and announced nothing, and the guard said its own line; outside it the calf was kept. The
+  stranger's own ender chest opened in the guarded ground, as an ender chest placed there would for them.
+
+The whole kit on that build: 462 of 462 on files, SQLite and MySQL, storage passed on all three, 66 of 66 beside
+WorldGuard and 63 of 63 beside GriefPrevention; the unit tier (1,309 run) and the slow tier (56 run) with no
+failure.
+
+Not seen anywhere: what any of it looks like on a real screen; a trail in the saddle, in a boat, through a fall or
+across worlds; a trail that runs out by its time (unit tests hold these, but for the change of world).
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

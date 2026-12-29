@@ -123,6 +123,22 @@ class MoreVerbsTest {
         /** The colour each creature that can be dyed has now, and whether another plugin lets a dyeing pass. */
         final Map<LivingEntity, String> coloured = new HashMap<>();
         boolean dyes = true;
+        /** Which young creatures there are and whether each is kept young now; whether another plugin lets a keeping pass; whether the ender chest opens. */
+        final Map<LivingEntity, Boolean> young = new HashMap<>();
+        boolean keeps = true, stashes = true, borne;
+        @Override public boolean keepable(Player by, LivingEntity body, String way) {
+            Boolean kept = young.get(body);
+            return kept != null && switch (way) { case "young" -> !kept; case "grow" -> kept; default -> true; };
+        }
+        @Override public Boolean keep(Player by, LivingEntity body) {
+            if (!keeps) return null;
+            boolean keep = !young.get(body);
+            young.put(body, keep); f.did.add("keep " + body + " " + (keep ? "young" : "growing"));
+            return keep;
+        }
+        @Override public boolean stash(Player player) { if (stashes) f.did.add("stash " + player); return stashes; }
+        @Override public boolean borne(Player player) { return borne; }
+        @Override public void crumb(Player viewer, Location at, boolean bright) { f.did.add((bright ? "bright " : "crumb ") + Fixture.show(at)); }
         @Override public boolean dyeable(Player by, LivingEntity body, String colour) { return coloured.containsKey(body) && !coloured.get(body).equals(colour); }
         @Override public boolean dye(Player by, LivingEntity body, String colour) { if (dyes) { coloured.put(body, colour); f.did.add("dye " + body + " " + colour); } return dyes; }
         /** Whether the ground is fit to wake on and the bearer stands on it. */
@@ -589,7 +605,10 @@ class MoreVerbsTest {
             f.did.clear();
             shown.ticks(3);
             assertEquals(List.of("cue SKY", "sky Bearer 400", "sky Bearer 23800", "sky Bearer 23200"), f.did);
+            // A death another plugin calls off leaves the sky they had (a review of round 21).
             shown.bonds.ended(body.player);
+            assertEquals("sky Bearer 23200", f.did.getLast());
+            shown.bonds.elsewhere(body.player);
             assertEquals("sky Bearer null", f.did.getLast(), "another world has another sky");
             assertFalse(shown.bonds.skied(body.player));
 
@@ -803,6 +822,23 @@ class MoreVerbsTest {
             assertFalse(shown.bonds.lit(body.player));
             assertEquals(List.of(), f.asked, "nothing in the world changes, so nobody is asked");
             assertEquals(0, f.count("Bearer.sendBlockChange"));
+
+            // A review of round 21: a death another plugin calls off leaves the light they had; one that takes place,
+            // or another world, ends it and takes its block back.
+            act(f, "lantern", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "12", "10").commit().run();
+            shown.ticks(1);
+            assertTrue(shown.bonds.lit(body.player));
+            shown.bonds.ended(body.player);
+            assertTrue(shown.bonds.lit(body.player), "whoever lives on keeps their light");
+            f.did.clear();
+            shown.bonds.died(body.player);
+            assertFalse(shown.bonds.lit(body.player));
+            f.sees("real Bearer @6,65,0");
+            act(f, "lantern", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "12", "10").commit().run();
+            shown.ticks(1);
+            shown.bonds.elsewhere(body.player);
+            assertFalse(shown.bonds.lit(body.player));
+            f.did.clear();
 
             // Kept for as long as the item is worn, and gone when it comes off or its wearer leaves.
             f.did.clear();
@@ -1893,10 +1929,289 @@ class MoreVerbsTest {
                     "Lantern Bearer", "Bloomwalk", "Hawk's Eye", "Noonday Helm", "Parting Shot", "Borrowed Nature", "Family Air",
                     "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye", "Hunter's Bearing", "Thin Walls",
                     "Goat Path", "Held Breath", "Journeyman's Bench", "Crow's Nest", "Farrier's Eye", "Cold Hearth",
-                    "Tocsin", "Nightcap", "Wayside Seat",
+                    "Tocsin", "Nightcap", "Wayside Seat", "Springkeeper", "Deep Pockets", "Ariadne's Thread",
                     "Dew Step", "Shepherd's Mark", "Wayfarer's Rest"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
+        }
+    }
+    /**
+     * Round 21. A young creature is kept young, or grows on again, only where the game's golden dandelion would do that
+     * in a hand, only for a creature the holder may tend, and by the way the ability names.
+     */
+    @Test void aYoungCreatureIsKeptYoungOrGrowsOnOnlyWhereTheGamesFlowerWould() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var keep = f.registry.verbs().get("keep");
+            assertEquals(java.util.Set.of(Sense.Reach.MET), keep.skill().reaches());
+            assertEquals("keeps it young if it is young, or lets it grow up again if it was kept so", keep.says(List.of("either"), false, false));
+            assertEquals("keeps it young, if it is young and growing", keep.says(List.of("young"), false, false));
+            assertEquals("lets it grow up again, if it was kept young", keep.says(List.of("grow"), false, false));
+            assertEquals("Dandelion Touch", keep.noun(List.of("either")));
+            assertEquals("Lasting Youth", keep.noun(List.of("young")));
+            assertEquals("Growing Season", keep.noun(List.of("grow")));
+            assertEquals(List.of("either"), keep.skill().settled(List.of("sideways")), "a way there is not is the first");
+            assertFalse(keep.skill().keeps() || keep.skill().show());
+            assertTrue(keep.once(), "a second in the same ability would undo the first, which would have been paid for");
+
+            var calf = f.creature("calf", Cow.class, EntityType.COW, 2, 0, "isValid", true, "getLocation", new Location(f.world, 2, 64, 0), "getHeight", 0.7);
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 2, 0, "isValid", true);
+            var other = f.player("Other", 2, 0, "isValid", true);
+            shown.young.put(calf, false);
+
+            assertNull(act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), cow, Sense.Reach.MET, "either"), "grown: nothing the flower would do");
+            assertNull(act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), other, Sense.Reach.MET, "either"), "never a player");
+            assertNull(act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "grow"), "it grows already: nothing to let go");
+            assertEquals(List.of(), f.asked, "and nobody is asked about what would not be done anyway");
+
+            var act = act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "young");
+            assertEquals(40, act.ticks());
+            assertEquals(List.of("tend"), f.asked, "asked about as a helping hand");
+            assertEquals(List.of(), f.did, "nothing changes before the act is carried out");
+            act.commit().run();
+            assertEquals(List.of("keep calf young", "cue KEPT_YOUNG"), f.did);
+            f.did.clear(); f.asked.clear();
+            assertNull(act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "young"), "kept young already: nothing is spent");
+            act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "grow").commit().run();
+            assertEquals(List.of("keep calf growing", "cue GROWS_ON"), f.did);
+            f.did.clear();
+
+            // Either way: what it is not now.
+            act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "either").commit().run();
+            act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "either").commit().run();
+            assertEquals(List.of("keep calf young", "cue KEPT_YOUNG", "keep calf growing", "cue GROWS_ON"), f.did);
+            f.did.clear(); f.asked.clear();
+
+            // Somebody else's herd is left as it is.
+            f.allow = false;
+            assertNull(act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "either"));
+            assertEquals(List.of("tend"), f.asked);
+            f.allow = true; f.asked.clear();
+
+            // It grew up between the weighing and the doing: nothing is done or shown.
+            act = act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "young");
+            shown.young.remove(calf);
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            shown.young.put(calf, false);
+
+            // Another plugin would not have it kept: nothing is shown and it grows as before.
+            act = act(f, "keep", body.player, AbilityTrigger.ON_ENTITY_INSPECT, thing(2, 0), calf, Sense.Reach.MET, "young");
+            shown.keeps = false;
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            assertFalse(shown.young.get(calf));
+        }
+    }
+
+    /** Round 21. The holder's own ender chest opens only when asked for by a click, before free eyes, and nobody is asked about it. */
+    @Test void theEnderChestOpensOnlyWhenAskedByAClickAndOnlyBeforeFreeEyes() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var stash = f.registry.verbs().get("stash");
+            assertEquals(java.util.Set.of(Sense.Reach.ASKED), stash.skill().reaches());
+            var holder = new Sense.Place(Sense.Origin.HOLDER, List.of());
+            assertTrue(stash.skill().can(holder, AbilityTrigger.ON_BLOCK_INSPECT));
+            assertTrue(stash.skill().can(holder, AbilityTrigger.ON_ENTITY_INSPECT));
+            for (var unasked : List.of(AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_SNEAK, AbilityTrigger.ON_JUMP, AbilityTrigger.ON_WORLD_SCAN, Sense.WORN))
+                assertFalse(stash.skill().can(holder, unasked), "never by itself: " + unasked);
+            assertEquals("opens your ender chest wherever you stand", stash.says(List.of(), false, false));
+            assertEquals("Ender Pocket", stash.noun(List.of()));
+            assertEquals(List.of(), stash.skill().dials());
+            assertFalse(stash.skill().keeps() || stash.skill().show());
+            assertTrue(stash.once());
+
+            var act = act(f, "stash", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED);
+            assertEquals(200, act.ticks());
+            assertEquals(List.of(), f.did, "nothing opens before the act is carried out");
+            act.commit().run();
+            assertEquals(List.of("stash Bearer", "cue STASHED"), f.did);
+            assertEquals(List.of(), f.asked, "their own chest and nobody's ground: nobody is asked");
+            f.did.clear();
+
+            assertNull(act(f, "stash", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER), "not by itself");
+            shown.free = false;
+            assertNull(act(f, "stash", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED), "something is open before them already");
+            shown.free = true;
+
+            // Free when it was weighed and not when it is done: nothing opens over what they have open.
+            act = act(f, "stash", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED);
+            shown.free = false;
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+            shown.free = true;
+
+            // Another plugin would not have the chest opened: nothing is shown to have opened.
+            act = act(f, "stash", body.player, AbilityTrigger.ON_BLOCK_INSPECT, SELF, body.player, Sense.Reach.ASKED);
+            shown.stashes = false;
+            act.commit().run();
+            assertEquals(List.of(), f.did);
+        }
+    }
+
+    /**
+     * Round 21. The way the holder came is marked behind them for their eyes alone: a crumb every two blocks, no more
+     * than its length allows, the two underfoot not shown, none from further off than can be seen, and one brighter
+     * light that runs back along it. It runs out, and ends with a death, another world and a leaving.
+     */
+    @Test void theWayOneCameIsMarkedBehindThemAndRunsOut() throws Exception {
+        try (var f = new Fixture(); var shown = new Shown(f)) {
+            var body = bearer(f);
+            var trail = f.registry.verbs().get("trail");
+            assertEquals(java.util.Set.of(Sense.Reach.HOLDER), trail.skill().reaches());
+            assertTrue(trail.skill().keeps(), "boots may keep it up for as long as they are worn");
+            assertTrue(trail.once());
+            assertEquals("marks the last 64 blocks of the way you came for 120 s, for your eyes alone", trail.says(List.of("64", "120"), false, false));
+            assertEquals("marks the last 64 blocks of the way you came, for your eyes alone", trail.says(List.of("64", "120"), false, true));
+            assertEquals("Way Back", trail.noun(List.of("64", "120")));
+            assertEquals(List.of("16", "30"), trail.skill().settled(List.of("3", "1")), "no shorter and no briefer than its least");
+
+            var act = act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "16", "60");
+            assertEquals(100 + 60, act.ticks());
+            assertEquals(List.of(), f.did);
+            act.commit().run();
+            assertEquals(List.of("cue TRAIL"), f.did);
+            assertTrue(shown.bonds.trailed(body.player));
+            assertNull(act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "16", "60"), "it is marked already");
+
+            // Twenty blocks east, a block every half second: a crumb every two blocks, and no more than eight for sixteen blocks.
+            for (int step = 1; step <= 20; step++) { body.x = step; shown.ticks(10); }
+            assertEquals(8, shown.bonds.crumbs(body.player));
+            f.did.clear();
+            shown.ticks(10);
+            var lit = f.did.stream().filter(line -> line.startsWith("crumb ") || line.startsWith("bright ")).toList();
+            assertEquals(6, lit.size(), () -> "the two newest are underfoot and are not shown: " + f.did);
+            assertEquals(1, f.count("bright "), "one of them is the brighter");
+            for (int x : List.of(5, 7, 9, 11, 13, 15)) assertEquals(1, f.count("crumb @" + x + ",64,0") + f.count("bright @" + x + ",64,0"), "a light at " + x);
+            assertEquals(0, f.count("crumb @17") + f.count("bright @17") + f.count("crumb @19") + f.count("bright @19") + f.count("crumb @3,") + f.count("bright @3,"));
+            // The brighter one runs back, away from the holder, and begins again by them when it has reached the end.
+            var runs = new ArrayList<Integer>();
+            for (int look = 0; look < 6; look++) {
+                f.did.clear();
+                shown.ticks(10);
+                var bright = f.did.stream().filter(line -> line.startsWith("bright @")).toList();
+                assertEquals(1, bright.size(), () -> "one brighter light each time: " + f.did);
+                runs.add(Integer.parseInt(bright.get(0).substring("bright @".length()).split(",")[0]));
+            }
+            boolean back = false, again = false;
+            for (int look = 1; look < runs.size(); look++) { back |= runs.get(look) < runs.get(look - 1); again |= runs.get(look) > runs.get(look - 1); }
+            assertTrue(back && again, () -> "it runs back and begins again: " + runs);
+            assertEquals(List.of(), f.asked, "shown only, to the holder alone: nobody is asked");
+
+            // A jump leaves no crumb in mid-air; a long fall or flight does not break the line; a ride leaves them as walking does.
+            int had = shown.bonds.crumbs(body.player);
+            shown.afoot = false; body.x = 23;
+            shown.ticks(10);
+            assertEquals(0, f.count("crumb @23") + f.count("bright @23"));
+            body.x = 30;
+            shown.ticks(30);
+            f.did.clear();
+            shown.ticks(10);
+            assertEquals(had, shown.bonds.crumbs(body.player), "still eight, the oldest gone for the newest");
+            body.x = 36; shown.ticks(10); body.x = 40; shown.ticks(10); body.x = 49; shown.ticks(10);
+            f.did.clear();
+            shown.ticks(10);
+            assertEquals(1, f.count("crumb @30,64,0") + f.count("bright @30,64,0"), () -> "the crumb dropped in the air once the last lay far behind: " + f.did);
+            assertEquals(0, f.count("crumb @36") + f.count("bright @36"), "six blocks on in the air: none");
+            shown.borne = true; body.x = 51; shown.ticks(10); body.x = 53; shown.ticks(10); body.x = 55; shown.ticks(10);
+            f.did.clear();
+            shown.ticks(10);
+            assertEquals(1, f.count("crumb @51,64,0") + f.count("bright @51,64,0"), () -> "riding leaves crumbs as walking does: " + f.did);
+            shown.afoot = true; shown.borne = false;
+
+            // It runs out: sixty seconds after it began, and not before.
+            f.did.clear();
+            shown.ticks(1200 - 400 - 5);
+            assertTrue(shown.bonds.trailed(body.player), "five ticks short of its minute it is still there");
+            assertEquals(0, f.count("cue TRAIL_OVER"));
+            shown.ticks(10);
+            f.sees("cue TRAIL_OVER");
+            assertFalse(shown.bonds.trailed(body.player));
+            assertEquals(0, shown.bonds.crumbs(body.player));
+            f.did.clear();
+            body.x = 60;
+            shown.ticks(40);
+            assertEquals(List.of(), f.did, "nothing is shown once it is over");
+
+            // Kept for as long as the item is worn; a long one is not shown from further off than can be seen.
+            var worn = trail.keep(null, body.player, trail.skill().settled(List.of("128", "30")));
+            assertEquals("trail", worn.key());
+            Runnable off = worn.begin().get();
+            assertEquals(List.of("cue TRAIL"), f.did);
+            assertFalse(shown.bonds.trailed(body.player), "one that is kept does not stand in the way of one that runs out");
+            for (int step = 1; step <= 100; step++) { body.x = 60 + step; shown.ticks(10); }
+            assertEquals(50, shown.bonds.crumbs(body.player));
+            f.did.clear();
+            shown.ticks(10);
+            assertEquals(0, f.count("crumb @61,") + f.count("bright @61,"), "a hundred blocks behind: not shown");
+            assertEquals(1, f.count("crumb @129,64,0") + f.count("bright @129,64,0"), "thirty-one blocks behind: shown");
+            assertEquals(0, f.count("crumb @127,") + f.count("bright @127,"), "thirty-three blocks behind: not shown");
+            // A review found the brighter light running on along lights too far off to be shown, and so missing most of
+            // the time on a long way: it runs among those that are shown.
+            for (int look = 0; look < 20; look++) {
+                f.did.clear();
+                shown.ticks(10);
+                assertEquals(1, f.count("bright @"), "one brighter light at every look, however long the way");
+            }
+            // The same review: while an item keeps so much marked, marking as much or less for a time would be paid for and change nothing.
+            assertNull(act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "64", "60"), "the boots keep more marked already");
+            assertNull(act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "128", "60"), "and as much");
+            // Taken far off within half a second (a teleport): nobody went that way, and the way begins again.
+            body.x = 400;
+            shown.ticks(10);
+            assertEquals(1, shown.bonds.crumbs(body.player));
+
+            // A death another plugin calls off changes nothing (a review): whoever lives on has their way still.
+            shown.bonds.ended(body.player);
+            assertEquals(1, shown.bonds.crumbs(body.player));
+            // Whoever dies begins again from where they are next; the item still marks the way.
+            shown.bonds.died(body.player);
+            assertEquals(0, shown.bonds.crumbs(body.player));
+            f.did.clear();
+            shown.ticks(10);
+            assertEquals(1, shown.bonds.crumbs(body.player));
+            assertEquals(0, f.count("cue TRAIL"), "it was never over");
+
+            // Taken off: over at the next tick.
+            off.run();
+            f.did.clear();
+            shown.ticks(1);
+            assertEquals(List.of("cue TRAIL_OVER"), f.did);
+            off.run();
+
+            // Over what a shorter item keeps, a longer way for a time is one: it is done, with no new beginning, and when
+            // it has run out the item's goes on with no end sounded.
+            Runnable shorter = trail.keep(null, body.player, trail.skill().settled(List.of("16", "30"))).begin().get();
+            f.did.clear();
+            assertNull(act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "16", "60"), "no more than the item keeps");
+            assertNull(act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "17", "60"), "a block more is no light more (a second review)");
+            assertNotNull(act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "18", "60"), "two blocks more is one");
+            var longer = act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "64", "60");
+            assertEquals(160, longer.ticks());
+            longer.commit().run();
+            assertEquals(List.of(), f.did, "the way is marked already: only longer");
+            assertTrue(shown.bonds.trailed(body.player));
+            shown.ticks(1210);
+            assertFalse(shown.bonds.trailed(body.player));
+            assertEquals(0, f.count("cue TRAIL_OVER"), "the item's goes on");
+            shorter.run();
+            f.did.clear();
+            shown.ticks(1);
+            assertEquals(List.of("cue TRAIL_OVER"), f.did);
+
+            // One that runs out is not ended by a death that is called off, ends with one that takes place, and leaves
+            // nothing behind when its holder leaves.
+            act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "16", "60").commit().run();
+            shown.bonds.ended(body.player);
+            assertTrue(shown.bonds.trailed(body.player));
+            shown.bonds.died(body.player);
+            assertFalse(shown.bonds.trailed(body.player));
+            act(f, "trail", body.player, AbilityTrigger.ON_SNEAK, SELF, body.player, Sense.Reach.HOLDER, "16", "60").commit().run();
+            shown.bonds.gone(body.player);
+            assertFalse(shown.bonds.trailed(body.player));
+            f.did.clear();
+            shown.ticks(20);
+            assertEquals(List.of(), f.did);
         }
     }
 }

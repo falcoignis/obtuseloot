@@ -837,4 +837,82 @@ final class MoreVerbs {
             return doing(doing, args, () -> bonds.sit(player, count("lasts", args) * 20L));
         }
     }
+    /**
+     * A young creature stays young, or grows on again: what the game's golden dandelion does to one, without one. Only
+     * what the game itself would let a hand with that flower do: a creature that is young, of a kind that can be kept
+     * so, and that keeps it by the game's own means, so it is kept across a restart as the game keeps it. It is asked
+     * about as a creature tended by hand, and announced as the game announces the flower's use, so a plugin that would
+     * not have it is obeyed.
+     */
+    static final class Keep extends Verb {
+        static final List<String> WAYS = List.of("either", "young", "grow");
+        Keep() { super(new Sense.Skill("keep", Set.of(Reach.MET), List.of(Dial.of("way", WAYS)), false, false, false), 40, 0, null); }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return switch (value("way", args)) {
+                case "young" -> "keeps it young, if it is young and growing";
+                case "grow" -> "lets it grow up again, if it was kept young";
+                default -> "keeps it young if it is young, or lets it grow up again if it was kept so";
+            };
+        }
+        @Override public String noun(List<String> args) {
+            return switch (value("way", args)) { case "young" -> "Lasting Youth"; case "grow" -> "Growing Season"; default -> "Dandelion Touch"; };
+        }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            String way = value("way", args);
+            if (bonds == null || !(doing.subject() instanceof LivingEntity body) || body instanceof Player || !bonds.keepable(player, body, way)) return null;
+            if (!may(doing, body, false)) return null;
+            return doing(doing, args, () -> bonds.keep(player, body, way));
+        }
+    }
+
+    /**
+     * The holder's own ender chest opens wherever they stand. It is the game's own chest and the game's own screen:
+     * what is in it is theirs, nothing is made and nothing is lost, and a plugin that would not have a screen opened
+     * is obeyed. Only when they ask for it by a click, as a bench is, since a screen that opens by itself takes the
+     * game out of somebody's hands. No block is touched and nobody's ground is used, so no guard is asked.
+     */
+    static final class Stash extends Verb {
+        Stash() { super(new Sense.Skill("stash", Set.of(Reach.ASKED), List.of(), false, false, false), 200, 0, null); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "opens your ender chest wherever you stand"; }
+        @Override public String noun(List<String> args) { return "Ender Pocket"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || doing.reach() != Reach.ASKED || !bonds.mayBench(player)) return null;
+            return doing(doing, args, () -> bonds.stash(player));
+        }
+    }
+
+    /**
+     * The way the holder came is marked behind them, for their eyes alone: a line of small lights along the last
+     * blocks they walked, with one brighter light that runs back along it, so the way out of a cave or a wood is
+     * there to follow. Shown only. Nothing is set down in the world, nobody else sees it, and it is gone when it
+     * runs out, when the item is taken off, and when its holder dies, changes worlds or leaves.
+     */
+    static final class Trail extends Verb {
+        Trail() {
+            super(new Sense.Skill("trail", Set.of(Reach.HOLDER), List.of(Dial.count("long", 16, 128), Dial.count("lasts", 30, 300)), false, false, true), 100, 1, "lasts");
+        }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            String far = "the last " + count("long", args) + " blocks of the way you came";
+            return kept ? "marks " + far + ", for your eyes alone" : "marks " + far + " for " + seconds(count("lasts", args)) + ", for your eyes alone";
+        }
+        @Override public String noun(List<String> args) { return "Way Back"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            int far = count("long", args);
+            if (bonds == null || player.isDead() || bonds.trailed(player, far)) return null;
+            return doing(doing, args, () -> bonds.trail(player, far, count("lasts", args) * 20L));
+        }
+        @Override public Sense.Kept keep(Stage stage, Player player, List<String> args) {
+            int far = count("long", args);
+            return new Sense.Kept(name(), "trail", far, () -> { var bonds = Bonds.live(); return bonds == null ? () -> { } : bonds.keepTrail(player, far); });
+        }
+    }
 }

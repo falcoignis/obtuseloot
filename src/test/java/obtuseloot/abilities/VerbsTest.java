@@ -177,7 +177,7 @@ class VerbsTest {
         }
         assertTrue(sword.size() >= 6, "a sword's first part: " + sword);
         assertTrue(telling > 240, "and many still find and tell: " + telling);
-        assertEquals(Set.of("give", "hush", "lantern", "reach", "show", "size", "sky", "tint", "vantage"), helmet, "what is worn keeps up what can be kept");
+        assertEquals(Set.of("give", "hush", "lantern", "reach", "show", "size", "sky", "tint", "trail", "vantage"), helmet, "what is worn keeps up what can be kept");
         // A review of round 17 found that an act which is done only on a click (a bench), drawn for another occasion, left
         // a plain reading of the holder alone in its place: an item whose first ability told its holder where they stand,
         // which is never told. Such a reading looks around the holder, as every plain reading of the holder does.

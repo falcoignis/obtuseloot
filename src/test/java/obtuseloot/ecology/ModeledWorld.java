@@ -245,6 +245,8 @@ final class ModeledWorld implements AutoCloseable {
         boolean gliding; long weighedUntil, softUntil, springUntil, floatsFrom; int springs;
         /** What their locator bar shows, and until when. */
         String markedAt; long markedUntil;
+        /** Until when the way they came is marked behind them. */
+        long trailUntil;
         /** Whether something took the harm out of the landing at hand. */
         boolean landedSoftly;
         Player(UUID id, Site site, int number) { this.id = id; this.site = site; this.number = number; }
@@ -818,7 +820,7 @@ final class ModeledWorld implements AutoCloseable {
         player.away = terms.doing.away; player.health = 20; player.resting = false; player.foe = null; player.need = null; player.goal = null;
         player.effects.clear(); player.heldUntil = player.viewUntil = player.safeUntil = player.foeHeldUntil = 0;
         player.gliding = false; player.weighedUntil = player.softUntil = player.springUntil = player.floatsFrom = 0; player.springs = 0;
-        player.markedAt = null;
+        player.markedAt = null; player.trailUntil = 0;
         return true;
     }
     /**
@@ -1092,6 +1094,15 @@ final class ModeledWorld implements AutoCloseable {
             // taken on a click by whoever stands on the ground, and paid for; sitting earns nothing here.
             case "peal", "rest" -> { return null; }
             case "perch" -> { if (aloft(player) || player.gliding) return null; }
+            // Round 21 (2026-12-29). Nothing here is young, so nothing is kept young. The ender chest is opened on a
+            // click and the way is marked, each paid for as a bench or a seat is; neither earns anything here.
+            case "keep" -> { return null; }
+            // A way that is marked is not marked again until it has run out, and a death ends it, as the plugin has it.
+            case "trail" -> {
+                if (tick < player.trailUntil) return null;
+                long until = tick + skill.count("lasts", args) * 20L;
+                commit = () -> player.trailUntil = until;
+            }
             default -> { }
         }
         return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());

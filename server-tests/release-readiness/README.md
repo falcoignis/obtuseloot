@@ -3020,3 +3020,96 @@ with the play run's limit at 3,000 seconds. The whole play run on files took 2,4
 The 442 are the 421 of round 19 and R20-1 to R20-21. The guards runs gained G18 (two checks) and G19 (ten beside
 WorldGuard, three beside GriefPrevention). Nothing failed anywhere, and no line of the plugin's in any server log
 was one the kit does not expect.
+
+## Round 21 (R21-1 to R21-9, R21-10 to R21-15, R21-20 to R21-24 and G20; added 2026-12-29, before their first run)
+
+Three new acts: `keep` (a young creature the holder clicks is kept young, or grows on again), `stash` (asked for by
+a click; the holder's own ender chest opens where they stand) and `trail` (the way the holder came is marked behind
+them with lights only they are shown). They do not exist on the jar from before, so these checks have no control
+run on it.
+
+The probe can now make a young creature and one that is kept young already (`baby`, `kept` on `mob`), make one
+that is not pinned to the world (`loose`; every other creature it makes is pinned), set how many ticks a creature is
+from grown (`age`), and tells of each creature whether it is young, whether it is kept so, how far it is from grown,
+and whether the world may still let go of it. A hoglin it makes does not turn into a zoglin. It lists each use of the game's golden dandelion that the game announced
+(`PlayerToggleEntityAgeLockEvent`: kind, to which state, by whom), refused ones marked, and stands in for a plugin
+that lets nothing be kept young (`unkept`). It tells what lies in each player's ender chest and empties it at every
+`case`. The test players now note where each `dust` and `end_rod` light they are shown is (`motes`).
+
+| check | what it holds |
+| --- | --- |
+| R21-1 | a calf the world could let go of, clicked with the item, is kept young, the world no longer lets go of it, the game's announcement names calf, state and holder, the item rests, the keeping is shown, nobody is told anything |
+| R21-2 | two seconds from grown and kept young, the calf is still young, and as far from grown, three and a half seconds later |
+| R21-3 | touched again by another item it grows on (announced) from the beginning of its youth, as with the flower; and set two seconds from grown it grows up |
+| R21-4 | a grown cow, a young villager, a young zombie, and (by an item that only lets grow) a calf that grows already: nothing changes, nothing is announced, nothing is spent |
+| R21-5 | a calf kept young already is left by an item that only keeps young |
+| R21-6 | where another plugin calls the announcement off, the calf (one the world could let go of) grows as before, the world may still let go of it, and nothing is shown |
+| R21-7 | whoever is denied `obtuseloot.verb.keep` keeps nothing young and pays nothing |
+| R21-8 | a tadpole and a young hoglin are kept young, each announced as the game announces it |
+| R21-9 | the ability's item in one hand and the game's golden dandelion in the other, both hands' clicks sent together: the game uses the flower and the calf is kept young, and the ability does not let it grow again a tick later nor cost anything |
+| R21-10 | a click with the item opens the holder's ender chest before them alone; the item rests and the opening is shown |
+| R21-11 | what is laid in the open screen lies in the holder's own ender chest once it is closed, and nowhere else |
+| R21-12 | the same act in an ability that answers a sneak opens nothing and costs nothing |
+| R21-13 | a click on a chest opens the chest, and the ender chest neither opens over it nor costs anything |
+| R21-14 | where another plugin lets the holder open nothing, nothing opens, no screen is sent and nothing is shown to have opened |
+| R21-15 | whoever is denied `obtuseloot.verb.stash` gets no ender chest and pays nothing |
+| R21-20 | boots that mark the way: after sixteen blocks walked the holder was shown at least six pale lights and a brighter one, and the player beside the way none |
+| R21-21 | every pale light lies on the line walked at a third of a block over the ground, none within two blocks of where the holder stands, and the line begins where they set out |
+| R21-22 | the boots taken off, no light more |
+| R21-23 | one set off by a sneak is paid for, marks the way, and marks nothing after its holder died |
+| R21-24 | whoever is denied `obtuseloot.verb.trail` has no way marked and pays nothing |
+| G20 | beside a guard: a calf in guarded ground clicked by a stranger with the item goes on growing, nothing is spent and nothing announced; outside, the calf is kept young and nobody is told anything; and the stranger's own ender chest opens in the guarded ground as anywhere |
+
+What these cannot show: what any of it looks like on a screen (the test players have none); a trail in the saddle,
+in a boat or through a fall, one beside a worn one, and one that runs out by its time (unit tests only: the
+shortest lasts thirty seconds); a trail over a change of world or a teleport (the teleport by a unit test, the
+change of world by no check at all). As with G16, both guards call off a stranger's click on a farm animal
+themselves, so inside guarded ground the ability is never asked for and G20 does not hold the plugin's own question
+about the calf: unit tests do.
+
+A review read these checks before their first run. It found R21-6 unable to pass and half of R21-1 unable to fail:
+the probe pinned every creature it made to the world, so "the world may still let go of it" was false for every
+calf and "no longer lets go of it" true for every one. The calves of those two checks are now made `loose`, and
+R21-1 first reads that the world could let go of its calf. It found nothing beside R21-6 and R21-14 that showed the
+light they say is not shown is seen at all when the act is done: R21-1 and R21-10 now hold that it is. It found
+G20's first part read as if it held the plugin's question, which it does not (above). The same review found the
+plugin left out what the flower does besides the flag (youth begun again, no second use for two seconds), and that
+the documents were wrong about hoglins, axolotls and tadpoles: R21-3 now holds the youth begun again, R21-4 has a young zombie, and R21-8 and R21-9 were added with the
+fixes. All of it was put right before the first run, so no run of the faulty checks exists.
+
+### 2026-12-29: the first runs
+
+Three reviews had been made and their fixes were in before anything of round 21 was run on a server, so the first
+run of every check above is on the build after all three. No control on an earlier build was run: the checks were
+written before their first run, and the faults the reviews found were put right in code no server had run.
+
+- **First run** (`play-yaml-r21-first-run-of-the-three-new-acts`, the three new scenarios): 21 of 21 and 8 of 8
+  after a restart. R21-6 and R21-14 passed with the act paid for, which is the limit they are there to show: a
+  keeping or an opening that another plugin calls off when the game announces it has been paid for by then.
+- **Beside WorldGuard** (`play-yaml-companions-r21-first-run-beside-WorldGuard`, `guards-found` and
+  `guards-keep`): 6 of 6. G20: the stranger's click on the calf in guarded ground kept nothing young, cost nothing
+  and announced nothing, with "Hey! Sorry, but you can't use that here." in chat from WorldGuard; outside, the calf
+  was kept, announced, and nobody was told anything; the stranger's own ender chest opened in the guarded ground.
+- **Beside GriefPrevention** (`play-yaml-companions-r21-first-run-beside-GriefPrevention`): 7 of 7. G20 the same,
+  with GriefPrevention's "That belongs to OLBeta." for the calf.
+
+### 2026-12-29: the whole kit on the final build of round 21
+
+One build (after the third review; the same one the first runs above were made on), nothing running beside it.
+Between the first and the last file of the play run on files lie 2,566 seconds (round 20's run: 2,481 by the same
+measure), against a limit of 3,000: two or three more rounds of checks will need the limit raised again or the run
+split.
+
+| Run | Result |
+|---|---|
+| play, files | 462 of 462, restart 8 of 8 |
+| storage, files | passed |
+| play, SQLite | 462 of 462, restart 8 of 8 |
+| storage, SQLite | passed |
+| play, MySQL | 462 of 462, restart 8 of 8 |
+| storage, MySQL | passed |
+| guards beside WorldGuard | 66 of 66, restart 8 of 8 |
+| guards beside GriefPrevention | 63 of 63, restart 8 of 8 |
+
+The 462 are the 442 of round 20 and the twenty checks R21-1 to R21-9, R21-10 to R21-15 and R21-20 to R21-24. The
+guards runs gained G20 (three checks each). Nothing failed anywhere.
