@@ -48,7 +48,7 @@ class AskedReachTest {
         // Every act that refuses while one of its own runs, or that a second of could find nothing left to do for, is
         // one of these. A review (2026-12-28) found weight, slide, reach, vantage and gauge missing: an ability that
         // named one of them twice paid for both and had the second alone.
-        assertEquals(Set.of("bench", "hush", "stride", "weight", "slide", "reach", "vantage", "gauge", "douse", "soak", "dye", "camp"),
+        assertEquals(Set.of("bench", "hush", "stride", "weight", "slide", "reach", "vantage", "gauge", "douse", "soak", "dye", "camp", "peal", "rest", "perch"),
                 verbs.all().stream().filter(obtuseloot.abilities.verbs.Verb::once).map(obtuseloot.abilities.verbs.Verb::name).collect(java.util.stream.Collectors.toSet()));
         assertEquals("bench", ModeledWorldMirror.single(verbs, "bench:Field Loom"));
         assertEquals(ModeledWorldMirror.single(verbs, "bench:Field Loom"), ModeledWorldMirror.single(verbs, "bench:Field Stonecutter"), "two benches of different kinds are one screen");

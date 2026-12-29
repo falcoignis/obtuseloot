@@ -766,4 +766,75 @@ final class MoreVerbs {
             return doing(doing, args, () -> bonds.camp(player, place, count("lasts", args) * 1200L));
         }
     }
+
+    /**
+     * The bells near the holder ring: every bell within reach that hangs still, the nearest first and no more than
+     * {@link Bonds#BELLS} at once. Each is asked about as a block the holder would use, as a hand rings a bell by a
+     * click, and is rung the game's own way: villagers who hear it hide, and raiders near it are shown, as when
+     * anybody rings it. Where no bell hangs still nothing is done and nothing is spent.
+     */
+    static final class Peal extends Verb {
+        Peal() { super(new Sense.Skill("peal", Set.of(Reach.HOLDER), List.of(Dial.count("wide", 4, 16)), false, false, false), 60, 5, "wide"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) { return "rings the bells within " + blocks(count("wide", args)) + " of you"; }
+        @Override public String noun(List<String> args) { return "Pealing"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || player.isDead()) return null;
+            var bells = new ArrayList<Block>();
+            for (Block bell : bonds.bells(player, count("wide", args))) if (Ask.use(player, bell)) bells.add(bell);
+            return bells.isEmpty() ? null : doing(doing, args, () -> bonds.peal(player, List.copyOf(bells)));
+        }
+    }
+
+    /**
+     * Sleeplessness is taken off the holder: the game's count of how long they have gone without sleep is put back
+     * by one to three nights, never to below none. It is that count which brings phantoms after three nights, so
+     * they come later or not at all. Whoever has been awake for less than a day has nothing taken off and pays
+     * nothing.
+     */
+    static final class Rest extends Verb {
+        Rest() { super(new Sense.Skill("rest", Set.of(Reach.HOLDER), List.of(Dial.count("nights", 1, 3)), false, false, false), 100, 100, "nights"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            int nights = count("nights", args);
+            return "takes " + nights + (nights == 1 ? " sleepless night" : " sleepless nights") + " off you";
+        }
+        @Override public String noun(List<String> args) { return "Rest"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || bonds.awake(player) < Bonds.NIGHT) return null;
+            return doing(doing, args, () -> bonds.rest(player, count("nights", args)));
+        }
+    }
+
+    /**
+     * The holder sits down where they stand, until they sneak as anybody does to get off a seat, until something
+     * hurts them, or for so many seconds at most. It is only ever done when asked for by a click: nobody is sat down
+     * by a blow or a step, in the middle of whatever they were doing. The seat is the plugin's own, is seen by
+     * nobody and is gone when they rise; they rise where they sat.
+     *
+     * <p>A guard that has a rule of its own for a player who gets onto something is asked that rule first
+     * ({@link Ask#sit}). WorldGuard has one: it has a player off anything they get onto where they may not build and
+     * neither riding nor interacting is allowed, and says so in chat (read in its code after a review, 2026-12-29),
+     * and a seat taken and refused that way would have been paid for. Asked first, such a seat is not begun and costs
+     * nothing.
+     */
+    static final class Perch extends Verb {
+        Perch() { super(new Sense.Skill("perch", Set.of(Reach.ASKED), List.of(Dial.count("lasts", 30, 300)), false, false, false), 40, 1, "lasts"); }
+        @Override public String says(List<String> args, boolean self, boolean kept) {
+            return "sits you down where you stand until you sneak, for " + seconds(count("lasts", args)) + " at most";
+        }
+        @Override public String noun(List<String> args) { return "Seat"; }
+        @Override public boolean once() { return true; }
+        @Override public Sense.Act act(Stage stage, Verb.Doing doing, List<String> args) {
+            var bonds = Bonds.live();
+            Player player = doing.player();
+            if (bonds == null || doing.reach() != Reach.ASKED || !bonds.maySit(player) || stage != null && stage.viewing(player)) return null;
+            if (!Ask.sit(player, player.getLocation())) return null;
+            return doing(doing, args, () -> bonds.sit(player, count("lasts", args) * 20L));
+        }
+    }
 }

@@ -324,6 +324,147 @@ class ServerWardensTest {
         assertFalse(some.mayHarm(actor, creature(Cow.class)), "a blow is");
     }
 
+    /**
+     * A seat is asked about with a guard's own rule for getting onto something and with nothing else: no made-up
+     * click, which a guard would answer by the block underfoot and the thing in hand (a review of round 20).
+     */
+    @Test void aSeatIsAskedAboutOnlyOfAGuardThatHasARuleForIt() {
+        boolean[] seats = {true};
+        hooks.add(hook("Claims", false));
+        hooks.add(new Hook() {
+            @Override public String plugin() { return "Regions"; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { hooked.add("Regions " + kind); return true; }
+            @Override public boolean allowsSeat(Player by, Location at) { hooked.add("Regions seat " + at.getBlockX()); return seats[0]; }
+        });
+        var here = new Location(world, 9, 64, 9);
+        assertTrue(wardens().maySit(actor, here), "a guard that refuses every block has no say about a seat; the one with a rule allows it");
+        seats[0] = false;
+        assertFalse(wardens().maySit(actor, here));
+        assertEquals(List.of("Regions seat 9", "Regions seat 9"), hooked, "asked each time, and of nobody about a block");
+        assertEquals(List.of(), names(), "and no event is made up for it");
+        bypass = true;
+        assertTrue(wardens().maySit(actor, here), "whoever passes every guard of ours is not asked about");
+        bypass = false; useHooks = false;
+        assertTrue(wardens().maySit(actor, here), "with the hooks off nobody can be asked: the game's own announcement of the seating is all there is");
+        useHooks = true;
+        assertFalse(wardens().maySit(actor, null));
+        assertFalse(wardens().maySit(null, here));
+        // A guard that cannot be asked is named once and does not refuse.
+        hooks.clear(); wardens = null; hooked.clear();
+        hooks.add(new Hook() {
+            @Override public String plugin() { return "Broken"; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { return true; }
+            @Override public boolean allowsSeat(Player by, Location at) throws Exception { throw new NoSuchMethodException("gone"); }
+        });
+        assertTrue(wardens().maySit(actor, here));
+        assertEquals(List.of(), wardens().hooks());
+        assertEquals(1, logged.size(), logged.toString());
+        // A guard that can no longer be asked about seats and can about everything else stays, and says so once (a third review of round 20).
+        hooks.clear(); wardens = null; hooked.clear(); logged.clear();
+        boolean[] failing = {true};
+        hooks.add(new Hook() {
+            @Override public String plugin() { return "Half"; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { hooked.add("Half " + kind); return true; }
+            @Override public boolean allowsSeat(Player by, Location at) throws Unasked {
+                if (!failing[0]) return true;
+                failing[0] = false; throw new Unasked(new IllegalStateException("its platform is gone"));
+            }
+        });
+        assertTrue(wardens().maySit(actor, here), "it does not refuse");
+        assertTrue(wardens().maySit(actor, here));
+        assertEquals(List.of("Half"), wardens().hooks(), "and is still asked about blocks and creatures");
+        assertEquals(1, logged.size(), logged.toString());
+        assertTrue(logged.getFirst().contains("seat"), logged.toString());
+    }
+
+    /** WorldGuard's plugin object with the one more method its seat question needs. */
+    public static final class Seats {
+        final Regions regions = new Regions();
+        public Query createProtectionQuery() { return new Query(regions); }
+        public com.sk89q.worldguard.LocalPlayer wrapPlayer(Player player) {
+            return new com.sk89q.worldguard.LocalPlayer() {
+                @Override public com.sk89q.worldedit.world.World getWorld() { return () -> "world"; }
+                @Override public String getName() { return "Actor"; }
+            };
+        }
+    }
+
+    /**
+     * The question itself, run against stand-ins that have WorldGuard's names and shapes (src/test/java/com/sk89q):
+     * what is asked, in which order, about which place, and what each answer comes to. What WorldGuard's own two
+     * listeners do with a seating was read in its code (7.0.19) and is what the order here follows; a third review of
+     * round 20 found that nothing ran this question in a unit test, and that a world with its regions switched off
+     * refused every seat.
+     */
+    @Test void worldGuardIsAskedAboutASeatAsItsOwnListenersAskAboutOne() throws Exception {
+        var asked = new ArrayList<String>();
+        boolean[] passes = {false}, builds = {true}, enters = {true};
+        var ofWorld = new com.sk89q.worldguard.config.WorldConfiguration();
+        var settings = new com.sk89q.worldguard.config.ConfigurationManager() {
+            @Override public com.sk89q.worldguard.config.WorldConfiguration get(com.sk89q.worldedit.world.World of) { asked.add("regions on"); return ofWorld; }
+        };
+        var query = new com.sk89q.worldguard.protection.regions.RegionQuery() {
+            private String said(String what, com.sk89q.worldedit.util.Location at, com.sk89q.worldguard.protection.flags.StateFlag[] flags) {
+                var names = new ArrayList<String>();
+                for (var flag : flags) names.add(flag.getName());
+                return what + " " + String.join(" or ", names) + " at " + at.x() + " " + at.y() + " " + at.z();
+            }
+            @Override public boolean testBuild(com.sk89q.worldedit.util.Location at, com.sk89q.worldguard.LocalPlayer player,
+                    com.sk89q.worldguard.protection.flags.StateFlag... flags) { asked.add(said("build or", at, flags)); return builds[0]; }
+            @Override public boolean testState(com.sk89q.worldedit.util.Location at, com.sk89q.worldguard.LocalPlayer player,
+                    com.sk89q.worldguard.protection.flags.StateFlag... flags) { asked.add(said("state", at, flags)); return enters[0]; }
+        };
+        var platform = new com.sk89q.worldguard.internal.platform.WorldGuardPlatform() {
+            @Override public com.sk89q.worldguard.config.ConfigurationManager getGlobalStateManager() { return settings; }
+            @Override public com.sk89q.worldguard.session.SessionManager getSessionManager() { return (player, in) -> { asked.add("passes everything"); return passes[0]; }; }
+            @Override public com.sk89q.worldguard.protection.regions.RegionContainer getRegionContainer() {
+                return new com.sk89q.worldguard.protection.regions.RegionContainer() {
+                    @Override public com.sk89q.worldguard.protection.regions.RegionQuery createQuery() { return query; }
+                };
+            }
+        };
+        com.sk89q.worldguard.WorldGuard.platform = platform;
+        try {
+            var hook = Hook.worldGuard(new Seats());
+            assertNull(hook.unasked(), "this WorldGuard has what the question needs");
+            var named = fake(World.class, "named world", "getName", "world");
+            var here = new Location(named, 9.5, 64, -2.5);
+            String build = "build or ride or interact at 9.5 64.0 -2.5", entry = "state entry at 9.5 64.0 -2.5";
+            assertTrue(hook.allowsSeat(actor, here));
+            assertEquals(List.of("regions on", "passes everything", build, entry), asked, "asked of the place of the seat, in the listeners' order");
+            asked.clear(); builds[0] = false;
+            assertFalse(hook.allowsSeat(actor, here), "may not build there and neither riding nor interacting is allowed");
+            assertEquals(List.of("regions on", "passes everything", build), asked);
+            asked.clear(); builds[0] = true; enters[0] = false;
+            assertFalse(hook.allowsSeat(actor, here), "may not enter there: its watch on moving would call the seating off");
+            settings.usePlayerMove = false;
+            asked.clear();
+            assertTrue(hook.allowsSeat(actor, here), "with that watch switched off nothing calls it off");
+            assertEquals(List.of("regions on", "passes everything", build), asked);
+            settings.usePlayerMove = true;
+            asked.clear(); passes[0] = true; builds[0] = false;
+            assertTrue(hook.allowsSeat(actor, here), "whoever it lets pass everything");
+            assertEquals(List.of("regions on", "passes everything"), asked);
+            asked.clear(); passes[0] = false; ofWorld.useRegions = false;
+            assertTrue(hook.allowsSeat(actor, here), "where the world's regions are switched off it guards nothing, though the same question would say no");
+            assertEquals(List.of("regions on"), asked);
+            ofWorld.useRegions = true; builds[0] = true; enters[0] = true;
+            // A failure when asked: this one question is given up and the rest of the hook is as it was.
+            com.sk89q.worldguard.WorldGuard.platform = null;
+            assertThrows(Hook.Unasked.class, () -> hook.allowsSeat(actor, here));
+            com.sk89q.worldguard.WorldGuard.platform = platform;
+            asked.clear();
+            assertTrue(hook.allowsSeat(actor, here));
+            assertEquals(List.of(), asked, "not asked again");
+            assertNotNull(hook.unasked());
+            assertTrue(hook.allows(Kind.USE, actor, block(5, 0), null));
+        } finally { com.sk89q.worldguard.WorldGuard.platform = null; }
+        // Another version, without the plugin's method for it: its seats are not asked about, and the start says so.
+        var old = Hook.worldGuard(new Regions());
+        assertNotNull(old.unasked());
+        assertTrue(old.allowsSeat(actor, new Location(world, 9.5, 64, -2.5)));
+    }
+
     @Test void aClaimPluginThatThrowsIsNamedOnceAndNotAskedAgainWhileEverythingElseCarriesOn() {
         hooks.add(new Hook() {
             @Override public String plugin() { return "Broken"; }
@@ -547,6 +688,9 @@ class ServerWardensTest {
         assertFalse(hook.allows(Kind.BUILD, actor, stone, null));
         assertTrue(hook.allows(Kind.USE, actor, stone, null), "a door or a button: nothing is answered here, the question by event gets GriefPrevention's own answer");
         assertFalse(hook.allows(Kind.USE, actor, chest, null), "what holds things");
+        var bell = fake(Block.class, "bell", "getLocation", (Supplier<?>) () -> new Location(world, 7, 64, 0), "getState", (Supplier<?>) () -> null, "getType", (Supplier<?>) () -> Material.BELL);
+        assertFalse(hook.allows(Kind.USE, actor, bell, null), "a bell is rung with the trust for chests, as GriefPrevention has it for a hand, and asked here it tells the player nothing");
+        assertEquals("Inventory", claim.asked.removeLast());
         assertFalse(hook.allows(Kind.TEND, actor, null, cow));
         assertFalse(hook.allows(Kind.HARM, actor, null, cow));
         assertEquals(List.of("Build", "Inventory", "Inventory", "Inventory"), claim.asked);
@@ -645,9 +789,11 @@ class ServerWardensTest {
         assertEquals(List.of("WorldGuard"), started.hooks());
         assertEquals(1, registered.size());
         assertInstanceOf(Questions.class, registered.getFirst());
-        assertEquals(2, logged.size(), logged.toString());
+        assertEquals(3, logged.size(), logged.toString());
         assertTrue(logged.get(0).startsWith("INFO WorldGuard found"), logged.get(0));
-        assertTrue(logged.get(1).startsWith("WARNING GriefPrevention is installed but could not be asked directly"), logged.get(1));
+        assertTrue(logged.get(1).startsWith("WARNING WorldGuard cannot be asked about its rules for whoever gets onto something"),
+                "this stand-in has not what the seat question needs, and the start says so: " + logged.get(1));
+        assertTrue(logged.get(2).startsWith("WARNING GriefPrevention is installed but could not be asked directly"), logged.get(2));
         regions.allow = false;
         assertFalse(started.mayUse(actor, block(5, 0)));
         assertEquals(List.of("interact"), regions.asked);

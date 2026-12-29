@@ -1486,6 +1486,11 @@ public final class Stage implements Listener {
             case CAMPED -> new Look(Particle.CAMPFIRE_COSY_SMOKE, "column", Sound.BLOCK_CAMPFIRE_CRACKLE, 1.0f);
             case CAMP_OVER -> new Look(Particle.SMOKE, "column", Sound.BLOCK_CAMPFIRE_CRACKLE, 0.6f);
             case WOKE -> new Look(Particle.END_ROD, "ring", Sound.BLOCK_CAMPFIRE_CRACKLE, 1.4f);
+            // The bells sound for themselves; whoever was the cause has notes about them.
+            case PEALED -> new Look(Particle.NOTE, "halo", Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f);
+            case RESTED -> new Look(Particle.WHITE_ASH, "column", Sound.BLOCK_WOOL_FALL, 0.6f);
+            case SEATED -> new Look(Particle.POOF, "ring", Sound.BLOCK_WOOL_PLACE, 0.9f);
+            case ROSE -> new Look(Particle.POOF, "ring", Sound.BLOCK_WOOL_BREAK, 1.1f);
         };
     }
     /** The border each player is shown in place of the world's while the edges of their sight are red. */
@@ -1761,6 +1766,40 @@ public final class Stage implements Listener {
                 fire.getWorld().spawnParticle(Particle.LARGE_SMOKE, fire.getLocation().add(0.5, 0.4, 0.5), 4, 0.2, 0.2, 0.2, 0.01);
                 return true;
             }
+            @Override public List<Block> bells(Player player, int wide) {
+                var here = player.getLocation();
+                var world = here.getWorld();
+                int x = here.getBlockX(), y = here.getBlockY(), z = here.getBlockZ();
+                var found = new ArrayList<Block>();
+                // Asked of the chunks' own lists of such blocks, and never of ground that is not there.
+                for (int cx = (x - wide) >> 4; cx <= (x + wide) >> 4; cx++) for (int cz = (z - wide) >> 4; cz <= (z + wide) >> 4; cz++) {
+                    if (!world.isChunkLoaded(cx, cz)) continue;
+                    for (var state : world.getChunkAt(cx, cz).getTileEntities(block -> block.getType() == Material.BELL, false)) {
+                        Block bell = state.getBlock();
+                        if (Math.abs(bell.getX() - x) > wide || Math.abs(bell.getY() - y) > wide || Math.abs(bell.getZ() - z) > wide) continue;
+                        // One that swings already is being rung.
+                        if (state instanceof org.bukkit.block.Bell hung && !hung.isShaking()) found.add(bell);
+                    }
+                }
+                found.sort(java.util.Comparator.comparingDouble(block -> block.getLocation().add(0.5, 0.5, 0.5).distanceSquared(here)));
+                return found.size() > Bonds.BELLS ? List.copyOf(found.subList(0, Bonds.BELLS)) : found;
+            }
+            @Override public boolean ring(Player player, Block bell) {
+                // The game's own ringing, which announces itself (BellRingEvent) and is called off where a plugin says so.
+                return bell.getType() == Material.BELL && bell.getState(false) instanceof org.bukkit.block.Bell hung && hung.ring(player);
+            }
+            @Override public int awake(Player player) { return player.getStatistic(org.bukkit.Statistic.TIME_SINCE_REST); }
+            @Override public void rested(Player player, int awake) { player.setStatistic(org.bukkit.Statistic.TIME_SINCE_REST, Math.max(0, awake)); }
+            @Override public Entity seat(Player player) {
+                var at = player.getLocation();
+                // Nothing to see, nothing to hit and nothing to save: it carries whoever sits and is gone when they rise.
+                var seat = at.getWorld().spawn(at, org.bukkit.entity.BlockDisplay.class, made -> { made.setPersistent(false); made.setInvulnerable(true); made.setGravity(false); });
+                if (!seat.isValid() || !seat.addPassenger(player)) { seat.remove(); return null; }
+                return seat;
+            }
+            @Override public boolean upright(Player player) { return player.getPose() == org.bukkit.entity.Pose.STANDING && !player.isInWater(); }
+            @Override public boolean seated(Player player, Entity seat) { return seat.isValid() && seat.equals(player.getVehicle()); }
+            @Override public void unseat(Entity seat) { seat.remove(); }
             @Override public List<Block> dry(Player player, int wide) {
                 var here = player.getLocation();
                 var world = here.getWorld();

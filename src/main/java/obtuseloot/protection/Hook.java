@@ -34,6 +34,80 @@ interface Hook {
     default boolean allowsBreaking(Player actor, Block block) throws Exception { return allows(ArtifactActEvent.Kind.BUILD, actor, block, null); }
 
     /**
+     * A seat of the plugin's own taken at that place. True for a plugin with no rule about getting onto things.
+     * {@link Unasked} means this one question cannot be put any more and the others can: the hook stays.
+     */
+    default boolean allowsSeat(Player actor, Location at) throws Exception { return true; }
+
+    /** What of this plugin's rules cannot be asked about, in words for the log; null when all of them can. */
+    default String unasked() { return null; }
+
+    /** One question failed and is not put again; the rest of the hook is as good as before. */
+    final class Unasked extends Exception {
+        Unasked(Throwable cause) { super(cause); }
+    }
+
+    /** A question about a seat, where a plugin has one. */
+    interface Seat { boolean allows(Player actor, Location at) throws Exception; }
+
+    /**
+     * WorldGuard's own rules for a player who gets onto anything, asked as its two listeners for it ask them
+     * (read in 7.0.19 after three reviews, 2026-12-29). Where the world's regions are switched off nothing is
+     * guarded and anybody may. Somebody it lets pass everything passes. Anybody else may where they may build, or
+     * where riding or interacting is allowed, and nowhere that either is denied
+     * ({@code RegionProtectionListener.onEntityMount}); and, unless WorldGuard's own watch on moving is switched off,
+     * only where they may enter ({@code PlayerMoveListener.onEntityMount}, which counts getting onto something as a
+     * move to where it is). Asked of the place the seat will be at. WorldGuard calls off a seating that fails
+     * either and tells the player in chat, so the plugin asks first and begins no seat there.
+     *
+     * <p>Not mirrored: whoever WorldGuard takes for another plugin's made-up player passes there and is asked like
+     * anybody here. No such player clicks with an item.
+     *
+     * <p>Null where this WorldGuard has not these classes, methods and fields: its seats are then not asked about.
+     */
+    private static Seat worldGuardSeat(Object plugin) {
+        try {
+            ClassLoader its = plugin.getClass().getClassLoader();
+            Class<?> worldGuard = Class.forName("com.sk89q.worldguard.WorldGuard", true, its);
+            Class<?> platformType = Class.forName("com.sk89q.worldguard.internal.platform.WorldGuardPlatform", true, its);
+            Class<?> localPlayer = Class.forName("com.sk89q.worldguard.LocalPlayer", true, its);
+            Class<?> stateFlag = Class.forName("com.sk89q.worldguard.protection.flags.StateFlag", true, its);
+            Class<?> flags = Class.forName("com.sk89q.worldguard.protection.flags.Flags", true, its);
+            Class<?> place = Class.forName("com.sk89q.worldedit.util.Location", true, its);
+            Class<?> worldType = Class.forName("com.sk89q.worldedit.world.World", true, its);
+            Class<?> adapter = Class.forName("com.sk89q.worldedit.bukkit.BukkitAdapter", true, its);
+            Class<?> settingsType = Class.forName("com.sk89q.worldguard.config.ConfigurationManager", true, its);
+            Class<?> queryType = Class.forName("com.sk89q.worldguard.protection.regions.RegionQuery", true, its);
+            Method wrap = plugin.getClass().getMethod("wrapPlayer", Player.class);
+            Method adapt = adapter.getMethod("adapt", Location.class), adaptWorld = adapter.getMethod("adapt", org.bukkit.World.class);
+            Method instance = worldGuard.getMethod("getInstance"), platform = worldGuard.getMethod("getPlatform");
+            Method container = platformType.getMethod("getRegionContainer"), sessions = platformType.getMethod("getSessionManager");
+            Method settings = platformType.getMethod("getGlobalStateManager"), ofWorld = settingsType.getMethod("get", worldType);
+            Field watchesMoves = settingsType.getField("usePlayerMove");
+            Field regions = Class.forName("com.sk89q.worldguard.config.WorldConfiguration", true, its).getField("useRegions");
+            Method createQuery = Class.forName("com.sk89q.worldguard.protection.regions.RegionContainer", true, its).getMethod("createQuery");
+            Method testBuild = queryType.getMethod("testBuild", place, localPlayer, stateFlag.arrayType());
+            Method testState = queryType.getMethod("testState", place, localPlayer, stateFlag.arrayType());
+            Method hasBypass = Class.forName("com.sk89q.worldguard.session.SessionManager", true, its).getMethod("hasBypass", localPlayer, worldType);
+            Method world = localPlayer.getMethod("getWorld");
+            Object rideOrInteract = java.lang.reflect.Array.newInstance(stateFlag, 2), entry = java.lang.reflect.Array.newInstance(stateFlag, 1);
+            java.lang.reflect.Array.set(rideOrInteract, 0, flags.getField("RIDE").get(null));
+            java.lang.reflect.Array.set(rideOrInteract, 1, flags.getField("INTERACT").get(null));
+            java.lang.reflect.Array.set(entry, 0, flags.getField("ENTRY").get(null));
+            if (watchesMoves.getType() != boolean.class || regions.getType() != boolean.class) return null;
+            return (actor, at) -> {
+                Object now = platform.invoke(instance.invoke(null)), set = settings.invoke(now);
+                if (!regions.getBoolean(ofWorld.invoke(set, adaptWorld.invoke(null, at.getWorld())))) return true;
+                Object local = wrap.invoke(plugin, actor);
+                if ((boolean) hasBypass.invoke(sessions.invoke(now), local, world.invoke(local))) return true;
+                Object query = createQuery.invoke(container.invoke(now)), where = adapt.invoke(null, at);
+                return (boolean) testBuild.invoke(query, where, local, rideOrInteract)
+                        && (!watchesMoves.getBoolean(set) || (boolean) testState.invoke(query, where, local, entry));
+            };
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError missing) { return null; }
+    }
+
+    /**
      * WorldGuard's own way to ask whether a player may do something, without doing it and without a message to the
      * player. {@code plugin} is its plugin instance. There is no such question for arriving somewhere.
      */
@@ -45,8 +119,16 @@ interface Hook {
         Method interact = type.getMethod("testBlockInteract", Object.class, Block.class);
         Method tend = type.getMethod("testEntityInteract", Object.class, Entity.class);
         Method harm = type.getMethod("testEntityDamage", Object.class, Entity.class);
+        Seat[] seat = { worldGuardSeat(plugin) };
         return new Hook() {
             @Override public String plugin() { return "WorldGuard"; }
+            @Override public String unasked() { return seat[0] == null ? "its rules for whoever gets onto something" : null; }
+            @Override public boolean allowsSeat(Player actor, Location at) throws Unasked {
+                Seat asked = seat[0];
+                if (asked == null) return true;
+                try { return asked.allows(actor, at); }
+                catch (Exception | LinkageError failure) { seat[0] = null; throw new Unasked(failure); }
+            }
             @Override public boolean allows(ArtifactActEvent.Kind kind, Player actor, Block block, Entity entity) throws Exception {
                 return switch (kind) {
                     case BUILD -> block == null || (boolean) place.invoke(query, actor, block.getLocation(), block.getType());
@@ -106,7 +188,10 @@ interface Hook {
                     // What holds things is opened with the trust for chests. Doors, gates, buttons and levers each follow a
                     // setting of GriefPrevention's own (wooden doors are open to everybody as it ships), so nothing is
                     // answered for them here: the question by event that follows gets GriefPrevention's own answer.
-                    case USE -> block != null && block.getState() instanceof Container ? inventory : null;
+                    // A bell is rung with the same trust, by GriefPrevention's own rule for a hand (read in its code
+                    // after a review, 2026-12-29). Asked here it says nothing; asked by event it would write its
+                    // refusal to the player in chat, once for every bell an ability would ring and again at every try.
+                    case USE -> block != null && (block.getState() instanceof Container || block.getType() == Material.BELL) ? inventory : null;
                     // Help for another player is no matter for the claim they happen to stand in.
                     case TEND -> entity instanceof Player ? null : inventory;
                     case HARM -> entity instanceof Player || entity instanceof Enemy ? null : inventory;

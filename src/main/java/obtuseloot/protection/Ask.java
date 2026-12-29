@@ -26,6 +26,8 @@ public final class Ask {
     public static boolean tend(Player actor, Entity creature) { return heard(Wardens.get().mayTend(actor, creature)); }
     public static boolean harm(Player actor, Entity target) { return heard(Wardens.get().mayHarm(actor, target)); }
     public static boolean enter(Player actor, Location place) { return heard(Wardens.get().mayEnter(actor, place)); }
+    /** A seat taken at a place: see {@link Wardens#maySit}. */
+    public static boolean sit(Player actor, Location place) { return heard(Wardens.get().maySit(actor, place)); }
 
     private static boolean heard(boolean allowed) {
         if (!allowed) REFUSED.set(true);

@@ -44,7 +44,7 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED, SOAKED, DYED, CAMPED, CAMP_OVER, WOKE }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED, SOAKED, DYED, CAMPED, CAMP_OVER, WOKE, PEALED, RESTED, SEATED, ROSE }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -74,6 +74,26 @@ public final class Bonds {
         List<Block> burning(Player player, int wide);
         /** That fire is out, if it still burned; false when it no longer did. */
         boolean douse(Block fire);
+        /** Bells within reach of the player that hang still, the nearest first and never more than {@link Bonds#BELLS}. */
+        List<Block> bells(Player player, int wide);
+        /** The bell is rung as that player's hand rings it. False where another plugin called it off, or it is no bell any more. */
+        boolean ring(Player player, Block bell);
+        /** How long the player has gone without sleep, in ticks, as the game counts it for what comes for the sleepless. */
+        int awake(Player player);
+        /** That count is set. */
+        void rested(Player player, int awake);
+        /** A seat of the plugin's own where the player stands, with the player on it. Null where the game or another plugin would not have it. */
+        Entity seat(Player player);
+        /**
+         * Whether the player's body can be sat down where it is. Seated, it is upright and six tenths of a block
+         * lower: so only somebody who stands upright (whoever crawls under a ceiling would have their eyes in it) and
+         * is in no water (their eyes might come under it).
+         */
+        boolean upright(Player player);
+        /** Whether the player sits on that seat still. */
+        boolean seated(Player player, Entity seat);
+        /** The seat is gone; whoever sat on it stands where it was. */
+        void unseat(Entity seat);
         /**
          * The farmland within that many blocks of the player that is not as wet as it gets, the nearest first and no
          * more than {@link #PLOTS}. Only ground that is there already: looking never makes the world fetch any.
@@ -196,7 +216,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges(); camping();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges(); camping(); sittings();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -215,6 +235,7 @@ public final class Bonds {
         // A grindstone opened here would stay open wherever its holder went, with nobody left to close it.
         for (var grind : List.copyOf(grinding.values())) if (grind.player().isOnline() && server.benched(grind.player(), GRINDSTONE)) server.shut(grind.player());
         for (var gauge : gauges.values()) if (gauge.player.isOnline()) server.ungauge(gauge.player);
+        for (var seat : List.copyOf(seats.values())) rise(seat, false);
         lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear(); gauges.clear(); camps.clear(); woken.clear();
         if (live == this) live = null;
     }
@@ -234,6 +255,8 @@ public final class Bonds {
         var mark = marks.get(id); if (mark != null) unmark(mark, false);
         var pane = panes.get(id); if (pane != null) shut(pane, false);
         if (gauges.remove(id) != null) server.ungauge(player);
+        // Whoever died or is elsewhere sits nowhere, and their seat is not left behind.
+        var seat = seats.get(id); if (seat != null) rise(seat, false);
         // Another world has another sky: the one that runs out is over, the one an item keeps comes again there.
         var sky = skies.get(id);
         if (sky != null) { sky.until = -1; sky.timed = -1; if (sky.shown >= 0 && player.isOnline()) server.sky(player, null); sky.shown = -1; if (sky.keeps.isEmpty()) skies.remove(id); }
@@ -279,6 +302,9 @@ public final class Bonds {
     public void hurt(Player player) {
         var carry = carries.get(player.getUniqueId());
         if (carry != null) setDown(carry);
+        // Nor stays seated: they are on their feet at the next tick, not within the blow that hurt them.
+        var seat = seats.get(player.getUniqueId());
+        if (seat != null) seat.until = now;
     }
 
     // ------------------------------------------------------------------ carried on the shoulders
@@ -1106,6 +1132,71 @@ public final class Bonds {
         int out = 0;
         for (Block fire : fires) if (server.douse(fire)) out++;
         if (out > 0) server.cue(player, player.getLocation(), Cue.DOUSED, 1);
+    }
+
+    // ------------------------------------------------------------------ bells rung
+
+    /** No more bells than this are rung at once, or asked about. */
+    public static final int BELLS = 8;
+    public List<Block> bells(Player player, int wide) { return server.bells(player, wide); }
+    /** Those bells are rung, as far as nobody calls it off; it shows once, and only when one was. */
+    public void peal(Player player, List<Block> bells) {
+        int rung = 0;
+        for (Block bell : bells) if (server.ring(player, bell)) rung++;
+        if (rung > 0) server.cue(player, player.getLocation(), Cue.PEALED, 1.8);
+    }
+
+    // ------------------------------------------------------------------ sleeplessness put back
+
+    /** A day and a night, in ticks. Whoever has been awake for less has nothing taken off them. */
+    public static final int NIGHT = 24000;
+    public int awake(Player player) { return player.isOnline() && !player.isDead() ? server.awake(player) : 0; }
+    /** So many nights of sleeplessness are taken off the player, never to below none. */
+    public void rest(Player player, int nights) {
+        int awake = awake(player);
+        if (awake < NIGHT) return;
+        server.rested(player, Math.max(0, awake - nights * NIGHT));
+        server.cue(player, player.getLocation(), Cue.RESTED, 1.8);
+    }
+
+    // ------------------------------------------------------------------ a seat where one stands
+
+    private static final class Seat {
+        final Player player; final Entity seat; long until;
+        Seat(Player player, Entity seat, long until) { this.player = player; this.seat = seat; this.until = until; }
+    }
+    private final Map<UUID, Seat> seats = new HashMap<>();
+    public boolean sitting(Player player) { return seats.containsKey(player.getUniqueId()); }
+    /**
+     * Whether the player can be sat down: on the ground on their own feet, and not sneaking, since a sneak is how
+     * anybody gets off a seat and the game would have them up again at once.
+     */
+    public boolean maySit(Player player) {
+        return player.isOnline() && !player.isDead() && !player.isSneaking() && !sitting(player) && server.afoot(player) && server.upright(player);
+    }
+    /**
+     * The player sits where they stand, on a seat that is the plugin's and is gone when they get up: by sneaking,
+     * as off any mount; when something hurts them; when they are taken elsewhere, die or leave; or when the time is
+     * up. Where the game or another plugin will not have them seated, nothing is left behind.
+     */
+    public void sit(Player player, long lasts) {
+        if (!maySit(player)) return;
+        // Where they stand, before they sit: seated, their place is a little under the ground they sit on.
+        Location stood = player.getLocation();
+        Entity seat = server.seat(player);
+        if (seat == null) return;
+        seats.put(player.getUniqueId(), new Seat(player, seat, now + lasts));
+        server.cue(player, stood, Cue.SEATED, 0.3);
+    }
+    private void rise(Seat seat, boolean shown) {
+        if (seats.remove(seat.player.getUniqueId()) == null) return;
+        server.unseat(seat.seat);
+        if (shown && seat.player.isOnline() && !seat.player.isDead()) server.cue(seat.player, seat.player.getLocation(), Cue.ROSE, 0.3);
+    }
+    private void sittings() {
+        if (seats.isEmpty()) return;
+        for (var seat : List.copyOf(seats.values()))
+            if (!seat.player.isOnline() || seat.player.isDead() || now >= seat.until || !server.seated(seat.player, seat.seat)) rise(seat, true);
     }
 
     // ------------------------------------------------------------------ farmland watered

@@ -3272,3 +3272,20 @@ something that was mostly luck (the living world's finding after the twelfth, th
 next registered run on, the state before is run on the new seeds as well, in every world, with the aids and
 without, and what is to be read from the pairs is fixed in writing before the run starts. That costs about a
 quarter more machine time and tells a change in the plugin from a change of seeds.
+
+### Round 20 adds three acts: two are not done in the test world and one is done for nothing (2026-12-29)
+
+Round 20 adds `peal`, `rest` and `perch`, so the grammar has 45 acts and 53 starters. The fourteenth registered
+run is made on the state before them (the classes of `0bfeed6`, as fixed above); what they do to the measures is
+for a later run to say. Thirteen of the 45 acts earn something in the test world and thirty-two earn nothing.
+
+- **Peal and rest are not done there at all** (`ModeledWorld.verb` answers nothing for them): no bell hangs there
+  and nobody there goes without sleep, and where there is no bell to ring or no sleeplessness to take off the
+  plugin does and spends nothing.
+- **Perch is done there on a click and paid for,** as a camp and a bench are, by whoever stands on the ground, and
+  earns nothing: sitting is no part of what the test world counts.
+- All three are one at a time (`Verb.once`).
+
+"Wayside Seat" is the second starting ability whose act is only ever done when asked for by a click and that is
+given to any item that can ask (the camp's is the first). Like the camp's it is not drawn for a bow, a crossbow, a
+trident, a spear or a shield.

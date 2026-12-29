@@ -1,5 +1,56 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-29: round 20: nearby bells rung, sleeplessness taken off, and a seat where one stands; reviewed three times
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **What:** three more plain acts. `peal` (starter "Tocsin", armour or a shield, when something takes notice of the
+  holder): the bells within 4 to 16 blocks that hang still ring, the nearest first and at most eight, each asked
+  about as a block the holder would use and rung the game's own way, so villagers take cover and raiders are
+  shown. `rest` ("Nightcap", when the holder eats): one to three sleepless nights are taken off the game's count
+  that brings phantoms; nothing from somebody awake for less than a day. `perch` ("Wayside Seat", on a click only):
+  the holder sits down where they stand, on a seat of the plugin's own that is never saved, until they sneak, are
+  hurt, or 30 seconds to 5 minutes pass. The grammar has 45 acts and 53 starters.
+- **A seat has a question of its own** (`Ask.sit`, `docs/protection.md`): sitting down is nothing a hand does to a
+  block, so no made-up click is sent to anybody. Only a guard with a rule of its own for getting onto something is
+  asked, in that rule's terms. WorldGuard has two (may build, ride or interact there; may enter there) and is
+  asked both, after its own exemptions (regions switched off in that world; whoever it lets pass everything).
+  GriefPrevention has none and is not asked. Beside GriefPrevention a bell is asked about directly with the trust
+  for chests, so nothing is written to the holder for a bell the ability leaves alone.
+- **What the three reviews found** ("What the reviews found" in `docs/abilities-that-act.md`): the first, that a
+  seat in a WorldGuard region was paid for and then called off in WorldGuard's words, that GriefPrevention wrote a
+  line for every bell left alone, that a crawling holder or one in water would have their eyes in a block or under
+  water, and five faults in the checks; the second, that my first fix (asking about the ground underfoot as a block
+  used) was the wrong question in both directions; the third, that the right question refused every seat in a
+  world with WorldGuard's regions off, left out WorldGuard's entry rule, was run by no unit test, and on a failure
+  took the whole WorldGuard hook away. All fixed; a failed seat question now gives up only itself and says so.
+- **Verified:** quick tier 1,306 tests, slow tier 56, both passing. On Purpur 26.2 with two protocol players:
+  21 new checks alone (R20-1 to R20-21), G18 and G19 beside WorldGuard and GriefPrevention, all passing on the
+  final build. The guard checks were also run on the two earlier builds and fail there exactly where the first and
+  second review found the faults; the note-block check added after the third review fails on the build it was
+  written against. The whole kit on the final build: files, SQLite and MySQL 442 of 442
+  each with storage passing on all three, WorldGuard 63 of 63, GriefPrevention 60 of 60.
+- **A limit of the kit, corrected:** the whole play run had outgrown its 40 minutes (round 19's took 2,308 seconds
+  of 2,380) and the first whole run of round 20 was cut off seven checks before its end with none failed. The
+  limit is 3,000 seconds now; the run takes 2,429. Nothing in the plugin and no expectation was changed for it.
+- **Not verified:** how a seated player looks on a real screen; anything beside an anticheat or GriefDefender; a
+  world with WorldGuard's regions off, a place where it denies entry, its watch on moving switched off, and a
+  region that begins at the feet (unit tests against stand-ins with WorldGuard's names, and its code as read; no
+  server run); the refusal of a seat while the holder's eyes are elsewhere (no check at all); a crawling holder and
+  one in water (unit test only).
+- **Set by me, for the owner to change:** peal at most eight bells and 16 blocks, asked about as a block used;
+  rest one to three nights and nothing under a day; a seat for 30 seconds to 5 minutes, ended by the first hurt,
+  asked about only of WorldGuard; the three costs.
+- **Known limits:** a ringing or a seating that another plugin calls off when the game announces it has been paid
+  for; whoever this plugin lets pass every guard (`obtuseloot.protection.bypass`) is not asked about, so beside
+  WorldGuard such a holder pays for a seat WorldGuard then refuses in its own words (shown by a check); the same
+  on a server with `protection.hooks` off, and beside a WorldGuard that cannot be asked this (named in the log at
+  start).
+- **In the test world of the evolution runs** peal and rest are never done; a seat is taken on a click by whoever
+  stands on the ground, paid for, and earns nothing. Thirty-two of the 45 acts earn nothing there.
+- **For the fifteenth registered run:** the first on a state with these three acts, seeds from 1801, and the first
+  made with the state before it on the same seeds (see the fourteenth run's entry).
+
 ## 2026-12-29: the fourteenth registered evolution run: every row passes with 42 acts; not behind the kit in any world; a look on the same seeds shows the safety "drift" was mostly the seeds
 
 No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.

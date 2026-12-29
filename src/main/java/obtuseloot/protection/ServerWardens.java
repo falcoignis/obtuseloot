@@ -53,6 +53,11 @@ import java.util.logging.Logger;
  *
  * A player with {@link #BYPASS} is held to the first step only. Asked from the server thread; an answer is remembered
  * for the rest of the tick, so an ability that looks at the same thing twice asks once.
+ *
+ * <p>One question goes another way: a seat ({@link #maySit}). Sitting down is nothing a hand does to a block or a
+ * creature, so it has no plain rule, raises no {@link ArtifactActEvent}, is put by no made-up event and is not
+ * remembered. Only a claim plugin that is asked directly and has a rule of its own for getting onto something is
+ * asked, and {@link #BYPASS} or {@code protection.hooks} switched off skip that too.
  */
 public final class ServerWardens implements Wardens {
     /** Lets abilities act without asking any plugin. Not given to operators unless somebody grants it. */
@@ -115,8 +120,11 @@ public final class ServerWardens implements Wardens {
         var other = plugin.getServer().getPluginManager().getPlugin(name);
         if (other == null || !other.isEnabled()) return;
         try {
-            hooks.add(finder.find(other));
+            Hook hook = finder.find(other);
+            hooks.add(hook);
             plugin.getLogger().info(name + " found: abilities ask it before they act on a block or a creature.");
+            if (hook.unasked() != null) plugin.getLogger().warning(name + " cannot be asked about " + hook.unasked()
+                    + " in this version: where it refuses that, it says so itself.");
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             plugin.getLogger().warning(name + " is installed but could not be asked directly (" + failure
                     + "). It is still asked by events while protection.ask-by-events is on.");
@@ -140,6 +148,20 @@ public final class ServerWardens implements Wardens {
     @Override public boolean mayTend(Player actor, Entity creature) { return creature != null && ask(Kind.TEND, actor, null, creature, null, Form.GROUND); }
     @Override public boolean mayHarm(Player actor, Entity target) { return target != null && ask(Kind.HARM, actor, null, target, null, Form.GROUND); }
     @Override public boolean mayEnter(Player actor, Location place) { return place != null && place.getWorld() != null && ask(Kind.ENTER, actor, null, null, place, Form.GROUND); }
+
+    @Override public boolean maySit(Player actor, Location place) {
+        if (actor == null || place == null || place.getWorld() == null) return false;
+        if (actor.hasPermission(BYPASS) || !useHooks.getAsBoolean()) return true;
+        for (Hook hook : hooks) {
+            try { if (!hook.allowsSeat(actor, place)) return false; }
+            catch (Hook.Unasked gone) {
+                logger.log(Level.WARNING, hook.plugin() + " could not be asked about a seat and is not asked about seats again until the next start. "
+                        + "It is still asked about everything else. Where it would not have somebody seated it now says so itself.", gone.getCause());
+            }
+            catch (Exception | LinkageError failure) { lost(hook, failure); }
+        }
+        return true;
+    }
 
     private boolean ask(Kind kind, Player actor, Block block, Entity entity, Location place, Form form) {
         if (actor == null) return false;
@@ -179,12 +201,12 @@ public final class ServerWardens implements Wardens {
     private boolean hookLost;
     private boolean allows(Hook hook, Kind kind, Player actor, Block block, Entity entity, boolean broken) {
         try { return broken ? hook.allowsBreaking(actor, block) : hook.allows(kind, actor, block, entity); }
-        catch (Exception | LinkageError failure) {
-            if (hooks.remove(hook)) logger.log(Level.WARNING, hook.plugin() + " could not be asked and is not asked directly again until the next start. "
-                    + "Until then it is asked by events, also where protection.ask-by-events is off.", failure);
-            hookLost = true;
-            return true;
-        }
+        catch (Exception | LinkageError failure) { lost(hook, failure); return true; }
+    }
+    private void lost(Hook hook, Throwable failure) {
+        if (hooks.remove(hook)) logger.log(Level.WARNING, hook.plugin() + " could not be asked and is not asked directly again until the next start. "
+                + "Until then it is asked by events, also where protection.ask-by-events is off.", failure);
+        hookLost = true;
     }
 
     /** What the game itself would not let a hand do, whoever guards the ground. */

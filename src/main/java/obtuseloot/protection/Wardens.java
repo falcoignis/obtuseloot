@@ -31,6 +31,14 @@ public interface Wardens {
     boolean mayHarm(Player actor, Entity target);
     boolean mayEnter(Player actor, Location place);
     /**
+     * Sit down at a place, on a seat of the plugin's own. Only a guard with a rule of its own for a player who gets
+     * onto something is asked, and asked that rule: WorldGuard has one, GriefPrevention has none. Nobody is asked by
+     * a made-up click: sitting down is no click on anything, and the click would be answered by rules about the
+     * block that happens to be underfoot and the thing that happens to be in hand. The seating itself is announced
+     * by the game for any plugin to call off.
+     */
+    default boolean maySit(Player actor, Location place) { return true; }
+    /**
      * Change a block as a hand with an item would: light it, grow it, set one down. Whoever guards the ground is
      * asked as for {@link #mayBuild}; besides, the game's own rule for a hand holds, and in adventure mode a hand
      * changes no block. {@link #mayBuild} by itself asks only whose ground it is, for an act that needs ground the

@@ -635,7 +635,10 @@ public class AbilityRegistry {
             starter("Cold Hearth", "on_hurt tell holder.do-douse-3"),
             starter("Dew Step", "on_world_scan tell holder.do-soak-2", obtuseloot.artifacts.EquipmentRole.BOOTS),
             starter("Shepherd's Mark", "on_entity_inspect tell target.do-dye-red", obtuseloot.artifacts.EquipmentRole.TOOL),
-            starter("Wayfarer's Rest", "on_block_inspect tell holder.do-camp-20"));
+            starter("Wayfarer's Rest", "on_block_inspect tell holder.do-camp-20"),
+            starter("Tocsin", "on_noticed tell holder.do-peal-12"),
+            starter("Nightcap", "on_eat tell holder.do-rest-1"),
+            starter("Wayside Seat", "on_block_inspect tell holder.do-perch-120"));
     public List<Starter> starters() { return starters; }
 
     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */
