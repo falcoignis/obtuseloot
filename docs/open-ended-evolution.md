@@ -3584,7 +3584,8 @@ be given what the acts that are there already really do in the game. One reader 
 plugin's code beside the test world's (`ModeledWorld.verb`), and I then read each of its claims myself in the
 plugin and in the server's own code (26.2, by `javap`). The test world turns out to be wrong in both directions,
 and in a third way that is neither: **it does, and charges for, acts the plugin would refuse.** This section fixes
-what is changed before any of it is measured. Nothing in the plugin changes, and no measure, row or rule.
+what is changed before any of it is measured. Nothing in the plugin changes, and no measure, row or rule. (Two things
+in the plugin did, and some rules below were wrong: see the next section.)
 
 **A. Not done, and so not paid for or counted, where the plugin refuses.**
 

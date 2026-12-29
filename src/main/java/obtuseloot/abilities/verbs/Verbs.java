@@ -169,6 +169,11 @@ public final class Verbs {
             if (!(doing.subject() instanceof Entity held) || !held.isValid() || held.isInsideVehicle() || held instanceof Player && !doing.self() || stage.holding(held)) return null;
             // Whoever glides by an item is not hung in the air out of the glide they have just paid for.
             if (held instanceof Player glides && stage.aloft().gliding(glides)) return null;
+            // Nor is whoever stands on the ground: the game ends a flight there at once (Stage.onStopFlying), so it would
+            // be paid for and hold nobody (found 2026-12-29 by a review). At a jump they are leaving the ground, though
+            // the server still has them on it. Given up with this: a blast or another player's blow throws them up in
+            // the same tick as it hurts them, and a hang begun at that hurt may have caught them on the way.
+            if (held instanceof Player && held.isOnGround() && doing.occasion() != obtuseloot.abilities.AbilityTrigger.ON_JUMP) return null;
             if (!(held instanceof LivingEntity) && !(held instanceof Projectile) || !may(doing, held, true)) return null;
             return doing(doing, args, () -> stage.hold(held, count("lasts", args) * 20L));
         }
@@ -274,10 +279,16 @@ public final class Verbs {
         @Override public Sense.Act act(Stage stage, Doing doing, List<String> args) {
             Player player = doing.player();
             if (!(doing.subject() instanceof Projectile shot) || shot instanceof org.bukkit.entity.FishHook || !stage.mayHitch(player, shot)) return null;
+            // A shot that is landing carries nobody. The game tells of a landing before it marks the shot as landed, so
+            // the stage would still let them on: they would be on it for a tick, be put back where they stood, and have
+            // paid for that (found 2026-12-29 by reading the act against the game's order of things).
+            if (doing.occasion() == obtuseloot.abilities.AbilityTrigger.ON_PROJECTILE_LAND) return null;
             return doing(doing, args, () -> stage.hitch(player, shot, count("lasts", args) * 20L));
         }
     }
 
+    /** What a creature of that kind lends whoever takes after it, by the game's name for the effect, or null: for the evolution test world. */
+    public static String lends(String kind) { return Mimic.LENDS.get(kind); }
     /**
      * The holder takes after a creature they met: what its kind is known for is theirs for a while. Nothing is done to
      * the creature, so nobody is asked about it. A kind that is not in {@link #LENDS} has nothing to lend, and neither
