@@ -1,5 +1,49 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-29: the fifteenth registered evolution run: every row passes with 45 acts; not behind the kit in any world; on the same seeds the three newest acts cost a little safety, shown only just
+
+No tag. Nothing here was asked of the owner and nothing waits on them. Documents and data only.
+
+- **What was run:** fixed in writing and pushed first (`b635c59`), then made once: on the classes of `e74b8e7`
+  (round 20 on `main`) seeds 1801 to 1812 at 24,000 turns, three worlds, all eight arms (36 jobs), and seeds 1801
+  to 1806 at 72,000 turns for row 7 (18 jobs); and, new with this run, the state before (the classes of `0bfeed6`,
+  42 acts) on seeds 1801 to 1812, three worlds, with the aids and without (36 jobs). All 90 jobs ended cleanly.
+  Rows and the rule against the kit are those of the seventh to fourteenth runs. Recorded in
+  `docs/open-ended-evolution.md` ("The fifteenth registered run"), data, the code's own verdict and the pairs in
+  `docs/data/open-ended-evolution/registered-2026-12-29-fifteenth/`.
+- **Why:** round 20 gave evolution three more acts (`peal`, `rest`, `perch`: 45 acts, 53 starters), none of which
+  earns anything in the test world; thirty-two of the 45 earn nothing there.
+- **Result by the criteria fixed beforehand:** rows 1 to 6 pass in all three worlds, with the aids and without; row
+  7 passes in the long run in all three (new working shapes in the last third: 146, 112 and 159 for each 1,000
+  turns against 35, 30 and 43 with random parents). Against the kit with the aids: changing world "ahead" by the
+  rule (finding 13 percent behind and just within twice its error, health lost 20 percent ahead), living world "not behind"
+  (28 behind, 31 ahead), steady world "ahead" (17 ahead, 20 ahead). Players of the plugin die about half as often
+  as the kit's.
+- **The pairs, read as fixed beforehand (45 acts less 42, same seeds, the two arms of a seed averaged, 36
+  differences):** health lost **+4.2 ± 2.0, shown**, only just (4.25 where the line lies at 4.09; in no one world
+  alone); trips led -0.03 ± 0.26, not shown. I had expected neither to be shown. What it shows and no more: on
+  these seeds the plugin with `peal`, `rest` and `perch` kept its players a little less safe than the plugin
+  without them (about one part in twenty). It does not show that every batch costs safety: it is one step, the one
+  other three-act step measured on the same seeds (36 to 39) showed none, counted as twelve seeds instead of
+  thirty-six differences it is 1.9 errors, and one of two named measures passing by chance is about one in eleven.
+  The plugin is still 20 to 31 percent ahead of the kit in safety. Taken at its face the step would use up that
+  lead in five to eight more batches; with the step's own error, four to sixteen, and nothing says the steps are
+  alike.
+- **Printed and deciding nothing:** 2 of 42 other differences past twice their error, which is what chance gives.
+  One of them (worn items that do unasked something shown to help, steady world with the aids, 17.8 to 8.4
+  percent) goes with health lost seed by seed, a link made after the numbers that decides nothing.
+- **A review of the record** (one reader, every number recomputed from the rows: none disagreed) found the first
+  wording claimed more than one step shows ("each batch costs"), counted pairs as seeds, and left out the long
+  run's health lost beside the fourteenth's; the record was rewritten to say what is above before it was
+  committed.
+- **Finding in the living world with the aids:** a fall not shown (0.99 ± 0.12 trips led).
+- **Nothing was tuned, and nothing in selection is changed for this.** What follows from it: the sixteenth run
+  measures round 21's step on new seeds and gives the sum of the steps with its error; and before it I look at
+  whether the test world can be given what acts already there really do about harm in the game (phantoms kept
+  away, fires put out, a shorter walk back after a death), as round 15 did for glides and bounces, fixed in writing
+  first and counted as a change to the measuring.
+- **Seeds 1801 to 1812 are used up. The next registered run starts at 1901.**
+
 ## 2026-12-29: round 20: nearby bells rung, sleeplessness taken off, and a seat where one stands; reviewed three times
 
 No tag. Nothing here was asked of the owner and nothing waits on them.

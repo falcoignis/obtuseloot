@@ -3370,3 +3370,188 @@ stays behind.
     # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 1801 to 1806
     # the state before: the same call at 24,000 turns with "SELECTION,UNAIDED" on the classes of 0bfeed6
     ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
+
+### The fifteenth registered run (2026-12-29)
+
+Made once, on the classes of `e74b8e7` (the commit that put round 20 on `main`), after the section above was
+committed and pushed (`b635c59`). Nothing was tuned and nothing repeated. Data, the verdict as the code printed it
+and what was read from the pairs: `docs/data/open-ended-evolution/registered-2026-12-29-fifteenth/`.
+
+**The short run:** seeds 1801 to 1812, 24,000 turns, three worlds with deeds, all eight arms: 36 jobs, every one
+ended cleanly, no exception in any output.
+
+**Rows 1 to 6 passed in all three worlds, with the aids and without.** Row 7 is printed from this short run and
+passed everywhere too; the long run decides it (below).
+
+| With the aids | changing | living | steady |
+|---|---|---|---|
+| 1. Diversity lasts (abilities in 100 trips, last third) | 68.1 | 46.8 | 73.4 |
+| 2. Lineages born / lost, last third | 28.8 / 27.2 | 8.1 / 7.5 | 44.3 / 42.2 |
+| 3. Kinds of want served (random parents) | 32.6 (5.6) | 10.4 (1.5) | 42.2 (10.0) |
+| 4. Trips led (random parents) | 5.39 (0.31) | 0.99 (0.06) | 9.60 (0.40) |
+| 5. Ways of doing among 100 abilities that do | 38.4 | 32.8 | 33.6 |
+| 6. Worn items that do unasked something shown to help (random) | 13.7% (2.6%) | 21.5% (2.0%) | 8.4% (3.2%) |
+| 6. Health lost for each player in 1,000 turns (random) | 89.7 (105.7) | 78.0 (107.6) | 89.9 (104.4) |
+| 7. New working shapes per 1,000 turns, by thirds (not deciding) | 74.5, 102.0, 113.1 | 61.6, 82.1, 96.0 | 74.1, 99.2, 117.8 |
+
+**Against the hand-made kit, by the rule the owner decided (finding and safety both count), in the last third, this
+arm less the kit seed by seed:**
+
+| | Trips led | Health lost | The word |
+|---|---|---|---|
+| changing, with the aids | -0.84 ± 0.42 (-13% of 6.22) | -22.95 ± 3.41 (-20% of 112.68) | **ahead** (finding level, safety ahead) |
+| living, with the aids | -0.39 ± 0.16 (-28% of 1.38) | -35.15 ± 4.47 (-31% of 113.17) | **not behind** (finding behind, safety ahead) |
+| steady, with the aids | +1.37 ± 0.65 (+17% of 8.23) | -23.09 ± 2.08 (-20% of 112.95) | **ahead** (finding ahead, safety ahead) |
+| changing, unaided (decides nothing) | -1.64 ± 0.25 (-26%) | -18.72 ± 3.27 (-17%) | not behind (finding behind, safety ahead) |
+| living, unaided (decides nothing) | -0.44 ± 0.13 (-32%) | -28.76 ± 5.13 (-25%) | not behind (finding behind, safety ahead) |
+| steady, unaided (decides nothing) | +1.88 ± 0.67 (+23%) | -25.71 ± 3.39 (-23%) | ahead (finding ahead, safety ahead) |
+
+As in the fourteenth run, the word "ahead" in the changing world is the rule's and is no gain in finding: the
+plugin found 13 percent less than the kit there, and at just under two errors (1.98) the rule reads that as level. Players of
+the plugin died about half as often as the kit's (0.06 to 0.08 against 0.13 to 0.14 deaths for each player in
+1,000 turns, last third, every world).
+
+**The long run:** seeds 1801 to 1806, 72,000 turns, the same three worlds, the plugin with its aids and random
+parents: 18 jobs, every one ended cleanly, no exception in any output. **Row 7 passed in all three worlds.**
+
+| New working shapes for each 1,000 turns, by thirds of 72,000 turns | changing | living | steady |
+|---|---|---|---|
+| the plugin with the aids | 103.2, 132.8, 145.9 | 82.1, 108.8, 112.2 | 97.8, 144.0, 158.5 |
+| random parents | 44.6, 38.9, 35.4 | 37.8, 34.8, 30.3 | 43.2, 47.9, 42.7 |
+| for comparison, the fourteenth run's long run (other seeds, 42 acts) | 90.0, 114.3, 130.2 | 76.6, 110.3, 116.2 | 91.4, 138.1, 153.7 |
+
+Ahead of random parents in the last third by 110.5 ± 2.1, 81.9 ± 14.0 and 115.9 ± 6.7. In the same long run, trips
+led by thirds: changing 3.78, 6.22, 6.69 (the fourteenth's long run: 4.21, 5.02, 5.45); living 0.89, 1.51, 1.40
+(0.67, 1.05, 0.90); steady 6.48, 13.31, 16.51 (7.71, 15.12, 17.18). Health lost by thirds: changing 93.8, 71.6,
+67.1 (the fourteenth's long run: 97.2, 83.2, 73.5); living 91.5, 70.7, 64.9 (89.3, 61.5, 50.0); steady 97.5, 87.4,
+80.6 (95.8, 80.8, 67.8), against 104 to 108 under random parents throughout. In the last third that is 6.4 ± 5.2
+less health lost than in the fourteenth's long run in the changing world and 14.9 ± 11.5 and 12.8 ± 6.0 more in the
+other two: other seeds and six of them, so it decides nothing, and I set it down because two of the three point the
+way the pairs below do.
+
+**The state before, on the same seeds:** the classes of `0bfeed6` (42 acts), seeds 1801 to 1812, 24,000 turns,
+three worlds, the plugin with its aids and without: 36 jobs, every one ended cleanly. Its rows are in
+`the-state-before/` beside the data; what follows is `the-pairs.txt` there, read as fixed above.
+
+| The 45-act state less the 42-act state, same seeds, last third, the two arms of a seed averaged first | changing (12) | living (12) | steady (12) | all three (36) |
+|---|---|---|---|---|
+| health lost (the state before: 88.7, 75.7, 84.5) | +3.2 ± 2.6 | +5.6 ± 4.8 | +4.0 ± 3.2 | **+4.2 ± 2.0 (2.1 errors): shown** |
+| trips led (the state before: 4.47, 0.78, 10.64) | +0.52 ± 0.38 | +0.18 ± 0.13 | -0.79 ± 0.63 | -0.03 ± 0.26: not shown |
+
+**One of the two named measures is shown, and I had expected neither.** Over all thirty-six differences the plugin
+with three more acts lost 4.2 more health for each player in 1,000 turns than the plugin before them, about one
+part in twenty, and that is past the line I drew beforehand, by very little: 4.25 where the line lies at 4.09 (2.08
+errors where two were asked). It is shown in no one world (1.2, 1.2 and 1.3 errors where three were asked). The
+other named measure, trips led, is not shown: two worlds up, one down, nothing over all.
+
+**How much weight that bears.** The rule was fixed before the numbers and I report by it. What I looked at after
+the numbers, and what speaks for and against, labelled as that:
+
+- All three worlds point the same way, and 23 of the 36 differences are above nought. Neither is strong: 23 of 36
+  is within what a coin gives, and arm by arm the worlds are uneven (+0.7 with the aids and +5.6 without in the
+  changing world, +6.9 and +4.3 in the living one, +7.5 and +0.5 in the steady one).
+- The thirty-six are twelve seeds in three worlds. Taken as twelve seeds, the three worlds of a seed averaged, the
+  same difference is +4.2 ± 2.2, 1.9 errors, and 7 of the 12 lost more. The rule I fixed counts thirty-six, so the
+  word stays "shown"; by this other count it would not be.
+- Two measures were each held to the two-error line. One of two passing by chance alone happens about one time in
+  eleven, not one in twenty-two.
+- This is one step. The only other step of three acts measured on the same seeds, 36 acts to 39 in the look after
+  the fourteenth run (the changing world only), showed none: 88.3 to 82.7 with the aids, 82.2 to 82.3 without.
+- The lead that look left was about the changing world. There this run gives +3.2 ± 2.6, which by the rule is not
+  shown. What is shown is something wider and fainter than the lead: a little more health lost over the three
+  worlds together.
+
+So what the run shows is this and no more: **on these seeds the plugin with `peal`, `rest` and `perch` kept its
+players a little less safe than the plugin without them, by a rule fixed beforehand and only just.** It does not
+show that every batch of acts costs safety. None of the three earns anything where this is measured, and
+thirty-two of the 45 acts are now like that, which is why the question is worth carrying into the next run.
+
+**Printed and deciding nothing** (seven measures, three worlds, with the aids and without, 42 differences): two lie
+past twice their error, and chance gives about that many (1.9). One is the share of worn items that do unasked
+something shown to help, in the steady world with the aids: 17.8 to 8.4 percent (-9.4 ± 3.0 points). In the other
+five cells it went 13.4 to 13.7 and 31.1 to 21.5 with the aids, and 9.8 to 8.7, 19.9 to 21.1 and 12.5 to 11.6
+without. The other is ways of doing in the steady world without the aids (-3.8 ± 1.7, 31.3 after 35.1). A link I
+made after the numbers, which decides nothing: fewer worn items with a proven deed on them is how health lost would
+rise, and seed by seed the two changes do go together (over the 72 differences of one arm in one world, where the
+share fell health lost rose, a correlation of -0.8). Against reading the share as part of what is shown: pooled as
+the named measures are it is -3.2 ± 2.1 points, 1.6 errors, and the cell where health lost rose most clearly (the
+changing world without the aids, +5.6 ± 2.8) is one where the share hardly moved.
+
+**Finding in the living world with the aids.** A fall is **not shown.** Trips led are 0.99 ± 0.12 against the
+eleventh's 0.78; the twelve seeds lie between 0.40 and 1.80 and their middle is 0.90. Without the aids 0.94; in the
+long run's last third 1.40.
+
+**Against what I expected.** Rows 1 to 6 as expected, row 7 in the long run as expected. Against the kit with the
+aids: changing 13 percent behind in finding (I said 5 to 25) and 20 percent ahead in safety (15 to 30), the word
+"ahead" (I said "not behind" or "ahead"); living 28 percent behind (I said 30 to 55, so just outside, on the better
+side) and 31 percent ahead (22 to 38), "not behind"; steady 17 percent ahead (level to 30), safety ahead, "ahead".
+From the pairs I was **wrong in the one thing that mattered:** I wrote that neither named measure would be shown,
+and health lost is. The signs I named came as written (health lost and trips led both above nought in the changing
+world), which I had called a coin's toss. Ways of doing in the pairs: I wrote "within twice its error of no change
+in every world", and the plan prints that measure arm by arm, where **one of the six cells is past it** (the steady
+world unaided, above), so that expectation missed in one cell. With the two arms averaged, a form I chose after the
+numbers, all three worlds are within it (-1.9 ± 1.3, +0.2 ± 1.5, -2.5 ± 1.4). A seat did not raise it; if anything
+it went the other way. Finding in the living world: a fall not shown and 0.99 where I said 0.60 to 1.10.
+
+**What the run was asked.** By the criteria fixed beforehand: what the earlier runs showed holds for the plugin
+with 45 acts, of which more than two in three earn nothing where this is measured. Every row passes with the aids
+and without, row 7 passes in the long run, and with its aids the plugin is behind the kit in no world.
+
+**What the shown change means, and what it does not.**
+
+- **How large.** 4.2 of about 83, for three acts. The plugin with its aids is still 20 to 31 percent ahead of the
+  kit in safety (23 to 35 of health lost), row 6 passes in both its parts everywhere, and within the long run
+  health lost goes on falling from third to third in every world.
+- **What it would come to, if it went on.** Taken at its face, a step of 4.2 against a lead of 23 to 35 is five to
+  eight more batches before the lead in safety over the kit is gone, and about six before the word in the living
+  world, where finding is behind, turns to "behind". With one error either way on the step that is anything from
+  about four batches to sixteen, and nothing here says the steps are alike: the one before this one that was
+  measured showed none. It is a sum from one step. From the next run on the steps are added up with their error,
+  as fixed above.
+- **Two guesses at why, neither shown by this run.** One is the measuring: the test world values thirteen acts,
+  and several of the others do keep a player safe in the game without the model knowing it (sleeplessness taken
+  off keeps phantoms away, a camp shortens the walk back after a death, fires put out do not burn), so that in the
+  model an act it cannot value is only something drawn in place of one it can. The other would hold on a server
+  too: an item holds few abilities, and every act added makes each of the others a little rarer at birth, so that
+  selection has to find the useful ones among more. Nothing in the data says how much of the step is which, or
+  that either is the cause.
+- **What I do about it.** Nothing in selection is changed for it: that would be tuning the engine to a measure.
+  Round 21 was written before this was read and adds three more acts; the sixteenth run measures its step on new
+  seeds and gives the sum. Before that I will look at whether the test world can be given what acts that are there
+  already really do about harm in the game, as round 15 did for a glide, a bounce and a lighter body: only what the
+  game does, fixed in writing before it is used, and measured as a change to the measuring and not as a gain. The
+  owner is told of the finding as it stands.
+
+**Set beside the fourteenth run,** which decides nothing because the seeds differ
+(`compared-with-the-fourteenth.txt` beside the data; nine measures, three worlds, with the aids and without, last
+third), and read together with the pairs as fixed above:
+
+- **Past twice their error among the plugin's 54 comparisons: three,** where chance gives two or three. Ways of
+  doing without the aids are lower in the changing world (33.6 after 37.9, -4.3 ± 2.1) and in the steady one (31.3
+  after 36.4, -5.0 ± 1.9), and lineages born without the aids are higher in the living world (9.7 after 6.7,
+  +3.0 ± 1.2). By the words fixed above, what the pairs do not show is called the seeds, and the pairs show one of
+  the three: ways of doing without the aids in the steady world (-3.8 ± 1.7, 2.2 errors). The same in the changing
+  world (-3.3 ± 1.7, 1.9 errors) and the lineages (+2.0 ± 1.5) are the seeds by that rule, though the first leans
+  the same way. With the aids the pairs give -0.5, +1.9 and -1.3 for ways of doing, nothing. The one cell is a
+  lead and no more: it decides nothing, the pairs' own count is what chance gives, and row 5 passes. One guess at
+  a cause is that a seat is taken on a click by anybody who stands on the ground, so that many abilities come to
+  do the same one thing.
+- **What the runs side by side could not have told.** Health lost with the aids is 89.7 after 89.5 in the changing
+  world, 78.0 after 76.6 in the living one and 89.9 after 86.1 in the steady one (+0.2, +1.5 and +3.7, each with an
+  error of 3 to 6). A step of four cannot be told from none in a table like that. The 42-act state itself lost
+  2.6 ± 2.6 less on these seeds than on the last run's (both arms, three worlds), which is not shown either and is
+  about the size of the step. That is what the pairs were added for.
+- **The two cells every run since the seventh has watched.** Finding against the kit in the changing world: 12
+  percent behind then, 13 now. In the living world: 39 percent behind then, 28 now. The kit did what it did before
+  in all three worlds (6.22 after 6.29 trips led, 1.38 after 1.39, 8.23 after 8.29).
+- **New working shapes** in the last third of the short run are what they were with the aids (113.1 after 111.3;
+  96.0 after 90.3; 117.8 after 115.6). In the long run the first third is higher than the fourteenth's in every
+  world and the last third higher in two; on six seeds each I read nothing into it.
+
+**What stays as it was.** Finding in the living world is still clearly behind the kit's, as in every run since the
+seventh (41, 42, 48, 43, 53, 34 and 39 percent in the seven runs before this one, 28 now), and the word there is
+"not behind" only because health lost is clearly ahead. The row that is printed and not judged (growth in the size
+of an ability) fails as in every run; the owner wants growth as more different abilities, which rows 5 and 7
+measure. And this is a model: a player's game is not in it.
+
+Seeds 1801 to 1812 are used up. The next registered run starts at 1901.
