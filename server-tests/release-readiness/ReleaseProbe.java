@@ -71,6 +71,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskLater(this, () -> {
             try {
                 Files.createDirectories(root); require(Bukkit.getMinecraftVersion().equals("26.2"), "Wrong target");
+                // Added 2026-12-30: nobody comes by of their own accord. In one whole run a wandering trader and its llamas walked onto the lane and were heard by the sculk of round 17, whose checks are of who is heard.
+                // Nor does the weather turn, which it did ten minutes after the last check that set it: a stroke of lightning lights fires and rain puts them out.
+                for (var world : Bukkit.getWorlds()) for (var rule : List.of(GameRules.SPAWN_WANDERING_TRADERS, GameRules.SPAWN_PATROLS, GameRules.SPAWN_PHANTOMS, GameRules.ADVANCE_WEATHER)) world.setGameRule(rule, false);
                 if (marker("storage-seed")) { optionalAbsent(); seedStorage(); record = true; getServer().shutdown(); }
                 else if (marker("storage-check")) {
                     optionalAbsent(); compare("storage-restart.json"); getServer().shutdown();
