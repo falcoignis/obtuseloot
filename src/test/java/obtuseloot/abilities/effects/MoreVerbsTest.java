@@ -1960,7 +1960,7 @@ class MoreVerbsTest {
                     "Open Arms", "Springheel", "Signal Arrow", "Moonstep", "Black Ice", "Longarm", "Wary Eye", "Hunter's Bearing", "Thin Walls",
                     "Goat Path", "Held Breath", "Journeyman's Bench", "Crow's Nest", "Farrier's Eye", "Cold Hearth",
                     "Tocsin", "Nightcap", "Wayside Seat", "Springkeeper", "Deep Pockets", "Ariadne's Thread", "Matchmaker", "Nutshell", "Living Statues",
-                    "Dew Step", "Shepherd's Mark", "Wayfarer's Rest"), names);
+                    "Dew Step", "Shepherd's Mark", "Wayfarer's Rest", "Pacemaker", "World in Miniature", "Mason's Memory"), names);
             assertEquals("Burden Reflex", f.registry.name(Sense.parse("on_entity_inspect tell target.do-carry-21")), "changed, it is named after what it does");
             assertEquals("Mantle of Light", f.registry.name(Sense.parse("on_worn tell holder.do-lantern-13-60")));
         }

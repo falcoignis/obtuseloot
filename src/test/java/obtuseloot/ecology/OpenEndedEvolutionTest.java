@@ -485,6 +485,17 @@ class OpenEndedEvolutionTest {
             world.fight(SNEAK, "zombie", List.of("walk-4", "walk-4", "recall-15"));
             assertEquals(List.of("recall-15"), world.refused, "nor is there one from before what is remembered");
 
+            // Round 24.
+            world.fight(SNEAK, "zombie", List.of("ghost-20", "walk-0", "walk-3", "ghost-20", "walk-1", "ghost-20", "ghost-20", "wait-400", "ghost-20"));
+            assertEquals(List.of("ghost-20", "ghost-20", "ghost-20"), world.refused, "a ghost needs a way of four blocks to go, and goes it before it is sent again");
+            world.fight(SNEAK, "zombie", List.of("walk-4", "walk-0", "walk-0", "ghost-5", "ghost-10"));
+            assertEquals(List.of("ghost-5"), world.refused, "and the way has to lie within the seconds asked for");
+            assertEquals(List.of("moved 4.0"), world.fight(SNEAK, "zombie", List.of("walk-4", "ghost-20", "where")), "it takes nobody along");
+            world.fight(CLICK, "zombie", List.of("model-32-20", "model-16-10", "wait-400", "model-16-10"));
+            assertEquals(List.of("model-16-10"), world.refused, "one model of the land at a time");
+            world.fight(CLICK, "zombie", List.of("ruins-8-30", "broke", "ruins-8-30", "ruins-8-30", "wait-600", "ruins-8-30", "wait-600", "walk-9", "ruins-8-30"));
+            assertEquals(List.of("ruins-8-30", "ruins-8-30", "ruins-8-30"), world.refused, "images need something the holder broke, near by, and stand once at a time");
+
             world.fight(SNEAK, "zombie", List.of("window-12-wide-5", "far:20:window-3-narrow-5", "far:6:window-3-narrow-5"));
             assertEquals(List.of("window-12-wide-5", "far:20:window-3-narrow-5"), world.refused, "a window needs a wall: none before a level look, and the ground behind a thing only where the line reaches it");
             world.fight(SNEAK, "zombie", List.of("far:20:window-3-wide-5"));

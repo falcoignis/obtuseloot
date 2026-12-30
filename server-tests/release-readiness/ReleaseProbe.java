@@ -571,6 +571,12 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             // The way to another world, lying in the pool: whatever touches it goes there at once.
             case "gate" -> world.getBlockAt(Integer.parseInt(request.getProperty("x")), 63, 0).setType(Boolean.parseBoolean(request.getProperty("gone")) ? Material.WATER : Material.END_PORTAL, false);
             // A boat with the plugin's mark on it that the plugin did not just make, as a portal leaves one behind.
+            // Round 24, added 2026-12-30 before its first run: a lit block of TNT that goes off at once, or a blast that no creature and no thing makes, as a bed's in the Nether is. What stood around it is noted first, and "heal" sets it back.
+            case "blast" -> { var at = new Location(world, Double.parseDouble(request.getProperty("x")), Double.parseDouble(request.getProperty("y", "64")), Double.parseDouble(request.getProperty("z", "0.5")));
+                for (int x = -8; x <= 8; x++) for (int y = -8; y <= 8; y++) for (int z = -8; z <= 8; z++) { var block = at.getBlock().getRelative(x, y, z); scars.putIfAbsent(block.getLocation(), block.getBlockData()); }
+                if (Boolean.parseBoolean(request.getProperty("tnt"))) world.spawn(at, org.bukkit.entity.TNTPrimed.class, tnt -> tnt.setFuseTicks(1)); else world.createExplosion(at, 3, false, true); }
+            case "plain" -> { for (int x = -17; x <= 17; x++) for (int z = -17; z <= 17; z++) if (x < -6 || Math.abs(z) > 3) world.getBlockAt(x, 63, z).setType(Boolean.parseBoolean(request.getProperty("gone")) ? Material.AIR : Material.GRASS_BLOCK); } // grass about the lane, as high as it
+            case "heal" -> { scars.forEach((where, was) -> where.getBlock().setBlockData(was, false)); scars.clear(); }
             case "unstray" -> Bukkit.getWorlds().forEach(every -> every.getEntitiesByClass(org.bukkit.entity.Boat.class).forEach(Entity::remove));
             case "stray" -> world.spawn(new Location(world, Double.parseDouble(request.getProperty("x")), 64, .5), org.bukkit.entity.boat.OakBoat.class, boat -> { if (Boolean.parseBoolean(request.getProperty("marked")))
                 boat.getPersistentDataContainer().set(new org.bukkit.NamespacedKey("obtuseloot", "skiff"), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1); });
@@ -731,6 +737,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
         core().getArtifactManager().registerItem(item); items.put(request.getProperty("item", role), item); return item;
     }
     private final Map<String, Mob> mobs = new LinkedHashMap<>();
+    private final Map<Location, org.bukkit.block.data.BlockData> scars = new LinkedHashMap<>(); // round 24
     /** The border this probe gave a player, standing in for some other plugin's. */
     private final Map<java.util.UUID, org.bukkit.WorldBorder> foreign = new java.util.HashMap<>();
     private final Map<String, org.bukkit.entity.ArmorStand> stands = new LinkedHashMap<>();
@@ -1136,6 +1143,13 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                     .flatMap(limb -> java.util.stream.Stream.of(limb.getX(), limb.getY(), limb.getZ())).map(angle -> Math.round(Math.toDegrees(angle) * 100) / 100.0 + 0.0).toList());
             row.put("arms", stand.hasArms()); row.put("holds", stand.getEquipment().getItemInMainHand().getType().name()); row.put("marked", stand.getPersistentDataContainer().getKeys().stream().map(NamespacedKey::toString).sorted().toList()); poses.put(entry.getKey(), row); }
         result.put("poses", poses);
+        // Round 24: everything that is shown and is no thing of the world's: what, where, how it is shaped, whether the world would keep it, and which players may see it.
+        result.put("images", world.getEntitiesByClass(org.bukkit.entity.Display.class).stream().map(shown -> { var row = new LinkedHashMap<String, Object>(); var at = shown.getLocation(); var form = shown.getTransformation();
+            row.put("id", shown.getEntityId()); row.put("kind", shown.getType().name());
+            row.put("look", shown instanceof org.bukkit.entity.BlockDisplay block ? block.getBlock().getAsString() : shown instanceof org.bukkit.entity.ItemDisplay item ? item.getItemStack().getType().name() : "");
+            row.put("of", shown instanceof org.bukkit.entity.ItemDisplay item && item.getItemStack().getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta skull && skull.getPlayerProfile() != null ? skull.getPlayerProfile().getName() : null);
+            row.put("at", List.of(at.getX(), at.getY(), at.getZ())); row.put("yaw", at.getYaw()); row.put("beside", List.of(form.getTranslation().x(), form.getTranslation().y(), form.getTranslation().z())); row.put("big", List.of(form.getScale().x(), form.getScale().y(), form.getScale().z()));
+            row.put("kept", shown.isPersistent()); row.put("seen", Bukkit.getOnlinePlayers().stream().filter(viewer -> viewer.canSee(shown)).map(Player::getName).sorted().toList()); return row; }).toList());
         result.put("mobs", seen); result.put("young", world.getEntitiesByClass(Cow.class).stream().filter(a -> !a.isAdult() && Math.abs(a.getLocation().getX()) < 45 && Math.abs(a.getLocation().getZ()) < 8).map(Animals::getAge).toList());
         var rows = new LinkedHashMap<String, Object>(); for (var entry : items.entrySet()) rows.put(entry.getKey(), describe(current(entry.getValue()))); result.put("items", rows);
         result.put("block", world.getBlockAt(2, 64, 0).getBlockData().getAsString()); result.put("crop", world.getBlockAt(2, 65, 0).getBlockData().getAsString());

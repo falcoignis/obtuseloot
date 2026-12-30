@@ -1,5 +1,20 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-30: round 24: a ghost that goes one's own way again, the land as a small model, and images of blocks that were lost
+
+No tag. The one thing that waits on the owner is still the question about views (the seventeenth run's entry).
+
+- **What:** three acts that show something, made of the game's own displays, with nothing changed in the world. `ghost`
+  (starter "Pacemaker", boots, on a sneak): the holder's own head goes the way they went in the last 20 seconds, for
+  their eyes alone. `model` (starter "World in Miniature", on a click on a block): the land within 32 blocks as a model
+  that would stand on a table, with the holder's small head on it, for whoever is near. `ruins` (starter "Mason's
+  Memory", a tool, on a click on a block): the blocks the holder broke or a blast took, half as big, where they stood,
+  until they are set there again. 54 acts, 62 starters. In `Images` and `ImageVerbs`; described in
+  `docs/abilities-that-act.md`.
+- **How the heads stand** was read in the game's own drawing code (26.2) and not seen on a screen.
+- **State:** unit tests and the test world's own tests pass. The server checks (R24) are written and marked so; reviews
+  and server runs are still to come.
+
 ## 2026-12-30: the nineteenth registered evolution run: the six newest acts are not shown to cost anything on 144 new seeds; acts go on being added
 
 No tag. The one thing that waits on the owner is still the question about views (the seventeenth run's entry).

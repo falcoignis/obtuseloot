@@ -1851,6 +1851,76 @@ The whole kit on that build: 493 of 493 on files, SQLite and MySQL, storage pass
 WorldGuard and 69 of 69 beside GriefPrevention; the unit tier (1,325 run) and the slow tier (56 run) with no
 failure. The first whole run had two failures, both mistakes of the checks, which the kit's README tells of.
 
+## A ghost of one's own way, the land as a model, and what stood here (2026-12-30)
+
+Three acts that show something, made of the game's own displays: blocks and heads that nobody can touch, hit or stand
+on. Nothing has to be downloaded and nothing in the world changes. Each was first held against the 57 hand-made
+abilities and the 51 acts there were. The nearest are the way back (recall), which takes the holder along it, the
+marked way (trail), which is lights on the ground from now on, and the likeness (lure), which is a body creatures go
+for. None shows the holder's own past, the land, or what is no longer there.
+
+**ghost** (Pacemaker, boots, on a sneak). The holder's own head, faintly outlined, sets out from where they were 20
+seconds ago (5 to 30 in what evolves) and goes the way they went, as fast as they went it, looking where they looked.
+A wisp hangs where it passed. Only the holder sees it. It ends where they were when it was asked for. A race against
+oneself, a look at a jump one has just made, or the way through a cave gone over again.
+
+There has to have been a way: four blocks of it at least, and none where the holder was put somewhere, by a pearl, a
+portal or anybody's hand (further than 16 blocks in a fifth of a second). Standing still at either end is left out, as
+is whatever lies further than 48 blocks from where they are, and the time in which an item had them look from
+elsewhere. While one ghost is on its way no other sets out. Where there is no way, nothing is spent. The way is kept
+only for those who have such an ability on.
+
+**model** (World in Miniature, on a click on a block, never unasked). The land within 32 blocks of the holder (16 to
+64) stands before them as a small model, a block and a half wide and as high as a table, for 20 seconds (10 to 60). It
+rises from the middle outward and sinks again. Whoever is near sees it, and on it the holder's own small head, which
+goes where they go and looks where they look. North on it is north. It has 16 columns each way, each of the topmost
+block there, and the heights keep their proportion unless a tower would make the model taller than it is wide. The
+game cannot show water or lava this way, so blue ice and magma stand for them; what lies under snow is snow.
+
+It shows what a bird would see, nothing under it, and only land the server has awake. It is not set up where a wall
+stands before the holder, nor in the Nether, where the top of the land is the ceiling. It is taken away when the holder is
+16 blocks off.
+
+**ruins** (Mason's Memory, a tool, on a click on a block). The blocks the holder broke, and those a blast took within
+32 blocks of them, show themselves where they stood, half as big, for 30 seconds (10 to 60) and within 8 blocks (3 to
+12): the wall a creeper opened, or the pillar one took down and wants back, in the kinds it was made of and turned as
+it was. Only the holder sees them. Where a block is set there again, whichever it is, its image goes with a chime; when all are,
+it is over.
+
+The last 256 blocks are remembered, for ten minutes, until the holder leaves the server; a death makes nobody forget.
+Only what is solid counts: no flowers, torches or water. No more than 48 are shown at once, the nearest. Where nothing
+is missing, nothing is spent.
+
+All three end when the holder dies, leaves or goes to another world, and when the plugin stops; none is saved with
+the world, so a server that is killed leaves none. Each has a permission of its own (`obtuseloot.verb.ghost`,
+`obtuseloot.verb.model`, `obtuseloot.verb.ruins`), which everybody has unless it is taken away, and a rest that a server
+may set (`verb_ghost`, `verb_model`, `verb_ruins`). No guard is asked: nothing in the world is changed.
+
+### Set by me, for the owner to change
+
+- The ghost is a head and no body. A body would have to be a creature of a kind, and that opens doors: it weighs
+  down pressure plates and trips wires.
+- The ghost and what stood here are for the holder's eyes alone; the model is for whoever is near.
+- A model is only ever asked for by a click, since it stands right before the holder's face.
+- The most displays all models and images on a server may be made of together: 2,048. Beyond that none is set up, and
+  nothing is spent.
+- The costs: ghost 60 ticks and five for every second it goes back, model 100 and five for every second it stands,
+  ruins 60 and two for every second.
+
+### Known limits
+
+- A model shows a column by its topmost block and by that block's kind alone: no slopes, no half blocks (a roof of
+  slabs is stone), and between two columns up to eight blocks of land are not shown.
+- Land that is not awake is left out: at 64 blocks on a server with a short view the edges may be missing.
+- A block that a piston, an enderman, fire or another plugin took away is not remembered, nor is one another player
+  broke.
+- A chest is shown closed and without what was in it. Which chest it was, and what it held, the plugin does not know.
+- The holder's head needs their skin, which their own game has. For a player the server does not know from Mojang the
+  game shows one of its own.
+- The holder's head on the model stands at the edge once they are off the land it shows.
+- What any of it looks like on a real screen is not seen by me. That the heads look ahead and stand at the height of the eyes is
+  read in the game's own drawing code, not seen.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

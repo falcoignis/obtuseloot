@@ -3277,3 +3277,38 @@ file of the play run on files lie 2,700 seconds (round 22's run: 2,552 by the sa
 The 493 are the 464 of round 22 and the 29 of this one (there is no R23-9). Nothing failed in these runs. A fifth
 review, of what the fourth had led to and of the two corrections above, found no fault in the plugin and three places
 where the documents said something untrue or left something out; they are put right.
+
+## Round 24 (R24-1 to R24-6, R24-10 to R24-17 and R24-20 to R24-27; added 2026-12-30, before their first run)
+
+Three acts, `ghost`, `model` and `ruins` (`docs/abilities-that-act.md`), each made of the game's display entities. The
+probe lists every display in the world: what it shows, where, how it is shaped, whether the world would keep it, and
+which players may see it (`images`). Whether a player's game was told of one is read from what that game was sent.
+
+| check | what it holds |
+| --- | --- |
+| R24-1 | whoever has stood still since they put the item on: a crouch sends no ghost and nothing is spent |
+| R24-2 | after ten blocks along the lane a crouch sends the holder's head, which the world would not keep, from where they set out to where they are, never backward and at the height of their eyes; then it is gone. The item rests, and nothing is said |
+| R24-3 | it takes between 28 and 60 ticks from the first look at it to the last, for a way that took forty; the holder's game was told of it and that it is gone, the other player's, beside the way, was never told; wisps are shown along it |
+| R24-4 | whoever was put twenty-five blocks further by the server has no way there: no ghost, nothing spent |
+| R24-5 | a holder who dies while it is on its way: it is gone within 0.3 seconds |
+| R24-6 | whoever is denied `obtuseloot.verb.ghost` has none and pays nothing |
+| R24-10 | a click on the ground: pieces that the world would not keep, all beside one place 1.9 blocks before the holder and 0.7 above their feet, turned as the world is; together they cover 1.6 by 1.6 blocks, none is taller than that; the item rests, nothing is said |
+| R24-11 | a gold wall three blocks high and two columns long is one piece of gold on it, in its place, three twentieths of a block higher than the lane's stone |
+| R24-12 | the pieces are first there lying flat, and later stand |
+| R24-13 | one head of the holder's stands in the middle, 0.18 blocks big; they walk four blocks and it is a fifth of a block further |
+| R24-14 | the other player's game has every piece and the head; from when the holder is hidden from that player it has none of them, and the holder's has all |
+| R24-15 | between 9.5 and 13.5 seconds after the click nothing of a ten-second model is left, for either game |
+| R24-16 | with a wall where it would stand there is none and nothing is spent; the wall away, the same click sets one up. Without the grass the lane hangs 124 blocks above the ground: the model is 1.6 blocks tall and no more. The holder walks nineteen blocks off, and it is gone long before its minute |
+| R24-17 | whoever is denied `obtuseloot.verb.model` has none and pays nothing |
+| R24-20 | nothing broken: a crouch shows nothing and spends nothing |
+| R24-21 | the holder breaks dirt, a pillar that lies on its side and a poppy, the other player another block of dirt: shown are the dirt and the pillar the holder broke, where they stood, lying as it lay, half as big and in the middle of their place; the item rests, nothing is said |
+| R24-22 | the other player may not see them and was not told of them |
+| R24-23 | a block of another kind is set in one place: that image goes and the other stays; with the second it is over |
+| R24-24 | TNT beside a wall, with the holder eight blocks off: the images are of the wall and of the floor under it, no two in one place, each where there is air now |
+| R24-25 | the holder dies: the images are gone. Come back, with another such item, they are shown the same number again |
+| R24-26 | a blast made by nothing, at a glass wall where the cobblestone stood: glass is shown and no cobblestone |
+| R24-27 | whoever is denied `obtuseloot.verb.ruins` breaks a block and is shown nothing, and pays nothing |
+
+For the model, grass is laid about the lane as high as it, and taken away again. What a blast took is set back after it.
+That a display is drawn as its numbers say, that a head looks ahead and that any of it is good to look at is not shown
+by any of this. No model is asked for in the Nether.
