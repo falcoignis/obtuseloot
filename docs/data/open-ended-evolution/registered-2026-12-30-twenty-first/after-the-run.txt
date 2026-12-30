@@ -1,0 +1,14 @@
+items_with_proven_deed -0.0271 ± 0.0114 [0.2656, 0.2385]
+abilities_that_do -1.2865 ± 0.2270 [12.9891, 11.7026]
+new_ways_of_doing 3.1157 ± 0.1447 [6.8495, 9.9653]
+deaths 0.0066 ± 0.0079 [0.0786, 0.0852]
+deaths steady 0.0225 ± 0.0104 [0.0737, 0.0963]
+health last less first 5.54 ± 1.22
+1 ['5.12 ± 0.70', '-0.90 ± 0.09', '-0.22 ± 0.08', '-0.45 ± 0.04'] [96.0, 101.1]
+2 ['8.65 ± 1.08', '-1.47 ± 0.12', '-0.61 ± 0.12', '-0.34 ± 0.04'] [81.3, 89.9]
+3 ['10.66 ± 1.37', '-1.54 ± 0.13', '-0.60 ± 0.15', '-0.32 ± 0.04'] [71.4, 82.1]
+row fails 0.142675 lead as small 0.002805
+newcomers living -0.2448 ± 0.0386
+trips_led even price for six in the changing world -0.272 ± 0.033; apart 2.6 errors
+newcomers even price for six in the changing world -0.064 ± 0.013; apart 2.0 errors
+health_lost even price for six in the changing world 1.648 ± 0.335; apart -0.3 errors
