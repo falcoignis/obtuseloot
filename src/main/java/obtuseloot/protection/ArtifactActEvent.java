@@ -19,7 +19,7 @@ import org.bukkit.event.HandlerList;
 public final class ArtifactActEvent extends Event implements Cancellable {
     /** What is about to be done. One kind for each question of {@link Wardens}. */
     public enum Kind {
-        /** A block is changed, placed or taken away. */
+        /** A block is changed, placed or taken away; or an armor stand is arranged, and then both the stand and the block it stands in are given. */
         BUILD,
         /** A block is used as a hand would use it: a door, a furnace, a lever. */
         USE,
@@ -49,9 +49,9 @@ public final class ArtifactActEvent extends Event implements Cancellable {
     /** Whose artifact is about to act. */
     public Player getActor() { return actor; }
     public Kind getKind() { return kind; }
-    /** The block asked about; null when the act is on a creature or a place. */
+    /** The block asked about; null when the act is on a creature or a place. For an armor stand, the one it stands in. */
     public Block getBlock() { return block; }
-    /** The creature or player asked about; null when the act is on a block or a place. */
+    /** The creature, player or armor stand asked about; null when the act is on a block or a place. */
     public Entity getEntity() { return entity; }
     /** Where the act happens: the place itself, or where the block or the creature is. */
     public Location getPlace() { return place != null ? place.clone() : block != null ? block.getLocation() : entity.getLocation(); }

@@ -34,10 +34,24 @@ interface Hook {
     default boolean allowsBreaking(Player actor, Block block) throws Exception { return allows(ArtifactActEvent.Kind.BUILD, actor, block, null); }
 
     /**
+     * An armor stand arranged by hand. A plugin with a rule of its own for a hand on a stand is asked that one; any
+     * other is asked as for a change of the block the stand is in.
+     */
+    default boolean allowsArranging(Player actor, Entity stand) throws Exception {
+        return allows(ArtifactActEvent.Kind.BUILD, actor, stand.getLocation().getBlock(), null);
+    }
+
+    /**
      * A seat of the plugin's own taken at that place. True for a plugin with no rule about getting onto things.
      * {@link Unasked} means this one question cannot be put any more and the others can: the hook stays.
      */
     default boolean allowsSeat(Player actor, Location at) throws Exception { return true; }
+
+    /**
+     * A boat set down at that place, as with a boat in the hand. A plugin with a rule of its own for that is asked that
+     * one; any other is asked as for a change of the block there. {@link Unasked} as for a seat.
+     */
+    default boolean allowsBoat(Player actor, Location at) throws Exception { return allows(ArtifactActEvent.Kind.BUILD, actor, at.getBlock(), null); }
 
     /** What of this plugin's rules cannot be asked about, in words for the log; null when all of them can. */
     default String unasked() { return null; }
@@ -48,7 +62,7 @@ interface Hook {
     }
 
     /** A question about a seat, where a plugin has one. */
-    interface Seat { boolean allows(Player actor, Location at) throws Exception; }
+    interface Seat { boolean allows(Player actor, Location at, boolean boat) throws Exception; }
 
     /**
      * WorldGuard's own rules for a player who gets onto anything, asked as its two listeners for it ask them
@@ -90,17 +104,20 @@ interface Hook {
             Method testState = queryType.getMethod("testState", place, localPlayer, stateFlag.arrayType());
             Method hasBypass = Class.forName("com.sk89q.worldguard.session.SessionManager", true, its).getMethod("hasBypass", localPlayer, worldType);
             Method world = localPlayer.getMethod("getWorld");
-            Object rideOrInteract = java.lang.reflect.Array.newInstance(stateFlag, 2), entry = java.lang.reflect.Array.newInstance(stateFlag, 1);
+            Object rideOrInteract = java.lang.reflect.Array.newInstance(stateFlag, 2), entry = java.lang.reflect.Array.newInstance(stateFlag, 1), placing = java.lang.reflect.Array.newInstance(stateFlag, 1);
             java.lang.reflect.Array.set(rideOrInteract, 0, flags.getField("RIDE").get(null));
             java.lang.reflect.Array.set(rideOrInteract, 1, flags.getField("INTERACT").get(null));
             java.lang.reflect.Array.set(entry, 0, flags.getField("ENTRY").get(null));
+            java.lang.reflect.Array.set(placing, 0, flags.getField("PLACE_VEHICLE").get(null));
             if (watchesMoves.getType() != boolean.class || regions.getType() != boolean.class) return null;
-            return (actor, at) -> {
+            return (actor, at, boat) -> {
                 Object now = platform.invoke(instance.invoke(null)), set = settings.invoke(now);
                 if (!regions.getBoolean(ofWorld.invoke(set, adaptWorld.invoke(null, at.getWorld())))) return true;
                 Object local = wrap.invoke(plugin, actor);
                 if ((boolean) hasBypass.invoke(sessions.invoke(now), local, world.invoke(local))) return true;
                 Object query = createQuery.invoke(container.invoke(now)), where = adapt.invoke(null, at);
+                // Its listener for whatever is put into the world by somebody: a vehicle where they may build or its flag for vehicles allows it.
+                if (boat) return (boolean) testBuild.invoke(query, where, local, placing);
                 return (boolean) testBuild.invoke(query, where, local, rideOrInteract)
                         && (!watchesMoves.getBoolean(set) || (boolean) testState.invoke(query, where, local, entry));
             };
@@ -123,10 +140,12 @@ interface Hook {
         return new Hook() {
             @Override public String plugin() { return "WorldGuard"; }
             @Override public String unasked() { return seat[0] == null ? "its rules for whoever gets onto something" : null; }
-            @Override public boolean allowsSeat(Player actor, Location at) throws Unasked {
+            @Override public boolean allowsSeat(Player actor, Location at) throws Unasked { return put(actor, at, false); }
+            @Override public boolean allowsBoat(Player actor, Location at) throws Unasked { return put(actor, at, true); }
+            private boolean put(Player actor, Location at, boolean boat) throws Unasked {
                 Seat asked = seat[0];
                 if (asked == null) return true;
-                try { return asked.allows(actor, at); }
+                try { return asked.allows(actor, at, boat); }
                 catch (Exception | LinkageError failure) { seat[0] = null; throw new Unasked(failure); }
             }
             @Override public boolean allows(ArtifactActEvent.Kind kind, Player actor, Block block, Entity entity) throws Exception {
@@ -142,6 +161,8 @@ interface Hook {
             @Override public boolean allowsBreaking(Player actor, Block block) throws Exception {
                 return block == null || (boolean) broken.invoke(query, actor, block);
             }
+            // Its question about a hand on something takes an armor stand for building by itself (read in its code, 2026-12-29).
+            @Override public boolean allowsArranging(Player actor, Entity stand) throws Exception { return (boolean) tend.invoke(query, actor, stand); }
         };
     }
 
@@ -180,6 +201,13 @@ interface Hook {
                 if (block == null) return true;
                 return allowBreak == null ? allows(ArtifactActEvent.Kind.BUILD, actor, block, null) : allowBreak.invoke(plugin, actor, block, block.getLocation()) == null;
             }
+            // As its own listener asks about a boat in the hand: the trust for things that hold things (read in its code, 2026-12-29).
+            @Override public boolean allowsBoat(Player actor, Location at) throws Exception { return trusted(actor, at, inventory); }
+            // As its own listener asks about a hand on an armor stand: as about an item frame hung there (read in its code, 2026-12-29).
+            @Override public boolean allowsArranging(Player actor, Entity stand) throws Exception {
+                return allowBuild == null ? allows(ArtifactActEvent.Kind.BUILD, actor, stand.getLocation().getBlock(), null)
+                        : allowBuild.invoke(plugin, actor, stand.getLocation(), Material.ITEM_FRAME) == null;
+            }
             @Override public boolean allows(ArtifactActEvent.Kind kind, Player actor, Block block, Entity entity) throws Exception {
                 if (kind == ArtifactActEvent.Kind.BUILD && allowBuild != null && block != null)
                     return allowBuild.invoke(plugin, actor, block.getLocation(), block.getType()) == null;
@@ -198,7 +226,9 @@ interface Hook {
                     case ENTER -> null;
                 };
                 if (needed == null) return true;
-                Location at = block != null ? block.getLocation() : entity.getLocation();
+                return trusted(actor, block != null ? block.getLocation() : entity.getLocation(), needed);
+            }
+            private boolean trusted(Player actor, Location at, Object needed) throws Exception {
                 Object store = stores.get(plugin);
                 Object claim = store == null ? null : claimAt.invoke(store, at, false, null);
                 // The answer is the reason for a refusal, and there is none when the player may.

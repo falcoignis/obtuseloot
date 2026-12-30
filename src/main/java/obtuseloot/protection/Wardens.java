@@ -39,6 +39,17 @@ public interface Wardens {
      */
     default boolean maySit(Player actor, Location place) { return true; }
     /**
+     * Set a boat down where one swims and get into it. The second is {@link #maySit}. The first is what the guards make
+     * of a boat in a hand: WorldGuard has a flag for it, GriefPrevention wants the trust for things that hold things.
+     * The boat itself is announced as the game announces one that is set down, for any other plugin to call off.
+     */
+    default boolean mayLaunch(Player actor, Location place) { return maySit(actor, place) && mayBuild(actor, place.getBlock()); }
+    /**
+     * Arrange a thing that stands about: turn an armor stand's limbs. No creature and no block, but whoever guards the
+     * ground takes a hand at one for building there (WorldGuard and GriefPrevention both do), and is asked that.
+     */
+    default boolean mayArrange(Player actor, Entity stand) { return mayBuild(actor, stand.getLocation().getBlock()); }
+    /**
      * Change a block as a hand with an item would: light it, grow it, set one down. Whoever guards the ground is
      * asked as for {@link #mayBuild}; besides, the game's own rule for a hand holds, and in adventure mode a hand
      * changes no block. {@link #mayBuild} by itself asks only whose ground it is, for an act that needs ground the
@@ -58,6 +69,8 @@ public interface Wardens {
         @Override public boolean mayBuild(Player actor, Block block) { return true; }
         @Override public boolean mayUse(Player actor, Block block) { return true; }
         @Override public boolean mayTend(Player actor, Entity creature) { return true; }
+        @Override public boolean mayArrange(Player actor, Entity stand) { return true; }
+        @Override public boolean mayLaunch(Player actor, Location place) { return true; }
         @Override public boolean mayHarm(Player actor, Entity target) { return true; }
         @Override public boolean mayEnter(Player actor, Location place) { return true; }
     };

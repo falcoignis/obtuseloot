@@ -3160,3 +3160,120 @@ One build, nothing running beside it. Between the first and the last file of the
 | guards beside GriefPrevention | 63 of 63, restart 8 of 8 |
 
 The 464 are the 462 of round 21 and R22-1 and R22-2. Nothing failed anywhere.
+
+## Round 23 (R23-1 to R23-8, R23-10 to R23-30 and G21; added 2026-12-29, before their first run)
+
+Three acts, `court`, `skiff` and `pose` (`docs/abilities-that-act.md`), and one fault of the hand-made Pack Order. The
+play run's limit is 3,600 seconds from here on (it was 3,000): these checks add about a minute and a half to a run of
+2,552, and a run that is only slower is no failure of the plugin. Three reviews read them before their first run and
+found some that could not fail and two that could not pass; the table is what they hold since then (R23-29, the
+changes the third review led to in R23-11 and R23-27, and R23-8 and R23-30, which the fourth led to, ran before anybody
+else had read them; a fifth has read them since). As a control they
+are also run on the build before the reviews (R23-11, R23-14, R23-19, R23-27, R23-28 and `refused-skiff` beside
+GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` at `8000715`, where both have to fail.
+
+| check | what it holds |
+| --- | --- |
+| R23-1 | a click on a cow with an item that courts two: both are in the mood for 600 ticks, announced as the game announces an animal fed by that player, hearts and leaves are shown, nothing is said, the item rests |
+| R23-2 | the two, left to themselves, have one calf; the holder is who bred them, and both rest from it |
+| R23-3 | a cow that has just had young, clicked again: not in the mood, nothing announced, the item does not rest; another in its place that has had none is put in the mood by the same item |
+| R23-4 | a calf, a villager, a zombie, a polar bear, a wild wolf, the holder's own wolf that is hurt and their own that stands (the click tells it to sit) are left and nothing is spent; the same item then puts their own wolf in the mood that is well and gets up for the click |
+| R23-5 | one cow with a calf and a sheep beside it: an item that needs two does and spends nothing, one that needs one does it |
+| R23-6 | another plugin calls the mood off: the cow is not in the mood and nothing is shown, and the item has paid |
+| R23-7 | whoever is denied `obtuseloot.verb.court` puts nothing in the mood and pays nothing |
+| R23-8 | added after a fourth review: the fellow of a cow is guarded by a plugin that listens only for a hand at a spot on it. An item that needs two does and spends nothing; with nobody guarding it, both are in the mood. Has to fail on `26f080b` |
+| R23-10 | a crouch on dry land, and one three blocks down in a pool, in the water: no boat, nothing spent |
+| R23-11 | a crouch while swimming at the top: while it is held, for 0.9 seconds, there is no boat and the item rests, and the holder sinks three blocks and a half, as their game would have them; within about 0.6 seconds of letting go they are in a cherry boat at the top of the water that the world will not keep, announced as set down in water by them, and are in it still 0.9 seconds later; a splash is shown, nothing is said |
+| R23-12 | the holder steers it two blocks and back as their game would; the other player strikes it eight times (the server hears at least six) and it is there, with its holder and no boat item on the ground |
+| R23-13 | the next crouch: the holder is out, the boat is gone, no boat item, and they were in one boat in all |
+| R23-14 | another plugin has no boat set down, or lets nobody get in, each by itself: that plugin was heard, nobody is in a boat, none is left there, nothing is shown, and the item has paid |
+| R23-15 | a holder who dies on their raft leaves none behind |
+| R23-16 | whoever is denied `obtuseloot.verb.skiff`, in the water, has no boat and pays nothing |
+| R23-17 | Pack Order where another plugin lets no pet sit. The second wolf decides nothing for itself until that plugin has stopped objecting; from then on it is not sitting at any of six looks, and with nobody objecting it sits. Has to fail on `main` at `8000715` |
+| R23-18 | whoever is out of the water when they let go of the crouch has no boat, nor when they swim again |
+| R23-19 | a boat with the plugin's mark that it did not just make is gone within 0.4 seconds; one without the mark stays |
+| R23-27 | the holder steers their boat into a portal to the End: they are there and in no boat, and there is no boat in any world, then or once they are back |
+| R23-28 | an old act: a look from elsewhere that a crouch asked for is still on after 0.9 seconds of crouching and after letting go, and the next crouch ends it. Has to fail on `main` at `8000715` |
+| R23-29 | what a server leaves behind that was killed while somebody hung in the air is written on a player (they may fly, at no speed, and the plugin's note of how it was before): once they have left and come back they fly as before and the note is gone. Has to fail on the build after the second review (`99c6ace`, before it was put right) |
+| R23-20 | a click on the ground: two stands within four blocks have the item's pose and arms, one seven blocks off has not; shown, nothing said, the item rests |
+| R23-21 | looked at every 40 ms, the turn goes one way and is seen between its two ends |
+| R23-22 | a second click with the same pose: each stands as it did before (one of them had its head bowed), the arms lent are gone, nothing of the plugin's is left on them |
+| R23-23 | a second item's pose over the first, one stand's head turned by somebody in between; taken off again, one stands as before either and the other as it was turned |
+| R23-24 | a stand that was given a stick meanwhile keeps its arms and the stick; the other loses the arms it was lent |
+| R23-25 | a hidden stand, a marker and one that cannot be hurt are left and nothing is spent; in adventure mode an ordinary one is left too, and in survival mode the same click poses it |
+| R23-26 | whoever is denied `obtuseloot.verb.pose` poses none and pays nothing |
+| R23-30 | added after a fourth review: of two stands within reach one is guarded by the event alone, with no guard there that is asked directly: it is left, and the other strikes the pose. Has to fail on `b6a7d7d`, where every stand was refused |
+| G21 | from just outside the guarded ground, with a click on ground nobody guards: a stand inside is left, nothing is spent and the holder is told once; with another outside, that one strikes the pose and the one inside does not. A cow outside whose only fellow is inside: neither is in the mood and nothing is spent; the fellow brought outside, both are. A stranger who swims in a pool in the guarded ground: no boat, nothing spent, nothing said; in a pool before it the same item gives them one |
+
+The pool is set into the test lane for these checks, with a floor and walls of its own, and taken out again after them. The test player says where they
+are, as a game does; that a player's own game swims up to the surface and steers a boat is not shown by any of this.
+
+### 2026-12-29: the first runs
+
+- **Controls on `main` at `8000715`** (`play-yaml-r23-control-main`): R23-17 and R23-28 fail, as they have to.
+- **Controls on the build before the reviews** (`play-yaml-r23-control-first`, and `-first2` once the script went on
+  without a boat): R23-4, R23-11, R23-14, R23-19, R23-27 and R23-28 fail, as they have to, and with them R23-12 and
+  R23-15, which need somebody who stays in the boat: on that build one comes while they still crouch, and they are out
+  of it at once. (R23-13 passed there; see below.) R23-27 fails there for the same reason, so it is no control of what a
+  portal leaves behind; R23-19 is. Beside GriefPrevention `refused-skiff` fails, as it has to
+  (`play-yaml-companions-r23-gp-first`).
+- **Control on the build after the second review** (`99c6ace`, `play-yaml-r23-control-second`): R23-29 fails, as it
+  has to, and R23-11.
+- **The build after the third review** (`b6a7d7d`, `play-yaml-r23-new`): 21 of 28. Two faults of the plugin, both put
+  right since. **Every armor stand was refused** (R23-20 to R23-25; so it was on the builds before). **R2** heard a fault
+  in the server's log after R23-27 (which itself passed): a boat that is taken through a portal was removed while the
+  server was still moving it.
+- **With both put right** (`play-yaml-r23-new2`): 28 of 28, and 8 of 8 after a restart.
+- **Beside the guards** (`play-yaml-companions-r23-wg-first-run`, `…-gp-first-run`): everything of G21 but
+  `outside-skiff`, a mistake of the check: it asked whether the stranger was in the water once they sat in the boat.
+  It asks before the boat comes now, and both runs were made again: 9 of 9 beside WorldGuard, 10 of 10 beside
+  GriefPrevention.
+
+Two corrections of the script after its first run, both of 2026-12-29: the one above, and that the boat scenario goes
+on where nobody is in a boat, so that the checks after R23-11 are made on a build with that fault.
+
+### 2026-12-30: after a fourth review (of the corrections only)
+
+It read what the third review and the first runs had led to. For the checks: R23-13 passed on a build where
+nobody had stayed in the boat, since it did not ask whether they were in one until then; it asks now. And two were added, each for a
+question that is put by event alone: R23-8 and R23-30.
+
+- **Controls:** R23-8 fails on `26f080b` (`play-yaml-r23-control-fourth-review`, the only one of nine there), R23-30 on
+  `b6a7d7d` with every other pose (`play-yaml-r23-control-pose-refused`), R23-13 on the build before the reviews
+  (`play-yaml-r23-control-first3`).
+- **The build after it** (`play-yaml-r23-new3`): 30 of 30, and 8 of 8 after a restart.
+
+### 2026-12-30: two mistakes of the scripts, found by the first whole run
+
+The first whole run on YAML had 491 of 493 (`play-yaml-r23-final-1798592230`), and was stopped during the next to
+correct what had failed. Neither was the plugin's:
+
+- **R23-25:** the armour stand of R13-11 was still in the lane, and was posed. The stands made for the checks were taken
+  away by the objects they had been made as, and one is another object once its chunk was unloaded and loaded again. They
+  are looked for in the world now. With both players away for forty seconds before the scenario, R23-25 failed the same
+  way before the correction (`play-yaml-r23-control-stand-left`) and passes after it (`play-yaml-r23-corrected-lane`).
+- **M1, "own":** it had passed in the 82 earlier runs whose logs are kept. At noon the sun wears a zombie's helmet now
+  and then, and a zombie puts on an identical one that is less worn; if the sun is first, its own helmet ends up as
+  something it picked up, which is no artifact. With a helmet that is worn from the start the check failed the same way
+  (`play-yaml-r23-control-lane-and-sun`). The zombie of the check does not burn now. In the game this can happen, and the
+  helmet stays an ordinary one then.
+
+### 2026-12-30: the whole kit on the final build of round 23
+
+One build, nothing running beside it but a reader of the code during the run on MySQL. Between the first and the last
+file of the play run on files lie 2,700 seconds (round 22's run: 2,552 by the same measure), against a limit of 3,600.
+
+| Run | Result |
+|---|---|
+| play, files | 493 of 493, restart 8 of 8 |
+| storage, files | passed |
+| play, SQLite | 493 of 493, restart 8 of 8 |
+| storage, SQLite | passed |
+| play, MySQL | 493 of 493, restart 8 of 8 |
+| storage, MySQL | passed |
+| guards beside WorldGuard | 72 of 72, restart 8 of 8 |
+| guards beside GriefPrevention | 69 of 69, restart 8 of 8 |
+
+The 493 are the 464 of round 22 and the 29 of this one (there is no R23-9). Nothing failed in these runs. A fifth
+review, of what the fourth had led to and of the two corrections above, found no fault in the plugin and three places
+where the documents said something untrue or left something out; they are put right.

@@ -1636,6 +1636,221 @@ failure.
 Not seen anywhere: what any of it looks like on a real screen; a trail in the saddle, in a boat, through a fall or
 across worlds; a trail that runs out by its time (unit tests hold these, but for the change of world).
 
+## An animal in the mood, a boat where one swims, and armor stands that strike a pose (2026-12-29)
+
+Three more plain acts, each done with something the game itself has: what the right food does to a grown animal,
+its boats, and the armor stands players put up. Nothing has to be downloaded. Each was first held against the 41
+hand-made abilities and the 48 acts there were. That took one idea out before it was finished: the holder's pets
+sitting down and getting up together, which the hand-made Pack Order already does (what looking at it brought to
+light is below).
+
+**court** (Matchmaker, a tool, on a click on a creature). A grown animal the holder clicks is put in the mood to
+breed, as if they had fed it; or it and the nearest other of its kind within 8 blocks. What follows is the game's:
+two in the mood find each other, have young, and rest as after any breeding, and the holder is who bred them. It is
+done only where the right food in a hand would do it: for a grown animal that is ready, so not for a young one, one
+that has bred lately or one that is in the mood already; not for a tamed one that is hurt, or a wild one of a kind
+that is tamed (food heals the one and tames the other); not for an ocelot that does not trust, a turtle with an
+egg, an armadillo that hides, a panda that is frightened or lies on its back, or a horse that carries somebody.
+Nor for a wolf that sits where it was told to, which finds no partner; and a click tells one's own to sit or to get
+up, so one that sits gets up for the click and is put in the mood, and one that stands sits down and is not. (Of two
+cats one may sit, since the other goes to it.) Never for a mule, a parrot, a polar bear and the
+others that have no young, for a villager, or for a monster. An ability that needs two does nothing where there is
+no other. Where nothing would be done, nothing is spent.
+
+The animal is asked about as one the holder tends, like a hand that feeds it, and so is the other one, each by
+itself. In an evolved ability the same act can answer a blow; the creature struck is then not asked about again,
+and the other one is all the same. Each is then announced exactly as the game announces an animal that was fed
+(`EntityEnterLoveModeEvent`), and a plugin that calls that off is obeyed: that animal is left and nothing is shown.
+No food is needed or used up.
+
+**skiff** (Nutshell, on a sneak). A boat is under the holder where they swim: a cherry one, or whatever wood the
+line has come to. It is the game's own boat and is steered as any boat is, so nothing about how the holder moves is
+the plugin's. It was no item before and is none after. When they are out of it, however they came to be, it is
+gone, also where they went through a portal in it. It cannot be broken, so nobody takes a boat out of it. Others
+may get in beside the holder as into any boat, and are in the water when the holder leaves.
+
+It is done only for somebody who swims at the top of open water. Whoever has ground under their feet, whoever's
+feet are not in one of the three highest blocks of the water, and whoever has no room there for a boat and
+themselves in it gets none, and nothing is spent. Nobody can sit in a boat and crouch: the game has them out of it at
+once. So the boat comes when they let go of the crouch that asked for it, at the top of the water. In water a crouch
+is also the way down, a fifth of a block with every tick, so it comes also for somebody whose feet are up to ten
+blocks further down by then; whoever is deeper, or out of the water, has none, and the ability has been used.
+
+To the guards the boat is one the holder sets down and gets into (`Ask.launch`, [protection](protection.md)): they
+are asked when the ability is weighed and again when the boat comes, since a swimmer drifts. The boat is then
+announced as the game announces one that is set down (`EntityPlaceEvent`), and the getting in by the game itself. A
+plugin that calls off either is obeyed: no boat is left behind.
+
+**pose** (Living Statues, on a click on a block). The armor stands within 2 to 8 blocks of the holder, eight of
+them at most, strike a pose, all the same one, and turn into it within half a second before everybody's eyes. The
+pose is the ability's own. Head, body, each arm and the legs are a dial each, with eight or ten places, next to
+each other where the poses are alike. A line hands its pose down, and a birth that turns one dial moves one limb, nearly
+always by a little (each arm and the legs have one step that is a long way): so kin stand alike, and two lines stand the less alike the longer they have been apart. There are 51,200
+poses. The item says its pose as five numbers, so that two can be compared.
+
+Where all of them have the pose already, each stands again as it did before any ability's pose was on it. What it
+stood like is kept with the stand and survives a restart of the server; if somebody has arranged it since, that is
+what it goes back to. A stand without arms is given arms, or half the pose could not be seen; they are taken back
+with the pose, unless it has been given something to hold.
+
+It is done only when asked for by a click, and only to stands a hand would be let at. Hidden ones, markers and those
+that cannot be hurt are somebody's machinery and are left, as is any that another plugin has marked as a figure of
+its own; whoever plays in adventure mode poses none. Guards take a hand on an armor stand for building there, so
+each stand is asked about by itself with a question of its own (`Ask.arrange`,
+[protection](protection.md)): one that is refused stands as it stood and the others strike the pose.
+
+Each has a permission of its own (`obtuseloot.verb.court`, `obtuseloot.verb.skiff`, `obtuseloot.verb.pose`), which
+everybody has unless it is taken away, and a rest that a server may set (`verb_court`, `verb_skiff`, `verb_pose`).
+
+**Pack Order,** a hand-made ability from before this round, had a fault that came to light when "muster" was held
+against it. The server gives a pet the order to sit even if another plugin will not have it sit
+(`EntityToggleSitEvent`). Such a pet did not sit, and yet followed its owner no more, until it was told again; and
+if the other plugin objected only for a moment, it sat down after all. Now a pet that does not do as it was told is told to do as it does, and goes on following.
+
+### Set by me, for the owner to change
+
+- Court needs no food and uses none up: the ability stands in for it, at a rest of ten seconds, or fifteen for two. The
+  game's own five minutes between two breedings hold for every animal, so a herd grows no faster than by hand; it
+  grows without wheat.
+- Court is asked about as tending. A guard that lets strangers feed animals lets the ability do it.
+- A boat of one's own is never kept, never an item, and gone when its holder is out of it, passengers or not.
+- The boat's wood is what is inherited and changes nothing but its looks; bamboo is a raft.
+- A pose is asked for by a click only, reaches at most 8 blocks and at most eight stands, and all of them strike the
+  same one.
+- A stand that has no arms is given them for as long as the pose lasts.
+- The boat comes at the end of the crouch that asks for it, and from up to ten blocks down.
+- The costs: court 200 ticks for one and 300 for two, skiff 100, pose 40 and five for every block it reaches.
+
+### Known limits
+
+- A mood or a seat that another plugin calls off when the game announces it has been paid for by then, as with the
+  acts before: the act is weighed before it is announced.
+- Goats, pandas and whatever else has rules of its own for its young keep them: they are put in the mood, and what
+  comes of it is the game's to say (a panda wants bamboo nearby).
+- A click on a tamed horse gets the player onto it, and that is all such a click does: a horse is put in the mood
+  only by an evolved ability that answers something else.
+- On Purpur a server may set how long a player waits between two breedings of a kind
+  (`animal-breeding-cooldown-seconds`). Nothing outside the server's own code can ask about that wait. A birth that
+  comes of this act begins it, as any does; while it runs, two that are put in the mood have no young, and the item
+  has paid. The setting is off unless somebody turns it on.
+- A boat that is moved to another world in any way is gone, and whoever was in it goes on without.
+- A hoglin can be bred by hand and is left by this act, since it is a monster to the server.
+- A boat in a current, on a bubble column or under a waterfall does what any boat does there.
+- A stand whose chunk is unloaded, or a server that is killed, in the half second in which it turns leaves it
+  between two poses, and that is then what it goes back to. A server that is stopped finishes the turn first.
+- A plugin that guards armor stands only by the change of what they hold (`PlayerArmorStandManipulateEvent`) is not
+  asked: nothing in a stand's hands changes. A click on the stand is what is asked about.
+- The test world of the evolution runs has no animals to breed, no water and no armor stands, so none of the three
+  is done there ([open-ended evolution](open-ended-evolution.md)).
+- What any of it looks like on a real screen is not seen by me.
+
+### What was found before anything ran
+
+- **Armor stands were refused everywhere.** The pose first asked about a stand as about a creature tended. That
+  question refuses every armor stand by itself, before anybody is asked, because it is no creature: the act would
+  have done nothing on any server. The ability's unit test answers that question itself and passed. I found it while
+  reading the guards' code for the documents. A stand now has a question of its own, held by a unit test that runs
+  the real one.
+
+### What the reviews found
+
+Two reviews read the round before anything ran on a server, one the code against the game's, one the checks and the
+documents. What they said about the game was read again in the server's own code before anything was changed.
+
+- **The boat was gone a tick after it came.** The server tells of a crouch before it marks the player as crouching.
+  The act looked at that mark to see whether a crouch asked for the boat, found none, and the game had the holder
+  out of the boat at its next tick. The unit test set the mark first, as no server does, and passed. The boat now
+  comes when the crouch is let go of. What had kept crouching holders in their boat, by calling off the game's
+  getting out, is gone; it would also have held on to somebody another plugin was sending elsewhere.
+- **The same fault was in an act from round 6b.** A look from elsewhere (`view`) that a crouch asked for was over a
+  tick later, by that very crouch. None of the abilities to start from asks for one by a crouch, but evolved ones can.
+  It now takes its holder for crouching until a tick has looked. The ride on a shot reads the mark the same way
+  without the fault, since no crouch begins one; but it kept a crouching rider on the shot when another plugin sent
+  them elsewhere, and no longer does.
+- **A portal left a boat behind.** The game makes a boat anew in the other world after its passengers have arrived
+  there, and by then the plugin had let go of the first. A boat with the plugin's mark that the plugin is not just
+  making is now taken away at once.
+- **Setting a boat down was nobody's business.** The guards were asked about the seat only. WorldGuard has a flag for
+  setting down vehicles, GriefPrevention wants the trust for things that hold things, and the game announces a boat
+  that is set down. All three are now heard.
+- **A click on one's own dog** told it to sit and put it in the mood in one go, for nothing. A frightened panda was
+  put in the mood, which no food does.
+- **There was too little room asked for:** a boat could come where the holder's head was then in the ceiling.
+- Which others are nearest, and how many are taken at most, was decided in the one class no unit test reaches; it is
+  decided where they do reach now.
+- **Checks that could not fail, or not pass.** The check of Pack Order would have passed on the build with the fault;
+  the one of the wolves clicked the other player's, whose pets a click does nothing to, and healed the hurt one by
+  taming it; others did not make sure that the holder was in the water, or that the item had paid. They were
+  corrected before their first run.
+- The documents gave court half the rest it has.
+
+A third review read what came of the first two, and found that one repair had broken something that worked. All of it
+was read again in the code before it was changed.
+
+- **A player who hung in the air when the server was killed would not have been let down.** `hold` writes on the
+  player how they flew before, and gives it back when they are next seen. The repair of the ride on a shot added a
+  method of the same name that takes a player, and Java chose that one for the old call from then on. Nothing would
+  have said so: no test and no check of the kit covered it. The method has another name now, and the kit has a check
+  (R23-29) that fails on the build with the fault.
+- **Holding the crouch would have cost the boat.** A swimmer who holds it for more than two thirds of a second is
+  too far down for the first question, which was asked again unchanged. The test player did not sink; it does now, as
+  a player's game has it.
+- The boat of the portal check would have passed over the portal, a twenty-fifth of a block above it.
+- Sitting cats were left like sitting wolves, though the game pairs them where one stands.
+- The documents had the wait between breedings on Purpur wrong, and a rule for boats at the world's spawn that the
+  game does not have. That rule is gone from the plugin as well.
+
+### What the first runs on a server found
+
+- **Armor stands were still refused everywhere.** The question of their own was put to other plugins as two events, a
+  hand at a spot on the stand and a hand on it. The server keeps one list of listeners for both, so the plugin's own
+  listener, which reads the answer and takes the question back, was called twice for the first: the second time it
+  found the question taken back and read that as a no. The unit test called each method by hand, once, and passed. One
+  event is asked now, which every listener to either hears, and the test calls listeners as the server does.
+- **A boat taken through a portal was removed while the server was still moving it.** The rider arrives first, and the
+  plugin let go of the boat at that moment; the server then went on with a boat that was gone. No boat was left
+  behind, but the server's log had a fault each time. The boat goes a tick later now.
+
+A fourth review read these corrections, and those of the third review, which nobody had read yet. It found no serious
+fault, and this:
+
+- **A guard that listens only for a hand at a spot on a creature was not asked.** Every click on a creature is that to
+  the server, and this plugin asked about a hand on it, which such a guard does not hear. So it has been for every
+  act that tends a creature since claims are obeyed; I know of no plugin that listens only that way. The question is
+  now the event a click is, which every listener to either hears (R23-8).
+- If another plugin takes the boat away while the game moves it to another world, the game goes on with a new one all
+  the same, and taking that one away would have logged a fault. It is taken away without one.
+
+### Seen on a server
+
+On Purpur 26.2 with two protocol players (the kit's README has each check and each run). Every check was written
+before its first run, and most were read by a review before it as well (not R23-29, nor what the third review had
+changed in R23-11 and R23-27, nor the two the fourth led to). What failed at first is above. Then all passed:
+
+- **In the mood:** a cow clicked with the item, and the nearest other, were in the mood as if that player had fed
+  them, with hearts and leaves shown and nothing said; left alone they had one calf, and the holder was who bred
+  them. One that had just bred, a calf, a villager, a zombie, a polar bear, a wild wolf, a hurt one of the holder's
+  own and one that stood were left with nothing spent. Their own wolf that sat got up for the click and was put in the
+  mood.
+- **The boat:** a swimmer who held the crouch for 0.9 seconds, three and a half blocks down by then, was in a cherry
+  boat at the top of the water once they let go, and stayed in it. They steered it; eight blows of another player did
+  nothing to it; the next crouch had them out and it was gone. Whoever died in a raft left none. Steered into a portal,
+  its holder was in the End, in no boat, and there was none in either world.
+- **The pose:** two stands within reach turned into the item's pose by and by, and one out of reach did not. A
+  second click had each stand as it did before. One that somebody had turned in between went back to that, and one
+  that was given a stick kept it and its arms. Hidden ones, markers and those not to be hurt were left.
+- **A plugin that will not have it:** no mood; no boat, whether the setting down or the getting in was refused. Both had
+  been paid for (the limit above).
+- **Whoever is denied one of the three permissions** gets none of it and pays nothing.
+- **Beside WorldGuard and beside GriefPrevention:** a stranger could pose no stand, court no cow with a fellow in the
+  guarded ground, and got no boat in a pool there; nothing was spent. Outside, all three were done, and of two stands
+  only the one outside struck the pose.
+- **Pack Order:** a pet that another plugin would not have sit was left with no order, and sat where nobody objected.
+
+The whole kit on that build: 493 of 493 on files, SQLite and MySQL, storage passed on all three, 72 of 72 beside
+WorldGuard and 69 of 69 beside GriefPrevention; the unit tier (1,325 run) and the slow tier (56 run) with no
+failure. The first whole run had two failures, both mistakes of the checks, which the kit's README tells of.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

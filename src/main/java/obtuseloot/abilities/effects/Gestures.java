@@ -181,6 +181,21 @@ public final class Gestures {
      * animal sits down some ticks later, so afterwards nothing says what it was told except what it did before.
      */
     public static void clicked(Entity entity) { if (entity instanceof Sittable pet) SAT.put(entity, pet.isSitting()); }
+    /** Whether a pet its owner has just clicked is to sit now: the other thing than it did before. */
+    public static boolean told(Sittable pet) {
+        Boolean before = SAT.get((Entity) pet);
+        return before == null ? pet.isSitting() : !before;
+    }
+
+    /**
+     * The pet sits or gets up. Where another plugin will not have it ({@link io.papermc.paper.event.entity.EntityToggleSitEvent}),
+     * the server has given the order all the same: the animal would stand where it is and follow nobody, until it is
+     * told again. So it is ordered to do as it does.
+     */
+    private static void settle(Sittable pet, boolean sit) {
+        pet.setSitting(sit);
+        if (pet.isSitting() != sit) pet.setSitting(!sit);
+    }
 
     /** Telling one of the holder's animals to sit or stand tells all of them nearby. */
     public static LiveAbilityEffect packOrder(DeedServer server) {
@@ -188,13 +203,12 @@ public final class Gestures {
             @Override boolean fits(Entity clicked, AbilityEventContext context) { return clicked instanceof Sittable && clicked instanceof Tameable pet && pet.isTamed(); }
             @Override Report act(AbilityDefinition definition, AbilityEventContext context, Player player, Entity clicked, double output) {
                 if (!ownPet(clicked, player)) return null;
-                Boolean before = SAT.remove(clicked);
-                boolean sit = before == null ? ((Sittable) clicked).isSitting() : !before;
+                boolean sit = told((Sittable) clicked);
                 double reach = 8 + 2 * output;
                 var pack = clicked.getNearbyEntities(reach, 4, reach).stream().filter(near -> near instanceof Sittable other && other.isSitting() != sit && ownPet(near, player)).toList();
                 if (pack.isEmpty()) return null;
                 return did(definition, (sit ? count(pack.size(), "more companion sits down", "more companions sit down") : count(pack.size(), "more companion stands up", "more companions stand up")), clicked.getUniqueId() + ":" + context.gameTick(),
-                        AbilityOutcomeType.WORLD_INTERACTION, () -> pack.forEach(pet -> ((Sittable) pet).setSitting(sit)));
+                        AbilityOutcomeType.WORLD_INTERACTION, () -> pack.forEach(pet -> settle((Sittable) pet, sit)));
             }
         };
     }

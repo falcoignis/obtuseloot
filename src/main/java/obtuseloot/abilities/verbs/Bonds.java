@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -44,7 +45,7 @@ import java.util.UUID;
  */
 public final class Bonds {
     /** What begins and ends here, for whoever shows and sounds it. */
-    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED, SOAKED, DYED, CAMPED, CAMP_OVER, WOKE, PEALED, RESTED, SEATED, ROSE, KEPT_YOUNG, GROWS_ON, STASHED, TRAIL, TRAIL_OVER }
+    public enum Cue { LIFTED, SET_DOWN, MOUNTED, DISMOUNTED, TIED, LOOSED, LURE, LURE_GONE, RECALLED, GUIDED, GUIDE_OVER, GATHER, GATHERING, GATHER_OVER, LIT, DARK, BLOOM, WILT, SKY, SKY_OVER, TINT, TINT_OVER, MARKED, MARK_OVER, WINDOW, WINDOW_OVER, HUSHED, HUSH_OVER, BENCH, GAUGED, DOUSED, SOAKED, DYED, CAMPED, CAMP_OVER, WOKE, PEALED, RESTED, SEATED, ROSE, KEPT_YOUNG, GROWS_ON, STASHED, TRAIL, TRAIL_OVER, COURTED, LAUNCHED, SUNK, POSED, AT_EASE }
 
     /** What only a running server can do. Tests supply their own. */
     public interface Server {
@@ -121,6 +122,32 @@ public final class Bonds {
         Boolean keep(Player by, LivingEntity body);
         /** The player's own ender chest opens before them; false when it did not. */
         boolean stash(Player player);
+        /** Whether a hand with the right food would put the animal in the mood now, and something could come of it. */
+        boolean courtable(org.bukkit.entity.Animals body);
+        /** The others of its kind within {@link #COURTING} blocks of the animal for whom that holds too. */
+        List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body);
+        /** The animal is in the mood on the player's account; false when another plugin would not have it. */
+        boolean court(Player by, org.bukkit.entity.Animals body);
+        /** Where a boat would lie at the top of the open water somebody swims in, no more than that many blocks over the one their feet are in; null where they do not or it has no room. */
+        Location afloat(Player player, int under);
+        /** A boat of the plugin's own there, with the player in it. Null where the game or another plugin would not have it. */
+        Entity boat(Player player, Location at, String wood);
+        /** The boat is gone; whoever was in it is where it was. */
+        void sink(Entity boat);
+        /** The armor stands within that many blocks a hand could arrange. */
+        List<org.bukkit.entity.ArmorStand> stands(Player player, int wide);
+        /** How the stand stands: head, body, left arm, right arm, left leg, right leg, three angles each, in degrees. */
+        double[] posture(org.bukkit.entity.ArmorStand stand);
+        void posture(org.bukkit.entity.ArmorStand stand, double[] angles);
+        /**
+         * The stand is about to turn into a pose: it is given arms if it has none, and how it stood before is kept with
+         * it. "Before" is what it was when no pose of an ability's was on it: not another item's pose, nor half a turn.
+         */
+        void strike(org.bukkit.entity.ArmorStand stand, double[] pose, boolean turning);
+        /** How it stood before it struck a pose; how the game sets one up where nothing is known. */
+        double[] before(org.bukkit.entity.ArmorStand stand);
+        /** It stands as it did before: that is forgotten, and arms it was given are taken back if its hands are empty. */
+        void eased(org.bukkit.entity.ArmorStand stand);
         /** Whether the player rides something: a boat, a saddle, a seat. */
         boolean borne(Player player);
         /** One small light at that place, for that player's eyes alone; the brighter one is the one that runs back. */
@@ -233,7 +260,7 @@ public final class Bonds {
 
     public void tick() {
         now++;
-        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges(); camping(); sittings(); trails();
+        carries(); rides(); tethers(); lures(); guides(); gathers(); lanterns(); strewn(); skies(); tints(); marks(); panes(); hushes(); grinds(); gauges(); camping(); sittings(); boats(); trails(); poses();
         if (now % 20 == 0) remember();
     }
     /** Everything ends as it would have ended by itself, and nothing is left shown. */
@@ -253,6 +280,11 @@ public final class Bonds {
         for (var grind : List.copyOf(grinding.values())) if (grind.player().isOnline() && server.benched(grind.player(), GRINDSTONE)) server.shut(grind.player());
         for (var gauge : gauges.values()) if (gauge.player.isOnline()) server.ungauge(gauge.player);
         for (var seat : List.copyOf(seats.values())) rise(seat, false);
+        launches.clear();
+        for (var skiff : List.copyOf(skiffs.values())) sink(skiff, false);
+        adrift();
+        for (var turn : turning.values()) if (turn.stand.isValid()) finish(turn);
+        turning.clear();
         lights.clear(); strewn.clear(); guided.clear(); stood.clear(); skies.clear(); tints.clear(); hushes.clear(); grinding.clear(); gauges.clear(); camps.clear(); woken.clear(); trails.clear();
         if (live == this) live = null;
     }
@@ -272,6 +304,11 @@ public final class Bonds {
         if (gauges.remove(id) != null) server.ungauge(player);
         // Whoever died or is elsewhere sits nowhere, and their seat is not left behind.
         var seat = seats.get(id); if (seat != null) rise(seat, false);
+        launches.remove(id);
+        var skiff = skiffs.get(id);
+        // The game may be taking the boat itself to the other world just now, its rider first: it goes when it is there.
+        if (skiff != null && !player.getWorld().equals(skiff.boat.getWorld())) { skiffs.remove(id); adrift.add(skiff.boat); }
+        else if (skiff != null) sink(skiff, false);
     }
     /**
      * What ends with a death that took place and with another world, and not with a death another plugin called off
@@ -1258,6 +1295,144 @@ public final class Bonds {
     public void stash(Player player) {
         if (!mayBench(player)) return;
         if (server.stash(player)) server.cue(player, player.getLocation(), Cue.STASHED, player.getHeight());
+    }
+
+    // ------------------------------------------------------------------ animals in the mood
+
+    /** Another of its kind further off than this is not looked for: from there the two would not find each other. */
+    public static final int COURTING = 8;
+    /** Nor are more than this many asked about. */
+    public static final int MATES = 4;
+    public boolean courtable(org.bukkit.entity.Animals body) { return body.isValid() && server.courtable(body); }
+    /** The nearest it could have young with. {@code sits}: whether the animal itself sits where it was told to, or is about to. */
+    public List<org.bukkit.entity.Animals> mates(org.bukkit.entity.Animals body, boolean sits) {
+        return nearest(server.mates(body).stream().filter(other -> pairs(body, sits, sits(other))).toList(), body.getLocation(), MATES);
+    }
+    /** A dog or a cat that sits where it was told to. (A horse that sits, or a fox, is only resting.) */
+    public static boolean sits(org.bukkit.entity.Animals body) {
+        return body instanceof org.bukkit.entity.Tameable && body instanceof org.bukkit.entity.Sittable pet && !(body instanceof org.bukkit.entity.AbstractHorse) && pet.isSitting();
+    }
+    /** A wolf takes no partner while either of the two sits. Of two cats one may: the other goes to it. */
+    private static boolean pairs(org.bukkit.entity.Animals body, boolean sits, boolean other) {
+        return body instanceof org.bukkit.entity.Wolf ? !sits && !other : !sits || !other;
+    }
+    private static <T extends Entity> List<T> nearest(List<T> found, Location here, int most) {
+        return found.stream().sorted(java.util.Comparator.comparingDouble(one -> one.getLocation().distanceSquared(here))).limit(most).toList();
+    }
+    /** What feeding them would do, as far as they are still for it and no plugin calls it off. */
+    public void court(Player by, List<org.bukkit.entity.Animals> bodies) {
+        for (var body : bodies) if (courtable(body) && server.court(by, body)) server.cue(by, body.getLocation(), Cue.COURTED, body.getHeight());
+    }
+
+    // ------------------------------------------------------------------ a boat where one swims
+
+    private record Launch(Player player, String wood) { }
+    private record Skiff(Player player, Entity boat) { }
+    private final Map<UUID, Launch> launches = new LinkedHashMap<>();
+    private final Map<UUID, Skiff> skiffs = new LinkedHashMap<>();
+    /** In a boat of the plugin's, or about to be. */
+    public boolean aboard(Player player) { return skiffs.containsKey(player.getUniqueId()) || launches.containsKey(player.getUniqueId()); }
+    /** How many blocks of water may be over the one a swimmer's feet are in: whoever is further down dives. */
+    private static final int SWIMS = 2;
+    /**
+     * The same for one who asked for a boat with a crouch. In water a crouch is the way down, a fifth of a block with
+     * every tick, so whoever held it for two seconds is eight blocks down by then.
+     */
+    public static final int SUNK = 10;
+    /** Whoever has ground under their feet wades. */
+    public boolean mayBoard(Player player) { return !aboard(player) && !player.isOnGround() && swims(player, SWIMS) != null; }
+    private Location swims(Player player, int under) { return player.isOnline() && !player.isDead() && !player.isInsideVehicle() ? server.afloat(player, under) : null; }
+    /**
+     * A boat of the plugin's own comes under the player as soon as they do not crouch. The game has whoever crouches
+     * out of anything they sit in, at every tick, and a crouch may well be what the boat is asked for with (the server
+     * marks it only after it has told of it, so the player does not look crouched yet). It is at the top of the water, however
+     * far the crouch took them down up to {@link #SUNK}. Where they are out of the water when they let go, or somebody
+     * would not have it there, there is none.
+     */
+    public void board(Player player, String wood) { if (mayBoard(player)) launches.put(player.getUniqueId(), new Launch(player, wood)); }
+    private void launch(Launch launch) {
+        Player player = launch.player;
+        Location at = swims(player, SUNK);
+        // Asked again: they may have drifted to somebody else's water since.
+        if (at == null || !obtuseloot.protection.Ask.launch(player, at)) return;
+        Entity boat = server.boat(player, at, launch.wood);
+        if (boat == null) return;
+        skiffs.put(player.getUniqueId(), new Skiff(player, boat));
+        server.cue(player, player.getLocation(), Cue.LAUNCHED, 0.6);
+    }
+    private void sink(Skiff skiff, boolean shown) {
+        if (skiffs.remove(skiff.player.getUniqueId()) == null) return;
+        server.sink(skiff.boat);
+        if (shown && skiff.player.isOnline() && !skiff.player.isDead()) server.cue(skiff.player, skiff.player.getLocation(), Cue.SUNK, 0.6);
+    }
+    /** Boats whose holder went to another world, by a portal they sailed into or without the boat. */
+    private final List<Entity> adrift = new ArrayList<>();
+    private void adrift() { adrift.forEach(server::sink); adrift.clear(); }
+    /** The boat is gone as soon as its holder is out of it, however they came to be. */
+    private void boats() {
+        adrift();
+        for (var launch : List.copyOf(launches.values())) {
+            if (launch.player.isSneaking()) continue;
+            launches.remove(launch.player.getUniqueId());
+            launch(launch);
+        }
+        for (var skiff : List.copyOf(skiffs.values()))
+            if (!skiff.player.isOnline() || skiff.player.isDead() || !server.seated(skiff.player, skiff.boat)) sink(skiff, true);
+    }
+
+    // ------------------------------------------------------------------ armor stands that strike a pose
+
+    /** No more stands than this are arranged at once, or asked about. */
+    public static final int FIGURES = 8;
+    /** How long a stand takes to turn into its pose, in ticks. */
+    static final int TURNING = 10;
+    /** How the game sets an armor stand up. */
+    private static final double[] AT_EASE = {0, 0, 0, 0, 0, 0, -10, 0, -10, -15, 0, 10, -1, 0, -1, 1, 0, 1};
+    public static double[] atEase() { return AT_EASE.clone(); }
+    private static final class Turn {
+        final org.bukkit.entity.ArmorStand stand; final double[] from, to; final long began; final boolean ease;
+        Turn(org.bukkit.entity.ArmorStand stand, double[] from, double[] to, long began, boolean ease) { this.stand = stand; this.from = from; this.to = to; this.began = began; this.ease = ease; }
+    }
+    private final Map<UUID, Turn> turning = new HashMap<>();
+    /** The nearest first, and no more than {@link #FIGURES}. */
+    public List<org.bukkit.entity.ArmorStand> stands(Player player, int wide) { return nearest(server.stands(player, wide), player.getLocation(), FIGURES); }
+    /** The pose a stand has, or the one it is turning into. */
+    private double[] posture(org.bukkit.entity.ArmorStand stand) {
+        var turn = turning.get(stand.getUniqueId());
+        return turn != null ? turn.to : server.posture(stand);
+    }
+    /** The game keeps the angles in its own way, which rounds. */
+    static boolean same(double[] one, double[] other) {
+        for (int at = 0; at < one.length; at++) if (Math.abs(Math.IEEEremainder(one[at] - other[at], 360)) > 0.1) return false;
+        return true;
+    }
+    /** All of them strike the pose; or, where every one of them has it already, all stand as they did before. */
+    public void pose(Player player, List<org.bukkit.entity.ArmorStand> stands, double[] pose) {
+        var there = stands.stream().filter(Entity::isValid).toList();
+        if (there.isEmpty()) return;
+        boolean ease = there.stream().allMatch(stand -> same(posture(stand), pose));
+        for (var stand : there) {
+            if (!ease) server.strike(stand, pose, turning.containsKey(stand.getUniqueId()));
+            turning.put(stand.getUniqueId(), new Turn(stand, server.posture(stand), ease ? server.before(stand) : pose, now, ease));
+            server.cue(player, stand.getLocation(), ease ? Cue.AT_EASE : Cue.POSED, stand.getHeight());
+        }
+    }
+    private void finish(Turn turn) {
+        server.posture(turn.stand, turn.to);
+        if (turn.ease) server.eased(turn.stand);
+    }
+    private void poses() {
+        turning.values().removeIf(turn -> {
+            if (!turn.stand.isValid()) return true;
+            double part = Math.min(1, (now - turn.began) / (double) TURNING);
+            if (part >= 1) { finish(turn); return true; }
+            // Slow at both ends, and the short way round.
+            double eased = part * part * (3 - 2 * part);
+            double[] angles = new double[turn.to.length];
+            for (int at = 0; at < angles.length; at++) angles[at] = turn.from[at] + eased * Math.IEEEremainder(turn.to[at] - turn.from[at], 360);
+            server.posture(turn.stand, angles);
+            return false;
+        });
     }
 
     // ------------------------------------------------------------------ the way one came

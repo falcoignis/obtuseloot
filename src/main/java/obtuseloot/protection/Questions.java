@@ -61,6 +61,7 @@ public final class Questions implements Listener {
     public void onBreak(BlockBreakEvent event) { if (hear(event, !event.isCancelled())) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR)
     public void onUse(PlayerInteractEvent event) { if (hear(event, used(event))) event.setCancelled(true); }
+    /** Also hears a hand at a spot on something: the server keeps one list of listeners for both. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onTend(PlayerInteractEntityEvent event) { if (hear(event, !event.isCancelled())) event.setCancelled(true); }
     @EventHandler(priority = EventPriority.MONITOR)

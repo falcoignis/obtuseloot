@@ -102,19 +102,23 @@ class ServerWardensTest {
                 by -> fake(DamageSource.class, "a blow by " + by));
         return wardens;
     }
-    /** As the server calls an event: everybody else first, and the listener that takes a question back last of all. */
+    /**
+     * As the server calls an event: everybody else first, and the listener that takes a question back last of all. Each
+     * of its methods is called as the server calls it: where it is on the event's own list of listeners and the event is
+     * of the kind it names. (A hand at a spot on something has no list of its own: a second method for it was called
+     * after the first, found the question taken back and heard a no. Every armor stand was refused, seen on a server
+     * 2026-12-29, and this test had each method called by hand.)
+     */
     private void call(Event event) {
         called.add(event);
         if (!(event instanceof ArtifactActEvent)) assertTrue(Questions.asked(event), "our own listeners can tell a question from what happened");
         others.accept(event);
         if (!listening) return;
-        switch (event) {
-            case BlockPlaceEvent build -> questions.onBuild(build);
-            case BlockBreakEvent broken -> questions.onBreak(broken);
-            case PlayerInteractEvent use -> questions.onUse(use);
-            case PlayerInteractEntityEvent tend -> questions.onTend(tend);
-            case EntityDamageByEntityEvent harm -> questions.onHarm(harm);
-            default -> { }
+        for (var method : Questions.class.getMethods()) {
+            if (!method.isAnnotationPresent(org.bukkit.event.EventHandler.class)) continue;
+            var kind = method.getParameterTypes()[0];
+            try { if (kind.isInstance(event) && kind.getMethod("getHandlerList").invoke(null) == event.getHandlers()) method.invoke(questions, event); }
+            catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
         }
     }
     private List<String> names() { return called.stream().map(event -> event.getClass().getSimpleName()).toList(); }
@@ -140,7 +144,7 @@ class ServerWardensTest {
                 "getRelative", (Supplier<?>) () -> fake(Block.class, "beneath"));
     }
     private <T extends Entity> T creature(Class<T> type, Object... more) {
-        var pairs = new ArrayList<Object>(List.of("getUniqueId", new UUID(7, ++creatures), "hasMetadata", false, "isInvulnerable", false, "getWorld", world,
+        var pairs = new ArrayList<Object>(List.of("getUniqueId", new UUID(7, ++creatures), "getHeight", 1.4, "hasMetadata", false, "isInvulnerable", false, "getWorld", world,
                 "getGameMode", GameMode.SURVIVAL, "getLocation", (Supplier<?>) () -> new Location(world, 3, 64, 0)));
         pairs.addAll(List.of(more));
         return fake(type, type.getSimpleName().toLowerCase(), pairs.toArray());
@@ -156,7 +160,7 @@ class ServerWardensTest {
         assertTrue(wardens().mayTend(actor, cow));
         assertTrue(wardens().mayHarm(actor, cow));
         assertTrue(wardens().mayEnter(actor, new Location(world, 9, 64, 9)));
-        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "PlayerInteractEntityEvent",
+        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "PlayerInteractAtEntityEvent",
                 "ArtifactActEvent", "EntityDamageByEntityEvent", "ArtifactActEvent"), names());
         assertEquals(List.of("Claims BUILD", "Claims USE", "Claims TEND", "Claims HARM"), hooked, "nobody can be asked directly about arriving somewhere");
         var own = called.stream().filter(ArtifactActEvent.class::isInstance).map(ArtifactActEvent.class::cast).toList();
@@ -175,7 +179,8 @@ class ServerWardensTest {
         assertSame(stone, build.getBlockPlaced()); assertSame(actor, build.getPlayer()); assertTrue(build.canBuild());
         var use = (PlayerInteractEvent) called.get(3);
         assertEquals(Action.RIGHT_CLICK_BLOCK, use.getAction()); assertSame(stone, use.getClickedBlock()); assertNull(use.getItem(), "about the block, not about what is held");
-        var tend = (PlayerInteractEntityEvent) called.get(5);
+        // Every click on a creature is a hand at a spot on it to the server, so a guard may listen for that alone.
+        var tend = (org.bukkit.event.player.PlayerInteractAtEntityEvent) called.get(5);
         assertSame(cow, tend.getRightClicked());
         var harm = (EntityDamageByEntityEvent) called.get(7);
         assertSame(actor, harm.getDamager()); assertSame(cow, harm.getEntity());
@@ -272,12 +277,17 @@ class ServerWardensTest {
         assertTrue(wardens().mayUse(actor, block(5, 0)), "a seat is given only where nobody before refused");
         assertFalse(seated);
         assertEquals(1, stoodUp);
+        // The same with a click on somebody or something.
+        others = event -> { if (event instanceof PlayerInteractEntityEvent hand) { seated = true; hand.setCancelled(true); } };
+        assertTrue(wardens().mayTend(actor, creature(Cow.class)));
+        assertFalse(seated);
+        assertEquals(2, stoodUp);
         // Somebody who already sat is left sitting, and a refusal stays one.
         seated = true; tick++;
         others = event -> { if (event instanceof PlayerInteractEvent use) use.setCancelled(true); };
         assertFalse(wardens().mayUse(actor, block(5, 0)));
         assertTrue(seated);
-        assertEquals(1, stoodUp);
+        assertEquals(2, stoodUp);
         seated = false;
     }
 
@@ -449,12 +459,18 @@ class ServerWardensTest {
             assertTrue(hook.allowsSeat(actor, here), "where the world's regions are switched off it guards nothing, though the same question would say no");
             assertEquals(List.of("regions on"), asked);
             ofWorld.useRegions = true; builds[0] = true; enters[0] = true;
+            // A boat set down there is a second question, put as its listener for whatever somebody puts into the world has it.
+            asked.clear();
+            assertTrue(hook.allowsBoat(actor, here));
+            assertEquals(List.of("regions on", "passes everything", "build or vehicle-place at 9.5 64.0 -2.5"), asked);
+            builds[0] = false; assertFalse(hook.allowsBoat(actor, here)); builds[0] = true;
             // A failure when asked: this one question is given up and the rest of the hook is as it was.
             com.sk89q.worldguard.WorldGuard.platform = null;
             assertThrows(Hook.Unasked.class, () -> hook.allowsSeat(actor, here));
             com.sk89q.worldguard.WorldGuard.platform = platform;
             asked.clear();
             assertTrue(hook.allowsSeat(actor, here));
+            assertTrue(hook.allowsBoat(actor, here));
             assertEquals(List.of(), asked, "not asked again");
             assertNotNull(hook.unasked());
             assertTrue(hook.allows(Kind.USE, actor, block(5, 0), null));
@@ -599,7 +615,7 @@ class ServerWardensTest {
                 "getInventory", fake(PlayerInventory.class, "pockets", "getItemInMainHand", (Supplier<?>) () -> null));
         assertTrue(wardens().mayBuild(other, stone), "another player");
         assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "BlockPlaceEvent",
-                "ArtifactActEvent", "EntityDamageByEntityEvent", "ArtifactActEvent", "PlayerInteractEntityEvent", "ArtifactActEvent", "BlockPlaceEvent"), names());
+                "ArtifactActEvent", "EntityDamageByEntityEvent", "ArtifactActEvent", "PlayerInteractAtEntityEvent", "ArtifactActEvent", "BlockPlaceEvent"), names());
         called.clear(); tick++;
         assertTrue(wardens().mayBuild(actor, stone), "asked again in the next tick");
         assertEquals(2, called.size());
@@ -644,6 +660,77 @@ class ServerWardensTest {
         assertTrue(hook.allows(Kind.ENTER, actor, null, null));
         assertThrows(NoSuchMethodException.class, () -> Hook.worldGuard(new Object()), "another version, another shape: found out when the plugin starts");
     }
+
+    /**
+     * An armor stand is refused to every ability that tends or harms, as what only looks like a creature. The ability
+     * that turns its limbs has a question of its own, and guards are asked as about a hand on the stand (round 23: asked
+     * as something tended, it was refused everywhere, and no unit test of the ability could tell).
+     */
+    @Test void anArmorStandIsAskedAboutAsAHandOnItAndCountsAsBuilding() throws Exception {
+        var at = block(3, 0);
+        var stand = creature(ArmorStand.class, "getHeight", 2.0, "getLocation", fake(at));
+        hooks.add(hook("Claims", true));
+        assertTrue(wardens().mayArrange(actor, stand)); assertTrue(wardens().mayArrange(actor, stand));
+        assertEquals(List.of("Claims BUILD"), hooked, "asked once a tick; a plugin with no rule of its own for a stand is asked about building there");
+        assertEquals(List.of("ArtifactActEvent", "PlayerInteractAtEntityEvent"), names());
+        var act = (ArtifactActEvent) called.getFirst();
+        assertEquals(Kind.BUILD, act.getKind()); assertSame(stand, act.getEntity()); assertSame(at, act.getBlock());
+        assertTrue(called.stream().skip(1).allMatch(event -> ((Cancellable) event).isCancelled()), "the hand is taken back");
+        for (var kind : List.of(ArtifactActEvent.class, org.bukkit.event.player.PlayerInteractAtEntityEvent.class, PlayerInteractEntityEvent.class)) {
+            tick++; others = event -> refuse(event, kind);
+            assertFalse(wardens().mayArrange(actor, stand), "refused by whoever hears " + kind.getSimpleName());
+        }
+        others = event -> { };
+        // The game's own rules, whoever guards the ground: adventure mode, spawn protection, somebody's figure, a stand nobody is meant to touch.
+        called.clear();
+        tick++; mode = GameMode.ADVENTURE; assertFalse(wardens().mayArrange(actor, stand)); mode = GameMode.SURVIVAL;
+        tick++; spawnRadius = 16; assertFalse(wardens().mayArrange(actor, stand)); spawnRadius = 0;
+        assertFalse(wardens().mayArrange(actor, creature(ArmorStand.class, "hasMetadata", true, "getLocation", fake(at))));
+        assertFalse(wardens().mayArrange(actor, creature(ArmorStand.class, "isInvulnerable", true, "getLocation", fake(at))));
+        assertFalse(wardens().mayArrange(actor, null));
+        assertEquals(List.of(), called, "nobody is asked about any of that");
+        // WorldGuard's question about a hand on something knows a stand by itself; GriefPrevention takes one for an item frame hung there.
+        var regions = new Regions();
+        assertTrue(Hook.worldGuard(regions).allowsArranging(actor, stand)); assertEquals(List.of("entity"), regions.asked);
+        regions.allow = false; assertFalse(Hook.worldGuard(regions).allowsArranging(actor, stand));
+        var answering = new AnsweringClaims();
+        assertTrue(Hook.griefPrevention(answering).allowsArranging(actor, stand)); assertEquals(List.of("build 3 ITEM_FRAME"), answering.asked);
+        answering.reason = "no"; assertFalse(Hook.griefPrevention(answering).allowsArranging(actor, stand));
+        var claims = new Claims(); var claim = claims.dataStore.here = new Claim();
+        assertFalse(Hook.griefPrevention(claims).allowsArranging(actor, stand)); assertEquals(List.of("Build"), claim.asked, "a version without that question: the trust to build");
+        // A boat set down in a claim wants the trust for things that hold things, as GriefPrevention has it for a boat in the hand; ground nobody claimed is free.
+        claim.asked.clear();
+        assertFalse(Hook.griefPrevention(claims).allowsBoat(actor, fake(at))); assertEquals(List.of("Inventory"), claim.asked);
+        claims.dataStore.here = null; assertTrue(Hook.griefPrevention(claims).allowsBoat(actor, fake(at)));
+        // And a guard that says no is the end of it: the hand is not asked about.
+        tick++; hooks.add(hook("Regions", false)); wardens = null; called.clear();
+        assertFalse(wardens().mayArrange(actor, stand)); assertEquals(List.of("ArtifactActEvent"), names());
+    }
+    /**
+     * A boat set down where one swims: each guard is asked about the seat and about the boat, one without a rule of its
+     * own about boats as for building there. Nobody is asked by a made-up event: the boat itself is announced.
+     */
+    @Test void aBoatIsAskedAboutAsASeatAndAsSomethingSetDown() {
+        var at = fake(block(3, 0));
+        boolean[] seat = {true};
+        hooks.add(new Hook() {
+            @Override public String plugin() { return "Claims"; }
+            @Override public boolean allows(Kind kind, Player by, Block block, Entity entity) { hooked.add("Claims " + kind + " " + block.getX()); return breaks; }
+            @Override public boolean allowsSeat(Player by, Location where) { hooked.add("Claims seat"); return seat[0]; }
+        });
+        assertTrue(wardens().mayLaunch(actor, at));
+        assertEquals(List.of("Claims seat", "Claims BUILD 3"), hooked);
+        assertEquals(List.of(), names());
+        breaks = false; assertFalse(wardens().mayLaunch(actor, at)); assertTrue(wardens().maySit(actor, at), "a seat is no boat");
+        breaks = true; seat[0] = false; assertFalse(wardens().mayLaunch(actor, at));
+        seat[0] = true; spawnRadius = 16; assertTrue(wardens().mayLaunch(actor, at), "as the game has it for a boat in the hand"); spawnRadius = 0;
+        breaks = false; bypass = true; assertTrue(wardens().mayLaunch(actor, at)); bypass = false;
+        useHooks = false; assertTrue(wardens().mayLaunch(actor, at));
+        assertFalse(wardens().mayLaunch(actor, null));
+    }
+
+    /** A place whose block is that one. */
+    private Location fake(Block block) { return new Location(world, 3, 64, 0) { @Override public Block getBlock() { return block; } }; }
 
     /** The shape of GriefPrevention's plugin, its store of claims, a claim and the kinds of trust. */
     public static final class Claims {

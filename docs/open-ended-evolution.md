@@ -3577,6 +3577,23 @@ given to any item that can ask. "Springkeeper" is drawn for tools and "Ariadne's
 Given what the fifteenth run showed, this is three more acts of the kind whose step is being measured: I expect
 nothing of them in the test world but that step.
 
+### Round 23 adds three acts: none is done in the test world (2026-12-29)
+
+Round 23 adds `court`, `skiff` and `pose`, so the grammar has 51 acts and 59 starters. It was written while the
+sixteenth run was under way; that run is made on the state before them (the classes of `8000715`). What they do to
+the measures is for the seventeenth to say, which will have the 48-act state beside it on the same seeds. Thirteen
+of the 51 acts earn something in the test world and thirty-eight earn nothing.
+
+- **None of the three is done there** (`ModeledWorld.verb` answers nothing for them): there is no animal to breed,
+  no water and no armor stand, and where there is none the plugin does and spends nothing.
+- All three are one at a time (`Verb.once`), and no worn item keeps one up.
+
+"Matchmaker" is drawn for tools. "Nutshell" and "Living Statues" are given to any item that can ask, and the act of
+"Living Statues" is only ever done when asked for by a click.
+
+As with the acts of rounds 17 to 21, I expect nothing of them in the test world but what it costs to have more acts
+to draw from that do nothing there.
+
 ### The test world is checked against the plugin act by act: fixed before it is changed (2026-12-29)
 
 The fifteenth run's record said what comes next: before another registered run, look at whether the test world can

@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, motes: [], pushes: 0, bursts: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], bars: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, motes: [], pushes: 0, bursts: 0, loves: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], bars: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     // Corrected 2026-12-27: a new connection looks through the player's own eyes. The view the last connection ended with named that connection's entity number, so a player who came back after any view said nothing more of where they were (R13-15 in the whole run).
     this.camera = undefined;
@@ -28,6 +28,7 @@ class Player {
     c.on('boss_bar', p => { if (p.title !== undefined && p.title !== null) { this.top.push(text(p.title)); keep('bossbar', styled(p.title), 60); } }); // a bar at the top of the screen, when it appears and when its words change
     // Round 18 (2026-12-28): everything this game is told of bars at the top of the screen. Action 0 a bar appears, 1 it goes, 2 how full it is, 4 its colour and notches.
     c.on('boss_bar', p => this.bars.push({ at: Date.now(), id: String(p.entityUUID), action: p.action, health: p.health, color: p.color, dividers: p.dividers, title: p.title !== undefined && p.title !== null ? text(p.title) : undefined }));
+    c.on('entity_status', p => { if (p.entityStatus === 18) this.loves++; }); // hearts about an animal that was fed: round 23
     c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1;
       if (kind === 'dust' || kind === 'end_rod') this.motes.push([kind, p.x, p.y, p.z]); }); // motes, added 2026-12-29 for round 21: where each small light of a marked way was shown
     c.on('sound_effect', p => { this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]); this.notes.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100, Date.now(), JSON.stringify(p.sound ?? p.soundId ?? null)]); }); // notes: also when, and which of the game's sounds
@@ -836,6 +837,38 @@ async function play() {
     await feat('guard-stash', 'on_block_inspect tell holder.do-stash', { player: A.name }); await sleep(900);
     A.window = null; await A.click(32, 63, 0); await sleep(900); const s = await request('snapshot'), open = s.players.OLAlpha.open; if (A.window) await A.close();
     expect('G20:their-own-ender-chest-opens-in-the-guarded-ground', open === 'ENDER_CHEST' && rests(s, 'guard-stash'), { open, cost: rests(s, 'guard-stash') });
+  });
+  // G21, added 2026-12-29 for round 23 before its first run. The holder stands just outside the guarded ground and clicks the ground at their feet, so the click is nobody's business and it is the plugin that has to ask
+  // about each stand and each cow: a stand inside is left and one outside beside it strikes the pose; where only the one inside is near, nothing is spent and the refused click tells the holder once.
+  // The same for a cow outside whose only fellow stands inside: neither is put in the mood.
+  await guards('guards-pose', async g => {
+    const EASE = [0, 0, 0, 0, 0, 0, -10, 0, -10, -15, 0, 10, -1, 0, -1, 1, 0, 1], STATUE = [0, -30, 0, 0, 12, 0, -15, 0, -20, -10, 0, 170, -20, 0, -6, 20, 0, 6], like = (row, angles) => row.angles.every((v, i) => Math.abs(v - angles[i]) < .05);
+    for (const both of [false, true]) {
+      await request('unstand'); await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: 26.5 });
+      await request('stand', { name: 'inside', x: 29.5 }); if (both) await request('stand', { name: 'outside', x: 24.5, z: 2.5 }); await feat('guard-pose', 'on_block_inspect tell holder.do-pose-4-3-3-1-5-3', { player: A.name }); await sleep(900);
+      const bar = A.bar.length, chat = A.chat.length; await A.click(25, 63, 0); await sleep(1200); const s = await request('snapshot'), said = heard(A, bar, chat), cost = rests(s, 'guard-pose'), stays = like(s.poses.inside, EASE) && !s.poses.inside.arms;
+      if (both) expect('G21:only-the-stand-outside-strikes-the-pose', stays && like(s.poses.outside, STATUE) && cost && said.line.length === 0, { stays, outside: s.poses.outside.angles, cost, ...said });
+      else expect('G21:refused-pose', stays && !cost && said.line.length === 1, { stays, cost, ...said });
+    }
+    await request('unstand');
+    await request('case', { role: current }); await request('goto', { player: B.name, x: -4.5 }); await sleep(300); await request('goto', { player: A.name, x: 24.5 }); await feat('guard-court', 'on_entity_inspect tell target.do-court-2', { player: A.name });
+    let id = (await request('mob', { type: 'COW', name: 'outside', health: 100, x: 26.5 })).notes['mob:outside']; await request('mob', { type: 'COW', name: 'inside', health: 100, x: 30.5 }); await sleep(900);
+    let bar = A.bar.length, chat = A.chat.length; await A.touch(id); await sleep(900); let s = await request('snapshot'), said = heard(A, bar, chat); const refused = { loves: [s.mobs.outside.love, s.mobs.inside.love], cost: rests(s, 'guard-court'), announced: s.loved, x: [s.mobs.outside.x, s.mobs.inside.x] };
+    expect('G21:refused-court', refused.loves.every(l => l === 0) && !refused.cost && refused.announced.length === 0 && refused.x[0] < 28 && refused.x[1] > 28, { ...refused, ...said });
+    await request('shift', { name: 'inside', x: 25.5, z: 2.5 }); await sleep(600); await A.touch(id); await sleep(900); s = await request('snapshot');
+    expect('G21:outside-court', s.mobs.outside.love > 0 && s.mobs.inside.love > 0 && rests(s, 'guard-court'), { loves: [s.mobs.outside.love, s.mobs.inside.love], cost: rests(s, 'guard-court'), announced: s.loved });
+    // A pool in the guarded ground and one before it. Whoever may not build in a region may set no boat down there (WorldGuard has a flag for that and has a stranger off whatever they get into), and a claim wants the trust for things that hold things
+    // (GriefPrevention): no boat is begun, nothing is paid, and a sneak is no click, so nothing is said. In the other pool the same holder has one. (Changed after a review, before the first run: only WorldGuard was thought to have a say.)
+    const boatAt = async x => { A.jumping = true; await request('goto', { player: A.name, x, y: 62.9 }); A.x = x; A.y = 62.9; await sleep(1100); const wet = (await request('snapshot')).players.OLAlpha.wet; bar = A.bar.length; chat = A.chat.length; await A.sneak(true); await A.sneak(false); await sleep(600); s = await request('snapshot');
+      // Corrected 2026-12-29 after the first run: whether they swim is asked before the boat comes. Whoever sits in one is not in the water.
+      return { vehicle: s.players.OLAlpha.vehicle, wet, boats: s.boats.length, cost: rests(s, 'guard-skiff'), ...heard(A, bar, chat) }; };
+    await request('case', { role: current }); await request('pool', { from: 30, to: 34 }); await request('pool', { from: 20, to: 24 });
+    try {
+      await feat('guard-skiff', 'on_sneak tell holder.do-skiff-cherry', { player: A.name });
+      const inside = await boatAt(32.5); expect('G21:refused-skiff', inside.wet && inside.vehicle === null && inside.boats === 0 && !inside.cost && inside.line.length === 0, inside);
+      const outside = await boatAt(22.5); expect('G21:outside-skiff', outside.wet && outside.vehicle === 'CHERRY_BOAT' && outside.boats === 1 && outside.cost && outside.line.length === 0, outside);
+      if (outside.vehicle) { await A.sneak(true); await A.sneak(false); await sleep(400); }
+    } finally { A.jumping = false; await request('goto', { player: A.name, x: 4.5 }); await request('unstray'); for (const [from, to] of [[30, 34], [20, 24]]) await request('pool', { from, to, gone: 'true' }); await request('case', { role: current }); }
   });
   // G18, added 2026-12-29 for round 20 before its first run. A bell stands in the guarded ground, and another outside it. What a guard makes of a stranger's hand on a bell differs from guard to guard,
   // so the check holds the ability to the hand: the stranger first clicks the bell themselves, and the ability may ring it only if the hand did.
@@ -2567,6 +2600,166 @@ async function play() {
     await sleep(2200); s = await request('snapshot'); const after = me(s).flying; await A.fall(64);
     expect('R22-2:nobody-is-hung-up-from-the-ground-and-nothing-is-paid-but-in-the-air-they-are', !below.rests && !below.flying && above.rests && above.flying === true && above.speed === 0 && after === false, { below, above, after });
     await request('case', { role: 'r22-halt' });
+  });
+  // Round 23, added 2026-12-29 before its first run (README): an animal put in the mood as if fed, a boat under whoever swims, and armor stands that strike the item's own pose.
+  await scenario('r23-court', async () => {
+    const creature = async (type, name, extra = {}) => (await request('mob', { type, health: 100, name, ...extra })).notes['mob:' + name], leaves = () => A.kinds.cherry_leaves || 0, hearts = () => A.loves;
+    // Two cows that decide for themselves: put in the mood together, they find each other.
+    await request('case', { role: 'r23-court' }); await place(.5, 30.5); await feat('match', 'on_entity_inspect tell target.do-court-2'); let id = await creature('COW', 'one', { aware: 'true' }); await creature('COW', 'two', { aware: 'true', z: 2.5 }); await sleep(900);
+    let from = mark(A), shown = [leaves(), hearts()]; await A.touch(id); await sleep(500); let s = await request('snapshot');
+    expect('R23-1:a-cow-clicked-with-the-item-and-the-nearest-other-are-in-the-mood-as-if-fed', s.mobs.one.love > 0 && s.mobs.two.love > 0 && s.mobs.one.love <= 600 && s.loved.length === 2 && s.loved.every(l => l === 'COW:OLAlpha:600') && rests(s, 'match')
+      && leaves() > shown[0] && hearts() > shown[1] && quiet(A, from).length === 0, { one: s.mobs.one.love, two: s.mobs.two.love, announced: s.loved, rests: rests(s, 'match'), leaves: leaves() - shown[0], hearts: hearts() - shown[1], said: quiet(A, from) });
+    for (let i = 0; i < 30 && !s.bred.length; i++) { await sleep(400); s = await request('snapshot'); }
+    expect('R23-2:they-have-a-calf-and-the-holder-is-who-bred-them', s.bred.length === 1 && s.bred[0] === 'COW:OLAlpha' && s.young.length === 1 && s.mobs.one.age > 0 && s.mobs.two.age > 0, { bred: s.bred, young: s.young, one: s.mobs.one.age, two: s.mobs.two.age });
+    // Both have just had young: food would do nothing for them now, and neither does the item, nor does it cost anything.
+    // (Cows walk about: this one is set before the holder again, and one that has had none is clicked at the same place after it, to show that such a click arrives.)
+    await feat('again', 'on_entity_inspect tell target.do-court-1'); await sleep(900); await request('minds', { name: 'one', value: 'false' }); await request('shift', { name: 'two', x: 20.5 }); await request('shift', { name: 'one', x: 2.5 }); await sleep(300); await A.touch(id); await sleep(500);
+    s = await request('snapshot'); const had = { love: s.mobs.one.love, x: s.mobs.one.x, age: s.mobs.one.age, announced: s.loved.length, rests: rests(s, 'again') };
+    await request('shift', { name: 'one', x: 20.5 }); id = await creature('COW', 'three'); await sleep(600); await A.touch(id); await sleep(500); s = await request('snapshot');
+    expect('R23-3:who-has-just-had-young-is-left-and-nothing-is-spent-and-another-in-its-place-is-not', had.love === 0 && had.age > 0 && Math.abs(had.x - 2.5) < .5 && had.announced === 2 && !had.rests && s.mobs.three.love > 0 && s.loved.length === 3 && rests(s, 'again'), { had, three: s.mobs.three.love, announced: s.loved, rests: rests(s, 'again') });
+    // Nothing that food would do this for: a calf, a villager, a zombie, a wild wolf (food tames that one), and the holder's own wolf that is hurt (food heals it). Nor the holder's own wolf that stands: the click tells it to sit, and
+    // whoever sits finds no partner. The same wolf, well, and sitting before the click, gets up for it, and food would. (Corrected after a review, before the first run: the wolves were the other player's, whose pets no click of the holder's does anything to.)
+    await request('case', { role: 'r23-court-not' }); await place(.5, 30.5); await feat('match', 'on_entity_inspect tell target.do-court-1'); const not = {}, said = {};
+    for (const [type, name, extra] of [['COW', 'calf', { baby: 'true' }], ['VILLAGER', 'villager', {}], ['ZOMBIE', 'zombie', {}], ['POLAR_BEAR', 'bear', {}], ['WOLF', 'wild', {}], ['WOLF', 'hurt', { owned: 'true', sits: 'true', wounded: 5 }], ['WOLF', 'stands', { owned: 'true' }]]) {
+      id = await creature(type, name, extra); await sleep(600); await A.touch(id); await sleep(500); s = await request('snapshot'); not[name] = s.mobs[name].love; if (name === 'hurt') said.health = s.mobs.hurt.health;
+      if (me(s).open !== 'CRAFTING') { said[name] = me(s).open; await A.close(); } await request('shift', { name, x: 20.5 });
+    }
+    s = await request('snapshot'); const left = { rests: rests(s, 'match'), announced: s.loved }; id = await creature('WOLF', 'well', { owned: 'true', sits: 'true' }); await sleep(600); await A.touch(id); await sleep(500); s = await request('snapshot');
+    expect('R23-4:who-food-would-do-nothing-for-is-left-and-nothing-is-spent-nor-on-a-pet-the-click-tells-to-sit-and-one-that-gets-up-is-not-left', Object.keys(not).length === 7 && Object.values(not).every(love => love === 0) && said.health > 0 && left.announced.length === 0 && !left.rests
+      && s.mobs.well.love > 0 && rests(s, 'match') && s.loved.length === 1 && s.loved[0] === 'WOLF:OLAlpha:600', { not, ...said, left, well: s.mobs.well.love, health: s.mobs.well.health, announced: s.loved, rests: rests(s, 'match') });
+    // A pair or nothing: one alone, with a calf and a sheep beside it, is left by an item that needs two, and not by one that needs one.
+    await request('case', { role: 'r23-court-alone' }); await place(.5, 30.5); await feat('match', 'on_entity_inspect tell target.do-court-2'); id = await creature('COW', 'one'); await creature('COW', 'calf', { baby: 'true', z: 2.5 }); await creature('SHEEP', 'sheep', { z: -1.5 }); await sleep(900);
+    await A.touch(id); await sleep(500); s = await request('snapshot'); const alone = { love: s.mobs.one.love, sheep: s.mobs.sheep.love, rests: rests(s, 'match'), announced: s.loved };
+    await feat('single', 'on_entity_inspect tell target.do-court-1'); await sleep(900); await A.touch(id); await sleep(500); s = await request('snapshot');
+    expect('R23-5:where-there-is-no-other-an-item-that-needs-two-does-nothing-and-one-that-needs-one-does', alone.love === 0 && alone.sheep === 0 && !alone.rests && alone.announced.length === 0 && s.mobs.one.love > 0 && rests(s, 'single') && s.loved.length === 1,
+      { alone, one: s.mobs.one.love, rests: rests(s, 'single'), announced: s.loved });
+    // Another plugin lets no animal be put in the mood: neither is, and nothing is shown. (Paid for, as R19-4.)
+    await request('case', { role: 'r23-court-refused' }); await place(.5, 30.5); await request('unloved', { value: 'true' }); await feat('match', 'on_entity_inspect tell target.do-court-1'); id = await creature('COW', 'one'); await sleep(900);
+    shown = [leaves(), hearts()]; await A.touch(id); await sleep(500); s = await request('snapshot');
+    expect('R23-6:what-another-plugin-would-not-have-in-the-mood-is-not-and-nothing-is-shown', rests(s, 'match') && s.mobs.one.love === 0 && s.loved.length === 1 && s.loved[0] === 'refused:COW:OLAlpha:600' && leaves() === shown[0] && hearts() === shown[1],
+      { love: s.mobs.one.love, announced: s.loved, leaves: leaves() - shown[0], hearts: hearts() - shown[1], paid: rests(s, 'match') });
+    await request('case', { role: 'r23-court-denied' }); await place(.5, 30.5); await feat('denied', 'on_entity_inspect tell target.do-court-1'); await request('permit', { node: 'obtuseloot.verb.court', value: 'false' }); id = await creature('COW', 'one'); await sleep(1200);
+    await A.touch(id); await sleep(500); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.court', value: 'true' });
+    expect('R23-7:whoever-is-denied-the-act-puts-nothing-in-the-mood', s.mobs.one.love === 0 && !rests(s, 'denied') && s.loved.length === 0, { love: s.mobs.one.love, rests: rests(s, 'denied'), announced: s.loved });
+    // Added 2026-12-29 after a fourth review. A plugin that listens only for a hand at a spot on something, which is what every click on a creature is, guards the fellow: an item that needs two does nothing. With nobody guarding it both are in the mood.
+    await request('case', { role: 'r23-court-spot' }); await place(.5, 30.5); await feat('match', 'on_entity_inspect tell target.do-court-2'); id = await creature('COW', 'one'); await creature('COW', 'two', { z: 2.5 }); await request('untouched', { mob: 'two', value: 'true' }); await sleep(900);
+    await A.touch(id); await sleep(500); s = await request('snapshot'); const spot = { one: s.mobs.one.love, two: s.mobs.two.love, rests: rests(s, 'match'), announced: s.loved };
+    await request('untouched', { mob: 'two', value: 'false' }); await sleep(600); await A.touch(id); await sleep(500); s = await request('snapshot');
+    expect('R23-8:a-fellow-guarded-by-a-plugin-that-hears-only-a-hand-at-a-spot-is-left', spot.one === 0 && spot.two === 0 && !spot.rests && spot.announced.length === 0 && s.mobs.one.love > 0 && s.mobs.two.love > 0 && rests(s, 'match'), { spot, one: s.mobs.one.love, two: s.mobs.two.love, rests: rests(s, 'match') });
+    await request('case', { role: 'r23-court' });
+  });
+  await scenario('r23-skiff', async () => {
+    // A pool from 2 to 10, five blocks deep, its water's edge just under the floor of the lane. Whoever swims there has their feet a block under it; the test player says where they are, as a game does.
+    const drops = () => A.kinds.splash || 0, swim = async (x, y = 62.9) => { A.jumping = true; await request('goto', { player: A.name, x, y }); A.x = x; A.y = y; await sleep(400); }, ashore = async () => { A.jumping = false; await place(.5, 1.5); };
+    const fresh = async role => { await request('case', { role }); await request('pool', { from: 2, to: 10 }); await ashore(); }, crouch = async () => { await A.sneak(true); await A.sneak(false); }, none = s => me(s).vehicle === null && s.boats.length === 0;
+    try {
+      await fresh('r23-skiff'); await feat('shell', 'on_sneak tell holder.do-skiff-cherry'); await sleep(900);
+      await crouch(); await sleep(500); let s = await request('snapshot'); const dry = { none: none(s), wet: me(s).wet, rests: rests(s, 'shell') };
+      await swim(5.5, 60.2); await crouch(); await sleep(500); s = await request('snapshot'); const deep = { none: none(s), wet: me(s).wet, rests: rests(s, 'shell'), y: me(s).y };
+      expect('R23-10:no-boat-on-dry-land-nor-for-whoever-dives-and-nothing-is-spent', dry.none && !dry.wet && !dry.rests && deep.none && deep.wet && !deep.rests && deep.y < 61, { dry, deep });
+      // At the top of the water. Nobody can sit in a boat and crouch, so it comes when they let go of the crouch that asked for it, and they stay in it. In the game a crouch in water is the way down, a fifth of a block with every tick
+      // (put right after the third review: the test player did not sink, and nothing showed that whoever holds the crouch a while still gets their boat, at the top).
+      await swim(3.5); let from = mark(A), wet = drops(); await A.sneak(true); for (let i = 0; i < 18; i++) { A.y -= .2; await sleep(50); } s = await request('snapshot'); const held = { none: none(s), y: me(s).y, sneaking: me(s).sneaking, wet: me(s).wet, rests: rests(s, 'shell') };
+      await A.sneak(false); await sleep(300); s = await request('snapshot'); const came = me(s).vehicle; await sleep(900); s = await request('snapshot');
+      expect('R23-11:whoever-swims-and-crouches-is-in-a-boat-of-the-items-wood-once-they-let-go-and-stays-in-it', held.none && held.sneaking && held.wet && held.y < 59.6 && held.rests && s.boats[0]?.y > 63 && came === 'CHERRY_BOAT' && me(s).vehicle === 'CHERRY_BOAT' && s.boats.length === 1 && !s.boats[0].kept
+        && JSON.stringify(s.boats[0].riders) === JSON.stringify([A.name]) && s.launched.length === 1 && s.launched[0] === 'CHERRY_BOAT:' + A.name + ':WATER' && drops() > wet && quiet(A, from).length === 0, { held, came, then: me(s).vehicle, boats: s.boats, announced: s.launched, shown: drops() - wet, said: quiet(A, from) });
+      // It is steered as any boat: the player's game says where it goes. And nobody beside it gets a boat out of it by breaking it.
+      const boat = s.boats[0] || { x: 3.5, y: 63.8, id: -1 }; for (let i = 1; i <= 12; i++) { A.client.write('vehicle_move', { x: boat.x + i * .2, y: boat.y, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); } await sleep(300); s = await request('snapshot'); const went = { boat: (s.boats[0]?.x ?? boat.x) - boat.x, holder: me(s).x - boat.x };
+      for (let i = 1; i <= 12; i++) { A.client.write('vehicle_move', { x: boat.x + 2.4 - i * .2, y: boat.y, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); }
+      if (boat.id >= 0) for (let i = 0; i < 8; i++) await B.attack(boat.id); s = await request('snapshot');
+      expect('R23-12:the-holder-steers-it-and-nobody-breaks-a-boat-out-of-it', went.boat > 2 && went.holder > 1.5 && s.blows >= 6 && s.boats.length === 1 && me(s).vehicle === 'CHERRY_BOAT' && has(s, 'ground', 'CHERRY_BOAT') === 0, { went, blows: s.blows, boats: s.boats, vehicle: me(s).vehicle, items: has(s, 'ground', 'CHERRY_BOAT') });
+      // The next crouch gets them out, and the boat is gone with that.
+      // (Corrected 2026-12-29 after its first run and a fourth review: that they were in one until then was not asked, and it passed where nobody had stayed in it.)
+      const until = me(s).vehicle; await crouch(); await sleep(600); s = await request('snapshot');
+      expect('R23-13:the-next-crouch-gets-them-out-and-the-boat-is-gone', until === 'CHERRY_BOAT' && none(s) && has(s, 'ground', 'CHERRY_BOAT') === 0 && s.boarded.length === 1, { until, vehicle: me(s).vehicle, boats: s.boats, boarded: s.boarded });
+      // Another plugin has no boat set down there, or lets nobody get in: none is left lying there and nothing is shown. (Paid for, as a refused seat is.) And whoever is out of the water before they let go has none either.
+      const over = {};
+      for (const [how, heard] of [['unplaced', s => s.launched.length === 1 && s.launched[0].startsWith('refused:OAK_BOAT') && s.boarded.length === 0], ['unseated', s => s.launched.length === 1 && s.boarded.length === 1 && s.boarded[0] === 'refused:OAK_BOAT:' + A.name]]) {
+        await fresh('r23-skiff-' + how); await request(how, { value: 'true' }); await feat('shell', 'on_sneak tell holder.do-skiff-oak'); await swim(5.5); await sleep(700); wet = drops(); await crouch(); await sleep(500); s = await request('snapshot');
+        over[how] = { none: none(s), heard: heard(s), wet: me(s).wet, shown: drops() - wet, paid: rests(s, 'shell') };
+      }
+      expect('R23-14:where-another-plugin-has-no-boat-there-or-lets-nobody-get-in-none-is-left-and-nothing-is-shown', Object.values(over).every(o => o.none && o.heard && o.wet && o.shown === 0 && o.paid), over);
+      await fresh('r23-skiff-left'); await feat('shell', 'on_sneak tell holder.do-skiff-oak'); await swim(3.5); await sleep(700); await A.sneak(true); await sleep(300); await ashore(); await A.sneak(false); await sleep(500); s = await request('snapshot'); const landed = { none: none(s), paid: rests(s, 'shell'), wet: me(s).wet };
+      await swim(5.5); await sleep(600); s = await request('snapshot');
+      expect('R23-18:whoever-is-out-of-the-water-when-they-let-go-has-no-boat-then-or-later', landed.none && landed.paid && !landed.wet && none(s) && me(s).wet && s.launched.length === 0, { landed, later: s.boats, announced: s.launched });
+      // Whoever dies in it leaves none behind.
+      await fresh('r23-skiff-death'); await feat('shell', 'on_sneak tell holder.do-skiff-bamboo'); await swim(5.5); await sleep(700); await crouch(); await sleep(500); s = await request('snapshot'); const raft = me(s).vehicle;
+      await request('hurt', { type: 'generic', amount: 1000 }); await sleep(2500); s = await request('snapshot');
+      expect('R23-15:whoever-dies-in-it-leaves-none-behind', raft === 'BAMBOO_RAFT' && s.boats.length === 0, { raft, boats: s.boats });
+      await fresh('r23-skiff-denied'); await request('permit', { node: 'obtuseloot.verb.skiff', value: 'false' }); await feat('denied', 'on_sneak tell holder.do-skiff-oak'); await swim(5.5); await sleep(1200); await crouch(); await sleep(500); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.skiff', value: 'true' });
+      expect('R23-16:whoever-is-denied-the-act-has-no-boat', none(s) && me(s).wet && !rests(s, 'denied'), { vehicle: me(s).vehicle, boats: s.boats, wet: me(s).wet, rests: rests(s, 'denied') });
+      // A boat with the plugin's mark that it did not just make, as a portal leaves one, is gone at once; anybody else's stays. Then the portal itself (it fills the block from three eighths to three quarters of its height): the boat, a little deeper in the water, is steered into one, its holder is in the other world and out of any boat, and there is none in either.
+      await fresh('r23-skiff-stray'); await request('stray', { x: 12.5 }); await request('stray', { x: 14.5, marked: 'true' }); await sleep(400); s = await request('snapshot');
+      expect('R23-19:a-marked-boat-nobody-is-given-is-taken-away-and-anybody-elses-is-not', s.boats.length === 1 && Math.abs(s.boats[0].x - 12.5) < .5, { boats: s.boats }); await request('unstray');
+      await fresh('r23-skiff-portal'); await request('gate', { x: 8 }); await feat('shell', 'on_sneak tell holder.do-skiff-oak'); await swim(4.5); await sleep(700); await crouch(); await sleep(500); s = await request('snapshot'); const before = me(s).vehicle, start = s.boats[0];
+      if (start) for (let i = 1; i <= 25 && me(s).world === 'NORMAL'; i++) { A.client.write('vehicle_move', { x: start.x + i * .15, y: start.y - .3, z: .5, yaw: -90, pitch: 0, onGround: false }); await sleep(50); s = await request('snapshot'); }
+      await sleep(1500); s = await request('snapshot'); const beyond = { world: me(s).world, vehicle: me(s).vehicle, boats: s.boats };
+      await request('gate', { x: 8, gone: 'true' }); await ashore(); await sleep(1500); s = await request('snapshot');
+      expect('R23-27:a-boat-steered-through-a-portal-is-left-in-neither-world', before === 'OAK_BOAT' && beyond.world === 'THE_END' && beyond.vehicle === null && beyond.boats.length === 0 && me(s).world === 'NORMAL' && s.boats.length === 0, { before, beyond, back: me(s).world, boats: s.boats });
+    } finally { A.jumping = false; await request('unstray'); await request('pool', { from: 2, to: 10, gone: 'true' }); await request('case', { role: 'r23-skiff' }); await place(.5, 30.5); }
+  });
+  // R23-17: Pack Order, a hand-made ability from before. The server gives a pet the order to sit though another plugin will not have it sit. The pet decides nothing for itself until that plugin objects no more (corrected after a review, before the first run:
+  // one that does so meets the objection once more at once, and stands there with its order from then on, which nothing here could see): with the order left on it, it sits down then.
+  await scenario('r23-pack', async () => {
+    const wolf = async (name, extra) => (await request('mob', { type: 'WOLF', name, owned: 'true', ...extra })).notes['mob:' + name];
+    await request('case', { role: 'r23-pack' }); await place(.5, 30.5); await deed('social.pack_order'); const told = await wolf('told', { x: 2.5 }); await wolf('other', { x: 3.5, z: 2.5 }); await sleep(900);
+    await request('unsettled', { value: 'true' }); await A.touch(told); await sleep(600); let s = await request('snapshot'); const refused = s.toggled.filter(t => t === 'refused:WOLF:sits').length; await request('unsettled', { value: 'false' }); await request('minds', { name: 'other', value: 'true' });
+    const later = []; for (let i = 0; i < 6; i++) { await sleep(300); s = await request('snapshot'); later.push(s.mobs.other.sitting); }
+    await request('case', { role: 'r23-pack-heard' }); await place(.5, 30.5); await deed('social.pack_order'); const again = await wolf('told', { x: 2.5 }); await wolf('other', { x: 3.5, z: 2.5 }); await sleep(900); await A.touch(again); await sleep(600); await request('minds', { name: 'other', value: 'true' }); await sleep(1500); s = await request('snapshot');
+    expect('R23-17:a-pet-another-plugin-would-not-have-sit-is-left-with-no-order-and-one-nobody-objects-to-sits', refused > 0 && later.every(x => !x) && s.mobs.other.sitting, { later, refused, unhindered: s.mobs.other.sitting });
+    await request('case', { role: 'r23-pack' });
+  });
+  // R23-28, added with the corrections after the first two reviews. A look from elsewhere that a crouch asked for was over a tick later, by that very crouch: the server marks a crouch only after it has told of it. An old fault of the act (round 6b), found by reading.
+  await scenario('r23-view', async () => {
+    await request('case', { role: 'r23-view' }); await place(.5, 30.5); await request('at', { x: 5, y: 64, z: 0, data: 'minecraft:gold_block' }); await feat('peek', 'on_sneak tell holder/near:gold_block[]:8.do-view-6'); await sleep(900);
+    await A.sneak(true); await sleep(900); let s = await request('snapshot'); const held = { mode: me(s).mode, rests: rests(s, 'peek') }; await A.sneak(false); await sleep(300); s = await request('snapshot'); const letGo = me(s).mode;
+    await A.sneak(true); await sleep(500); s = await request('snapshot'); const again = me(s).mode; await A.sneak(false);
+    expect('R23-28:the-crouch-that-asks-for-a-view-does-not-end-it-and-the-next-one-does', held.mode === 'SPECTATOR' && held.rests && letGo === 'SPECTATOR' && again === 'SURVIVAL', { held, letGo, again });
+    await request('at', { x: 5, y: 64, z: 0, data: 'minecraft:air' }); await sleep(1500); await request('case', { role: 'r23-view' });
+  });
+  // R23-29, added after the third review: what is written on somebody who hung in the air when the server was killed. The repair of another act had taken over the call that gives back how they flew.
+  await scenario('r23-hung', async () => {
+    await request('case', { role: 'r23-hung' }); await place(.5, 30.5); await request('hung'); let s = await request('snapshot'); const before = { speed: me(s).flySpeed, note: me(s).hungNote };
+    await A.leave(); await sleep(400); await A.join(); await sleep(900); s = await request('snapshot'); const after = { speed: Math.round(me(s).flySpeed * 1000) / 1000, note: me(s).hungNote, allowed: me(s).allowFlight, flying: me(s).flying };
+    expect('R23-29:whoever-hung-in-the-air-when-the-server-was-killed-is-let-down-once-they-are-back', before.speed === 0 && before.note && after.speed === .1 && !after.note && !after.allowed && !after.flying, { before, after });
+    await request('case', { role: 'r23-hung' });
+  });
+  await scenario('r23-pose', async () => {
+    const EASE = [0, 0, 0, 0, 0, 0, -10, 0, -10, -15, 0, 10, -1, 0, -1, 1, 0, 1], BOWED = [30, ...EASE.slice(1)], STATUE = [0, -30, 0, 0, 12, 0, -15, 0, -20, -10, 0, 170, -20, 0, -6, 20, 0, 6], WHO = 'on_block_inspect tell holder.do-pose-4-3-3-1-5-3';
+    const like = (row, angles) => !!row && row.angles.every((v, i) => Math.abs(v - angles[i]) < .05), fresh = async role => { await request('unstand'); await request('case', { role }); await place(.5, 30.5); }, brief = row => row && { angles: row.angles, arms: row.arms, holds: row.holds };
+    await fresh('r23-pose'); await feat('statue', WHO); await request('stand', { name: 'plain', x: 2.5, z: 2.5 }); await request('stand', { name: 'bowed', x: .5, z: -2.5, bows: 30, arms: 'true' }); await request('stand', { name: 'far', x: 7.5, z: .5 }); await sleep(900);
+    let from = mark(A), lit = A.kinds.wax_on || 0; A.client.write('block_place', { hand: 'main_hand', location: { x: 2, y: 63, z: 0 }, direction: 1, cursorX: .5, cursorY: 1, cursorZ: .5, insideBlock: false, worldBorderHit: false, sequence: ++A.sequence });
+    const turns = []; for (let i = 0; i < 12; i++) { turns.push((await request('snapshot')).poses.plain.angles[1]); await sleep(40); } await sleep(500); let s = await request('snapshot');
+    expect('R23-20:a-click-with-the-item-and-the-armor-stands-nearby-strike-its-pose', like(s.poses.plain, STATUE) && like(s.poses.bowed, STATUE) && s.poses.plain.arms && like(s.poses.far, EASE) && !s.poses.far.arms && rests(s, 'statue') && (A.kinds.wax_on || 0) > lit && quiet(A, from).length === 0,
+      { plain: brief(s.poses.plain), bowed: brief(s.poses.bowed), far: brief(s.poses.far), rests: rests(s, 'statue'), shown: (A.kinds.wax_on || 0) - lit, said: quiet(A, from) });
+    expect('R23-21:they-turn-into-it-before-everybodys-eyes', turns.some(v => v < -.5 && v > -29.5) && turns.every((v, i) => !i || v <= turns[i - 1] + .01), { turns });
+    // Where all of them have the pose they stand as each did before, and the arms one of them was given are gone; nothing of the plugin's stays with them.
+    await feat('second', WHO); await sleep(900); await A.click(2, 63, 0); await sleep(900); s = await request('snapshot');
+    expect('R23-22:where-all-have-it-each-stands-as-it-did-before', like(s.poses.plain, EASE) && like(s.poses.bowed, BOWED) && !s.poses.plain.arms && s.poses.bowed.arms && s.poses.plain.marked.length === 0 && s.poses.bowed.marked.length === 0 && rests(s, 'second'),
+      { plain: brief(s.poses.plain), bowed: brief(s.poses.bowed), marked: [s.poses.plain.marked, s.poses.bowed.marked], rests: rests(s, 'second') });
+    // Another item's pose over the first, one arranged by somebody else in between, and one that was given something to hold: each goes back to how it stood when no item's pose was on it, and what is held is never dropped.
+    await fresh('r23-pose-over'); await request('stand', { name: 'bowed', x: .5, z: -2.5, bows: 30 }); await request('stand', { name: 'moved', x: 2.5, z: 2.5 }); await feat('first', WHO); await sleep(900); await A.click(2, 63, 0); await sleep(900);
+    await request('arrange', { name: 'moved', bows: -20 }); await request('arrange', { name: 'bowed', holds: 'STICK' }); const OTHER = 'on_block_inspect tell holder.do-pose-4-0-0-3-3-7';
+    await feat('other', OTHER); await sleep(900); await A.click(2, 63, 0); await sleep(900); s = await request('snapshot'); const over = [s.poses.bowed, s.poses.moved].map(brief), alike = JSON.stringify(over[0].angles) === JSON.stringify(over[1].angles);
+    await feat('third', OTHER); await sleep(900); await A.click(2, 63, 0); await sleep(900); s = await request('snapshot'); const back = { bowed: brief(s.poses.bowed), moved: brief(s.poses.moved) };
+    const MOVED = [-20, 0, 0, ...STATUE.slice(3)];
+    expect('R23-23:after-two-items-poses-each-stands-as-it-did-before-either-or-as-somebody-arranged-it-since', alike && Math.abs(over[0].angles[0] - 35) < .05 && like(s.poses.bowed, BOWED) && like(s.poses.moved, MOVED), { over, back });
+    expect('R23-24:a-stand-that-holds-something-keeps-its-arms-and-what-it-holds', back.bowed.arms && back.bowed.holds === 'STICK' && !back.moved.arms, back);
+    // Somebody's machinery: hidden, a marker, not to be hurt. And nothing in adventure mode.
+    await fresh('r23-pose-not'); await feat('statue', WHO); await request('stand', { name: 'unseen', x: 2.5, z: 2.5, unseen: 'true' }); await request('stand', { name: 'marker', x: .5, z: -2.5, marker: 'true' }); await request('stand', { name: 'unhurt', x: -1.5, z: 1.5, unhurt: 'true' }); await sleep(900);
+    await A.click(2, 63, 0); await sleep(900); s = await request('snapshot'); const machines = { stay: ['unseen', 'marker', 'unhurt'].every(n => like(s.poses[n], EASE) && !s.poses[n].arms), rests: rests(s, 'statue') };
+    await request('stand', { name: 'plain', x: 2.5, z: -2.5 }); await request('mode', { mode: 'ADVENTURE' }); await sleep(400); await A.click(2, 63, 0); await sleep(900); s = await request('snapshot'); const adventure = { stays: like(s.poses.plain, EASE), rests: rests(s, 'statue') };
+    await request('mode', { mode: 'SURVIVAL' }); await sleep(400); await A.click(2, 63, 0); await sleep(900); s = await request('snapshot');
+    expect('R23-25:hidden-ones-markers-and-those-not-to-be-hurt-are-left-and-whoever-is-in-adventure-mode-poses-none', machines.stay && !machines.rests && adventure.stays && !adventure.rests && like(s.poses.plain, STATUE) && rests(s, 'statue'),
+      { machines, adventure, then: brief(s.poses.plain), rests: rests(s, 'statue') });
+    await fresh('r23-pose-denied'); await request('stand', { name: 'plain', x: 2.5, z: 2.5 }); await feat('denied', WHO); await request('permit', { node: 'obtuseloot.verb.pose', value: 'false' }); await sleep(1200);
+    await A.click(2, 63, 0); await sleep(900); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.pose', value: 'true' });
+    expect('R23-26:whoever-is-denied-the-act-poses-none', like(s.poses.plain, EASE) && !s.poses.plain.arms && !rests(s, 'denied'), { plain: brief(s.poses.plain), rests: rests(s, 'denied') });
+    // Added 2026-12-29 after a fourth review: a stand is refused by the event alone, with no guard there that is asked directly. The other one strikes the pose.
+    await fresh('r23-pose-spot'); await request('stand', { name: 'guarded', x: 2.5, z: 2.5 }); await request('stand', { name: 'free', x: .5, z: -2.5 }); await request('untouched', { stand: 'guarded', value: 'true' }); await feat('statue', WHO); await sleep(900);
+    await A.click(2, 63, 0); await sleep(900); s = await request('snapshot');
+    expect('R23-30:a-stand-that-a-plugin-guards-by-the-event-alone-is-left-and-the-other-strikes-the-pose', like(s.poses.guarded, EASE) && !s.poses.guarded.arms && like(s.poses.free, STATUE) && rests(s, 'statue'), { guarded: brief(s.poses.guarded), free: brief(s.poses.free), rests: rests(s, 'statue') });
+    await request('unstand'); await request('case', { role: 'r23-pose' });
   });
   await scenario('r19-dye', async () => {
     const creature = async (type, name, extra = {}) => (await request('mob', { type, health: 100, name, ...extra })).notes['mob:' + name];

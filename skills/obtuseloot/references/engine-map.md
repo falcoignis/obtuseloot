@@ -393,8 +393,8 @@ highest block; `LocalInheritancePool.prune` runs once a tick.
 
 ## 3d. Where the later verbs keep what they do (rounds 9 to 14, 2026-12-27)
 
-Section 3b describes round 6 and its counts are history. As of round 21 `Verbs` registers 48 verbs and
-`AbilityRegistry.starters()` has 56 programs; the status file has each round. Most verbs added after round 6 are in
+Section 3b describes round 6 and its counts are history. As of round 23 `Verbs` registers 51 verbs and
+`AbilityRegistry.starters()` has 59 programs; the status file has each round. Most verbs added after round 6 are in
 `abilities/verbs/MoreVerbs`. What they begin is kept by three classes, each written against a small `Server`
 interface of its own so that it is tested without a server, and each implemented by `Stage`, which is still the
 only class that touches the server for a verb:
@@ -469,7 +469,7 @@ Round 18 (vantage, gauge, douse):
   `Hook.allowsBreaking`, a `BlockBreakEvent` through `Questions`). `Ask.build` asks about the block as placed
   where it is, and for a fire that is the question whether one may be lit. A listener of ours on
   `BlockBreakEvent` skips `Questions.asked(event)`.
-- **The build question has three forms** (`ServerWardens.Form`): `Ask.build` asks only whose ground it is, for an
+- **The build question has four forms** (`ServerWardens.Form`; the fourth, `Ask.arrange`, is under round 23): `Ask.build` asks only whose ground it is, for an
   act that changes no block (lure, gather); `Ask.change` is a block changed as a hand would change it and is what
   `Deed.mayBuild` and Gentle Harvest ask; `Ask.breaking` is a block taken away. The last two are refused for a
   holder in adventure mode, as the game refuses their hand. A new act that changes a block asks `Ask.change` or
@@ -482,7 +482,32 @@ Round 18 (vantage, gauge, douse):
 - Before adding a verb, read the hand-made list in `AbilityRegistry` (`deed(...)`): two verbs written for this
   round were the same thing as Marking Strike and Nurture and were taken out.
 
-Two rules that hold for all three. A player whose movement the plugin changes is marked through
+Round 23 (court, skiff, pose):
+
+- **`PlayerToggleSneakEvent` is told before the server marks the player as crouching.** In an act that a crouch set
+  off, `Player.isSneaking()` is still false, and at the next tick the game has the player out of whatever they sit in
+  and out of any eyes they look through. A test that sets the mark first shows nothing. `Bonds.board` therefore only
+  notes that a boat is wanted (`launches`), and `boats` brings it in the first tick in which they do not crouch
+  (in water a held crouch takes them down by a fifth of a block a tick, so `Bonds.SUNK` is allowed then);
+  `Stage`'s ride and view take their holder for crouching until a tick has looked.
+- **Two more questions for the guards.** `Ask.arrange` (`Wardens.mayArrange`, `Hook.allowsArranging`) is for a hand on
+  an armor stand, which is no creature: `Ask.tend` refuses every one. `Ask.launch` (`Wardens.mayLaunch`,
+  `Hook.allowsBoat`) is a seat and a boat set down there; the boat itself is announced with `EntityPlaceEvent`.
+- **An entity of the plugin's that players can take through a portal is made anew by the game** in the other world,
+  after its passengers have arrived and every listener of theirs has run, mark and all. `Stage.onBoatMade`
+  (`EntityAddToWorldEvent`) takes away any marked boat that is not just being made. The first one must not be removed
+  in between (from `PlayerChangedWorldEvent`, say): the new one goes on under the same `CraftEntity`, whose scheduler is
+  retired by then, and removing it logs "Already retired". `Bonds.ended` puts it in `adrift` for the next tick.
+- **`PlayerInteractAtEntityEvent` has no list of listeners of its own.** It shares that of `PlayerInteractEntityEvent`, so a
+  method for the latter hears both, and a second method for the former is called for the same event again. In
+  `Questions` the second heard an answer already taken back as a no: every armor stand was refused. On 26.2 the game
+  announces every click on an entity as the former, once, so that is what `ServerWardens.handled` asks with. `ServerWardensTest.call` calls each method as the server does.
+- **A pet clicked by its owner** is asked about with `Gestures.told`: what it did before the click, turned round.
+- **`Stage.letGo(Entity)` is what `seenAgain` calls for a player** who hung in the air at a crash. An overload of it that
+  takes a `Player` takes that call over without a word; R23-29 is the check.
+- `Bonds.nearest` sorts and caps what `Stage` finds, so that unit tests hold which ones are taken.
+
+Two rules that hold for all of them. A player whose movement the plugin changes is marked through
 `movement/Moved.mark` for as long as it lasts, and that is all an anticheat is ever told (`docs/protection.md`).
 What ends at a death ends in `Stage.onDied` (MONITOR, not for a death another plugin calls off); `Stage.onDeath`
 runs for every death and must only do what is right for one that does not happen.

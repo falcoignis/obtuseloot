@@ -69,7 +69,7 @@ problems() { # name: unexpected ObtuseLoot log lines and exceptions; Mojang's ke
 # of the 1,780 its client was given, and three more checks were added after that. Round 14, the same day: 2,400; its twenty-seven checks take about 190 seconds
 # on top of about 1,650 (measured the day after: 1,776 for a whole play run on files). Round 20, 2026-12-29: 3,000; round 19's whole play run on files had taken
 # 2,308 seconds of the 2,380 its client was given, and with round 20's checks one was cut off at 2,380, seven checks before its end, with 435 passed and none failed.
-[ "$MODE" != play ] || DEADLINE=${DEADLINE:-3000}
+[ "$MODE" != play ] || DEADLINE=${DEADLINE:-3600} # 3,000 until 2026-12-29: round 23 added some eighty seconds of checks to a run of 2,552
 STATUS=0
 if [ "$MODE" = storage ]; then
   DEADLINE=${DEADLINE:-90}; touch "$PROBE/storage-seed"; serve first || { echo "first start exit $?"; problems first; exit 1; }; rm "$PROBE/storage-seed"; [ ! -e "$PROBE/warnings.json" ] || mv "$PROBE/warnings.json" "$PROBE/warnings-first.json"

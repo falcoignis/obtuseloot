@@ -685,6 +685,19 @@ class DeedsTest {
         }
     }
 
+    /**
+     * Found while round 23 was written (2026-12-29): the server gives a pet the order to sit though another plugin will
+     * not have it sit, and an animal under that order follows nobody. It is ordered to do as it does.
+     */
+    @Test void packOrderLeavesNoOrderWithAPetAnotherPluginWillNotHaveSit() throws Exception {
+        try (var f = new Fixture()) {
+            f.stubborn.add("stubborn wolf");
+            used(f.run("social.pack_order", f.item(.5), 100, f.click(f.pet("wolf", Wolf.class, EntityType.WOLF, f.holder, true, "getNearbyEntities", List.of(
+                    f.pet("stubborn wolf", Wolf.class, EntityType.WOLF, f.holder, false), f.pet("cat", Cat.class, EntityType.CAT, f.holder, false))))));
+            assertEquals(List.of("stubborn wolf.setSitting(true)", "stubborn wolf.setSitting(false)", "cat.setSitting(true)"), f.did);
+        }
+    }
+
     /** A wing hinged on the left has its partner on its right as one looks the way the door faces. */
     @ParameterizedTest @CsvSource({"NORTH, LEFT, EAST", "EAST, LEFT, SOUTH", "SOUTH, LEFT, WEST", "WEST, LEFT, NORTH", "NORTH, RIGHT, WEST", "EAST, RIGHT, NORTH", "SOUTH, RIGHT, EAST", "WEST, RIGHT, SOUTH"})
     void twinDoorsFindsTheOtherWingWhicheverWayTheDoorFacesAndClosesItToo(BlockFace facing, Door.Hinge hinge, BlockFace partner) throws Exception {
@@ -941,9 +954,11 @@ class DeedsTest {
                 @Override public boolean mayBreak(Player actor, Block block) { return answer("break", block); }
                 @Override public boolean mayUse(Player actor, Block block) { return answer("use", block); }
                 @Override public boolean mayTend(Player actor, Entity creature) { return answer("tend", creature); }
+                @Override public boolean mayArrange(Player actor, Entity stand) { return answer("arrange", stand); }
                 @Override public boolean mayHarm(Player actor, Entity target) { return answer("harm", target); }
                 @Override public boolean mayEnter(Player actor, Location place) { return answer("enter", place); }
                 @Override public boolean maySit(Player actor, Location place) { return answer("sit", place); }
+                @Override public boolean mayLaunch(Player actor, Location place) { return answer("launch", place); }
             });
             world = fake("world", World.class, "getUID", WORLD, "getPlayers", players, "getEnvironment", World.Environment.NORMAL,
                     "isChunkLoaded", true, "getMaxHeight", 320, "getHighestBlockYAt", 319,
@@ -1078,8 +1093,12 @@ class DeedsTest {
         }
         Player player(String name, double x, double z, Object... more) { return creature(name, Player.class, EntityType.PLAYER, x, z, more); }
         <T extends Entity> T pet(String name, Class<T> type, EntityType kind, Player owner, boolean sitting, Object... more) {
-            return creature(name, type, kind, 2, 0, with(new Object[]{"isTamed", true, "getOwnerUniqueId", owner.getUniqueId(), "isSitting", sitting}, more));
+            // It sits or stands as it was last told to, unless another plugin will not have it (stubborn).
+            boolean[] sits = {sitting};
+            return creature(name, type, kind, 2, 0, with(new Object[]{"isTamed", true, "getOwnerUniqueId", owner.getUniqueId(), "isSitting", now(() -> sits[0]),
+                    "setSitting", when(args -> { note(name + ".setSitting", args); if (!stubborn.contains(name)) sits[0] = (boolean) args[0]; return null; })}, more));
         }
+        final java.util.Set<String> stubborn = new java.util.HashSet<>();
         /** A creature that can be sent somewhere. */
         <T extends Entity> T walker(String name, Class<T> type, EntityType kind, Object... more) {
             return creature(name, type, kind, 2, 0, with(new Object[]{"getPathfinder", fake(name + " path", Pathfinder.class, "moveTo", noted(name + " comes", true))}, more));
