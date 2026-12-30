@@ -1811,6 +1811,16 @@ was read again in the code before it was changed.
   plugin let go of the boat at that moment; the server then went on with a boat that was gone. No boat was left
   behind, but the server's log had a fault each time. The boat goes a tick later now.
 
+A fourth review read these corrections, and those of the third review, which nobody had read yet. It found no serious
+fault, and this:
+
+- **A guard that listens only for a hand at a spot on a creature was not asked.** Every click on a creature is that to
+  the server, and this plugin asked about a hand on it, which such a guard does not hear. So it has been for every
+  act that tends a creature since claims are obeyed; I know of no plugin that listens only that way. The question is
+  now the event a click is, which every listener to either hears (R23-8).
+- If another plugin takes the boat away while the game moves it to another world, the game goes on with a new one all
+  the same, and taking that one away would have logged a fault. It is taken away without one.
+
 ### Seen on a server
 
 On Purpur 26.2 with two protocol players (the kit's README has each check and each run). Every check was written

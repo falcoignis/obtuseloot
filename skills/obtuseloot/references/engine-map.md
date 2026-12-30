@@ -501,7 +501,7 @@ Round 23 (court, skiff, pose):
 - **`PlayerInteractAtEntityEvent` has no list of listeners of its own.** It shares that of `PlayerInteractEntityEvent`, so a
   method for the latter hears both, and a second method for the former is called for the same event again. In
   `Questions` the second heard an answer already taken back as a no: every armor stand was refused. On 26.2 the game
-  announces every click on an entity as the former, once. `ServerWardensTest.call` calls each method as the server does.
+  announces every click on an entity as the former, once, so that is what `ServerWardens.handled` asks with. `ServerWardensTest.call` calls each method as the server does.
 - **A pet clicked by its owner** is asked about with `Gestures.told`: what it did before the click, turned round.
 - **`Stage.letGo(Entity)` is what `seenAgain` calls for a player** who hung in the air at a crash. An overload of it that
   takes a `Player` takes that call over without a word; R23-29 is the check.
