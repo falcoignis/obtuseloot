@@ -3979,3 +3979,69 @@ above nought, and it is a little below. Row 7 passed in the long run in all thre
 with 48 acts, also where the test world no longer gives credit the game does not. Every row passes with the aids
 and without, row 7 passes in the long run, and with its aids the plugin is behind the kit in no world. Its weakest
 point is where it was: finding things in the living world.
+
+### The seventeenth registered run: fixed before it starts (2026-12-30)
+
+**Why another run.** The sixteenth measured `8000715`. Since then evolution has three more acts to draw from,
+`court`, `skiff` and `pose`: 48 acts then and 51 now, and three more starting abilities, 56 then and 59 now. None of
+them is ever done in the test world, so whoever has one there has an ability that does nothing. (Of the three the
+sixteenth run's step added, two were done and paid for.) Other changes of round 23 are to what the plugin does on a
+server and to whom it asks there; the test world does not see them.
+
+Nothing in selection, in the measures, in the rows or in the rule against the kit has changed since the sixteenth
+run. The test world has one new line, which says that the three are not done. So this is the first run that can be
+set beside the one before it: the same test world, other seeds, three more acts. Nothing changes after this section
+is committed, and no development run was made on this state.
+
+**Three runs.** Each seed once for each state, nothing repeated, nothing tuned.
+
+1. **The run as before,** on the classes of `dcc6b0e` (the commit that put round 23 on `main`): 24,000 turns, seeds
+   2001 to 2012, `changing-doing`, `living-doing` and `steady-doing`, all eight arms.
+2. **The long run, for row 7,** on the same classes: 72,000 turns, seeds 2001 to 2006, the same three worlds, the
+   plugin and random parents only. The same row in the short run is printed and decides nothing.
+3. **The state before, on the same seeds and in the same test world:** the plugin code of `8000715`, 48 acts, as it
+   is, with the test code of `dcc6b0e`; 24,000 turns, seeds 2001 to 2012, the same three worlds, the plugin with its
+   aids and without. It decides no row.
+
+Both sets of classes are started once beforehand, for 3,000 turns on the development seed 221, to see that they run
+and that the older one lacks the three newest acts. Nothing else is read from that.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh to sixteenth
+runs, word for word and by the same code. Without the aids everything is reported and the comparison with the kit
+decides nothing, as before. The rows are judged on the twelve seeds together and on nothing else.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the
+plugin with its aids not behind the kit in all three worlds: what the earlier runs showed holds for the plugin with
+51 acts. A failed row or a "behind" is reported as it is, and what to do about one would be put to the owner.
+
+**What is read from the pairs, fixed here.** As in the sixteenth run: for each seed and world the 51-act state less
+the 48-act state in the last third, the two arms of a seed averaged first, twelve differences for each world and
+thirty-six in all.
+
+- **Two measures are named: health lost and trips led.** A change is **shown** if its difference over all thirty-six
+  is past twice its error, and **shown in one world** only past three times that world's error. Anything else is
+  **not shown**. The same difference with the three worlds of a seed averaged (twelve in all) is printed beside it;
+  the thirty-six decide.
+- **The two steps measured in this test world, taken together:** the step from 45 acts to 48 (-2.9 ± 2.4 of health
+  lost, -0.22 ± 0.16 trips led) and this one, added, with the error of the sum. Different seeds, the same rules. It
+  is **shown** past twice its error, and that is the question behind these pairs: whether having more acts to draw
+  from that earn nothing wears the plugin down. If it is shown to cost safety or finding, no more acts of that kind
+  are added until it is known why. Not shown is no proof that nothing is lost: a loss smaller than twice the error
+  of the sum would not be seen, and that figure is given.
+- The step from 42 acts to 45 (+4.2 ± 2.0 of health lost) was measured in the old test world and is left out of it.
+- **Printed and deciding nothing:** the same differences for the seven other measures of the sixteenth run, and how
+  many lie past twice their error against what chance gives among that many.
+
+**I expect:** rows 1 to 5 pass everywhere, with the aids and without. Row 6 passes in both its parts in every
+world, with the aids and without; the likeliest to fail is its share of worn items in a world without the aids. Row
+7 passes in the long run in all three worlds. Against the kit with the aids: in the changing world finding between
+30 percent behind and level, safety ahead by 22 to 38 percent, and the word "ahead" or "not behind"; in the living
+world finding between 38 and 62 percent behind, safety ahead by 20 to 36 percent, "not behind"; in the steady world
+finding between 15 percent behind and 20 ahead, safety ahead by 18 to 34 percent, "ahead" or "not behind". From the
+pairs: neither named measure shown, trips led a little below nought; the two steps together not shown in health
+lost, and in trips led the nearest to being shown. If any world turns "behind", the likeliest is the living one.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=2001, then 2007
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 2001 to 2006
+    # the state before: the same call at 24,000 turns with "SELECTION,UNAIDED" on the plugin code of 8000715 with this test code
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each run
