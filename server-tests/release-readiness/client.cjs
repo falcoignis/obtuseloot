@@ -2669,7 +2669,7 @@ async function play() {
       if (boat.id >= 0) for (let i = 0; i < 8; i++) await B.attack(boat.id); s = await request('snapshot');
       expect('R23-12:the-holder-steers-it-and-nobody-breaks-a-boat-out-of-it', went.boat > 2 && went.holder > 1.5 && s.blows >= 6 && s.boats.length === 1 && me(s).vehicle === 'CHERRY_BOAT' && has(s, 'ground', 'CHERRY_BOAT') === 0, { went, blows: s.blows, boats: s.boats, vehicle: me(s).vehicle, items: has(s, 'ground', 'CHERRY_BOAT') });
       // The next crouch gets them out, and the boat is gone with that.
-      // (Corrected 2026-12-29 after its first run and a fourth review: that they were in one until then was not asked, and it passed where no boat had come.)
+      // (Corrected 2026-12-29 after its first run and a fourth review: that they were in one until then was not asked, and it passed where nobody had stayed in it.)
       const until = me(s).vehicle; await crouch(); await sleep(600); s = await request('snapshot');
       expect('R23-13:the-next-crouch-gets-them-out-and-the-boat-is-gone', until === 'CHERRY_BOAT' && none(s) && has(s, 'ground', 'CHERRY_BOAT') === 0 && s.boarded.length === 1, { until, vehicle: me(s).vehicle, boats: s.boats, boarded: s.boarded });
       // Another plugin has no boat set down there, or lets nobody get in: none is left lying there and nothing is shown. (Paid for, as a refused seat is.) And whoever is out of the water before they let go has none either.

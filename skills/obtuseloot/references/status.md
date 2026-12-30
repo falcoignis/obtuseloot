@@ -1,5 +1,35 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-30: round 23: an animal in the mood, a boat where one swims, and armor stands that strike a pose; five reviews, and two faults only a server showed
+
+No tag. Nothing here was asked of the owner and nothing waits on them.
+
+- **What:** three more plain acts. `court` (starter "Matchmaker", a tool, on a click at a creature): a grown animal, or
+  it and the nearest other of its kind, is put in the mood to breed as if fed, only where the right food would do
+  it. `skiff` ("Nutshell", on a sneak): a boat of the line's own wood under whoever swims, gone once they are out of
+  it, never an item. `pose` ("Living Statues", on a click at a block): the armor stands nearby turn into the item's
+  own inherited pose, one of 51,200, and stand as they did before at the next. 51 acts, 59 starters.
+- **An old fault put right:** Pack Order left a pet that another plugin would not have sit with the order to sit.
+- **Another, from round 6b:** a look from elsewhere that a crouch asked for was over a tick later, by that crouch.
+- **Two faults only a server showed.** Every armor stand was refused: the server keeps one list of listeners for a
+  hand on something and a hand at a spot on it, the plugin took them for two, and heard its own question taken
+  back as a no. The unit test had called each listener by hand; it calls them as the server does now. And a boat
+  taken through a portal was removed while the server was still moving it, which logged a fault.
+- **Found by the fourth review:** other plugins were asked about a creature with an event that a guard listening only
+  for a hand at a spot does not hear. They are asked with the event a click is now, in every act that tends one.
+- **Checked:** five reviews by readers who had not written it, each finding held against the plugin's and the game's own
+  code first; the last found no fault in the plugin. Unit tier 1,325 run, none failed (5 skipped as before); slow
+  tier 56 run, none failed (8 skipped as before). On a server (Purpur 26.2, two protocol players) whole kit on the
+  final build: play 493 of 493 on files, SQLite and MySQL, storage passed on all three, guards 72 of 72 beside
+  WorldGuard and 69 of 69 beside GriefPrevention. The first whole run had two failures, both mistakes of the checks and
+  reproduced on purpose before they were corrected: an armor stand of an earlier scenario still in the lane, and the
+  sun wearing a zombie's helmet before it found a new one. (The second can happen in the game; the helmet is then an
+  ordinary one.)
+- **Known limits:** listed in `docs/abilities-that-act.md`. Nothing was seen on a real screen or beside an anticheat.
+  None of the three does anything in the test world of the evolution runs.
+- **Next:** the seventeenth registered run, seeds 2001 to 2012, on this state, with the 48-act state on the same
+  seeds; fixed in writing first.
+
 ## 2026-12-29: the sixteenth registered evolution run, the first in the corrected test world: every row passes with 48 acts; not behind the kit in any world; the three newest acts are not shown to cost anything
 
 No tag. Nothing here was asked of the owner and nothing waits on them.

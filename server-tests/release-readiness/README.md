@@ -3166,8 +3166,9 @@ The 464 are the 462 of round 21 and R22-1 and R22-2. Nothing failed anywhere.
 Three acts, `court`, `skiff` and `pose` (`docs/abilities-that-act.md`), and one fault of the hand-made Pack Order. The
 play run's limit is 3,600 seconds from here on (it was 3,000): these checks add about a minute and a half to a run of
 2,552, and a run that is only slower is no failure of the plugin. Three reviews read them before their first run and
-found some that could not fail and two that could not pass; the table is what they hold since then (R23-29, and the
-changes the third review led to in R23-11 and R23-27, ran before anybody else had read them). As a control they
+found some that could not fail and two that could not pass; the table is what they hold since then (R23-29, the
+changes the third review led to in R23-11 and R23-27, and R23-8 and R23-30, which the fourth led to, ran before anybody
+else had read them; a fifth has read them since). As a control they
 are also run on the build before the reviews (R23-11, R23-14, R23-19, R23-27, R23-28 and `refused-skiff` beside
 GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` at `8000715`, where both have to fail.
 
@@ -3212,8 +3213,9 @@ are, as a game does; that a player's own game swims up to the surface and steers
 - **Controls on `main` at `8000715`** (`play-yaml-r23-control-main`): R23-17 and R23-28 fail, as they have to.
 - **Controls on the build before the reviews** (`play-yaml-r23-control-first`, and `-first2` once the script went on
   without a boat): R23-4, R23-11, R23-14, R23-19, R23-27 and R23-28 fail, as they have to, and with them R23-12 and
-  R23-15, which need a boat (R23-13 needed none and passed there; see below). R23-27 fails there because no boat ever comes, so it is no control of what a portal
-  leaves behind; R23-19 is. Beside GriefPrevention `refused-skiff` fails, as it has to
+  R23-15, which need somebody who stays in the boat: on that build one comes while they still crouch, and they are out
+  of it at once. (R23-13 passed there; see below.) R23-27 fails there for the same reason, so it is no control of what a
+  portal leaves behind; R23-19 is. Beside GriefPrevention `refused-skiff` fails, as it has to
   (`play-yaml-companions-r23-gp-first`).
 - **Control on the build after the second review** (`99c6ace`, `play-yaml-r23-control-second`): R23-29 fails, as it
   has to, and R23-11.
@@ -3228,12 +3230,12 @@ are, as a game does; that a player's own game swims up to the surface and steers
   GriefPrevention.
 
 Two corrections of the script after its first run, both of 2026-12-29: the one above, and that the boat scenario goes
-on where no boat came, so that the checks after R23-11 are made on a build with that fault.
+on where nobody is in a boat, so that the checks after R23-11 are made on a build with that fault.
 
 ### 2026-12-30: after a fourth review (of the corrections only)
 
-It read what the third review and the first runs had led to. For the checks: R23-13 passed on a build where no boat
-had come, since it did not ask whether they were in one until then; it asks now. And two were added, each for a
+It read what the third review and the first runs had led to. For the checks: R23-13 passed on a build where
+nobody had stayed in the boat, since it did not ask whether they were in one until then; it asks now. And two were added, each for a
 question that is put by event alone: R23-8 and R23-30.
 
 - **Controls:** R23-8 fails on `26f080b` (`play-yaml-r23-control-fourth-review`, the only one of nine there), R23-30 on
@@ -3255,3 +3257,23 @@ correct what had failed. Neither was the plugin's:
   something it picked up, which is no artifact. With a helmet that is worn from the start the check failed the same way
   (`play-yaml-r23-control-lane-and-sun`). The zombie of the check does not burn now. In the game this can happen, and the
   helmet stays an ordinary one then.
+
+### 2026-12-30: the whole kit on the final build of round 23
+
+One build, nothing running beside it but a reader of the code during the run on MySQL. Between the first and the last
+file of the play run on files lie 2,700 seconds (round 22's run: 2,552 by the same measure), against a limit of 3,600.
+
+| Run | Result |
+|---|---|
+| play, files | 493 of 493, restart 8 of 8 |
+| storage, files | passed |
+| play, SQLite | 493 of 493, restart 8 of 8 |
+| storage, SQLite | passed |
+| play, MySQL | 493 of 493, restart 8 of 8 |
+| storage, MySQL | passed |
+| guards beside WorldGuard | 72 of 72, restart 8 of 8 |
+| guards beside GriefPrevention | 69 of 69, restart 8 of 8 |
+
+The 493 are the 464 of round 22 and the 29 of this one (there is no R23-9). Nothing failed in these runs. A fifth
+review, of what the fourth had led to and of the two corrections above, found no fault in the plugin and three places
+where the documents said something untrue or left something out; they are put right.

@@ -1666,8 +1666,8 @@ No food is needed or used up.
 **skiff** (Nutshell, on a sneak). A boat is under the holder where they swim: a cherry one, or whatever wood the
 line has come to. It is the game's own boat and is steered as any boat is, so nothing about how the holder moves is
 the plugin's. It was no item before and is none after. When they are out of it, however they came to be, it is
-gone, also where they went through a portal in it. It cannot be broken, so nobody takes a boat out of it. Others may get in beside the holder as into any boat,
-and are in the water when the holder leaves.
+gone, also where they went through a portal in it. It cannot be broken, so nobody takes a boat out of it. Others
+may get in beside the holder as into any boat, and are in the water when the holder leaves.
 
 It is done only for somebody who swims at the top of open water. Whoever has ground under their feet, whoever's
 feet are not in one of the three highest blocks of the water, and whoever has no room there for a boat and
@@ -1846,6 +1846,10 @@ changed in R23-11 and R23-27, nor the two the fourth led to). What failed at fir
   guarded ground, and got no boat in a pool there; nothing was spent. Outside, all three were done, and of two stands
   only the one outside struck the pose.
 - **Pack Order:** a pet that another plugin would not have sit was left with no order, and sat where nobody objected.
+
+The whole kit on that build: 493 of 493 on files, SQLite and MySQL, storage passed on all three, 72 of 72 beside
+WorldGuard and 69 of 69 beside GriefPrevention; the unit tier (1,325 run) and the slow tier (56 run) with no
+failure. The first whole run had two failures, both mistakes of the checks, which the kit's README tells of.
 
 ## What was checked where
 
