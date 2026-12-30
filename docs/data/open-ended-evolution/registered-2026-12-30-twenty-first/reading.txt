@@ -1,0 +1,40 @@
+rows of the last third that are needed: 504 of 504 ; missing: none
+
+SECOND QUESTION: 54 acts less 17, 72 seeds, the plugin with its aids, last third
+ over all worlds, the worlds of a seed averaged first
+  all worlds      health_lost   +10.664 ± 1.372 (+7.8 errors) SHOWN, for the worse (2.5 errors asked, 3.430; with 17 and 54 acts 71.43, 82.09; for each ten of the 37 +2.882 ± 0.371)
+  all worlds      trips_led      -1.540 ± 0.134 (-11.5 errors) SHOWN, for the worse (2.5 errors asked, 0.336; with 17 and 54 acts 6.40, 4.86; for each ten of the 37 -0.416 ± 0.036)
+  all worlds      wants_met      -0.600 ± 0.148 (-4.1 errors) SHOWN, for the worse (2.5 errors asked, 0.369; with 17 and 54 acts 20.35, 19.75; for each ten of the 37 -0.162 ± 0.040)
+  all worlds      newcomers      -0.319 ± 0.041 (-7.7 errors) SHOWN, for the worse (2.5 errors asked, 0.103; with 17 and 54 acts 1.54, 1.22; for each ten of the 37 -0.086 ± 0.011)
+ in one world by itself
+  changing-doing  health_lost   +10.163 ± 2.069 (+4.9 errors) SHOWN, for the worse (3 errors asked, 6.206; with 17 and 54 acts 71.90, 82.06; for each ten of the 37 +2.747 ± 0.559)
+  changing-doing  trips_led      -1.678 ± 0.202 (-8.3 errors) SHOWN, for the worse (3 errors asked, 0.607; with 17 and 54 acts 6.35, 4.68; for each ten of the 37 -0.454 ± 0.055)
+  changing-doing  wants_met      -0.591 ± 0.251 (-2.4 errors) not shown (3 errors asked, 0.753; with 17 and 54 acts 25.88, 25.29; for each ten of the 37 -0.160 ± 0.068)
+  changing-doing  newcomers      -0.394 ± 0.080 (-4.9 errors) SHOWN, for the worse (3 errors asked, 0.239; with 17 and 54 acts 2.41, 2.02; for each ten of the 37 -0.107 ± 0.022)
+  living-doing    health_lost    +9.062 ± 2.335 (+3.9 errors) SHOWN, for the worse (3 errors asked, 7.006; with 17 and 54 acts 70.86, 79.92; for each ten of the 37 +2.449 ± 0.631)
+  living-doing    trips_led      -0.514 ± 0.075 (-6.8 errors) SHOWN, for the worse (3 errors asked, 0.226; with 17 and 54 acts 1.27, 0.76; for each ten of the 37 -0.139 ± 0.020)
+  living-doing    wants_met      -0.351 ± 0.097 (-3.6 errors) SHOWN, for the worse (3 errors asked, 0.292; with 17 and 54 acts 5.86, 5.51; for each ten of the 37 -0.095 ± 0.026)
+  living-doing    newcomers      -0.245 ± 0.039 (-6.3 errors) SHOWN, for the worse (3 errors asked, 0.116; with 17 and 54 acts 0.66, 0.41; for each ten of the 37 -0.066 ± 0.010)
+  steady-doing    health_lost   +12.767 ± 2.083 (+6.1 errors) SHOWN, for the worse (3 errors asked, 6.248; with 17 and 54 acts 71.52, 84.29; for each ten of the 37 +3.451 ± 0.563)
+  steady-doing    trips_led      -2.429 ± 0.318 (-7.6 errors) SHOWN, for the worse (3 errors asked, 0.955; with 17 and 54 acts 11.57, 9.14; for each ten of the 37 -0.656 ± 0.086)
+  steady-doing    wants_met      -0.858 ± 0.282 (-3.0 errors) SHOWN, for the worse (3 errors asked, 0.847; with 17 and 54 acts 29.31, 28.45; for each ten of the 37 -0.232 ± 0.076)
+
+PRINTED AND DECIDING NOTHING
+  third 1         health_lost    +5.120 ± 0.701 (+7.3 errors)
+  third 1         trips_led      -0.900 ± 0.093 (-9.7 errors)
+  third 1         wants_met      -0.224 ± 0.080 (-2.8 errors)
+  third 1         newcomers      -0.451 ± 0.044 (-10.2 errors)
+  third 2         health_lost    +8.645 ± 1.080 (+8.0 errors)
+  third 2         trips_led      -1.472 ± 0.118 (-12.5 errors)
+  third 2         wants_met      -0.613 ± 0.121 (-5.1 errors)
+  third 2         newcomers      -0.344 ± 0.044 (-7.8 errors)
+  all worlds      deaths                     +0.007 ± 0.008 (+0.8 errors)   (17 and 54 acts: 0.08, 0.09)
+  all worlds      kinds_served               -8.412 ± 0.532 (-15.8 errors)   (17 and 54 acts: 35.31, 26.90)
+  all worlds      items_with_proven_deed     -0.027 ± 0.011 (-2.4 errors)   (17 and 54 acts: 0.27, 0.24)
+  all worlds      ways_of_doing_in_100       +2.376 ± 0.473 (+5.0 errors)   (17 and 54 acts: 28.86, 31.24)
+  all worlds      abilities_in_100           -9.054 ± 0.871 (-10.4 errors)   (17 and 54 acts: 68.76, 59.71)
+  all worlds      working_parts              -0.217 ± 0.028 (-7.7 errors)   (17 and 54 acts: 2.75, 2.53)
+  all worlds      new_shapes                +37.113 ± 1.588 (+23.4 errors)   (17 and 54 acts: 55.76, 92.87)
+
+FIRST QUESTION: newcomers served, living world, the plugin with 54 acts less random parents, last third
+    +0.250 ± 0.033 (+7.7 errors) SHOWN (ahead by more than two errors asked, 0.065; the plugin 0.41, random parents 0.16)
