@@ -22,7 +22,6 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
@@ -205,7 +204,7 @@ public final class ServerWardens implements Wardens {
         if (own.isCancelled()) return false;
         // Nobody can be asked directly about arriving somewhere; the teleport that follows is that question.
         if (kind != Kind.ENTER && useHooks.getAsBoolean()) for (Hook hook : hooks) if (!allows(hook, kind, actor, block, entity, form)) return false;
-        return !(askByEvents.test(kind) || hookLost) || (broken ? brokenByEvent(actor, block) : arranged ? arrangedByEvent(actor, entity) : byEvent(kind, actor, block, entity));
+        return !(askByEvents.test(kind) || hookLost) || (broken ? brokenByEvent(actor, block) : arranged ? handled(actor, entity) : byEvent(kind, actor, block, entity));
     }
 
     /**
@@ -263,12 +262,16 @@ public final class ServerWardens implements Wardens {
     }
 
     /**
-     * The event a hand on an armor stand is: one for the spot on it that was clicked. Whoever listens to a hand on
-     * anything hears it as well, since the server keeps one list of listeners for both.
+     * The event every hand on a creature or an armor stand is: one for the spot on it that was clicked. Whoever listens
+     * to a hand on anything hears it as well, since the server keeps one list of listeners for both.
      */
-    private boolean arrangedByEvent(Player actor, Entity stand) {
-        var hand = new PlayerInteractAtEntityEvent(actor, stand, new org.bukkit.util.Vector(0, stand.getHeight() / 2, 0), EquipmentSlot.HAND);
-        return Questions.ask(hand, events, () -> !hand.isCancelled());
+    private boolean handled(Player actor, Entity entity) {
+        var hand = new PlayerInteractAtEntityEvent(actor, entity, new org.bukkit.util.Vector(0, entity.getHeight() / 2, 0), EquipmentSlot.HAND);
+        boolean sat = actor.isInsideVehicle();
+        boolean allowed = Questions.ask(hand, events, () -> !hand.isCancelled());
+        // Taken for a click by a plugin that seats whoever clicks: as with a stair (below), nobody refused.
+        if (!sat && actor.isInsideVehicle()) { actor.leaveVehicle(); return true; }
+        return allowed;
     }
 
     private boolean byEvent(Kind kind, Player actor, Block block, Entity entity) {
@@ -294,10 +297,7 @@ public final class ServerWardens implements Wardens {
                 if (!sat && actor.isInsideVehicle()) { actor.leaveVehicle(); return true; }
                 return allowed;
             }
-            case TEND -> {
-                var question = new PlayerInteractEntityEvent(actor, entity, EquipmentSlot.HAND);
-                return Questions.ask(question, events, () -> !question.isCancelled());
-            }
+            case TEND -> { return handled(actor, entity); }
             case HARM -> {
                 // A blow that takes nothing: whoever would stop the actor from hurting this one stops it all the same.
                 var question = new EntityDamageByEntityEvent(actor, entity, EntityDamageEvent.DamageCause.ENTITY_ATTACK, blow.apply(actor), 0.0);

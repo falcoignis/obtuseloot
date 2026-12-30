@@ -1813,8 +1813,9 @@ was read again in the code before it was changed.
 
 ### Seen on a server
 
-On Purpur 26.2 with two protocol players (the kit's README has each check and each run). Every check was written, and
-read by a review, before its first run; what failed at first is above. Then all passed:
+On Purpur 26.2 with two protocol players (the kit's README has each check and each run). Every check was written
+before its first run, and most were read by a review before it as well (not R23-29, nor what the third review had
+changed in R23-11 and R23-27, nor the two the fourth led to). What failed at first is above. Then all passed:
 
 - **In the mood:** a cow clicked with the item, and the nearest other, were in the mood as if that player had fed
   them, with hearts and leaves shown and nothing said; left alone they had one calf, and the holder was who bred

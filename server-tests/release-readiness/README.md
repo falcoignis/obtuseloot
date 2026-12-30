@@ -3161,12 +3161,13 @@ One build, nothing running beside it. Between the first and the last file of the
 
 The 464 are the 462 of round 21 and R22-1 and R22-2. Nothing failed anywhere.
 
-## Round 23 (R23-1 to R23-7, R23-10 to R23-29 and G21; added 2026-12-29, before their first run)
+## Round 23 (R23-1 to R23-8, R23-10 to R23-30 and G21; added 2026-12-29, before their first run)
 
 Three acts, `court`, `skiff` and `pose` (`docs/abilities-that-act.md`), and one fault of the hand-made Pack Order. The
 play run's limit is 3,600 seconds from here on (it was 3,000): these checks add about a minute and a half to a run of
 2,552, and a run that is only slower is no failure of the plugin. Three reviews read them before their first run and
-found some that could not fail and two that could not pass; the table is what they hold since then. As a control they
+found some that could not fail and two that could not pass; the table is what they hold since then (R23-29, and the
+changes the third review led to in R23-11 and R23-27, ran before anybody else had read them). As a control they
 are also run on the build before the reviews (R23-11, R23-14, R23-19, R23-27, R23-28 and `refused-skiff` beside
 GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` at `8000715`, where both have to fail.
 
@@ -3179,6 +3180,7 @@ GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` 
 | R23-5 | one cow with a calf and a sheep beside it: an item that needs two does and spends nothing, one that needs one does it |
 | R23-6 | another plugin calls the mood off: the cow is not in the mood and nothing is shown, and the item has paid |
 | R23-7 | whoever is denied `obtuseloot.verb.court` puts nothing in the mood and pays nothing |
+| R23-8 | added after a fourth review: the fellow of a cow is guarded by a plugin that listens only for a hand at a spot on it. An item that needs two does and spends nothing; with nobody guarding it, both are in the mood. Has to fail on `26f080b` |
 | R23-10 | a crouch on dry land, and one three blocks down in a pool, in the water: no boat, nothing spent |
 | R23-11 | a crouch while swimming at the top: while it is held, for 0.9 seconds, there is no boat and the item rests, and the holder sinks three blocks and a half, as their game would have them; within about 0.6 seconds of letting go they are in a cherry boat at the top of the water that the world will not keep, announced as set down in water by them, and are in it still 0.9 seconds later; a splash is shown, nothing is said |
 | R23-12 | the holder steers it two blocks and back as their game would; the other player strikes it eight times (the server hears at least six) and it is there, with its holder and no boat item on the ground |
@@ -3199,6 +3201,7 @@ GriefPrevention have to fail there, and R23-4), and R23-17 and R23-28 on `main` 
 | R23-24 | a stand that was given a stick meanwhile keeps its arms and the stick; the other loses the arms it was lent |
 | R23-25 | a hidden stand, a marker and one that cannot be hurt are left and nothing is spent; in adventure mode an ordinary one is left too, and in survival mode the same click poses it |
 | R23-26 | whoever is denied `obtuseloot.verb.pose` poses none and pays nothing |
+| R23-30 | added after a fourth review: of two stands within reach one is guarded by the event alone, with no guard there that is asked directly: it is left, and the other strikes the pose. Has to fail on `b6a7d7d`, where every stand was refused |
 | G21 | from just outside the guarded ground, with a click on ground nobody guards: a stand inside is left, nothing is spent and the holder is told once; with another outside, that one strikes the pose and the one inside does not. A cow outside whose only fellow is inside: neither is in the mood and nothing is spent; the fellow brought outside, both are. A stranger who swims in a pool in the guarded ground: no boat, nothing spent, nothing said; in a pool before it the same item gives them one |
 
 The pool is set into the test lane for these checks, with a floor and walls of its own, and taken out again after them. The test player says where they
@@ -3209,7 +3212,7 @@ are, as a game does; that a player's own game swims up to the surface and steers
 - **Controls on `main` at `8000715`** (`play-yaml-r23-control-main`): R23-17 and R23-28 fail, as they have to.
 - **Controls on the build before the reviews** (`play-yaml-r23-control-first`, and `-first2` once the script went on
   without a boat): R23-4, R23-11, R23-14, R23-19, R23-27 and R23-28 fail, as they have to, and with them R23-12 and
-  R23-15, which need a boat. R23-27 fails there because no boat ever comes, so it is no control of what a portal
+  R23-15, which need a boat (R23-13 needed none and passed there; see below). R23-27 fails there because no boat ever comes, so it is no control of what a portal
   leaves behind; R23-19 is. Beside GriefPrevention `refused-skiff` fails, as it has to
   (`play-yaml-companions-r23-gp-first`).
 - **Control on the build after the second review** (`99c6ace`, `play-yaml-r23-control-second`): R23-29 fails, as it
@@ -3226,3 +3229,14 @@ are, as a game does; that a player's own game swims up to the surface and steers
 
 Two corrections of the script after its first run, both of 2026-12-29: the one above, and that the boat scenario goes
 on where no boat came, so that the checks after R23-11 are made on a build with that fault.
+
+### 2026-12-30: after a fourth review (of the corrections only)
+
+It read what the third review and the first runs had led to. For the checks: R23-13 passed on a build where no boat
+had come, since it did not ask whether they were in one until then; it asks now. And two were added, each for a
+question that is put by event alone: R23-8 and R23-30.
+
+- **Controls:** R23-8 fails on `26f080b` (`play-yaml-r23-control-fourth-review`, the only one of nine there), R23-30 on
+  `b6a7d7d` with every other pose (`play-yaml-r23-control-pose-refused`), R23-13 on the build before the reviews
+  (`play-yaml-r23-control-first3`).
+- **The build after it** (`play-yaml-r23-new3`): 30 of 30, and 8 of 8 after a restart.

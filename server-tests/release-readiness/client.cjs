@@ -2641,6 +2641,11 @@ async function play() {
     await request('case', { role: 'r23-court-denied' }); await place(.5, 30.5); await feat('denied', 'on_entity_inspect tell target.do-court-1'); await request('permit', { node: 'obtuseloot.verb.court', value: 'false' }); id = await creature('COW', 'one'); await sleep(1200);
     await A.touch(id); await sleep(500); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.court', value: 'true' });
     expect('R23-7:whoever-is-denied-the-act-puts-nothing-in-the-mood', s.mobs.one.love === 0 && !rests(s, 'denied') && s.loved.length === 0, { love: s.mobs.one.love, rests: rests(s, 'denied'), announced: s.loved });
+    // Added 2026-12-29 after a fourth review. A plugin that listens only for a hand at a spot on something, which is what every click on a creature is, guards the fellow: an item that needs two does nothing. With nobody guarding it both are in the mood.
+    await request('case', { role: 'r23-court-spot' }); await place(.5, 30.5); await feat('match', 'on_entity_inspect tell target.do-court-2'); id = await creature('COW', 'one'); await creature('COW', 'two', { z: 2.5 }); await request('untouched', { mob: 'two', value: 'true' }); await sleep(900);
+    await A.touch(id); await sleep(500); s = await request('snapshot'); const spot = { one: s.mobs.one.love, two: s.mobs.two.love, rests: rests(s, 'match'), announced: s.loved };
+    await request('untouched', { mob: 'two', value: 'false' }); await sleep(600); await A.touch(id); await sleep(500); s = await request('snapshot');
+    expect('R23-8:a-fellow-guarded-by-a-plugin-that-hears-only-a-hand-at-a-spot-is-left', spot.one === 0 && spot.two === 0 && !spot.rests && spot.announced.length === 0 && s.mobs.one.love > 0 && s.mobs.two.love > 0 && rests(s, 'match'), { spot, one: s.mobs.one.love, two: s.mobs.two.love, rests: rests(s, 'match') });
     await request('case', { role: 'r23-court' });
   });
   await scenario('r23-skiff', async () => {
@@ -2664,8 +2669,9 @@ async function play() {
       if (boat.id >= 0) for (let i = 0; i < 8; i++) await B.attack(boat.id); s = await request('snapshot');
       expect('R23-12:the-holder-steers-it-and-nobody-breaks-a-boat-out-of-it', went.boat > 2 && went.holder > 1.5 && s.blows >= 6 && s.boats.length === 1 && me(s).vehicle === 'CHERRY_BOAT' && has(s, 'ground', 'CHERRY_BOAT') === 0, { went, blows: s.blows, boats: s.boats, vehicle: me(s).vehicle, items: has(s, 'ground', 'CHERRY_BOAT') });
       // The next crouch gets them out, and the boat is gone with that.
-      await crouch(); await sleep(600); s = await request('snapshot');
-      expect('R23-13:the-next-crouch-gets-them-out-and-the-boat-is-gone', none(s) && has(s, 'ground', 'CHERRY_BOAT') === 0 && s.boarded.length === 1, { vehicle: me(s).vehicle, boats: s.boats, boarded: s.boarded });
+      // (Corrected 2026-12-29 after its first run and a fourth review: that they were in one until then was not asked, and it passed where no boat had come.)
+      const until = me(s).vehicle; await crouch(); await sleep(600); s = await request('snapshot');
+      expect('R23-13:the-next-crouch-gets-them-out-and-the-boat-is-gone', until === 'CHERRY_BOAT' && none(s) && has(s, 'ground', 'CHERRY_BOAT') === 0 && s.boarded.length === 1, { until, vehicle: me(s).vehicle, boats: s.boats, boarded: s.boarded });
       // Another plugin has no boat set down there, or lets nobody get in: none is left lying there and nothing is shown. (Paid for, as a refused seat is.) And whoever is out of the water before they let go has none either.
       const over = {};
       for (const [how, heard] of [['unplaced', s => s.launched.length === 1 && s.launched[0].startsWith('refused:OAK_BOAT') && s.boarded.length === 0], ['unseated', s => s.launched.length === 1 && s.boarded.length === 1 && s.boarded[0] === 'refused:OAK_BOAT:' + A.name]]) {
@@ -2749,6 +2755,10 @@ async function play() {
     await fresh('r23-pose-denied'); await request('stand', { name: 'plain', x: 2.5, z: 2.5 }); await feat('denied', WHO); await request('permit', { node: 'obtuseloot.verb.pose', value: 'false' }); await sleep(1200);
     await A.click(2, 63, 0); await sleep(900); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.pose', value: 'true' });
     expect('R23-26:whoever-is-denied-the-act-poses-none', like(s.poses.plain, EASE) && !s.poses.plain.arms && !rests(s, 'denied'), { plain: brief(s.poses.plain), rests: rests(s, 'denied') });
+    // Added 2026-12-29 after a fourth review: a stand is refused by the event alone, with no guard there that is asked directly. The other one strikes the pose.
+    await fresh('r23-pose-spot'); await request('stand', { name: 'guarded', x: 2.5, z: 2.5 }); await request('stand', { name: 'free', x: .5, z: -2.5 }); await request('untouched', { stand: 'guarded', value: 'true' }); await feat('statue', WHO); await sleep(900);
+    await A.click(2, 63, 0); await sleep(900); s = await request('snapshot');
+    expect('R23-30:a-stand-that-a-plugin-guards-by-the-event-alone-is-left-and-the-other-strikes-the-pose', like(s.poses.guarded, EASE) && !s.poses.guarded.arms && like(s.poses.free, STATUE) && rests(s, 'statue'), { guarded: brief(s.poses.guarded), free: brief(s.poses.free), rests: rests(s, 'statue') });
     await request('unstand'); await request('case', { role: 'r23-pose' });
   });
   await scenario('r19-dye', async () => {

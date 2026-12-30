@@ -955,9 +955,9 @@ final class MoreVerbs {
     /**
      * A boat is under the holder where they swim, and is gone once they are out of it. It is the game's own boat and
      * steered as any boat is, so nothing about how they move is the plugin's; it is no item before and none after, and
-     * nobody can break one out of it. Only for somebody who swims at the top of open water: whoever dives is not pulled
-     * up, and nobody is put in a boat on dry land. Nobody can sit in a boat and crouch, so it comes when they let go of
-     * the crouch, if there is one. Whoever guards the water is asked whether they may set a boat down there and get
+     * nobody can break one out of it. Only for somebody who swims at the top of open water when they ask for it, so not
+     * for a diver, and nobody is put in a boat on dry land. Nobody can sit in a boat and crouch, so it comes when they
+     * let go of the crouch, if there is one, at the top of the water though the crouch took them down. Whoever guards the water is asked whether they may set a boat down there and get
      * into it ({@link Ask#launch}).
      */
     static final class Skiff extends Verb {

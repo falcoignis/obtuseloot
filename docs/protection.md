@@ -42,7 +42,7 @@ The first refusal is the answer. Nobody later in the list is asked.
 2. **The plugin's own event**, `obtuseloot.protection.ArtifactActEvent`. See [below](#for-other-plugins).
 3. **Claim plugins that are asked directly**, when they are installed: WorldGuard, GriefPrevention and GriefDefender.
 4. **The event of the same thing done by hand**, which is how every other claim or region plugin is asked: a
-   `BlockPlaceEvent`, a `PlayerInteractEvent`, a `PlayerInteractEntityEvent` or an `EntityDamageByEntityEvent` of no
+   `BlockPlaceEvent`, a `PlayerInteractEvent`, a `PlayerInteractAtEntityEvent` or an `EntityDamageByEntityEvent` of no
    damage. Whoever cancels it refuses. A block that is taken away and not replaced is asked about as a
    `BlockBreakEvent` instead (below).
 

@@ -355,7 +355,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 undyed = unwetted = false; elsewhere.clear(); earlier.clear(); respawns.clear(); dyed.clear(); wetted = 0; // round 19
                 unrung = unseated = false; rung.clear(); mounts.clear(); // round 20
                 unkept = false; aged.clear(); // round 21
-                unloved = unsettled = unplaced = false; blows = 0; boarded.clear(); launched.clear(); loved.clear(); bred.clear(); toggled.clear(); // round 23
+                unloved = unsettled = unplaced = false; untouched.clear(); blows = 0; boarded.clear(); launched.clear(); loved.clear(); bred.clear(); toggled.clear(); // round 23
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
@@ -584,6 +584,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "unplaced" -> unplaced = Boolean.parseBoolean(request.getProperty("value"));
             case "minds" -> mobs.get(request.getProperty("name")).setAware(Boolean.parseBoolean(request.getProperty("value"))); // whether it decides for itself from now on
             case "unloved" -> unloved = Boolean.parseBoolean(request.getProperty("value"));
+            // Added 2026-12-29 for round 23: a plugin that guards one creature or stand, and listens only for a hand at a spot on it.
+            case "untouched" -> { var guarded = request.getProperty("mob") != null ? mobs.get(request.getProperty("mob")).getUniqueId() : stands.get(request.getProperty("stand")).getUniqueId();
+                if (Boolean.parseBoolean(request.getProperty("value"))) untouched.add(guarded); else untouched.remove(guarded); }
             case "unsettled" -> unsettled = Boolean.parseBoolean(request.getProperty("value"));
             case "console" -> notes.put("console", Bukkit.dispatchCommand(Bukkit.getConsoleSender(), request.getProperty("command")));
             case "wanderer" -> { // an animal that always wants to be somewhere else, as one that has just begun to stroll does
@@ -887,6 +890,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     @EventHandler(priority = EventPriority.MONITOR) public void keepSeen(io.papermc.paper.event.player.PlayerToggleEntityAgeLockEvent event) {
         aged.add((event.isCancelled() ? "refused:" : "") + event.getEntity().getType().name() + ":" + (event.isAgeLocked() ? "young" : "grows") + ":" + event.getPlayer().getName()); }
     // Round 23: what the game announces when an animal was fed and when a pet sits or gets up, plugins that will not have it, and the young that came of it.
+    private final Set<java.util.UUID> untouched = new HashSet<>();
+    @EventHandler(priority = EventPriority.HIGH) public void spotRefused(org.bukkit.event.player.PlayerInteractAtEntityEvent event) { if (untouched.contains(event.getRightClicked().getUniqueId())) event.setCancelled(true); }
     private boolean unloved, unsettled; private int blows; // blows: how often a player struck at a boat, whatever came of it
     @EventHandler(priority = EventPriority.MONITOR) public void boatStruck(io.papermc.paper.event.player.PrePlayerAttackEntityEvent event) { if (event.getAttacked() instanceof org.bukkit.entity.Boat) blows++; }
     private final List<String> loved = new ArrayList<>(), bred = new ArrayList<>(), toggled = new ArrayList<>();

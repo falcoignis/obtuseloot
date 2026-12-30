@@ -144,7 +144,7 @@ class ServerWardensTest {
                 "getRelative", (Supplier<?>) () -> fake(Block.class, "beneath"));
     }
     private <T extends Entity> T creature(Class<T> type, Object... more) {
-        var pairs = new ArrayList<Object>(List.of("getUniqueId", new UUID(7, ++creatures), "hasMetadata", false, "isInvulnerable", false, "getWorld", world,
+        var pairs = new ArrayList<Object>(List.of("getUniqueId", new UUID(7, ++creatures), "getHeight", 1.4, "hasMetadata", false, "isInvulnerable", false, "getWorld", world,
                 "getGameMode", GameMode.SURVIVAL, "getLocation", (Supplier<?>) () -> new Location(world, 3, 64, 0)));
         pairs.addAll(List.of(more));
         return fake(type, type.getSimpleName().toLowerCase(), pairs.toArray());
@@ -160,7 +160,7 @@ class ServerWardensTest {
         assertTrue(wardens().mayTend(actor, cow));
         assertTrue(wardens().mayHarm(actor, cow));
         assertTrue(wardens().mayEnter(actor, new Location(world, 9, 64, 9)));
-        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "PlayerInteractEntityEvent",
+        assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "PlayerInteractAtEntityEvent",
                 "ArtifactActEvent", "EntityDamageByEntityEvent", "ArtifactActEvent"), names());
         assertEquals(List.of("Claims BUILD", "Claims USE", "Claims TEND", "Claims HARM"), hooked, "nobody can be asked directly about arriving somewhere");
         var own = called.stream().filter(ArtifactActEvent.class::isInstance).map(ArtifactActEvent.class::cast).toList();
@@ -179,7 +179,8 @@ class ServerWardensTest {
         assertSame(stone, build.getBlockPlaced()); assertSame(actor, build.getPlayer()); assertTrue(build.canBuild());
         var use = (PlayerInteractEvent) called.get(3);
         assertEquals(Action.RIGHT_CLICK_BLOCK, use.getAction()); assertSame(stone, use.getClickedBlock()); assertNull(use.getItem(), "about the block, not about what is held");
-        var tend = (PlayerInteractEntityEvent) called.get(5);
+        // Every click on a creature is a hand at a spot on it to the server, so a guard may listen for that alone.
+        var tend = (org.bukkit.event.player.PlayerInteractAtEntityEvent) called.get(5);
         assertSame(cow, tend.getRightClicked());
         var harm = (EntityDamageByEntityEvent) called.get(7);
         assertSame(actor, harm.getDamager()); assertSame(cow, harm.getEntity());
@@ -276,12 +277,17 @@ class ServerWardensTest {
         assertTrue(wardens().mayUse(actor, block(5, 0)), "a seat is given only where nobody before refused");
         assertFalse(seated);
         assertEquals(1, stoodUp);
+        // The same with a click on somebody or something.
+        others = event -> { if (event instanceof PlayerInteractEntityEvent hand) { seated = true; hand.setCancelled(true); } };
+        assertTrue(wardens().mayTend(actor, creature(Cow.class)));
+        assertFalse(seated);
+        assertEquals(2, stoodUp);
         // Somebody who already sat is left sitting, and a refusal stays one.
         seated = true; tick++;
         others = event -> { if (event instanceof PlayerInteractEvent use) use.setCancelled(true); };
         assertFalse(wardens().mayUse(actor, block(5, 0)));
         assertTrue(seated);
-        assertEquals(1, stoodUp);
+        assertEquals(2, stoodUp);
         seated = false;
     }
 
@@ -609,7 +615,7 @@ class ServerWardensTest {
                 "getInventory", fake(PlayerInventory.class, "pockets", "getItemInMainHand", (Supplier<?>) () -> null));
         assertTrue(wardens().mayBuild(other, stone), "another player");
         assertEquals(List.of("ArtifactActEvent", "BlockPlaceEvent", "ArtifactActEvent", "PlayerInteractEvent", "ArtifactActEvent", "BlockPlaceEvent",
-                "ArtifactActEvent", "EntityDamageByEntityEvent", "ArtifactActEvent", "PlayerInteractEntityEvent", "ArtifactActEvent", "BlockPlaceEvent"), names());
+                "ArtifactActEvent", "EntityDamageByEntityEvent", "ArtifactActEvent", "PlayerInteractAtEntityEvent", "ArtifactActEvent", "BlockPlaceEvent"), names());
         called.clear(); tick++;
         assertTrue(wardens().mayBuild(actor, stone), "asked again in the next tick");
         assertEquals(2, called.size());
