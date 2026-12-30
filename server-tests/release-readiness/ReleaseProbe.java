@@ -651,7 +651,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             }
             // Added 2026-12-28 for round 16: whether the world shows a locator bar; a creature set somewhere else; a wall across the lane, three high and three wide.
             case "bar" -> world.setGameRule(GameRules.LOCATOR_BAR, Boolean.parseBoolean(request.getProperty("value")));
-            case "shift" -> mobs.get(request.getProperty("name")).teleport(new Location(world, Double.parseDouble(request.getProperty("x")), Double.parseDouble(request.getProperty("y", "64")), Double.parseDouble(request.getProperty("z", "0.5"))));
+            case "shift" -> { var to = new Location(world, Double.parseDouble(request.getProperty("x")), Double.parseDouble(request.getProperty("y", "64")), Double.parseDouble(request.getProperty("z", "0.5")));
+                // Added 2026-12-30: the calves born in a check, which no request ever named.
+                if (request.getProperty("name").equals("calves")) world.getEntitiesByClass(Cow.class).stream().filter(cow -> !cow.isAdult()).forEach(cow -> { cow.setAware(false); cow.teleport(to); });
+                else mobs.get(request.getProperty("name")).teleport(to); }
             case "wall" -> { var data = Bukkit.createBlockData(request.getProperty("data"));
                 for (int x = Integer.parseInt(request.getProperty("from")); x <= Integer.parseInt(request.getProperty("to")); x++) for (int y = 64; y <= 66; y++) for (int z = -1; z <= 1; z++) world.getBlockAt(x, y, z).setBlockData(data, false); }
             case "nofall" -> { if (Boolean.parseBoolean(request.getProperty("value"))) unhurtByFalls.add(player.getName()); else unhurtByFalls.remove(player.getName()); }
