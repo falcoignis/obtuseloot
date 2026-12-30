@@ -1,5 +1,27 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-30: the eighteenth registered evolution run: 51 acts are not shown to cost the plugin anything against 45, but one measure missed the line by a hair and is asked again
+
+No tag. The one thing that waits on the owner is still the question about views (next entry).
+
+- **What:** the run fixed in writing beforehand (`edbaff7`), made once: the plugin with its aids, 24,000 turns, seeds
+  2101 to 2136, three worlds, three states (45, 48 and 51 acts). 324 jobs, all ended cleanly. Record in
+  `docs/open-ended-evolution.md` ("The eighteenth registered run"), data in
+  `docs/data/open-ended-evolution/registered-2026-12-30-eighteenth/`.
+- **51 acts less 45, shown past 2.5 errors:** health lost +1.07 ± 1.75, trips led +0.11 ± 0.20, newcomers served -0.146 ±
+  0.059 (2.49 errors). **None is shown,** and the +7.3 ± 2.9 health lost of the seventeenth run did not come again.
+- **Newcomers served missed the line by less than a hundredth of it.** It is not shown and I think it likely. It sits in
+  the changing world alone, in the last third (some 15 percent fewer), where health lost, parts in what works and the
+  share of items with a proven deed are worse past two errors too (four of some 56 cells, about what chance gives).
+- **The six newest acts are the whole difference** between the two states in the test world: today's code without them
+  gives the very rows of the 45-act state (6 of 6 jobs tried). Four of the six do nothing there. By what way they would
+  cost newcomers is not known; that fewer abilities tell of things because more act is not seen.
+- **Checked** by an independent reader against the raw data before it was committed: every figure held; one ground was
+  overstated and three things were missing or did not fit, all put right.
+- **Next:** the nineteenth registered run, fixed in the same document before it starts: 144 new seeds in the changing
+  world, with the six and without, newcomers served and health lost named. The rule of the eighteenth would let acts be
+  added now; they wait for this answer all the same.
+
 ## 2026-12-30: the seventeenth registered evolution run: with the aids every row passes with 51 acts; without them rows 3 and 4 fail in the living world; a question for the owner
 
 No tag. One thing waits on the owner (below); it blocks nothing else.

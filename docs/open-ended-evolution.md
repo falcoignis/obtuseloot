@@ -4295,3 +4295,91 @@ No row is judged, nothing is compared with the kit, and the seventeenth run is n
 shown; newcomers served lower by 0.05 to 0.2, the nearest to being shown. An error of about 1.6 for health lost.
 
     # for each state: OpenEndedEvolutionTest.main(world, 24000, seed, "SELECTION") for seeds 2101 to 2136
+
+### The eighteenth registered run (2026-12-30)
+
+Made as fixed above, once: 324 jobs, all ended cleanly, no exceptions, 324 of 324 rows of the last third there. The
+script that reads them was written while the run was going, before any of its figures had been looked at. Data, the
+script and what it printed: `docs/data/open-ended-evolution/registered-2026-12-30-eighteenth/`.
+
+**The three named measures, 51 acts less 45, 36 seeds, with the aids:**
+
+| Measure | 45, 48, 51 acts | 51 less 45 | Errors | Would have been seen from | |
+| --- | --- | --- | --- | --- | --- |
+| health lost | 80.43, 79.91, 81.50 | +1.07 ± 1.75 | 0.6 | 4.37 | not shown |
+| trips led | 4.97, 5.02, 5.08 | +0.11 ± 0.20 | 0.5 | 0.51 | not shown |
+| newcomers served | 1.32, 1.29, 1.17 | **-0.146 ± 0.059** | **2.49** | 0.147 | not shown, by a hair |
+
+**None is shown, so by the rule fixed beforehand acts may go on being added.** The 7.3 more health lost of the
+seventeenth run did not come again: the step from 48 to 51 reads +1.6 ± 1.8 here. Trips led are, if anything, up.
+
+**But newcomers served missed the line by less than a hundredth of it,** and it would be wrong to lean on that. It is the
+measure I had written was nearest to being shown, in the size I had written; 23 seeds of 36 have fewer, 11 more, 2 the
+same; asked by itself, at two errors, it would have counted as shown. The seventeenth run leans the same way, but less
+than its -0.24 ± 0.08 for the step from 48 to 51 says: that averages in the arm without the aids, which this run does
+not have. With the aids alone it read -0.14 ± 0.10, and the same step reads -0.12 ± 0.07 here. So it is not shown, and I
+think it likely.
+
+**Looked at after the run, deciding nothing.**
+
+- *Where it is:* in the changing world, 2.20 with 45 acts, 2.10 with 48 and 1.87 with 51 (-0.33 ± 0.12, some 15 percent),
+  and only in the last third (+0.01 ± 0.12 and +0.05 ± 0.10 in the two before). In the living world, where few
+  newcomers are served at all, +0.04 ± 0.06.
+- *Health lost by world:* +7.3 ± 3.3 in the changing world, +1.3 ± 3.2 in the living one, -5.4 ± 3.1 in the steady one.
+- *Two more are lower in the changing world past two errors:* parts in what works (2.59 to 2.43, -0.15 ± 0.05, in 27
+  seeds of 36) and the share of worn items with a proven deed (23.0 to 16.3 percent, -6.7 ± 3.1 points, in 26). Of some 56
+  such cells, every measure in every world, four are past two errors, about what chance gives; but all four are in the
+  changing world and all four for the worse.
+- *The six newest acts are the whole difference between the two states here.* The code of today with those six taken
+  out of its list (`without-the-six.patch`) gives the very rows of the 45-act state: 6 of 6 jobs tried, seeds 2101 and
+  2102 in all three worlds. In this test world four of the six do nothing whatever.
+- *The plain explanation is not seen.* A newcomer is served when an item tells its holder where something new is, so
+  more acts to draw from might mean fewer abilities that tell. In the changing world 96.7 percent of the last 500 births
+  carry an act with 45 acts and 96.5 with 51 (-0.3 ± 0.6 points), and over the whole run 45.5 percent of the trips are
+  led by an act in both (-0.1 ± 3.9 points; `acts-in-births.txt`). By what way the six would cost newcomers is not known.
+
+**Against what I expected.** As expected: health lost a little higher and not shown (I wrote 1 to 5), newcomers lower by
+0.05 to 0.2 and nearest to being shown. Wrong: trips led, which I expected lower and are not. The error for health lost
+was 1.75 (I wrote 1.6).
+
+### The nineteenth registered run: fixed before it starts (2026-12-30)
+
+**Why.** The eighteenth left one question on the line: whether acts that earn nothing in this world make evolution serve
+fewer of the things that are new to it. That is close to the heart of what "open-ended" is to mean here, so it is asked
+once more, by itself and with enough seeds, before more such acts are added; the rule of the eighteenth would allow
+them now. The eighteenth stands as it is, not shown, whatever this one says, and the two are not added up.
+
+**One run.** The plugin with its aids and no other arm; 24,000 turns; `changing-doing` only, the world where newcomers
+are many; seeds 2201 to 2344, which nobody has used; two states on the same seeds: the classes of `dcc6b0e` (51 acts),
+and the same with the six newest acts and their six starting abilities taken out of the list and nothing else changed
+(`without-the-six.patch`). 288 jobs. Each seed once for each state, nothing repeated, nothing tuned.
+
+**What decides, fixed here.** The state with the six less the state without them, in the last third, seed by seed, 144
+differences. Two measures are named:
+
+1. **newcomers served** for each 1,000 turns;
+2. **health lost** for each player in 1,000 turns (+7.3 ± 3.3 in this world in the eighteenth, looked at afterwards).
+
+A change is **shown** if it is past **two and a quarter** times its error. (Two questions at that line: chance alone
+answers yes to one of them about one time in twenty.) Anything else is **not shown**.
+
+- **If fewer newcomers served or more health lost is shown,** no more acts that earn nothing in this test world are added
+  until it is known by what way they cost it and what is to be done about it.
+- **If neither is shown,** acts go on being added, and the question is not put again for these six. The change that would
+  not have been seen, two and a quarter errors, is given for each.
+- A change for the better is reported in the same way.
+
+**Printed and deciding nothing:** the first two thirds; trips led, wants met, deaths, share with a proven deed, ways of
+doing, abilities in 100 trips, parts in what works, new working shapes.
+
+**What it cannot say:** anything about the other two worlds, about acts that do earn something, or about players, who may
+well make something of an act this world has no use for.
+
+**What it can see.** From the spread in the eighteenth the errors should be about 0.06 and 1.7, so the lines about 0.13
+and 3.8. A true drop in newcomers served of 0.2 would be shown some 88 times in a hundred, one of 0.3 nearly always, one
+of 0.1 some 29 times; a true rise in health lost of 6 some 91 times, one of 3 some 33. "Not shown" will therefore not
+mean "nothing", only nothing much larger than 0.2 of the 2.2 newcomers.
+
+**I expect** newcomers served lower by 0.15 to 0.3, and shown; health lost higher by 0 to 6, and more likely not shown.
+
+    # for each state: OpenEndedEvolutionTest.main("changing-doing", 24000, seed, "SELECTION") for seeds 2201 to 2344

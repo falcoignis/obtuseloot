@@ -1,0 +1,30 @@
+--- a/src/main/java/obtuseloot/abilities/verbs/Verbs.java
++++ b/src/main/java/obtuseloot/abilities/verbs/Verbs.java
+@@ -41,9 +41,7 @@
+                 new MoreVerbs.Stride(), new MoreVerbs.Hush(), new MoreVerbs.Bench(),
+                 new MoreVerbs.Vantage(), new MoreVerbs.Gauge(), new MoreVerbs.Douse(),
+                 new MoreVerbs.Soak(), new MoreVerbs.Dye(), new MoreVerbs.Camp(),
+-                new MoreVerbs.Peal(), new MoreVerbs.Rest(), new MoreVerbs.Perch(),
+-                new MoreVerbs.Keep(), new MoreVerbs.Stash(), new MoreVerbs.Trail(),
+-                new MoreVerbs.Court(), new MoreVerbs.Skiff(), new MoreVerbs.Pose())) byName.put(verb.name(), verb);
++                new MoreVerbs.Peal(), new MoreVerbs.Rest(), new MoreVerbs.Perch())) byName.put(verb.name(), verb);
+     }
+     public Verb get(String name) { return byName.get(name); }
+     public Collection<Verb> all() { return byName.values(); }
+--- a/src/main/java/obtuseloot/abilities/AbilityRegistry.java
++++ b/src/main/java/obtuseloot/abilities/AbilityRegistry.java
+@@ -638,13 +638,7 @@
+             starter("Wayfarer's Rest", "on_block_inspect tell holder.do-camp-20"),
+             starter("Tocsin", "on_noticed tell holder.do-peal-12"),
+             starter("Nightcap", "on_eat tell holder.do-rest-1"),
+-            starter("Wayside Seat", "on_block_inspect tell holder.do-perch-120"),
+-            starter("Springkeeper", "on_entity_inspect tell target.do-keep-either", obtuseloot.artifacts.EquipmentRole.TOOL),
+-            starter("Deep Pockets", "on_block_inspect tell holder.do-stash"),
+-            starter("Ariadne's Thread", "on_worn tell holder.do-trail-64-120", obtuseloot.artifacts.EquipmentRole.BOOTS),
+-            starter("Matchmaker", "on_entity_inspect tell target.do-court-2", obtuseloot.artifacts.EquipmentRole.TOOL),
+-            starter("Nutshell", "on_sneak tell holder.do-skiff-cherry"),
+-            starter("Living Statues", "on_block_inspect tell holder.do-pose-4-3-3-1-5-3"));
++            starter("Wayside Seat", "on_block_inspect tell holder.do-perch-120"));
+     public List<Starter> starters() { return starters; }
+ 
+     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */
