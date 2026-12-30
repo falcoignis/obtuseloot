@@ -3278,7 +3278,7 @@ The 493 are the 464 of round 22 and the 29 of this one (there is no R23-9). Noth
 review, of what the fourth had led to and of the two corrections above, found no fault in the plugin and three places
 where the documents said something untrue or left something out; they are put right.
 
-## Round 24 (R24-1 to R24-6 and R24-9 to R24-29; added 2026-12-30, before their first run)
+## Round 24 (R24-1 to R24-6 and R24-9 to R24-30; added 2026-12-30, before their first run)
 
 Three acts, `ghost`, `model` and `ruins` (`docs/abilities-that-act.md`), each made of the game's display entities. The
 probe lists every display in the world: what it shows, where, how it is shaped, whether the world would keep it, and
@@ -3314,6 +3314,7 @@ game was told of one, and how often that something about it has changed, is read
 | R24-27 | whoever is denied `obtuseloot.verb.ruins` breaks a block and is shown nothing, and pays nothing |
 | R24-28 | (added after the first review) the holder leaves the server while two images stand: they are gone; come back, with both places still empty, nothing is shown and nothing is spent |
 | R24-29 | (added after the first review) the holder is put twenty-six blocks off: the images are gone |
+| R24-30 | (added after a look at natural land) the ground is a block higher from the next block on, and the holder clicks on it: the model stands a tenth of a block above that ground |
 
 Before any of these had run, a reader found that some would have failed with a right plugin, and they were corrected:
 the blast's images were counted with those of the blocks broken before it, which are remembered (the holder now leaves

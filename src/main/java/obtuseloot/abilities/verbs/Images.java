@@ -343,17 +343,24 @@ public final class Images {
         return new Model(boxes, looks, tall);
     }
     public boolean modelled(Player player) { return models.containsKey(player.getUniqueId()); }
-    /** Where a model would stand before the player: a step away, as high as a table. Null where something is in its place or between it and them, such as a wall they stand at. */
+    /**
+     * Where a model would stand before the player: a step away, as high as a table, or on the ground there where that is a
+     * block higher than theirs, as it is uphill. Null where something is in its place or between it and them, such as a
+     * wall they stand at.
+     */
     public Location table(Player player) {
         if (!player.isOnline() || player.isDead()) return null;
         var here = player.getLocation();
         double yaw = Math.toRadians(here.getYaw());
-        Location at = null;
-        for (double off : new double[] {0.4, 0.9, 1.4, 1.9}) {
-            at = new Location(here.getWorld(), here.getX() - Math.sin(yaw) * off, here.getY() + 0.7, here.getZ() + Math.cos(yaw) * off);
-            if (!server.clear(at) || !server.clear(at.clone().add(0, 1, 0))) return null;
+        for (double up : new double[] {0.7, 1.1}) {
+            Location at = null;
+            for (double off : new double[] {0.4, 0.9, 1.4, 1.9}) {
+                at = new Location(here.getWorld(), here.getX() - Math.sin(yaw) * off, here.getY() + up, here.getZ() + Math.cos(yaw) * off);
+                if (!server.clear(at) || !server.clear(at.clone().add(0, 1, 0))) { at = null; break; }
+            }
+            if (at != null) return at;
         }
-        return at;
+        return null;
     }
     /** The land around the player as far as {@code far} blocks each way; null where there is none to show, or no room on the server for another model. */
     public Top[][] land(Player player, int far) {

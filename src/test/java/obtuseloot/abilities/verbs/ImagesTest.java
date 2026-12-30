@@ -326,16 +326,21 @@ class ImagesTest {
         BlockData grass = look("grass");
         small.land = land((x, z) -> new Images.Top(64 + x * N + z, grass));
         body.z = 0.05;
-        for (int up = 64; up < 66; up++) for (int off = 0; off < 2; off++) {
-            // The place itself, 1.95 along; and a wall right before them, with the place behind it free.
-            var wall = new Location(small.world, 0, up, off);
-            small.filled.add(wall);
+        for (double z : new double[] {0.05, 0.5}) for (int up = 64; up < 66; up++) {
+            // The place itself, 1.95 along; and a wall right before them, with the place behind it, 2.4 along, free.
+            body.z = z;
+            small.filled.addAll(List.of(new Location(small.world, 0, up, 1), new Location(small.world, 0, up + 1, 1)));
             assertNull(act(model, body, AbilityTrigger.ON_BLOCK_INSPECT, Sense.Reach.ASKED, "32", "20"), "a wall is there, or between");
             small.filled.clear();
         }
-        body.z = 0.5;
+        small.filled.add(new Location(small.world, 0, 65, 1));
+        assertNull(small.images.table(body.player), "nor through a gap below something");
+        small.filled.clear();
+        assertEquals(64.7, small.images.table(body.player).getY(), 1e-9);
         small.filled.add(new Location(small.world, 0, 64, 1));
-        assertNull(act(model, body, AbilityTrigger.ON_BLOCK_INSPECT, Sense.Reach.ASKED, "32", "20"), "a wall one block thick, and the place behind it is free");
+        assertEquals(65.1, small.images.table(body.player).getY(), 1e-9, "uphill it stands on the ground there");
+        small.filled.add(new Location(small.world, 0, 66, 1));
+        assertNull(small.images.table(body.player), "and not where that has no room");
         small.filled.clear(); body.z = 0;
         for (int many = 0; many < Images.MOST / (N * N); many++) {
             var one = small.body();

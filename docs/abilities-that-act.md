@@ -1880,8 +1880,9 @@ game cannot show water or lava this way, so blue ice and magma stand for them; w
 
 It shows what a bird would see, nothing under it, and only land the server has awake. A slab, stairs, a wall, a fence
 or a carpet on top is shown as a whole block of what it is made of, and what it lies on is not shown. Barriers, which
-nobody sees, are looked through. It is not set up where a wall stands before the holder, however thin, nor in the
-Nether, where the top of the land is the ceiling. It is taken away when the holder is 16 blocks off.
+nobody sees, are looked through. Where the ground before the holder is a block higher than theirs, it stands on that. It
+is not set up where a wall stands before the holder, however thin, nor in the Nether, where the top of the land is the
+ceiling. It is taken away when the holder is 16 blocks off.
 
 **ruins** (Mason's Memory, a tool, on a click on a block). The blocks the holder broke, and those a blast took within
 32 blocks of them, show themselves where they stood, half as big, for 30 seconds (10 to 60) and within 8 blocks (3 to
