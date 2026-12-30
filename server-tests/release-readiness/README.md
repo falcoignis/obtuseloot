@@ -3346,3 +3346,44 @@ by any of this. No model is asked for in the Nether.
 Outside the kit's own checks, a copy of it with a natural world asked for models at six places and three reaches each
 (`look24-…`). That is how R24-30 was found. The models were drawn from the server's data with the game's textures to
 see whether they can be read: hills, trees, shores and the holder's place can.
+
+### 2026-12-30: the whole kit on the final build of round 24, and three corrections to the script
+
+One build of the plugin (`de12f18`) in all of these. Checks from earlier rounds failed in three of the runs, each time by
+a mistake of the script or for want of a quiet world, and nothing in the plugin was changed for them. The runs they
+failed in were made again.
+
+| Run | First time | Again |
+|---|---|---|
+| play, files | 522 of 523 (R16-26), restart 8 of 8 | 523 of 523, restart 8 of 8 |
+| storage, files | passed | |
+| play, SQLite | 523 of 523, restart 8 of 8 | |
+| storage, SQLite | passed | |
+| play, MySQL | 522 of 523 (R23-3), restart 8 of 8 | 519 of 523 (R17-15, 39, 40, 49), restart 8 of 8; then 523 of 523, restart 8 of 8 |
+| storage, MySQL | passed | |
+| guards beside WorldGuard | 72 of 72, restart 8 of 8 | |
+| guards beside GriefPrevention | 69 of 69, restart 8 of 8 | |
+
+The 523 are the 493 of round 23 and the 30 of this one. The first two corrections were in both second runs, the third
+only in the last one on MySQL.
+
+- **R16-26, a look where no wall is:** the item did not rest, so nothing had begun, but the holder's game was told of one
+  changed block in that second, and the check counted every block of the world. It did not write down which, so what it
+  was is not known. Blocks do change by themselves there: in the second run on MySQL three did, 120 blocks below the
+  lane (grass that became dirt, a fire, and its end), and four in the third (grass that became dirt). The check counts
+  the blocks within sixteen of the holder now, where this window reaches six, and prints what else there was. It had been
+  widened to the whole world in round 16.
+- **R23-3, a cow that has just had young:** the plugin did as it should, but the cow stood 0.53 blocks from where the
+  script had set it, and the check allows half a block. Its calf was left beside it, and who stands in another's place is
+  pushed out of it. Tried three times each with that scenario alone: the calf left beside it, the cow was pushed 0.44
+  blocks every time (`r24-calf-left-beside-…`); the calf taken away, it stood where it was set (`r24-calf-taken-away-…`).
+  The calf is taken away now, before the click.
+- **R17-15, R17-39, R17-40 and R17-49, who is heard and who is not:** a wandering trader and its llamas had come to the
+  lane, as they do in any world, and walked about beside the sculk and the warden. The run wrote down what the warden was
+  offered to hear: a llama's steps first, and the holder's hurt a second and a half later, when a warden that has just
+  heard something hears nothing for two seconds. For the three with a sensor the run did not write down whose steps they
+  were. With a trader and two llamas put there on purpose (`r24-with-a-trader-put-there-…`) R17-40 failed in one of two
+  tries and all passed in the other; with none, all 32 of that scenario passed. The probe now sees to it that no trader,
+  patrol or phantom comes by itself, and that the weather does not turn.
+- From this round on the kit writes which blocks far off the lane the first player's game was told of
+  (`elsewhere-play.json`). No check reads it.

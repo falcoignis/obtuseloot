@@ -1983,6 +1983,12 @@ the later readers. Eight checks fail on the builds before what they stand for wa
   again. After a blast of TNT, and one that nothing had made, the images were of the blocks it took, and a death made
   nobody forget.
 - **Whoever is denied one of the three permissions** gets none of it and pays nothing.
+
+The whole kit was run on the final build: on files, SQLite and MySQL, and beside WorldGuard and GriefPrevention. Checks of
+earlier rounds failed in three of those runs, by mistakes of the script and because a wandering trader came by (the kit's
+README tells of each). With that corrected the runs were made again, and all 523 checks have passed in one run on files,
+in one on SQLite and in one on MySQL.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

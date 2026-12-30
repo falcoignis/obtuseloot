@@ -17,6 +17,10 @@ No tag. The one thing that waits on the owner is still the question about views 
   or powder snow.
 - **State:** quick tier 1,340 tests and slow tier 56, no failure. 30 server checks (R24), each written before its first
   run, all pass; eight of them fail on the builds before what they stand for was put right.
+- **The whole kit on the final build:** play 523 of 523 on files, SQLite and MySQL, storage passed on all three, 72 of 72
+  beside WorldGuard, 69 of 69 beside GriefPrevention, 8 of 8 after each restart. It took a second run on files and a
+  second and third on MySQL: R16-26, R23-3 and four checks of round 17 had failed, by mistakes of the script and because a
+  wandering trader walked through the test. The script is corrected. Which block had changed in R16-26 is not known.
 - **For the owner to see:** nobody has looked at any of the three on a real screen. The models were drawn from the
   server's data with the game's textures, and can be read.
 
