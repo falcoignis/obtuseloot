@@ -4510,3 +4510,199 @@ and 0.06.
     # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 2401 to 2406
     # the pairs: OpenEndedEvolutionTest.main(world, 24000, seed, "SELECTION") for seeds 2413 to 2436, and 2401 to 2436 without the three
     ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for the short run and once for the long
+
+### The twentieth registered run (2026-12-30)
+
+Made once, as fixed above, on the classes of `6da2828`, after the section above was committed and pushed (`d4335ce`):
+234 jobs, all ended cleanly, no exception in any output. Both sets of classes had been started for 3,000 turns on seed
+221 as fixed. Nothing was tuned and nothing repeated. Data, the verdicts as the code printed them, the script for the
+pairs and what it printed: `docs/data/open-ended-evolution/registered-2026-12-30-twentieth/`.
+
+**With the aids, as the plugin runs, rows 1 to 6 passed in the changing and the steady world; in the living world row 3
+failed. Without the aids rows 1 to 6 passed in all three.** Row 7 passed in the long run in all three.
+
+| With the aids | changing | living | steady |
+|---|---|---|---|
+| 1. Diversity lasts (abilities in 100 trips, last third) | 64.3 | 41.0 | 73.4 |
+| 2. Lineages born / lost, last third | 27.1 / 24.9 | 6.3 / 8.0 | 40.8 / 41.9 |
+| 3. Kinds of want served (random parents) | 30.4 (8.4) | 7.9 (1.2) | 39.5 (11.7) |
+| 3. Newcomers served for each 1,000 turns (random parents) | 2.14 (1.05) | **0.26 (0.22)** | none arrive |
+| 4. Trips led (random parents) | 4.42 (0.34) | 0.75 (0.07) | 9.27 (0.57) |
+| 5. Ways of doing among 100 abilities that do | 34.2 | 27.9 | 29.5 |
+| 6. Worn items that do unasked something shown to help (random) | 22.9% (2.9%) | 30.6% (3.3%) | 16.7% (3.9%) |
+| 6. Health lost for each player in 1,000 turns (random) | 80.6 (105.4) | 79.9 (106.5) | 83.2 (103.1) |
+| 7. New working shapes per 1,000 turns, by thirds (not deciding) | 60.1, 80.7, 92.0 | 52.0, 66.6, 70.7 | 69.9, 92.7, 111.6 |
+
+**The failed row is the first for the plugin with its aids in a registered run in worlds with deeds.** It asks for
+five things at once there and failed in one of them, by far (kinds in 100 trips last, 6.7 then 6.6, and kinds served more
+than redrawn abilities, +7.9 ± 0.9, are not in the table and passed):
+
+| Living world, last third | With the aids | Without |
+|---|---|---|
+| Row 3: newcomers served, more than random parents | +0.04 ± 0.07 (**0.6 errors**, more than 2 asked) | +0.17 ± 0.06 (2.9) |
+| Row 3: newcomers served, more than redrawn abilities | +0.23 ± 0.06 (4.0) | +0.35 ± 0.05 (7.0) |
+| Row 3: kinds of want served, more than random parents | +6.8 ± 0.9 (7.3) | +6.3 ± 0.7 (9.2) |
+| Row 4: wants met, more than random parents | +0.35 ± 0.13 (2.6) | +0.35 ± 0.09 (4.0) |
+| Row 4: wants met, more than redrawn abilities | +0.36 ± 0.12 (2.9) | +0.36 ± 0.08 (4.4) |
+
+**Against the hand-made kit, by the rule the owner decided, in the last third, this arm less the kit seed by seed:**
+
+| | Trips led | Health lost | The word |
+|---|---|---|---|
+| changing, with the aids | -1.61 ± 0.37 (-27% of 6.02) | -31.89 ± 3.74 (-28% of 112.47) | **not behind** (finding behind, safety ahead) |
+| living, with the aids | -0.73 ± 0.14 (-49% of 1.49) | -32.17 ± 4.80 (-29% of 112.11) | **not behind** (finding behind, safety ahead) |
+| steady, with the aids | +1.26 ± 0.57 (+16% of 8.01) | -30.48 ± 2.09 (-27% of 113.66) | **ahead** (finding ahead, safety ahead) |
+| changing, unaided (decides nothing) | -1.75 ± 0.33 (-29%) | -25.06 ± 3.65 (-22%) | not behind (finding behind, safety ahead) |
+| living, unaided (decides nothing) | -0.66 ± 0.08 (-44%) | -43.73 ± 4.93 (-39%) | not behind (finding behind, safety ahead) |
+| steady, unaided (decides nothing) | +0.19 ± 0.48 (+2%) | -35.29 ± 4.38 (-31%) | ahead (finding level, safety ahead) |
+
+Deaths for each player in 1,000 turns, last third: 0.08, 0.07 and 0.07 with the aids, 0.14 in each world for the kit.
+
+**The long run** (seeds 2401 to 2406, 72,000 turns). **Row 7 passed in all three worlds.**
+
+| By thirds of 72,000 turns | changing | living | steady |
+|---|---|---|---|
+| New working shapes per 1,000 turns, with the aids | 79.9, 115.5, 120.3 | 65.9, 83.6, 84.9 | 94.3, 132.2, 135.0 |
+| the same, random parents | 37.1, 33.3, 32.5 | 31.6, 31.6, 23.7 | 41.2, 38.8, 35.4 |
+| Trips led, with the aids | 3.28, 5.39, 5.34 | 0.58, 0.83, 1.06 | 7.02, 13.15, 15.05 |
+| Health lost, with the aids | 88.2, 69.6, 63.1 | 91.8, 71.1, 63.3 | 88.1, 67.2, 67.9 |
+
+Ahead of random parents in new shapes in the last third by 87.9 ± 5.6, 61.2 ± 3.1 and 99.6 ± 11.5.
+
+**The pairs, 54 acts less 51, 36 seeds, with the aids, last third:**
+
+| Measure | 51, 54 acts | Difference | Errors | Would have been seen from | |
+| --- | --- | --- | --- | --- | --- |
+| health lost | 81.55, 80.78 | -0.77 ± 1.74 | 0.4 | 4.34 | not shown |
+| trips led | 5.00, 4.75 | -0.25 ± 0.17 | 1.4 | 0.43 | not shown |
+| newcomers served | 1.20, 1.17 | -0.03 ± 0.06 | 0.5 | 0.15 | not shown |
+
+**None of the three is shown. By the rule fixed beforehand acts may go on being added.** Of what the script prints and
+decides nothing one is past two errors: fewer deaths with the three acts (-0.013 ± 0.006). A larger one, which the script
+does not print, is for the worse: **wants met** are lower with the three acts by 0.44 ± 0.17 (2.6 errors, 20.02 to 19.58,
+fewer in 22 seeds of 36; changing -0.70 ± 0.34, living +0.02 ± 0.09, steady -0.63 ± 0.31). It was not named beforehand and
+is one of nineteen measures, so it shows nothing by itself, but it is named in the next run.
+
+**Against what I expected.** Wrong: "rows 1 to 6 with the aids in every world"; row 3 failed in the living one. There,
+without the aids, the two parts that failed in the seventeenth run passed, where I had given each about an even chance.
+As expected: all else without the aids, row 7, every range against the kit, "behind" nowhere, none of the pairs shown,
+and their sizes and errors.
+
+**What the run was asked.** By the criteria fixed beforehand, what the runs up to the sixteenth showed does **not** hold
+in full for the plugin with 54 acts, as it did not for 51. This time the failure is in the plugin as it runs. What to do
+about it is the owner's to say, as written beforehand; nothing is changed by this run.
+
+**Looked at after the run, deciding nothing** (`after-the-run.py` and what it printed, beside the data; two independent
+readers checked this record and the next section before they were committed, and what they found wrong or missing is put
+right here).
+
+- *The plugin served few newcomers where there were many to serve.* In the living world something new comes every 150
+  turns, 636 times over the twelve seeds in the last third. The plugin served 25 of them, random parents 21, the
+  hand-made kit 79 and the tracker 169. The plugin's 25 is the lowest of the thirteen registered runs in worlds with deeds
+  (42 to 64 before); random parents' 21 is ordinary (14 to 27). Behind the kit by 0.56 ± 0.10 for each 1,000 turns, the
+  widest gap of the thirteen (0.06 to 0.42 before).
+- *Is it these twelve seeds?* For it: the same state on the 24 further seeds of the third part served 0.46 for each 1,000
+  turns where these twelve have 0.26, which is 2.9 errors apart, a rare draw; all 36 together 0.39 ± 0.04, and random
+  parents 0.24 ± 0.02 in the three runs made in the corrected test world. Against it: everything else that evolves did
+  better on the very same seeds: the plugin without its aids served 37, without fresh founders 38, small 32, and the
+  state without the three newest acts 41, which would have passed the row (+0.21 ± 0.06 over random parents). With the
+  three acts it is lower there by 0.17 ± 0.08; over all 36 seeds by 0.07 ± 0.06, not shown. So I think it more likely
+  than not that the lead is there and small, and do not know it. The long run has the plugin ahead by 0.69 ± 0.10 on six
+  of these seeds, but that is another scale: what counts must come and be served within one third, and a third is three
+  times as long there. On those six seeds the short run has +0.19 ± 0.08.
+- *The lead has been getting smaller as the acts grew from 10 to 54.* Drawn as a line through the thirteen runs, the lead
+  over random parents in this part falls by 0.052 ± 0.016 for every ten acts without the aids, and that holds whichever
+  run is left out (0.045 to 0.050 without the sixth, the twentieth or both, at two errors and more). With the aids it reads
+  0.045 ± 0.016, but that rests on this very run: without it 0.023 ± 0.018, not told apart from nothing.
+- *Safety goes the same way in the living world.* The plugin's players still lose far less health than random parents' or
+  the kit's, but there by 3.5 to 3.9 less for every ten acts more, with the aids and without (twelve runs, 19 to 54 acts;
+  the sixth did not measure health). With the aids that is past three errors however the scatter between runs is counted;
+  without them it is at two. In the other two worlds it leans the same way, by 1.1 to 2.4, and none is past two errors
+  once the scatter is counted.
+- *Trips led and kinds served* lean the same way. Often most of that is the step from the sixth run to the seventh, but not
+  always: without the sixth three lines are still past two errors, all against the kit (kinds served without the aids in
+  the living and the steady world, trips led with them in the changing one).
+- *Why the pairs do not see such a thing.* By its line three acts would take 0.014 from the newcomers served in the living
+  world; the pairs see nothing smaller than 0.14 there. On the same seeds the steps of three or six acts read: 36 to 42
+  worse in health lost (+5.9 ± 2.9, looked at afterwards), 42 to 45 shown, only just (+4.2 ± 2.0), and every one since not
+  shown, two of them close. "Not shown" of a small step says nothing about the sum of many.
+- *What it does not show.* These lines were drawn because a row had failed, they share runs, and much else changed between
+  the runs: what is counted, what the aids do, and the test world itself before the sixteenth. They cannot tell the acts
+  from the rest. That is asked by itself, below, before any act is added, though the rule fixed for this run would allow
+  it.
+
+### The twenty-first registered run: fixed before it starts (2026-12-30)
+
+**Why.** The twentieth left two questions that twelve seeds, or a step of three acts, cannot answer. Is the lead of the
+plugin over random parents in serving newcomers in the living world there or not? And do the many acts that nobody gains
+anything by in this test world, each too little to be seen, together cost evolution something?
+
+**The two states.**
+
+- *54 acts:* the classes of `6da2828`, as in the twentieth run.
+- *17 acts:* the same with 37 acts taken out of the list and nothing else changed (`without-the-thirty-seven.patch`).
+  Left are the acts by which a holder can gain something this test world counts, read from what it does with each
+  (`ModeledWorld.verb`): push, toss, put, swap, recall, lure, ride, hold, view, follow, give, mimic, soar, bounce, weight,
+  beacon and hitch (swap only just: it brings down who hangs or floats). Of the 62 starting abilities the 22 that do one of
+  these are left; five of them had shown something as well (`show`), and lose that part. None of the 22 is for helmets or
+  tools alone. Of the 37 one has a tiny use that is counted: whoever sits (`perch`) cannot fall in that turn.
+
+This is a measuring instrument and not a proposal: nobody means to take 37 acts away.
+
+**The run.** 24,000 turns, seeds 2501 to 2572, which nobody has used; the plugin with its aids, both states,
+`changing-doing`, `living-doing` and `steady-doing`: 432 jobs. In the living world with 54 acts random parents run beside
+the plugin in the same job, because they are given as many founders as it had. (A first draft had them run alone; that
+would have ended in an error at the first birth.) Each seed once for each state, nothing repeated, nothing tuned. Both
+sets of classes were started for 3,000 turns on the development seed 221 with both arms: they run, and the second offers
+17 acts and 22 starting abilities. Nothing else was read from that.
+
+**First question: newcomers served in the living world, the plugin with 54 acts less random parents,** last third, seed
+by seed, 72 differences. **Shown** if the plugin is ahead by more than two errors, the line of row 3. Shown means that the
+lead is there with 54 acts; the twentieth's failed row stays failed whatever comes out.
+
+**Second question: 54 acts less 17,** last third, seed by seed, 72 differences. Four measures are named: **health lost,
+trips led, wants met,** and **newcomers served** (changing and living world only).
+
+- With the worlds of a seed averaged first, a change is **shown** past two and a half errors.
+- In one world by itself it is **shown in that world** past three. That is asked because what was seen in the lines above is
+  in the living world, and an average with worlds of larger numbers would hide it.
+- Anything else is **not shown.** Fifteen questions at these lines: if nothing at all were there, one or more would still
+  come out shown about one time in ten, or less, since they hang together.
+
+**What follows, fixed here.**
+
+- **If more health lost, fewer trips led, fewer wants met or fewer newcomers served is shown in the second,** over all
+  worlds or in one, the price is given for the 37 together and for each ten, and **no further act of any kind is added**
+  until something that makes them cost less has been found and has shown it on new seeds, or the owner, told the price,
+  wants more all the same.
+- **If none is shown,** acts go on being added, and the question is not put again for these 37.
+- **If the lead of the first is not shown,** no act is added either way until it is known why.
+- A change for the better is reported in the same way.
+
+**Printed and deciding nothing:** the first two thirds, deaths, kinds served, the share of worn items with a proven deed,
+ways of doing, abilities in 100 trips, parts in what works, new working shapes. Ways of doing and new shapes must be
+expected to be fewer with 17 acts, because there is less to do.
+
+**What it cannot say.**
+
+- *By what way they cost it.* Two things change at once, how many acts there are to draw from and how many of them are idle.
+  A new part of an ability is drawn evenly from what can be told or done at its place, so 37 useful acts would crowd out
+  finding as well. And 22 of the 37 count as asked for when they are done on a click, and so earn their item offspring
+  though they give its holder nothing here. Either could be what costs something.
+- *What it would be on a server.* It could be less, because somebody may like what an act does and this world cannot know
+  that. It could be more, because nine of the 37 are never done here and so never paid for, and on a server they are.
+- *What a 55th act would do.*
+
+**What it can see.** From the spread in the twentieth the errors over all worlds should be about 1.2 for health lost, 0.12
+for trips led and wants met and 0.04 for newcomers served, so the lines about 3.1, 0.31 and 0.11. A true change of that size
+is shown one time in two; for four times in five it takes 4.1, 0.41 and 0.14. In the living world by itself the errors should
+be about 2.5, 0.05, 0.06 and 0.04. The lines above would make 37 acts 0.17 fewer newcomers served there, which would be
+shown some nine times in ten, and 4 to 14 more health lost. For the first question the error should be about 0.03, the line
+0.065.
+
+**I expect** the first shown, a lead of 0.10 to 0.25. In the second health lost higher with 54 acts by 2 to 9 over all worlds,
+rather shown than not; trips led and wants met lower by 0 to 0.6, each about an even chance; newcomers served in the living
+world lower by 0.05 to 0.2, about an even chance, and in the changing world not shown.
+
+    # OpenEndedEvolutionTest.main(world, 24000, seed, "SELECTION") for seeds 2501 to 2572 in three worlds, for both states;
+    # in living-doing with 54 acts "SELECTION,NEUTRAL" instead
