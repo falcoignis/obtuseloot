@@ -1,5 +1,38 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-30: the seventeenth registered evolution run: with the aids every row passes with 51 acts; without them rows 3 and 4 fail in the living world; a question for the owner
+
+No tag. One thing waits on the owner (below); it blocks nothing else.
+
+- **What:** the run fixed in writing beforehand (`adca0cb`), made once: the classes of `dcc6b0e` (51 acts), seeds 2001
+  to 2012, three worlds, 24,000 turns; 72,000 turns on seeds 2001 to 2006 for row 7; and the 48-act state before on
+  the same twelve seeds. 90 jobs, all ended cleanly. Record in `docs/open-ended-evolution.md` ("The seventeenth
+  registered run"), data, the code's own verdict and the pairs in
+  `docs/data/open-ended-evolution/registered-2026-12-30-seventeenth/`.
+- **With the selection aids, as the plugin runs, rows 1 to 6 pass in all three worlds and row 7 in the long run.** The
+  aids remain on, and a release must say so.
+- **Without them, rows 3 and 4 fail in the living world,** the first of rows 1 to 4 to fail in a registered run since
+  the sixth: newcomers served +0.14 ± 0.08 over random parents, wants met +0.29 ± 0.15 over redrawn abilities (two
+  errors asked). I had expected both to pass. Everything else passes without them too.
+- **Against the hand-made kit:** changing "not behind" (22% less found, 28% less health lost), living "not behind" (29%
+  less found, 23% less health lost), steady "ahead" (21% more found, 23% less health lost).
+- **The step from 48 acts to 51, same seeds:** by the reading fixed beforehand (with and without the aids averaged)
+  health lost +2.7 ± 1.9 and trips led -0.21 ± 0.24, neither shown, nor both steps in this test world together (-0.3 ± 3.1
+  and -0.43 ± 0.28). **But with the aids alone, as the plugin runs, health lost is +7.3 ± 2.9 (2.5 errors),** and
+  newcomers served -0.24 ± 0.08. Both were picked after the fact and prove nothing; the eighteenth registered run,
+  fixed in writing in the same document, asks them beforehand. **No more acts that earn nothing in the test world
+  until it has answered.**
+- **Looked into, on development seeds:** holders spend some 7 percent of their time, very different from seed to seed,
+  looking on from elsewhere in views that began unasked, once in two to three minutes for some eleven seconds, and
+  come upon less by themselves for it (0.8 percent for each hundredth of the time). Evolution favours such views,
+  and the time they take is counted nowhere. They are a likely part of what row 4 lost, not a shown one; row 3 is not
+  explained.
+- **Checked** by an independent reader against the data before it was committed: every figure held, four conclusions
+  said too much and were rewritten.
+- **Waits on the owner:** whether sneaking out of a view that began unasked should count against the ability that began
+  it (proposed), or views stay as they are, or begin only when asked for. Nothing of it is begun.
+- **Next:** the eighteenth registered run, then, if it allows it, the next batch of unusual abilities.
+
 ## 2026-12-30: round 23: an animal in the mood, a boat where one swims, and armor stands that strike a pose; five reviews, and two faults only a server showed
 
 No tag. Nothing here was asked of the owner and nothing waits on them.
