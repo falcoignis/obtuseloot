@@ -4450,3 +4450,63 @@ there. They change what is drawn at a birth, so no run on this state gives the r
 
 "Pacemaker" is drawn for boots and "Mason's Memory" for tools; "World in Miniature" is given to any item that can ask,
 and its act is only ever done when asked for by a click.
+
+### The twentieth registered run: fixed before it starts (2026-12-30)
+
+**Why another run.** Round 24 gave evolution three more acts to draw from, `ghost`, `model` and `ruins`: 51 acts before
+and 54 now, 59 starting abilities before and 62 now. The seventeenth run was the last to judge the rows. The nineteenth
+found no harm in the six acts before these and said that each step adds its own, so these three are asked about as well.
+All three are done and paid for in the test world and earn nothing there. Nothing in selection, in the measures, in the
+rows or in the rule against the kit has changed since the seventeenth run; the test world has the lines for the three
+acts and is otherwise the same. No development run was made on this state.
+
+**Four parts.** Each seed once for each state, nothing repeated, nothing tuned.
+
+1. **The run as before,** on the classes of `6da2828` (the commit that put round 24 on `main`): 24,000 turns, seeds 2401 to
+   2412, `changing-doing`, `living-doing` and `steady-doing`, all eight arms.
+2. **The long run, for row 7,** on the same classes: 72,000 turns, seeds 2401 to 2406, the same three worlds, the plugin
+   and random parents only. The same row in the short run is printed and decides nothing.
+3. **More seeds for the pairs,** on the same classes: 24,000 turns, seeds 2413 to 2436, the same three worlds, the plugin
+   with its aids only.
+4. **The same without the three acts:** the classes of `6da2828` with the three acts and their three starting abilities
+   taken out of the list and nothing else changed (`without-the-three.patch`): 24,000 turns, seeds 2401 to 2436, the
+   same three worlds, the plugin with its aids only.
+
+Both sets of classes are started once beforehand, for 3,000 turns on the development seed 221, to see that they run and
+that the second lacks the three acts. Nothing else is read from that.
+
+**Rows 1 to 7 and the rule against the kit** (finding and safety both count) are those of the seventh to seventeenth
+runs, word for word and by the same code, on seeds 2401 to 2412 together and on nothing else. With the aids they decide;
+without them they are reported just so, and the comparison with the kit decides nothing there, as before.
+
+**What a result will mean.** Rows 1 to 6 passed with the aids and without, row 7 passed in the long run, and the plugin
+with its aids not behind the kit in all three worlds: what the runs up to the sixteenth showed holds for the plugin with
+54 acts. The seventeenth had two rows fail in the living world without the aids. If they, or others, fail again, or a
+world says "behind", that is reported as it is, and what to do about it is the owner's to say.
+
+**The pairs, fixed here.** The state with the three acts less the state without them, in the last third, seed by seed,
+the worlds of a seed averaged first, so 36 differences. As in the eighteenth run three measures are named: **health
+lost, trips led,** and **newcomers served** (changing and living world only). A change is **shown** if it is past **two
+and a half** times its error; anything else is **not shown**, and the change that would not have been seen is given.
+
+- **If more health lost, fewer trips led or fewer newcomers served is shown,** no more acts that earn nothing in this
+  test world are added until it is known by what way they cost it.
+- **If none is shown,** acts go on being added.
+- A change for the better is reported in the same way.
+
+**Printed and deciding nothing:** each world by itself; deaths, the share of worn items with a proven deed, ways of
+doing, abilities in 100 trips, and new working shapes.
+
+**I expect** rows 1 to 6 to pass with the aids in every world and row 7 in the long run in all three. Without the aids
+rows 1, 2, 5 and 6 pass everywhere, and rows 3 and 4 in the changing and the steady world; in the living one the two parts
+that failed in the seventeenth run (newcomers served against random parents, wants met against redrawn abilities) lie so
+near the line that I give each about an even chance. Against the kit with the aids: in the changing world finding 10 to
+35 percent behind and safety 20 to 38 percent ahead; in the living one 25 to 60 behind and 18 to 36 ahead; in the steady
+one between 15 behind and 25 ahead, and 18 to 34 ahead; the word "behind" nowhere. From the pairs none of the three
+shown: health lost within 3 of nought, trips led within 0.4, newcomers served within 0.1, with errors of about 1.8, 0.2
+and 0.06.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=2401, then 2407
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 2401 to 2406
+    # the pairs: OpenEndedEvolutionTest.main(world, 24000, seed, "SELECTION") for seeds 2413 to 2436, and 2401 to 2436 without the three
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for the short run and once for the long
