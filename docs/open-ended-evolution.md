@@ -4383,3 +4383,47 @@ mean "nothing", only nothing much larger than 0.2 of the 2.2 newcomers.
 **I expect** newcomers served lower by 0.15 to 0.3, and shown; health lost higher by 0 to 6, and more likely not shown.
 
     # for each state: OpenEndedEvolutionTest.main("changing-doing", 24000, seed, "SELECTION") for seeds 2201 to 2344
+
+### The nineteenth registered run (2026-12-30)
+
+Made as fixed above, once: 288 jobs, all ended cleanly, no exceptions, 288 of 288 rows of the last third there. The
+script that reads them was written before there were any. Data, the script, what it printed and the patch that takes the
+six out: `docs/data/open-ended-evolution/registered-2026-12-30-nineteenth/`.
+
+**The two named measures, with the six newest acts less without them, 144 seeds, the changing world, last third:**
+
+| Measure | Without, with | Difference | Errors | Would have been seen from | |
+| --- | --- | --- | --- | --- | --- |
+| newcomers served | 1.99, 2.05 | +0.057 ± 0.060 | 1.0 | 0.134 | not shown |
+| health lost | 81.07, 82.27 | +1.20 ± 1.57 | 0.8 | 3.53 | not shown |
+
+**Neither is shown. By the rule fixed beforehand acts go on being added, and the question is not put again for these
+six.**
+
+**Newcomers served lean the other way.** 73 seeds have more with the six, 63 fewer, 8 the same. The errors came out as
+written beforehand (0.06; 1.57 where I wrote 1.7), so this run could see what it was made to see: a true drop of 0.2
+would have been shown some 86 times in a hundred, and at two and a quarter errors either way what it found leaves room
+for a drop of no more than 0.08, or a rise of up to 0.19. The third of a newcomer that the eighteenth had lost in this
+world, looked at afterwards, is well outside that.
+
+**So I now take the eighteenth's reading for chance, though not a common one.** I had called it likely real, and wrote
+that I expected it to be shown here. It did not come again on four times the seeds. Two things speak the other way and
+are not to be left out. In this world the two runs read -0.33 ± 0.12 and +0.06 ± 0.06, nearly three errors apart, which
+seldom happens to two honest draws of one thing. And the seventeenth, on seeds of its own, leaned the same way as the
+eighteenth here, with the aids alone -0.23 ± 0.18 for three of these six. The largest of the three runs by far decides
+what I take for true, but the eighteenth's figures stand as they are, and the runs are not added up.
+
+**Health lost** is up by 1.2 of 81, which is not told apart from nothing; a rise of up to 4.7 is not ruled out. The +7.3
+that the eighteenth had for these six in this world, looked at afterwards, is. (The seventeenth's +7.3 was for three of
+them over all three worlds, two of which were not run here.)
+
+**Printed and deciding nothing:** none of the twelve others is past two errors. Nearest is newcomers served in the
+second third, +0.10 ± 0.05, for the better. The two that were lower in the changing world in the eighteenth are not
+here: parts in what works -0.00 ± 0.03, share with a proven deed +1.0 ± 1.3 points.
+
+**Against what I expected.** Wrong on newcomers served, which I expected lower by 0.15 to 0.3 and shown. As expected on
+health lost: a little higher, and not shown.
+
+**What it does not say.** Nothing of the other two worlds, of acts that do earn something here, of a seventh or a tenth
+such act, or of players. Each step adds its own, and six more could cost what these six did not; the usual twelve-seed
+run after a batch would show only a large change.
