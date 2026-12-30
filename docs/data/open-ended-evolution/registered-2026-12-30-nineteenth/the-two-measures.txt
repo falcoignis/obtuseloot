@@ -1,0 +1,19 @@
+rows of the last third: 288 of 288; missing: none
+
+THE TWO NAMED MEASURES: with the six less without them, 144 seeds
+  newcomers      +0.057 ± 0.060 (+0.96 errors; without the six 1.99, with 2.05) not shown (two and a quarter errors: 0.134); seeds with fewer 63, more 73
+  health_lost    +1.197 ± 1.570 (+0.76 errors; without the six 81.07, with 82.27) not shown (two and a quarter errors: 3.532); seeds with fewer 70, more 74
+
+PRINTED AND DECIDING NOTHING
+  third 1: newcomers                  +0.057 ± 0.051 (+1.13 errors; without the six 1.50, with 1.56)
+  third 1: health_lost                +0.740 ± 0.866 (+0.85 errors; without the six 100.72, with 101.46)
+  third 2: newcomers                  +0.102 ± 0.053 (+1.91 errors; without the six 1.82, with 1.92)
+  third 2: health_lost                +1.044 ± 1.362 (+0.77 errors; without the six 89.81, with 90.86)
+  last third: trips_led                  +0.103 ± 0.141 (+0.73 errors; without the six 4.71, with 4.81)
+  last third: wants_met                  +0.046 ± 0.188 (+0.25 errors; without the six 25.34, with 25.38)
+  last third: deaths                     +0.005 ± 0.006 (+0.95 errors; without the six 0.08, with 0.08)
+  last third: items_with_proven_deed     +0.010 ± 0.013 (+0.79 errors; without the six 0.20, with 0.21)
+  last third: ways_of_doing_in_100       +0.008 ± 0.671 (+0.01 errors; without the six 31.98, with 31.99)
+  last third: abilities_in_100           +0.035 ± 1.056 (+0.03 errors; without the six 64.34, with 64.38)
+  last third: working_parts              -0.003 ± 0.030 (-0.09 errors; without the six 2.51, with 2.51)
+  last third: new_shapes                 -0.433 ± 2.258 (-0.19 errors; without the six 95.26, with 94.83)

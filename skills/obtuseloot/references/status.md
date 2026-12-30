@@ -1,5 +1,25 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-30: the nineteenth registered evolution run: the six newest acts are not shown to cost anything on 144 new seeds; acts go on being added
+
+No tag. The one thing that waits on the owner is still the question about views (the seventeenth run's entry).
+
+- **What:** the run fixed in writing beforehand (`7fca25c`), made once: the plugin with its aids, 24,000 turns, the
+  changing world, seeds 2201 to 2344, with the six newest acts and without. 288 jobs, all ended cleanly. Record in
+  `docs/open-ended-evolution.md` ("The nineteenth registered run"), data in
+  `docs/data/open-ended-evolution/registered-2026-12-30-nineteenth/`.
+- **With the six less without, shown past 2.25 errors:** newcomers served +0.057 ± 0.060 (1.99 to 2.05), health lost +1.20
+  ± 1.57 (81.1 to 82.3). **Neither is shown.** A drop in newcomers of more than 0.08, or a rise in health lost of more than
+  4.7, is outside what the run leaves room for.
+- **I now take what the eighteenth run read for newcomers served for chance,** though not a common one: the two runs are
+  nearly three errors apart in this world. I had called it likely real and expected it to be shown here; that was wrong.
+  Its figures stand as they are; the runs are not added up.
+- **By the rule fixed beforehand** acts go on being added, and the question is not put again for these six. It says
+  nothing of further acts, which add their own.
+- **Checked** by an independent reader against the raw rows before it was committed: every figure held; what speaks
+  against the conclusion was missing and one ground for it was overstated, both put right.
+- **Next:** round 24, two or three more unusual abilities.
+
 ## 2026-12-30: the eighteenth registered evolution run: 51 acts are not shown to cost the plugin anything against 45, but one measure missed the line by a hair and is asked again
 
 No tag. The one thing that waits on the owner is still the question about views (next entry).
