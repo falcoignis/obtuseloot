@@ -1984,7 +1984,10 @@ async function play() {
     await request('case', { role: 'r16-window-open' }); await request('at', { x: -7, z: 0, data: 'minecraft:air' }); await request('goto', { player: A.name, x: .5, yaw: 90 }); await sleep(700);
     await feat('idle', 'on_sneak tell holder.do-window-6-wide-5'); await sleep(900);
     fromA = A.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(700); s = await request('snapshot');
-    expect('R16-26:where-there-is-no-wall-nothing-is-begun-and-nothing-spent', A.blocks.length === fromA && !rests(s, 'idle'), { shown: A.blocks.length - fromA, rests: rests(s, 'idle') });
+    // Corrected 2026-12-30, after the whole run of round 24 on files: one block of the world had changed in that second, and the check did not say which. This window reaches six blocks along the look and five to the sides,
+    // so what counts is all within sixteen of the holder; what lies further is the world's own (the ground is 120 blocks below the lane), and is printed.
+    const told = A.blocks.slice(fromA), far = b => b.x === null ? 0 : Math.hypot(b.x + .5 - me(s).x, b.y - 65, b.z);
+    expect('R16-26:where-there-is-no-wall-nothing-is-begun-and-nothing-spent', !told.some(b => far(b) <= 16) && !rests(s, 'idle'), { shown: told.filter(b => far(b) <= 16), elsewhere: told.filter(b => far(b) > 16), rests: rests(s, 'idle') });
     // Toward a thing the item found in the face of the wall: the walls behind it are not seen, level with it, and the thing stays what it is.
     // Corrected 2026-12-28 after the first run, with the design: the thing stood inside the wall, where no item finds it (an item finds what its holder could see), and the act was to open the walls between.
     // Changed again that day with the design, after a review: the line goes through the middle of the thing and not through its foot, so the row behind it at its own height opens to the back of the wall.
@@ -3048,6 +3051,8 @@ async function restart() {
   .finally(async () => {
     const failed = results.filter(r => !r.passed); fs.writeFileSync(path.join(root, `client-${phase}.json`), JSON.stringify({ passed: failed.length === 0, checks: results.length, failed: failed.map(r => r.id), results }, null, 2));
     fs.writeFileSync(path.join(root, `look-${phase}.json`), JSON.stringify({ items: [...seenLooks.items.values()], chat: [...seenLooks.chat.values()], actionbar: [...seenLooks.actionbar.values()], bossbar: [...seenLooks.bossbar.values()] }, null, 1));
+    // Added 2026-12-30: which blocks far off the lane the first player's game was told of. No check reads it; it says what else goes on in the world while they run.
+    fs.writeFileSync(path.join(root, `elsewhere-${phase}.json`), JSON.stringify(A.blocks.filter(b => b.y !== null && (b.y < 40 || Math.abs(b.z) > 40 || b.x < -40 || b.x > 80)).slice(-2000)));
     fs.writeFileSync(path.join(root, `said-${phase}.json`), JSON.stringify({ ...Object.fromEntries(FIGHTERS.map(f => [f.p.name, f.p.chat])), bar: [...A.bar, ...B.bar] }, null, 1)); console.log('SUMMARY', phase, results.length - failed.length + '/' + results.length, failed.map(r => r.id).join(' ')); process.exitCode = failed.length ? 1 : 0;
     for (const { p } of FIGHTERS) { clearInterval(p.loop); p.client?.end(); } setTimeout(() => process.exit(), 1500).unref();
   });
