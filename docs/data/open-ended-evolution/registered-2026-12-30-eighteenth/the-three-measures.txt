@@ -1,0 +1,27 @@
+rows of the last third: 324 of 324; missing: none
+
+THE THREE NAMED MEASURES: 51 acts less 45, 36 seeds, the worlds of a seed averaged first
+  health_lost    +1.067 ± 1.750 (+0.6 errors) not shown (two and a half errors asked, 4.374; with 45, 48 and 51 acts: 80.43, 79.91, 81.50)
+  trips_led      +0.110 ± 0.203 (+0.5 errors) not shown (two and a half errors asked, 0.508; with 45, 48 and 51 acts: 4.97, 5.02, 5.08)
+  newcomers      -0.146 ± 0.059 (-2.5 errors) not shown (two and a half errors asked, 0.147; with 45, 48 and 51 acts: 1.32, 1.29, 1.17)
+
+PRINTED AND DECIDING NOTHING
+  the step 45 to 48: health_lost    -0.519 ± 1.779 (-0.3 errors)
+  the step 45 to 48: trips_led      +0.047 ± 0.188 (+0.3 errors)
+  the step 45 to 48: newcomers      -0.030 ± 0.062 (-0.5 errors)
+  the step 48 to 51: health_lost    +1.587 ± 1.814 (+0.9 errors)
+  the step 48 to 51: trips_led      +0.063 ± 0.188 (+0.3 errors)
+  the step 48 to 51: newcomers      -0.116 ± 0.066 (-1.8 errors)
+  changing-doing  health_lost    +7.253 ± 3.342 (+2.2 errors)
+  changing-doing  trips_led      +0.016 ± 0.310 (+0.1 errors)
+  changing-doing  newcomers      -0.330 ± 0.117 (-2.8 errors)
+  living-doing    health_lost    +1.306 ± 3.161 (+0.4 errors)
+  living-doing    trips_led      +0.109 ± 0.089 (+1.2 errors)
+  living-doing    newcomers      +0.038 ± 0.058 (+0.7 errors)
+  steady-doing    health_lost    -5.357 ± 3.084 (-1.7 errors)
+  steady-doing    trips_led      +0.205 ± 0.487 (+0.4 errors)
+  all worlds      deaths                     -0.008 ± 0.007 (-1.1 errors)
+  all worlds      items_with_proven_deed     -0.023 ± 0.016 (-1.4 errors)
+  all worlds      ways_of_doing_in_100       -0.263 ± 0.609 (-0.4 errors)
+  all worlds      abilities_in_100           +0.243 ± 1.235 (+0.2 errors)
+  all worlds      new_shapes                 -2.132 ± 2.917 (-0.7 errors)

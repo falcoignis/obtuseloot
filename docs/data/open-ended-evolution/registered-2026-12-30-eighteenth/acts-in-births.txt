@@ -1,0 +1,23 @@
+From the .err outputs, 36 seeds, the plugin with its aids; 51 acts less 45. t0, t1: of the last 500 births, the share that carry a sense, and a sense that acts.
+deeds: base abilities used on purpose; borrowed: acts done by senses; ledact: share of trips led by an act; actbirths: share of all births with a sense that acts.
+changing-doing deeds {'45': 19314.861, '48': 16188.306, '51': 17154.889} 51-45 -2159.972 ± 3035.201
+changing-doing borrowed {'45': 453739.194, '48': 462526.417, '51': 432659.444} 51-45 -21079.750 ± 25901.639
+changing-doing ledact {'45': 0.455, '48': 0.457, '51': 0.455} 51-45 -0.001 ± 0.039
+changing-doing births {'45': 23364.167, '48': 23319.194, '51': 23329.417} 51-45 -34.750 ± 29.145
+changing-doing actbirths {'45': 0.855, '48': 0.865, '51': 0.852} 51-45 -0.003 ± 0.009
+changing-doing t0 {'45': 0.993, '48': 0.994, '51': 0.992} 51-45 -0.001 ± 0.002
+changing-doing t1 {'45': 0.967, '48': 0.97, '51': 0.965} 51-45 -0.003 ± 0.006
+living-doing deeds {'45': 17162.639, '48': 20418.5, '51': 21903.778} 51-45 +4741.139 ± 2120.508
+living-doing borrowed {'45': 355751.111, '48': 375522.111, '51': 355791.361} 51-45 +40.250 ± 20167.160
+living-doing ledact {'45': 0.352, '48': 0.352, '51': 0.395} 51-45 +0.044 ± 0.047
+living-doing births {'45': 23319, '48': 23316.806, '51': 23341.167} 51-45 +22.167 ± 22.491
+living-doing actbirths {'45': 0.843, '48': 0.833, '51': 0.833} 51-45 -0.009 ± 0.010
+living-doing t0 {'45': 0.991, '48': 0.992, '51': 0.99} 51-45 -0.001 ± 0.002
+living-doing t1 {'45': 0.961, '48': 0.956, '51': 0.96} 51-45 -0.001 ± 0.007
+steady-doing deeds {'45': 18787.25, '48': 19270.278, '51': 15000.111} 51-45 -3787.139 ± 1923.966
+steady-doing borrowed {'45': 549148.944, '48': 531285.333, '51': 528511.083} 51-45 -20637.861 ± 29560.615
+steady-doing ledact {'45': 0.465, '48': 0.442, '51': 0.474} 51-45 +0.009 ± 0.032
+steady-doing births {'45': 23315.444, '48': 23363.611, '51': 23333.194} 51-45 +17.750 ± 22.474
+steady-doing actbirths {'45': 0.853, '48': 0.862, '51': 0.848} 51-45 -0.005 ± 0.009
+steady-doing t0 {'45': 0.994, '48': 0.994, '51': 0.996} 51-45 +0.001 ± 0.001
+steady-doing t1 {'45': 0.973, '48': 0.963, '51': 0.966} 51-45 -0.007 ± 0.007
