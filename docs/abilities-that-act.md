@@ -1878,9 +1878,10 @@ goes where they go and looks where they look. North on it is north. It has 16 co
 block there, and the heights keep their proportion unless a tower would make the model taller than it is wide. The
 game cannot show water or lava this way, so blue ice and magma stand for them; what lies under snow is snow.
 
-It shows what a bird would see, nothing under it, and only land the server has awake. A slab, stairs, a wall, a fence
-or a carpet on top is shown as a whole block of what it is made of, and what it lies on is not shown. Barriers, which
-nobody sees, are looked through. Where the ground before the holder is a block higher than theirs, it stands on that. It
+It shows what a bird would see and only land the server has awake. A slab, stairs, a wall, a fence, a door or a carpet
+on top is shown as a whole block of what it is made of, and never what it lies on, nor what is under powder snow. Only
+plants one walks through, cobwebs, rails, torches and the like are left out, as the game's own maps leave them out, and
+barriers, which nobody sees. Where the ground before the holder is a block higher than theirs, it stands on that. It
 is not set up where a wall stands before the holder, however thin, nor in the Nether, where the top of the land is the
 ceiling. It is taken away when the holder is 16 blocks off.
 
@@ -1916,7 +1917,7 @@ may set (`verb_ghost`, `verb_model`, `verb_ruins`). No guard is asked: nothing i
 ### Known limits
 
 - A model shows a column by its topmost block and by that block's kind alone: no slopes, no half blocks
-  (stairs are planks or bricks as high as a block; what has no whole block of its own, such as a lantern, is stone), and between two columns up to eight blocks of land are not shown.
+  (stairs are planks or bricks as high as a block; what has no whole block of its own, such as a lantern or a sign, is stone), and between two columns up to eight blocks of land are not shown.
 - A picture that has begun goes on to its end though the item is put away or given to somebody else, at most a minute.
 - Land that is not awake is left out: at 64 blocks on a server with a short view the edges may be missing.
 - A block that a piston, an enderman, fire or another plugin took away is not remembered, nor is one another player

@@ -761,56 +761,71 @@ public final class Stage implements Listener {
     private static boolean awake(Location at) { return at.getWorld() != null && at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4); }
     /** Water plants stand in water and nowhere else. */
     private static final java.util.Set<Material> SEA = java.util.EnumSet.of(Material.WATER, Material.KELP, Material.KELP_PLANT, Material.SEAGRASS, Material.TALL_SEAGRASS, Material.BUBBLE_COLUMN);
-    /** How far under barriers, which nobody sees, the land is looked for. */
-    private static final int UNDER_BARRIERS = 128;
+    /** How far down from the highest thing in a column its top is looked for: past barriers, grass, torches and the like. */
+    private static final int DOWN = 128;
     /**
-     * The top of that column as a model shows it: the topmost block, as a whole block of its kind, and never what is
-     * under it, which may be somebody's secret. No display shows water or lava, so ice and magma stand for them. Null
-     * where the world is asleep or there is no ground.
+     * The top of that column as a model shows it: the topmost block that covers what is under it, as a whole block of its
+     * kind, and never what it covers, which may be somebody's secret. No display shows water or lava, so ice and magma
+     * stand for them. Null where the world is asleep or there is no ground.
      */
     private static Images.Top top(World world, int x, int z) {
         if (!world.isChunkLoaded(x >> 4, z >> 4)) return null;
-        int y = world.getHighestBlockYAt(x, z, org.bukkit.HeightMap.MOTION_BLOCKING), least = world.getMinHeight();
-        if (y < least) return null;
-        var block = world.getBlockAt(x, y, z);
-        if (block.getType() == Material.BARRIER) {
-            least = Math.max(least, y - UNDER_BARRIERS);
-            while (block.getType() == Material.BARRIER || block.isPassable() && !block.isLiquid()) {
-                if (--y < least) return null;
-                block = world.getBlockAt(x, y, z);
-            }
+        int y = world.getHighestBlockYAt(x, z, org.bukkit.HeightMap.WORLD_SURFACE), least = Math.max(world.getMinHeight(), y - DOWN);
+        for (; y >= least; y--) {
+            var block = world.getBlockAt(x, y, z);
+            if (!covers(block)) continue;
+            var look = seen(block);
+            // Thin snow, a carpet or a plate is as high as what it lies on.
+            double high = block.getBoundingBox().getHeight();
+            boolean thin = high > 0 && high < 0.5 && look != Material.BLUE_ICE;
+            // By its kind alone, so that neighbours that differ in nothing one could see are one piece.
+            return new Images.Top(thin ? y - 1 : y, look.createBlockData());
         }
-        // Thin snow and carpets lie on the ground without counting as its top.
-        var on = y + 1 < world.getMaxHeight() ? world.getBlockAt(x, y + 1, z).getType() : Material.AIR;
-        // By its kind alone, so that neighbours that differ in nothing one could see are one piece.
-        return new Images.Top(y, (on == Material.SNOW || on.name().endsWith("_CARPET") ? whole(on) : seen(block)).createBlockData());
+        return null;
     }
+    /** What stops one or holds water or lava, as the game's own map of heights has it, and what does not and still hides what is under it. Nobody sees a barrier. */
+    private static boolean covers(org.bukkit.block.Block block) {
+        var type = block.getType();
+        if (type.isAir() || type == Material.BARRIER) return false;
+        return block.isSolid() || block.isLiquid() || SEA.contains(type) || COVERS.contains(type) || type.name().endsWith("_CARPET") || soaked(block);
+    }
+    private static final java.util.Set<Material> COVERS = java.util.EnumSet.of(Material.POWDER_SNOW, Material.SNOW, Material.REPEATER, Material.COMPARATOR,
+            Material.SCAFFOLDING, Material.AZALEA, Material.FLOWERING_AZALEA);
+    private static boolean soaked(org.bukkit.block.Block block) { return block.getBlockData() instanceof org.bukkit.block.data.Waterlogged soaked && soaked.isWaterlogged(); }
     private static Material seen(org.bukkit.block.Block block) {
         var type = block.getType();
         if (type == Material.LAVA) return Material.MAGMA_BLOCK;
         if (type.isOccluding() || org.bukkit.Tag.LEAVES.isTagged(type)) return type;
-        if (SEA.contains(type) || block.getBlockData() instanceof org.bukkit.block.data.Waterlogged soaked && soaked.isWaterlogged()) return Material.BLUE_ICE;
-        // Glass, farmland, a path, a chest: what nearly fills its place is shown as it is. Not two slabs or eight layers of
-        // snow: the kind alone is one slab, and one layer.
+        if (SEA.contains(type) || soaked(block)) return Material.BLUE_ICE;
+        // By its kind alone a wall is a post, two slabs are one, and eight layers of snow are one layer.
+        var whole = whole(type);
+        if (whole != null) return whole;
+        // Glass, farmland, a path, a chest: what nearly fills its place is shown as it is.
         var box = block.getBoundingBox();
-        boolean full = Math.min(box.getWidthX(), box.getWidthZ()) > 0.85 && box.getHeight() > 0.85;
-        return full && type != Material.SNOW && !type.name().endsWith("_STAIRS") && !type.name().endsWith("_SLAB") ? type : whole(type);
+        return Math.min(box.getWidthX(), box.getWidthZ()) > 0.85 && box.getHeight() > 0.85 ? type : Material.STONE;
     }
-    private static final java.util.Map<Material, Material> WHOLE = new java.util.EnumMap<>(Material.class);
-    /** The whole block that slabs, stairs, walls, fences and carpets of a kind are made of; stone for whatever has none. */
+    private static final java.util.Map<Material, java.util.Optional<Material>> WHOLE = new java.util.EnumMap<>(Material.class);
+    /** The whole block that slabs, walls, panes, doors and the like are made of; null for what is not made of one. */
     private static Material whole(Material part) {
         return WHOLE.computeIfAbsent(part, kind -> {
-            if (kind == Material.SNOW) return Material.SNOW_BLOCK;
-            for (String end : List.of("_SLAB", "_STAIRS", "_WALL", "_FENCE", "_FENCE_GATE", "_CARPET")) {
+            switch (kind) {
+                case SNOW, POWDER_SNOW: return java.util.Optional.of(Material.SNOW_BLOCK);
+                case BAMBOO: return java.util.Optional.of(Material.BAMBOO_BLOCK);
+                case POINTED_DRIPSTONE: return java.util.Optional.of(Material.DRIPSTONE_BLOCK);
+                case PETRIFIED_OAK_SLAB: return java.util.Optional.of(Material.OAK_PLANKS);
+                default: break;
+            }
+            for (String end : List.of("_SLAB", "_STAIRS", "_WALL", "_FENCE", "_FENCE_GATE", "_CARPET", "_PANE", "_BARS", "_BED", "_TRAPDOOR", "_DOOR", "_PRESSURE_PLATE")) {
                 if (!kind.name().endsWith(end)) continue;
                 String of = kind.name().substring(0, kind.name().length() - end.length());
                 for (String name : List.of(of, of + "S", of + "_PLANKS", of + "_BLOCK", of + "_WOOL")) {
                     var whole = Material.getMaterial(name);
-                    if (whole != null && whole.isBlock() && whole.isOccluding()) return whole;
+                    if (whole != null && whole.isBlock() && (whole.isOccluding() || end.equals("_PANE"))) return java.util.Optional.of(whole);
                 }
+                return java.util.Optional.of(Material.STONE);
             }
-            return Material.STONE;
-        });
+            return java.util.Optional.empty();
+        }).orElse(null);
     }
     private Images.Server shownSmall() {
         return new Images.Server() {
@@ -832,7 +847,12 @@ public final class Stage implements Listener {
                 return block.getType().isAir() || block.isReplaceable();
             }
             @Override public boolean solid(org.bukkit.block.data.BlockData look) { return look.getMaterial().isSolid() && look.getMaterial() != Material.BARRIER; }
-            @Override public boolean clear(Location at) { return awake(at) && at.getBlock().isPassable(); }
+            @Override public boolean clear(Location at) {
+                if (!awake(at)) return false;
+                // A carpet, thin snow or a slab ends below it.
+                var block = at.getBlock();
+                return block.isPassable() || block.getBoundingBox().getMaxY() <= at.getY();
+            }
             @Override public Entity ghost(Player of, Location eyes) {
                 return !awake(eyes) ? null : there(eyes.getWorld().spawn(eyes, ItemDisplay.class, made -> {
                     plain(made);

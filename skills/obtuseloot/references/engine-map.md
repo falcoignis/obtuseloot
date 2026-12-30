@@ -521,7 +521,10 @@ Round 24 (ghost, model, ruins; `ImageVerbs`, state in `Images`, its `Server` in 
 - **`SkullMeta.setPlayerProfile` asks Mojang** for whoever has no skin, at every use, with a stack trace in the log when
   that fails. `Stage.headOf` sets the item's `PROFILE` component, which does not.
 - **No display shows a fluid or a barrier.** `Stage.top` puts ice and magma in place of the first and looks under the second.
-  It never looks under anything else: what a slab lies on is not to be known from a model.
+  What a slab, a carpet or powder snow lies on is not to be known from a model. The game's map of heights alone does not
+  do: it leaves out powder snow, thin snow, carpets and repeaters (`Stage.covers`).
+- **A block shown by its kind alone** is its default state: a wall is a post, a pane a stick. `Stage.whole` gives the block
+  it is made of.
 - **`Location.getWorld` throws once its world was unloaded.** What is kept for minutes keeps the world's number (`Images.Lost`).
 - `Images.keepers` samples ways only for holders whose abilities name `.do-ghost-` (`Stage.has`, which `recall` uses too).
 - `Images.lost` is fed by `BlockBreakEvent`, `EntityExplodeEvent` and `BlockExplodeEvent` at MONITOR, for everybody and all

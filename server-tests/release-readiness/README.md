@@ -3278,7 +3278,7 @@ The 493 are the 464 of round 22 and the 29 of this one (there is no R23-9). Noth
 review, of what the fourth had led to and of the two corrections above, found no fault in the plugin and three places
 where the documents said something untrue or left something out; they are put right.
 
-## Round 24 (R24-1 to R24-6 and R24-9 to R24-30; added 2026-12-30, before their first run)
+## Round 24 (R24-1 to R24-6 and R24-9 to R24-31; added 2026-12-30, before their first run)
 
 Three acts, `ghost`, `model` and `ruins` (`docs/abilities-that-act.md`), each made of the game's display entities. The
 probe lists every display in the world: what it shows, where, how it is shaped, whether the world would keep it, and
@@ -3303,7 +3303,7 @@ game was told of one, and how often that something about it has changed, is read
 | R24-16 | with a wall where it would stand there is none and nothing is spent; the wall away, the same click sets one up. Without the grass the lane hangs 124 blocks above the ground: the model is 1.6 blocks tall and no more. The holder walks nineteen blocks off, and it is gone long before its minute |
 | R24-17 | whoever is denied `obtuseloot.verb.model` has none and pays nothing |
 | R24-18 | (added after the first review) a wall one block thick right before the holder, who clicks on it, with the place behind it free: there is no model, and nothing is spent |
-| R24-19 | (added after the first review) a slab on a block of diamond is one column of planks, and a carpet on a block of emerald one of wool, each in its place and at its height; neither diamond nor emerald is on the model |
+| R24-19 | (added after the first review) a slab on a block of diamond is one column of planks, and a carpet on a block of emerald one of wool, each in its place and at its height; neither diamond nor emerald is on the model. (Added after the second:) powder snow over a hole is snow, as high as it lies; a fence joined on all four sides is planks and no post |
 | R24-20 | nothing broken: a crouch shows nothing and spends nothing |
 | R24-21 | the holder breaks dirt, a pillar that lies on its side and a poppy, the other player another block of dirt: shown are the dirt and the pillar the holder broke, where they stood, lying as it lay, half as big and in the middle of their place; the item rests, nothing is said |
 | R24-22 | the other player may not see them and was not told of them |
@@ -3315,6 +3315,7 @@ game was told of one, and how often that something about it has changed, is read
 | R24-28 | (added after the first review) the holder leaves the server while two images stand: they are gone; come back, with both places still empty, nothing is shown and nothing is spent |
 | R24-29 | (added after the first review) the holder is put twenty-six blocks off: the images are gone |
 | R24-30 | (added after a look at natural land) the ground is a block higher from the next block on, and the holder clicks on it: the model stands a tenth of a block above that ground |
+| R24-31 | (added after the second review) a room two blocks high with a carpet: the model stands 0.7 above the holder's feet, as anywhere |
 
 Before any of these had run, a reader found that some would have failed with a right plugin, and they were corrected:
 the blast's images were counted with those of the blocks broken before it, which are remembered (the holder now leaves

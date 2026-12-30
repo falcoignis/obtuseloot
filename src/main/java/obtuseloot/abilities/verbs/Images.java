@@ -60,7 +60,7 @@ public final class Images {
         boolean open(Location at);
         /** Whether that is a block one would miss: something solid, and no flower, torch or water. */
         boolean solid(BlockData look);
-        /** Whether a thing could be seen in that block: nothing solid is in it. False where the world is asleep. */
+        /** Whether a thing could be seen there: nothing solid is in that block, or it ends below that place. False where the world is asleep. */
         boolean clear(Location at);
         /** The head of the player there, looking where that place looks, faintly outlined; seen by nobody yet. Null when there can be none. */
         Entity ghost(Player of, Location eyes);
