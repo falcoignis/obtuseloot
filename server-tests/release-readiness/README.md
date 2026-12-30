@@ -3339,6 +3339,9 @@ by any of this. No model is asked for in the Nether.
   it** (`eb0e351`, `r24-second-run-fix2`): 28 of 28.
 - **Control on that build** (`r24-control-fix2`): R24-19 with what was added to it, and R24-31, fail, as they have to.
   **The build after the second review** (`515d580`, `r24-third-run-fix3`): 29 of 29, and 8 of 8 after a restart.
+- **Control on that build** (`r24-control-fix3`): R24-19 with what the third review added to it, and R24-32, fail, as
+  they have to. **The build after the third review** (`de12f18`, `r24-fourth-run-fix4`): 30 of 30, and 8 of 8 after a
+  restart.
 
 Outside the kit's own checks, a copy of it with a natural world asked for models at six places and three reaches each
 (`look24-…`). That is how R24-30 was found. The models were drawn from the server's data with the game's textures to

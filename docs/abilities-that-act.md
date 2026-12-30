@@ -1936,7 +1936,7 @@ may set (`verb_ghost`, `verb_model`, `verb_ruins`). No guard is asked: nothing i
 ### What the reviews and a look at natural land found
 
 Two reviews read the round before any of its checks ran, one the code against the game's, one the checks and the
-documents. A third reader read what came of them. What they said of the game was read again in its own code, or tried
+documents. Two more readers, one after the other, read what came of them. What they said of the game was read again in its own code, or tried
 on the server, before anything was changed.
 
 - **A model gave away what lay under things.** Under a slab or a chest the first full block was shown: diamonds under a
@@ -1959,14 +1959,16 @@ on the server, before anything was changed.
   stands on the step now, and a carpet or a slab is no step.
 - Walls and fences joined on all four sides were thin posts on the model; barriers were columns of nothing; and the far
   end of a ghost's way was not drawn for whoever has their game show things only near by.
+- What let a model stand over a carpet let it stand in a half slab that hung low over its place as well. The last reader
+  found that, before the whole kit had run.
 - **Three checks could not have passed with a right plugin,** and two might have failed now and then. They were corrected
   before their first run.
 
 ### Seen on a server
 
 On Purpur 26.2 with two protocol players (the kit's README has each check and each run). Every check was written
-before its first run. All 27 there were by then passed the first time; two more came from the look at natural land and
-the third reader. Seven checks fail on the builds before what they stand for was put right.
+before its first run. All 27 there were by then passed the first time; three more came from the look at natural land and
+the later readers. Eight checks fail on the builds before what they stand for was put right.
 
 - **The ghost:** after ten blocks along the lane a crouch sent the holder's head the same way in 42 ticks, for a walk of
   forty, at the height of their eyes and never backward, with wisps behind it. The other player's game was told of
