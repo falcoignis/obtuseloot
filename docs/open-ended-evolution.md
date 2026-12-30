@@ -4706,3 +4706,93 @@ world lower by 0.05 to 0.2, about an even chance, and in the changing world not 
 
     # OpenEndedEvolutionTest.main(world, 24000, seed, "SELECTION") for seeds 2501 to 2572 in three worlds, for both states;
     # in living-doing with 54 acts "SELECTION,NEUTRAL" instead
+
+### The twenty-first registered run (2026-12-30)
+
+**In short.** The lead over random parents in the living world is there. And the 37 acts by which nobody gains anything
+in this test world, with the 40 starting abilities that do nothing else, do cost evolution something together: more
+health lost, fewer trips led, fewer wants met and fewer newcomers served, all shown over all worlds, and ten of the
+eleven also in one world by itself. **By the rule fixed beforehand no further act of any kind is added** until something
+that makes them cost less has been found and has shown it on new seeds, or the owner, told the price, wants more all the
+same.
+
+**The run.** Made once, as fixed (`eff8324`): 432 jobs, all ended cleanly, 504 of 504 rows needed. Nothing was repeated
+or tuned. The figures are printed by `reading.py` as committed before the run (`reading.txt`), and were counted again
+from the raw output by separate code, which gives the same. The rows and both files are in
+`docs/data/open-ended-evolution/registered-2026-12-30-twenty-first/`.
+
+**First question: shown.** In the last third the plugin with 54 acts serves 0.41 newcomers for each 1,000 turns in the
+living world and random parents 0.16: +0.25 ± 0.03, 7.7 errors, ahead in 54 seeds of 72 and behind in 7. The failed row
+3 of the twentieth stays failed. With the lead found here twelve seeds would fail that row about one time in seven, so a
+failure is no surprise. A lead as small as it had (+0.04 ± 0.07) is: it would come some three times in a thousand, and
+the two runs lie 2.7 errors apart. I take it for a rare draw and know no other reason.
+
+**Second question: shown, for the worse, in all four measures.** 54 acts less 17, last third, 72 seeds:
+
+| | 17 acts | 54 acts | 54 less 17 | errors | |
+|---|---|---|---|---|---|
+| health lost | 71.4 | 82.1 | +10.7 ± 1.4 | 7.8 | **shown**, 15 percent more |
+| trips led | 6.40 | 4.86 | -1.54 ± 0.13 | 11.5 | **shown**, 24 percent fewer |
+| wants met | 20.35 | 19.75 | -0.60 ± 0.15 | 4.1 | **shown**, 3 percent fewer |
+| newcomers served | 1.54 | 1.22 | -0.32 ± 0.04 | 7.7 | **shown**, 21 percent fewer |
+
+In one world by itself:
+
+| | changing | living | steady |
+|---|---|---|---|
+| health lost | +10.2 ± 2.1, shown | +9.1 ± 2.3, shown | +12.8 ± 2.1, shown |
+| trips led | -1.68 ± 0.20, shown | -0.51 ± 0.08, shown (40 percent fewer) | -2.43 ± 0.32, shown |
+| wants met | -0.59 ± 0.25, not shown | -0.35 ± 0.10, shown | -0.86 ± 0.28, shown, only just |
+| newcomers served | -0.39 ± 0.08, shown | -0.24 ± 0.04, shown (37 percent fewer) | none arrive |
+
+**The price for each ten of the 37,** if they all cost the same, against which something speaks (below): 2.9 ± 0.4 more
+health lost, 0.42 ± 0.04 fewer trips led, 0.16 ± 0.04 fewer wants met, 0.09 ± 0.01 fewer newcomers served.
+
+**What this says about the runs before.** The fifteenth to the twentieth asked after three or six acts at a time and
+mostly found nothing shown, and acts went on being added on the strength of it. Three acts at this price are 0.9 more
+health lost, 0.12 fewer trips led and 0.03 fewer newcomers served, and six acts twice that. The errors of the three
+largest of those runs were 1.6 to 1.8, 0.14 to 0.20 and 0.06 (the nineteenth in the changing world only). **They could
+hardly have shown it.** "Not shown" was true where it was said, and as a ground for going on it was too weak.
+
+**Nor was there no warning.** The fifteenth run did show a cost, only just (+4.2 ± 2.0 health lost for three acts). And
+the look of 2026-12-28 ("What the seven acts cost") had already put about a fifth of the finding in the changing world
+down to seven acts, had named the two even draws every new act goes into, and had written, for the owner too, that each
+batch the model cannot value would take a little more. Acts went on being added all the same, from 31 to 54. What they
+cost together should have been asked in a registered run then.
+
+**One of those runs speaks against an even price.** In the changing world, on 144 seeds, the nineteenth found the six
+newest of its 51 acts at +0.10 ± 0.14 trips led and +0.06 ± 0.06 newcomers served, where the even price would be -0.27
+and -0.06: 2.6 and 2.0 errors apart (health lost fits). So the cost is probably not spread evenly, and the later acts
+seem to have cost less than the earlier ones. That is what crowding in an even draw would do: each further entry takes
+less than the one before. It is a reading and not shown.
+
+**Deciding nothing.** The cost is there from the first third on. In health lost it grows from third to third (+5.1 ±
+0.7, +8.6 ± 1.1, +10.7 ± 1.4) and is not seen to level off. In trips led and wants met it grows to the second third and
+stays (-0.90, -1.47, -1.54 and -0.22, -0.61, -0.60). In newcomers served it gets a little smaller (-0.45, -0.34, -0.32).
+Fewer worn items have a proven deed (23.9 percent against 26.6, -2.7 ± 1.1 points). With 54 acts fewer kinds are served
+(26.9 against 35.3), fewer different abilities are at work in 100 trips (59.7 against 68.8), and slightly fewer parts
+are in what works (2.53 against 2.75). More new shapes come to work (92.9 against 55.8) and more ways of doing (31.2
+against 28.9), as had to be expected with more to do. Deaths are not told apart over all worlds (+0.007 ± 0.008); in the
+steady one they lean to more (+0.023 ± 0.010).
+
+**Against what I expected.** The lead over random parents is at the upper end of what I wrote (0.10 to 0.25). The cost
+is larger than I expected in three of the four measures: health lost +10.7 where I wrote 2 to 9, trips led -1.54 where I
+wrote 0 to 0.6, newcomers in the living world -0.24 where I wrote 0.05 to 0.2, and in the changing world shown where I
+wrote not shown. Wants met lie within what I wrote, at its very end (-0.60; 0 to 0.6).
+
+**What it does not say.**
+
+- By what way the 37 cost it: by how many acts there are to draw from when a reading changes, by the 40 starting
+  abilities that went with them (62 against 22, drawn evenly beside the base abilities whenever an item needs a new
+  one), or by their being idle and earning offspring all the same.
+- That they are worth nothing. This test world counts what is found and what hurts. It cannot count that somebody likes
+  to see the land as a small model at their feet. With 17 acts a holder is safer and finds more, and there are far fewer
+  different things an ability can do, though more of the holder's abilities do something (13.0 against 11.7 for each
+  player in 1,000 turns).
+- What it would be on a server.
+- How the plugin stands against the hand-made kit with 17 acts: the kit was not in this run.
+
+**What follows.** No act is added, unless the owner, told the price, wants more all the same. Next it is looked into, on
+development seeds, by what way the cost comes about, and whether something real that the plugin leaves out of account
+can lessen it, without a cap, a quota or a favoured act. What is found then has to show itself on new seeds (from 2601
+on).

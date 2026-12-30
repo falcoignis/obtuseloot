@@ -1,5 +1,29 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-30: the twenty-first registered evolution run: the lead over random parents is there, but the acts nobody gains by cost evolution something in all four named measures; no act is added
+
+- **The run:** 72 new seeds, three worlds, 432 jobs, all ended cleanly. All 54 acts against the 17 by which a holder can
+  gain something in the test world, and random parents in the living world. Documents and data only; no plugin code
+  changed.
+- **The lead over random parents in the living world is shown:** 0.41 newcomers served for each 1,000 turns against 0.16
+  (+0.25 ± 0.03). The failed row of the twentieth run is most likely an unlucky draw of twelve seeds; it stays failed.
+- **The 37 other acts, with their 40 starting abilities, together cost something, shown in all four named measures:**
+  health lost 15 percent more (+10.7 ± 1.4), trips led 24 percent fewer (-1.54 ± 0.13), wants met 3 percent fewer (-0.60
+  ± 0.15), newcomers served 21 percent fewer (-0.32 ± 0.04); in the living world trips led and newcomers served about 40
+  percent fewer.
+- **For each ten of them,** if all cost the same (the nineteenth run speaks against that for the six acts it asked
+  about): 2.9 more health lost, 0.42 fewer trips led, 0.09 fewer newcomers served.
+- **The runs that asked after three or six acts at a time could hardly have shown this.** "Not shown" was true where it
+  was said and too weak a ground for going on. The fifteenth run had shown a cost, only just, and a look on development
+  seeds on 2026-12-28 had warned of it; acts went on being added all the same.
+- **Printed and deciding nothing:** more new working shapes come with 54 acts (92.9 against 55.8) and more ways of doing
+  (31.2 against 28.9), as expected with more to do; the cost in health grows over the run.
+- **By the rule fixed beforehand no further act of any kind is added** until something that makes them cost less has
+  been found and shown on new seeds, or the owner, told the price, wants more all the same.
+- **What it does not say:** that the 37 are worth nothing. The test world counts what is found and what hurts, not
+  whether somebody likes what an ability does. Nor by what way they cost it; that is looked into next, on development
+  seeds.
+
 ## 2026-12-30: the twentieth registered evolution run: the three newest acts are not shown to cost anything, but one row failed for the plugin as it runs, and a slow loss with more acts is asked about next
 
 No tag. Two things wait on the owner: the question about views (the seventeenth run's entry), and what to do about the
