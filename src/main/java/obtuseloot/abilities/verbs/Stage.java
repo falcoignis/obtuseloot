@@ -775,18 +775,19 @@ public final class Stage implements Listener {
             var block = world.getBlockAt(x, y, z);
             if (!covers(block)) continue;
             var look = seen(block);
-            // Thin snow, a carpet or a plate is as high as what it lies on.
-            double high = block.getBoundingBox().getHeight();
-            boolean thin = high > 0 && high < 0.5 && look != Material.BLUE_ICE;
+            // Thin snow, a carpet or a plate is as high as what it lies on. A trapdoor under the top of its place is not.
+            var box = block.getBoundingBox();
+            boolean thin = box.getHeight() > 0 && box.getMaxY() - y < 0.5 && look != Material.BLUE_ICE;
             // By its kind alone, so that neighbours that differ in nothing one could see are one piece.
             return new Images.Top(thin ? y - 1 : y, look.createBlockData());
         }
         return null;
     }
-    /** What stops one or holds water or lava, as the game's own map of heights has it, and what does not and still hides what is under it. Nobody sees a barrier. */
+    /** What stops one or holds water or lava, as the game's own map of heights has it, and what does not and still hides what is under it. Nobody sees a barrier, but the water in one. */
     private static boolean covers(org.bukkit.block.Block block) {
         var type = block.getType();
-        if (type.isAir() || type == Material.BARRIER) return false;
+        if (type.isAir()) return false;
+        if (type == Material.BARRIER) return soaked(block);
         return block.isSolid() || block.isLiquid() || SEA.contains(type) || COVERS.contains(type) || type.name().endsWith("_CARPET") || soaked(block);
     }
     private static final java.util.Set<Material> COVERS = java.util.EnumSet.of(Material.POWDER_SNOW, Material.SNOW, Material.REPEATER, Material.COMPARATOR,
@@ -795,6 +796,7 @@ public final class Stage implements Listener {
     private static Material seen(org.bukkit.block.Block block) {
         var type = block.getType();
         if (type == Material.LAVA) return Material.MAGMA_BLOCK;
+        if (type == Material.BARRIER) return Material.BLUE_ICE;
         if (type.isOccluding() || org.bukkit.Tag.LEAVES.isTagged(type)) return type;
         if (SEA.contains(type) || soaked(block)) return Material.BLUE_ICE;
         // By its kind alone a wall is a post, two slabs are one, and eight layers of snow are one layer.

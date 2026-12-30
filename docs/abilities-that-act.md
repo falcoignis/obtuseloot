@@ -1879,11 +1879,12 @@ block there, and the heights keep their proportion unless a tower would make the
 game cannot show water or lava this way, so blue ice and magma stand for them; what lies under snow is snow.
 
 It shows what a bird would see and only land the server has awake. A slab, stairs, a wall, a fence, a door or a carpet
-on top is shown as a whole block of what it is made of, and never what it lies on, nor what is under powder snow. Only
-plants one walks through, cobwebs, rails, torches and the like are left out, as the game's own maps leave them out, and
-barriers, which nobody sees. Where the ground before the holder is a block higher than theirs, it stands on that. It
-is not set up where a wall stands before the holder, however thin, nor in the Nether, where the top of the land is the
-ceiling. It is taken away when the holder is 16 blocks off.
+on top is shown as a whole block of what it is made of, and never what it lies on, nor what is under powder snow. Left
+out are plants (but not leaves, bamboo, cactus and azaleas), cobwebs, rails, torches, pots, heads and other small
+things, much as the game's own map of heights leaves them out, and barriers, which nobody sees. Where the ground before
+the holder is a block higher than theirs, it stands on that. It is not set up where a wall stands before the holder,
+however thin, nor in the Nether, where the top of the land is the ceiling. It is taken away when the holder is 16 blocks
+off.
 
 **ruins** (Mason's Memory, a tool, on a click on a block). The blocks the holder broke, and those a blast took within 32
 blocks of them, show themselves where they stood, half as big, for 30 seconds (10 to 60) and within 8 blocks (3 to 12):
@@ -1920,6 +1921,8 @@ may set (`verb_ghost`, `verb_model`, `verb_ruins`). No guard is asked: nothing i
   planks or bricks as high as a block; what has no whole block of its own, such as a lantern or a sign, is stone), and
   between two columns up to eight blocks of land are not shown.
 - A picture that has begun goes on to its end though the item is put away or given to somebody else, at most a minute.
+- Under a barrier roof the land is looked for 128 blocks down and no further. If there is none, there is no model, and
+  nothing is spent.
 - Land that is not awake is left out: at 64 blocks on a server with a short view the edges may be missing.
 - A block that a piston, an enderman, fire or another plugin took away is not remembered, nor is one another player
   broke.
@@ -1939,7 +1942,8 @@ on the server, before anything was changed.
 - **A model gave away what lay under things.** Under a slab or a chest the first full block was shown: diamonds under a
   slab floor were diamonds on the model. After that was put right, powder snow over a pit still showed the pit's floor,
   because the game's own map of heights leaves powder snow out. One rule decides now what hides what is under it; all
-  32,366 states of the game's blocks were put through a copy of it, and none the game counts as the top is missed.
+  32,366 states of the game's blocks were put through a copy of it, and none the game counts as the top is missed but
+  the barrier, which is left out on purpose.
 - **A model stood behind a thin wall** the holder was right in front of, where only whoever was on the other side saw
   it. The whole way to its place is looked at now.
 - **The small head on the model jerked.** Told twice where to go, a game makes the last move once more, twice a second
@@ -1969,7 +1973,7 @@ the third reader. Seven checks fail on the builds before what they stand for was
   neither. There was none for whoever had stood still or had been put there by the server, and it was gone with its
   holder's life.
 - **The model:** the lane, the grass about it and a gold wall stood before the holder in their places and at their
-  heights, in ten pieces that covered a block and six tenths each way. They came flat and rose. The holder's head on it
+  heights, in thirteen pieces that covered a block and six tenths each way. They came flat and rose. The holder's head on it
   went where they went. Both players' games had it, until the holder was hidden from the other one. It was gone after
   its ten seconds, and when the holder walked off. A cliff of 124 blocks was as tall as the model is wide.
 - **What stood here:** the dirt and the pillar the holder had broken showed themselves where they had stood, the pillar

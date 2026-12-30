@@ -356,7 +356,10 @@ public final class Images {
             Location at = null;
             for (double off : new double[] {0.4, 0.9, 1.4, 1.9}) {
                 at = new Location(here.getWorld(), here.getX() - Math.sin(yaw) * off, here.getY() + up, here.getZ() + Math.cos(yaw) * off);
-                if (!server.clear(at) || !server.clear(at.clone().add(0, 1, 0))) { at = null; break; }
+                // Above it nothing may be, however thin: what ends below that place would still run through the model.
+                var over = at.clone().add(0, 1, 0);
+                over.setY(over.getBlockY());
+                if (!server.clear(at) || !server.clear(over)) { at = null; break; }
             }
             if (at != null) return at;
         }
