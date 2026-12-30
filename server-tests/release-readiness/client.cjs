@@ -15,7 +15,7 @@ const seenLooks = { items: new Map(), chat: new Map(), actionbar: new Map(), bos
 const keep = (kind, value, limit) => { const key = JSON.stringify(value); if (/^<[a-z_.]+>$/.test(plain(value))) return; if (!seenLooks[kind].has(key) && seenLooks[kind].size < limit) seenLooks[kind].set(key, value); };
 
 class Player {
-  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, motes: [], pushes: 0, bursts: 0, loves: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], bars: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
+  constructor(name) { Object.assign(this, { name, chat: [], bar: [], barAt: [], particles: 0, motes: [], changes: new Map(), pushes: 0, bursts: 0, loves: 0, strays: 0, made: new Set(), kinds: {}, tones: [], notes: [], cameras: [], modes: [], clocks: [], thrown: null, top: [], gone: new Set(), struck: new Set(), deaths: 0, blocks: [], riders: [], window: null, slots: {}, attributes: {}, measured: [], bars: [], borders: [], waypoints: [], x: .5, y: 64, z: .5, sequence: 0 }); }
   async join() {
     // Corrected 2026-12-27: a new connection looks through the player's own eyes. The view the last connection ended with named that connection's entity number, so a player who came back after any view said nothing more of where they were (R13-15 in the whole run).
     this.camera = undefined;
@@ -30,7 +30,8 @@ class Player {
     c.on('boss_bar', p => this.bars.push({ at: Date.now(), id: String(p.entityUUID), action: p.action, health: p.health, color: p.color, dividers: p.dividers, title: p.title !== undefined && p.title !== null ? text(p.title) : undefined }));
     c.on('entity_status', p => { if (p.entityStatus === 18) this.loves++; }); // hearts about an animal that was fed: round 23
     c.on('world_particles', p => { this.particles++; const kind = String(p.particle?.type ?? p.particleId); this.kinds[kind] = (this.kinds[kind] || 0) + 1;
-      if (kind === 'dust' || kind === 'end_rod') this.motes.push([kind, p.x, p.y, p.z]); }); // motes, added 2026-12-29 for round 21: where each small light of a marked way was shown
+      if (kind === 'dust' || kind === 'end_rod' || kind === 'soul') this.motes.push([kind, p.x, p.y, p.z]); }); // motes, added 2026-12-29 for round 21: where each small light of a marked way was shown; soul: round 24, a ghost's wisps
+    c.on('entity_metadata', p => { this.changes.set(p.entityId, (this.changes.get(p.entityId) || 0) + 1); }); // round 24: how often this game was told that something about a thing has changed
     c.on('sound_effect', p => { this.tones.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100]); this.notes.push([Math.round(p.volume * 100) / 100, Math.round(p.pitch * 100) / 100, Date.now(), JSON.stringify(p.sound ?? p.soundId ?? null)]); }); // notes: also when, and which of the game's sounds
     c.on('camera', p => { this.camera = p.cameraId; this.cameras.push(p.cameraId); });
     c.on('update_time', p => { this.clocks.push((p.clockUpdates || []).map(u => [u.id, Number(u.totalTicks), u.rate])); }); // what each of the game's clocks is said to show, every time the server says it
@@ -1983,7 +1984,10 @@ async function play() {
     await request('case', { role: 'r16-window-open' }); await request('at', { x: -7, z: 0, data: 'minecraft:air' }); await request('goto', { player: A.name, x: .5, yaw: 90 }); await sleep(700);
     await feat('idle', 'on_sneak tell holder.do-window-6-wide-5'); await sleep(900);
     fromA = A.blocks.length; await A.sneak(true); await A.sneak(false); await sleep(700); s = await request('snapshot');
-    expect('R16-26:where-there-is-no-wall-nothing-is-begun-and-nothing-spent', A.blocks.length === fromA && !rests(s, 'idle'), { shown: A.blocks.length - fromA, rests: rests(s, 'idle') });
+    // Corrected 2026-12-30, after the whole run of round 24 on files: one block of the world had changed in that second, and the check did not say which. This window reaches six blocks along the look and five to the sides,
+    // so what counts is all within sixteen of the holder; what lies further is the world's own (the ground is 120 blocks below the lane), and is printed.
+    const told = A.blocks.slice(fromA), far = b => b.x === null ? 0 : Math.hypot(b.x + .5 - me(s).x, b.y - 65, b.z);
+    expect('R16-26:where-there-is-no-wall-nothing-is-begun-and-nothing-spent', !told.some(b => far(b) <= 16) && !rests(s, 'idle'), { shown: told.filter(b => far(b) <= 16), elsewhere: told.filter(b => far(b) > 16), rests: rests(s, 'idle') });
     // Toward a thing the item found in the face of the wall: the walls behind it are not seen, level with it, and the thing stays what it is.
     // Corrected 2026-12-28 after the first run, with the design: the thing stood inside the wall, where no item finds it (an item finds what its holder could see), and the act was to open the walls between.
     // Changed again that day with the design, after a review: the line goes through the middle of the thing and not through its foot, so the row behind it at its own height opens to the back of the wall.
@@ -2613,7 +2617,9 @@ async function play() {
     expect('R23-2:they-have-a-calf-and-the-holder-is-who-bred-them', s.bred.length === 1 && s.bred[0] === 'COW:OLAlpha' && s.young.length === 1 && s.mobs.one.age > 0 && s.mobs.two.age > 0, { bred: s.bred, young: s.young, one: s.mobs.one.age, two: s.mobs.two.age });
     // Both have just had young: food would do nothing for them now, and neither does the item, nor does it cost anything.
     // (Cows walk about: this one is set before the holder again, and one that has had none is clicked at the same place after it, to show that such a click arrives.)
-    await feat('again', 'on_entity_inspect tell target.do-court-1'); await sleep(900); await request('minds', { name: 'one', value: 'false' }); await request('shift', { name: 'two', x: 20.5 }); await request('shift', { name: 'one', x: 2.5 }); await sleep(300); await A.touch(id); await sleep(500);
+    // Corrected 2026-12-30, after the whole run of round 24 on MySQL: the cow stood half a block from where it was set, and so once before. Its calf was left where it was born, beside its mother, and whoever stands in another's place is
+    // pushed out of it. The calf is taken away as the other cow is.
+    await feat('again', 'on_entity_inspect tell target.do-court-1'); await sleep(900); await request('minds', { name: 'one', value: 'false' }); await request('shift', { name: 'calves', x: 24.5 }); await request('shift', { name: 'two', x: 20.5 }); await request('shift', { name: 'one', x: 2.5 }); await sleep(300); await A.touch(id); await sleep(500);
     s = await request('snapshot'); const had = { love: s.mobs.one.love, x: s.mobs.one.x, age: s.mobs.one.age, announced: s.loved.length, rests: rests(s, 'again') };
     await request('shift', { name: 'one', x: 20.5 }); id = await creature('COW', 'three'); await sleep(600); await A.touch(id); await sleep(500); s = await request('snapshot');
     expect('R23-3:who-has-just-had-young-is-left-and-nothing-is-spent-and-another-in-its-place-is-not', had.love === 0 && had.age > 0 && Math.abs(had.x - 2.5) < .5 && had.announced === 2 && !had.rests && s.mobs.three.love > 0 && s.loved.length === 3 && rests(s, 'again'), { had, three: s.mobs.three.love, announced: s.loved, rests: rests(s, 'again') });
@@ -2760,6 +2766,116 @@ async function play() {
     await A.click(2, 63, 0); await sleep(900); s = await request('snapshot');
     expect('R23-30:a-stand-that-a-plugin-guards-by-the-event-alone-is-left-and-the-other-strikes-the-pose', like(s.poses.guarded, EASE) && !s.poses.guarded.arms && like(s.poses.free, STATUE) && rests(s, 'statue'), { guarded: brief(s.poses.guarded), free: brief(s.poses.free), rests: rests(s, 'statue') });
     await request('unstand'); await request('case', { role: 'r23-pose' });
+  });
+  // Round 24, added 2026-12-30 before its first run (README): a ghost that goes the holder's last way again, the land as a small model, and small images of blocks that were lost.
+  await scenario('r24-ghost', async () => {
+    const heads = s => s.images.filter(i => i.kind === 'ITEM_DISPLAY'), brief = i => i && { look: i.look, of: i.of, at: i.at, kept: i.kept, seen: i.seen }, crouch = async () => { await A.sneak(true); await A.sneak(false); };
+    const follow = async most => { const seen = []; for (let i = 0; i < most; i++) { const s = await request('snapshot'), one = heads(s)[0]; if (!one && seen.length) break; if (one) seen.push([s.tick, one.at[0], one.at[1], one.id]); await sleep(60); } return seen; };
+    // Whoever has gone nowhere has no way to go over, and nothing is spent.
+    await request('case', { role: 'r24-ghost' }); await place(.5, 12.5); await feat('pace', 'on_sneak tell holder.do-ghost-20'); await sleep(1500); await crouch(); await sleep(300); let s = await request('snapshot');
+    expect('R24-1:whoever-has-stood-still-has-no-ghost-and-nothing-is-spent', heads(s).length === 0 && !rests(s, 'pace'), { shown: heads(s).map(brief), rests: rests(s, 'pace') });
+    // Ten blocks along the lane, two seconds of it; the other player stands beside the way.
+    await A.walk(10); let from = mark(A); const souls = [A.motes.length, B.motes.length]; A.client.write('player_input', { inputs: { shift: true } }); await sleep(120); const first = heads(await request('snapshot'))[0]; A.client.write('player_input', { inputs: { shift: false } });
+    const seen = await follow(120), xs = seen.map(v => v[1]); s = await request('snapshot');
+    expect('R24-2:the-holders-head-goes-their-way-again-from-where-they-set-out-to-where-they-are', first?.look === 'PLAYER_HEAD' && first.of === 'OLAlpha' && first.kept === false && xs.length > 5 && xs.every((x, i) => !i || x >= xs[i - 1] - 1e-6) && xs[0] < 3 && xs.at(-1) > 9.5 && xs.at(-1) <= 10.6
+      && seen.every(v => Math.abs(v[2] - 65.62) < .3) && heads(s).length === 0 && rests(s, 'pace') && quiet(A, from).length === 0, { first: brief(first), from: xs[0], to: xs.at(-1), looks: xs.length, height: seen[0]?.[2], left: heads(s).length, rests: rests(s, 'pace'), said: quiet(A, from) });
+    // The rings about the holder at its start and its end are of the same small lights: counted are those well behind them.
+    const took = seen.length ? seen.at(-1)[0] - seen[0][0] : 0, wisps = [A, B].map((p, i) => p.motes.slice(souls[i]).filter(m => m[0] === 'soul' && m[1] > 1 && m[1] < 8).length);
+    expect('R24-3:as-fast-as-they-went-it-and-for-their-eyes-alone', took >= 28 && took <= 60 && JSON.stringify(first?.seen) === '["OLAlpha"]' && A.made.has(first?.id) && A.gone.has(first?.id) && !B.made.has(first?.id) && wisps[0] >= 8 && wisps[1] === 0,
+      { ticks: took, seen: first?.seen, told: [A.made.has(first?.id), B.made.has(first?.id)], wisps });
+    // Who was put somewhere has just arrived there: twenty blocks by the server's hand are no way they went.
+    await request('case', { role: 'r24-ghost-moved' }); await place(.5, 12.5); await feat('pace', 'on_sneak tell holder.do-ghost-20'); await sleep(1500); await request('goto', { player: A.name, x: 25.5 }); await sleep(900); await crouch(); await sleep(300); s = await request('snapshot');
+    expect('R24-4:to-be-put-elsewhere-is-no-way-one-went', me(s).x === 25.5 && heads(s).length === 0 && !rests(s, 'pace'), { x: me(s).x, shown: heads(s).map(brief), rests: rests(s, 'pace') });
+    await A.walk(-6); await A.sneak(true); await sleep(100); s = await request('snapshot'); const going = heads(s).length; await A.sneak(false); await request('hurt', { type: 'generic', amount: 1000 }); await sleep(300); s = await request('snapshot'); await sleep(2500);
+    expect('R24-5:a-ghost-is-gone-with-its-holders-life', going === 1 && heads(s).length === 0, { going, after: heads(s).length });
+    await request('case', { role: 'r24-ghost-denied' }); await place(.5, 12.5); await request('permit', { node: 'obtuseloot.verb.ghost', value: 'false' }); await feat('pace', 'on_sneak tell holder.do-ghost-20'); await sleep(1500); await A.walk(6); await crouch(); await sleep(300); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.ghost', value: 'true' });
+    expect('R24-6:whoever-is-denied-the-act-has-no-ghost', heads(s).length === 0 && !rests(s, 'pace'), { shown: heads(s).length, rests: rests(s, 'pace') });
+    await request('case', { role: 'r24-ghost' });
+  });
+  await scenario('r24-model', async () => {
+    const blocks = s => s.images.filter(i => i.kind === 'BLOCK_DISPLAY'), heads = s => s.images.filter(i => i.kind === 'ITEM_DISPLAY'), sum = (list, of) => list.reduce((n, i) => n + of(i), 0), gold = s => blocks(s).filter(i => i.look === 'minecraft:gold_block');
+    // Within sixteen blocks each column of the model is two blocks of land, and a block is a twentieth of a block on it. The land looked at is that of every odd x and z. The lane hangs high over the ground of this world, so grass is laid about it for this. A gold wall three high stands at x 5, from z -1 to 1: two columns side by side, alike.
+    await request('case', { role: 'r24-model' }); await request('plain'); await request('wall', { from: 5, to: 5, data: 'minecraft:gold_block' });
+    // And things that lie under something: a block of diamond under a slab, one of emerald under a carpet, a hole two deep under powder snow. And a fence joined on all four sides, a trapdoor level with the top of its block, and water in a barrier.
+    for (const [x, y, data, z = 3] of [[-3, 64, 'diamond_block'], [-3, 65, 'oak_slab'], [-5, 64, 'emerald_block'], [-5, 65, 'red_carpet'], [-1, 66, 'powder_snow'], [-3, 64, 'oak_fence[east=true,north=true,south=true,west=true]', -3], [-1, 64, 'spruce_trapdoor[half=top]', -3], [1, 65, 'barrier[waterlogged=true]']]) await request('at', { x, y, z, data: 'minecraft:' + data });
+    await place(.5, 8.5); await feat('land', 'on_block_inspect tell holder.do-model-16-10'); await sleep(900); let from = mark(A);
+    A.client.write('block_place', { hand: 'main_hand', location: { x: 1, y: 63, z: 0 }, direction: 1, cursorX: .5, cursorY: 1, cursorZ: .5, insideBlock: false, worldBorderHit: false, sequence: ++A.sequence }); const began = Date.now(); await sleep(2000); let s = await request('snapshot'); const all = blocks(s), wall = gold(s), floor = all.filter(i => i.look === 'minecraft:stone' && Math.abs(i.beside[0] + .3) < .001 && Math.abs(i.beside[2] + .2) < .001); // the lane begins at x -5 of those looked at, and at z -3
+    expect('R24-10:the-land-stands-before-the-holder-as-a-small-model', all.length > 3 && all.every(i => near(i.at[0], 2.4) && near(i.at[1], 64.7) && near(i.at[2], .5) && i.yaw === 0 && !i.kept && i.beside[1] === 0) && Math.abs(sum(all, i => i.big[0] * i.big[2]) - 2.56) < .001 && Math.max(...all.map(i => i.big[1])) <= 1.601
+      && rests(s, 'land') && quiet(A, from).length === 0, { pieces: all.length, covers: sum(all, i => i.big[0] * i.big[2]), tallest: Math.max(...all.map(i => i.big[1])), at: all[0]?.at, rests: rests(s, 'land'), said: quiet(A, from) });
+    expect('R24-11:a-wall-on-the-land-is-a-wall-on-the-model-where-it-stands-and-as-high', wall.length === 1 && Math.abs(wall[0].beside[0] - .2) < .001 && Math.abs(wall[0].beside[2] + .1) < .001 && Math.abs(wall[0].big[0] - .1) < .001 && Math.abs(wall[0].big[2] - .2) < .001 && floor.length > 0 && Math.abs(wall[0].big[1] - floor[0].big[1] - .15) < .001,
+      { wall: wall[0] && [wall[0].beside, wall[0].big], floor: floor[0] && [floor[0].beside, floor[0].big] });
+    const born = s.births.filter(b => b[0] === 'BLOCK_DISPLAY').map(b => b[1]), covered = look => blocks(s).filter(i => i.look === 'minecraft:' + look).map(i => [i.beside[0], i.beside[2], i.big[1]].map(v => Math.round(v * 1000) / 1000));
+    expect('R24-12:it-is-laid-flat-first-and-then-rises', born.length === all.length && born.every(v => v < .002) && all.every(i => i.big[1] > .05), { born: born.length, tallest: Math.max(...born), pieces: all.length, least: Math.min(...all.map(i => i.big[1])) });
+    const under = { planks: covered('oak_planks'), wool: covered('red_wool'), diamond: covered('diamond_block'), emerald: covered('emerald_block'), snow: covered('snow_block'), fence: covered('oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]'), hatch: covered('spruce_planks'), water: covered('blue_ice') }; under.planks.sort((a, b) => a[1] - b[1]);
+    expect('R24-19:what-lies-under-something-is-nobodys-to-see-and-a-fence-is-no-lone-post', JSON.stringify(under) === JSON.stringify({ planks: [[-.2, -.2, .15], [-.2, .1, .2]], wool: [[-.3, .1, .15]], diamond: [], emerald: [], snow: [[-.1, .1, .25]], fence: [], hatch: [[-.1, -.2, .15]], water: [[0, .1, .2]] }), under);
+    const head = heads(s)[0], ids = [...all, head].filter(Boolean).map(i => i.id); await A.walk(-4); await sleep(700); s = await request('snapshot'); const later = heads(s)[0];
+    expect('R24-13:the-holders-small-head-goes-where-they-go-on-it', heads(s).length === 1 && head?.look === 'PLAYER_HEAD' && head.of === 'OLAlpha' && Math.abs(head.beside[0]) < .001 && Math.abs(head.big[0] - .18) < .001 && later.id === head.id && Math.abs(later.beside[0] + .2) < .001, { x: me(s).x, head: head && [head.beside, head.big, head.of], later: later?.beside });
+    const told = [A.changes.get(head?.id) || 0, B.changes.get(head?.id) || 0]; await sleep(1200); const still = [A.changes.get(head?.id) || 0, B.changes.get(head?.id) || 0];
+    expect('R24-9:while-they-stand-still-nobody-is-told-anything-more-of-it', told[0] > 1 && told[1] > 1 && still[0] === told[0] && still[1] === told[1], { told, still });
+    const near2 = ids.filter(id => B.made.has(id) && !B.gone.has(id)).length; await request('hide', { player: B.name, other: A.name }); await sleep(900); s = await request('snapshot'); const hidden = ids.filter(id => !B.gone.has(id)).length, holder = ids.filter(id => A.made.has(id) && !A.gone.has(id)).length;
+    expect('R24-14:whoever-is-near-sees-it-but-nobody-who-may-not-know-the-holder-is-there', near2 === ids.length && hidden === 0 && holder === ids.length && blocks(s).every(i => JSON.stringify(i.seen) === '["OLAlpha"]'), { pieces: ids.length, other: near2, hidden, holder });
+    for (let i = 0; i < 120 && s.images.length; i++) { await sleep(100); s = await request('snapshot'); } const lasted = Date.now() - began; await sleep(200);
+    expect('R24-15:it-is-gone-when-its-time-is-up', s.images.length === 0 && lasted > 9500 && lasted < 13500 && ids.every(id => A.gone.has(id)), { left: s.images.length, after: lasted });
+    // Without the grass the lane is a cliff of a hundred and twenty-four blocks: the model is then as tall as it is wide, and no taller.
+    // Something stands where it would: none is set up, and nothing is spent. The same item a step further back does it. Whoever walks off leaves it behind.
+    await request('plain', { gone: 'true' }); await request('case', { role: 'r24-model-wall' }); await request('wall', { from: 2, to: 2, data: 'minecraft:stone' }); await place(.5, 30.5); await feat('land', 'on_block_inspect tell holder.do-model-16-60'); await sleep(900); await A.click(1, 63, 0); s = await request('snapshot'); const shut = { shown: s.images.length, rests: rests(s, 'land') };
+    // A wall one block thick right before them, and a click on it: behind it the place is free, where they would not see what stands there.
+    await request('wall', { from: 2, to: 2, data: 'minecraft:air' }); await request('wall', { from: 1, to: 1, data: 'minecraft:stone' }); await sleep(300); await A.click(1, 64, 0, 4); s = await request('snapshot');
+    expect('R24-18:nor-behind-a-wall-they-stand-at', s.images.length === 0 && !rests(s, 'land'), { shown: s.images.length, rests: rests(s, 'land') });
+    // Half slabs that hang over the place at the height of the holder's head: a model would stand in them.
+    await request('case', { role: 'r24-model-low' }); for (const x of [1, 2, 3]) for (const z of [-1, 0, 1]) await request('at', { x, y: 65, z, data: 'minecraft:oak_slab' });
+    await place(.5, 30.5); await feat('low', 'on_block_inspect tell holder.do-model-16-10'); await sleep(900); await A.click(1, 63, 0); await sleep(600); s = await request('snapshot');
+    expect('R24-32:nor-where-something-hangs-low', s.images.length === 0 && !rests(s, 'low'), { shown: s.images.length, rests: rests(s, 'low') });
+    for (let i = 0; i < 120 && s.images.length; i++) { await sleep(100); s = await request('snapshot'); }
+    // A room with a carpet, two blocks high: the carpet is no step, and the model stands as high as anywhere.
+    await request('case', { role: 'r24-model-room' }); for (const x of [0, 1, 2, 3]) for (const z of [-1, 0, 1]) { await request('at', { x, z, data: 'minecraft:red_carpet' }); await request('at', { x, y: 66, z, data: 'minecraft:stone' }); }
+    await place(.5, 30.5); await feat('room', 'on_block_inspect tell holder.do-model-16-10'); await sleep(900); await A.click(1, 64, 0); await sleep(600); s = await request('snapshot'); const room = blocks(s).map(i => i.at[1]), feet = me(s).y;
+    expect('R24-31:on-a-carpet-it-stands-as-high-as-anywhere', room.length > 0 && room.every(y => near(y, feet + .7)) && feet < 64.1 && rests(s, 'room'), { pieces: room.length, at: room[0], feet, rests: rests(s, 'room') });
+    for (let i = 0; i < 120 && s.images.length; i++) { await sleep(100); s = await request('snapshot'); }
+    await request('case', { role: 'r24-model-hill' }); await place(.5, 30.5);
+    // Uphill: the ground is a block higher from the next block on. It stands on that.
+    await request('wall', { from: 1, to: 1, data: 'minecraft:air' }); for (const x of [1, 2, 3]) for (const z of [-1, 0, 1]) await request('at', { x, z, data: 'minecraft:stone' }); await sleep(300); await feat('hill', 'on_block_inspect tell holder.do-model-16-10'); await sleep(900); await A.click(1, 64, 0, 4); await sleep(600); s = await request('snapshot'); const hill = blocks(s).map(i => i.at[1]);
+    expect('R24-30:uphill-it-stands-on-the-ground-there', hill.length > 3 && hill.every(y => near(y, 65.1)) && rests(s, 'hill'), { pieces: hill.length, at: hill[0], rests: rests(s, 'hill') });
+    for (let i = 0; i < 120 && s.images.length; i++) { await sleep(100); s = await request('snapshot'); }
+    for (const x of [1, 2, 3]) for (const z of [-1, 0, 1]) await request('at', { x, z, data: 'minecraft:air' }); await feat('land', 'on_block_inspect tell holder.do-model-16-60'); await sleep(900); await A.click(1, 63, 0); await sleep(1500); s = await request('snapshot'); const open = { shown: s.images.length, rests: rests(s, 'land'), tallest: Math.max(0, ...blocks(s).map(i => i.big[1])) }; await A.walk(19); await sleep(900); s = await request('snapshot');
+    expect('R24-16:none-in-a-wall-and-one-that-its-holder-walks-off-from-is-taken-away', shut.shown === 0 && !shut.rests && open.shown > 3 && open.rests && Math.abs(open.tallest - 1.6) < .001 && me(s).x > 18.9 && s.images.length === 0, { shut, open, x: me(s).x, after: s.images.length });
+    await request('case', { role: 'r24-model-denied' }); await place(.5, 30.5); await request('permit', { node: 'obtuseloot.verb.model', value: 'false' }); await feat('land', 'on_block_inspect tell holder.do-model-16-10'); await sleep(900); await A.click(1, 63, 0); s = await request('snapshot'); await request('permit', { node: 'obtuseloot.verb.model', value: 'true' });
+    expect('R24-17:whoever-is-denied-the-act-has-no-model', s.images.length === 0 && !rests(s, 'land'), { shown: s.images.length, rests: rests(s, 'land') });
+    await request('plain', { gone: 'true' }); await request('case', { role: 'r24-model' });
+  });
+  await scenario('r24-ruins', async () => {
+    const images = s => s.images.map(i => [i.look, ...i.at]).sort((a, b) => a[1] - b[1] || a[2] - b[2] || a[3] - b[3]), crouch = async () => { await A.sneak(true); await A.sneak(false); await sleep(300); }, WHO = 'on_sneak tell holder.do-ruins-8-60', at = (x, data, z = 0) => request('at', { x, z, data: 'minecraft:' + data });
+    // Three blocks, one laid on its side, and a flower. The other player breaks one of them, the holder the rest.
+    await request('case', { role: 'r24-ruins' }); await place(.5, 6.5); await feat('mason', WHO); await request('stock', { player: B.name, type: 'IRON_PICKAXE' }); await at(2, 'dirt'); await at(3, 'quartz_pillar[axis=x]'); await at(4, 'dirt'); await at(1, 'poppy', 1); await sleep(900);
+    await crouch(); let s = await request('snapshot'); const none = { shown: s.images.length, rests: rests(s, 'mason') };
+    await A.mine(2, 64, 0); await A.mine(3, 64, 0); await A.dig(1, 64, 1); await B.mine(4, 64, 0);
+    const gone = []; for (const [x, z] of [[2, 0], [3, 0], [4, 0], [1, 1]]) gone.push((await request('look', { x, z })).notes.look);
+    let from = mark(A); await crouch(); await sleep(600); s = await request('snapshot'); const shown = s.images;
+    expect('R24-20:nothing-missing-nothing-spent', none.shown === 0 && !none.rests, none);
+    expect('R24-21:what-the-holder-broke-shows-itself-where-it-stood-turned-as-it-was', gone.every(v => v === 'minecraft:air') && JSON.stringify(images(s)) === JSON.stringify([['minecraft:dirt', 2, 64, 0], ['minecraft:quartz_pillar[axis=x]', 3, 64, 0]]) && shown.every(i => i.big.every(v => Math.abs(v - .5) < .001) && i.beside.every(v => Math.abs(v - .25) < .001) && !i.kept)
+      && rests(s, 'mason') && quiet(A, from).length === 0, { gone, images: images(s), big: shown[0]?.big, beside: shown[0]?.beside, rests: rests(s, 'mason'), said: quiet(A, from) });
+    expect('R24-22:for-the-holders-eyes-alone', shown.length === 2 && shown.every(i => JSON.stringify(i.seen) === '["OLAlpha"]' && A.made.has(i.id) && !B.made.has(i.id)), { seen: shown.map(i => i.seen) });
+    // One is set there again, with another kind: its image goes and the other stays; with the second it is over, long before its minute.
+    await at(2, 'stone'); await sleep(900); s = await request('snapshot'); const one = images(s); await at(3, 'quartz_pillar'); await sleep(1400); s = await request('snapshot');
+    expect('R24-23:where-a-block-stands-again-its-image-goes-and-with-the-last-it-is-over', one.length === 1 && one[0][1] === 3 && s.images.length === 0, { one, left: s.images.length });
+    // Whoever leaves the server has forgotten: the two places are empty again, and shown; come back, they are not, and nothing is spent.
+    await request('case', { role: 'r24-ruins-left' }); await place(.5, 6.5); await feat('second', WHO); await sleep(900); await crouch(); await sleep(600); s = await request('snapshot'); const here = s.images.length; await A.leave(); s = await request('snapshot'); const left = s.images.length;
+    await A.join(); await request('case', { role: 'r24-ruins-back' }); await place(.5, 6.5); await feat('third', WHO); await sleep(900); await crouch(); await sleep(600); s = await request('snapshot');
+    expect('R24-28:whoever-leaves-the-server-takes-them-along-and-has-forgotten', here === 2 && left === 0 && s.images.length === 0 && !rests(s, 'third'), { here, left, back: s.images.length, rests: rests(s, 'third') });
+    // A creeper's hole, or here TNT's: what is shown is what stood there and is gone, for whoever was near, who broke none of it. They die, and it is over; and it is remembered.
+    await request('case', { role: 'r24-ruins-blast' }); await place(.5, 30.5); await request('wall', { from: 5, to: 6, data: 'minecraft:cobblestone' }); await feat('mason', WHO); await sleep(900); await request('blast', { x: 7.9, tnt: 'true' }); await sleep(900); await request('state', { health: 20 }); await crouch(); await sleep(600);
+    s = await request('snapshot'); const hole = s.images, walls = []; for (const i of hole) walls.push((await request('look', { x: i.at[0], y: i.at[1], z: i.at[2] })).notes.look);
+    expect('R24-24:what-a-blast-took-shows-itself-to-who-was-near', hole.length > 2 && hole.some(i => i.at[1] < 64) && hole.some(i => i.look === 'minecraft:cobblestone' && i.at[1] >= 64 && [5, 6].includes(i.at[0])) && hole.every(i => i.at[1] >= 64 ? i.look === 'minecraft:cobblestone' && [5, 6].includes(i.at[0]) : true) && walls.every(v => /^minecraft:(cave_)?air$/.test(v)) && new Set(hole.map(i => i.at.join())).size === hole.length && rests(s, 'mason'),
+      { images: hole.length, wall: hole.filter(i => i.look === 'minecraft:cobblestone').length, stands: walls.filter(v => !/^minecraft:(cave_)?air$/.test(v)), rests: rests(s, 'mason') });
+    await request('hurt', { type: 'generic', amount: 1000 }); await sleep(300); s = await request('snapshot'); const dead = s.images.length; await sleep(2500); await place(.5, 30.5); await feat('again', WHO); await sleep(900); await crouch(); await sleep(600); s = await request('snapshot');
+    expect('R24-25:it-is-over-with-the-holders-life-and-a-death-makes-nobody-forget', dead === 0 && s.images.length === hole.length && rests(s, 'again'), { dead, after: s.images.length, before: hole.length });
+    await request('goto', { player: A.name, x: 26.5 }); await sleep(900); s = await request('snapshot'); expect('R24-29:whoever-goes-far-off-leaves-them-behind', s.images.length === 0, { x: me(s).x, left: s.images.length });
+    // A blast no thing makes. Glass stands now where the cobblestone stood, and of two that stood in one place the last is shown.
+    await request('heal'); await request('case', { role: 'r24-ruins-bed' }); await place(.5, 30.5); await request('wall', { from: 5, to: 6, data: 'minecraft:glass' }); await feat('mason', WHO); await sleep(900); await request('blast', { x: 7.9 }); await sleep(900); await request('state', { health: 20 }); await crouch(); await sleep(600); s = await request('snapshot');
+    expect('R24-26:nor-does-it-matter-what-made-the-blast', s.images.some(i => i.look === 'minecraft:glass') && !s.images.some(i => i.look === 'minecraft:cobblestone') && new Set(s.images.map(i => i.at.join())).size === s.images.length, { images: s.images.length, glass: s.images.filter(i => i.look === 'minecraft:glass').length });
+    await request('goto', { player: A.name, x: 26.5 }); await sleep(900); await request('heal'); await request('case', { role: 'r24-ruins-denied' }); await place(.5, 30.5); await request('permit', { node: 'obtuseloot.verb.ruins', value: 'false' }); await feat('mason', WHO); await at(2, 'dirt'); await sleep(900); await A.mine(2, 64, 0); await crouch(); s = await request('snapshot'); const broken = (await request('look', { x: 2 })).notes.look; await request('permit', { node: 'obtuseloot.verb.ruins', value: 'true' });
+    expect('R24-27:whoever-is-denied-the-act-is-shown-nothing', broken === 'minecraft:air' && s.images.length === 0 && !rests(s, 'mason'), { broken, shown: s.images.length, rests: rests(s, 'mason') });
+    await request('case', { role: 'r24-ruins' });
   });
   await scenario('r19-dye', async () => {
     const creature = async (type, name, extra = {}) => (await request('mob', { type, health: 100, name, ...extra })).notes['mob:' + name];
@@ -2937,6 +3053,8 @@ async function restart() {
   .finally(async () => {
     const failed = results.filter(r => !r.passed); fs.writeFileSync(path.join(root, `client-${phase}.json`), JSON.stringify({ passed: failed.length === 0, checks: results.length, failed: failed.map(r => r.id), results }, null, 2));
     fs.writeFileSync(path.join(root, `look-${phase}.json`), JSON.stringify({ items: [...seenLooks.items.values()], chat: [...seenLooks.chat.values()], actionbar: [...seenLooks.actionbar.values()], bossbar: [...seenLooks.bossbar.values()] }, null, 1));
+    // Added 2026-12-30: which blocks far off the lane the first player's game was told of. No check reads it; it says what else goes on in the world while they run.
+    fs.writeFileSync(path.join(root, `elsewhere-${phase}.json`), JSON.stringify(A.blocks.filter(b => b.y !== null && (b.y < 40 || Math.abs(b.z) > 40 || b.x < -40 || b.x > 80)).slice(-2000)));
     fs.writeFileSync(path.join(root, `said-${phase}.json`), JSON.stringify({ ...Object.fromEntries(FIGHTERS.map(f => [f.p.name, f.p.chat])), bar: [...A.bar, ...B.bar] }, null, 1)); console.log('SUMMARY', phase, results.length - failed.length + '/' + results.length, failed.map(r => r.id).join(' ')); process.exitCode = failed.length ? 1 : 0;
     for (const { p } of FIGHTERS) { clearInterval(p.loop); p.client?.end(); } setTimeout(() => process.exit(), 1500).unref();
   });

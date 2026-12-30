@@ -393,8 +393,8 @@ highest block; `LocalInheritancePool.prune` runs once a tick.
 
 ## 3d. Where the later verbs keep what they do (rounds 9 to 14, 2026-12-27)
 
-Section 3b describes round 6 and its counts are history. As of round 23 `Verbs` registers 51 verbs and
-`AbilityRegistry.starters()` has 59 programs; the status file has each round. Most verbs added after round 6 are in
+Section 3b describes round 6 and its counts are history. As of round 24 `Verbs` registers 54 verbs and
+`AbilityRegistry.starters()` has 62 programs; the status file has each round. Most verbs added after round 6 are in
 `abilities/verbs/MoreVerbs`. What they begin is kept by three classes, each written against a small `Server`
 interface of its own so that it is tested without a server, and each implemented by `Stage`, which is still the
 only class that touches the server for a verb:
@@ -506,6 +506,29 @@ Round 23 (court, skiff, pose):
 - **`Stage.letGo(Entity)` is what `seenAgain` calls for a player** who hung in the air at a crash. An overload of it that
   takes a `Player` takes that call over without a word; R23-29 is the check.
 - `Bonds.nearest` sorts and caps what `Stage` finds, so that unit tests hold which ones are taken.
+
+Round 24 (ghost, model, ruins; `ImageVerbs`, state in `Images`, its `Server` in `Stage.shownSmall`):
+
+- **What is shown is made of display entities,** not saved, invisible by default and shown viewer by viewer. A body
+  (`Mannequin`) was considered for the ghost and left: it weighs down pressure plates.
+- **A game shows a change of a display only from what it has seen before.** A piece is laid flat, and told to rise two
+  ticks later; laid and told in one tick it would simply be there.
+- **A player head in an `ItemDisplay`** hangs half a block below the entity, and looks back: the client turns every
+  shown item about once. `Stage.head` turns it again and `EYES` lifts it. Read in the client of 26.2
+  (`PlayerHeadSpecialRenderer`, `DisplayRenderer$ItemDisplayRenderer`, `items/player_head.json`).
+- **A game told the same change of a display twice makes it twice:** the delay is sent even when the shape is the same, and
+  the last move begins once more. `Images.stand` tells a figure only what is new.
+- **`SkullMeta.setPlayerProfile` asks Mojang** for whoever has no skin, at every use, with a stack trace in the log when
+  that fails. `Stage.headOf` sets the item's `PROFILE` component, which does not.
+- **No display shows a fluid or a barrier.** `Stage.top` puts ice and magma in place of the first and looks under the second.
+  What a slab, a carpet or powder snow lies on is not to be known from a model. The game's map of heights alone does not
+  do: it leaves out powder snow, thin snow, carpets and repeaters (`Stage.covers`).
+- **A block shown by its kind alone** is its default state: a wall is a post, a pane a stick. `Stage.whole` gives the block
+  it is made of.
+- **`Location.getWorld` throws once its world was unloaded.** What is kept for minutes keeps the world's number (`Images.Lost`).
+- `Images.keepers` samples ways only for holders whose abilities name `.do-ghost-` (`Stage.has`, which `recall` uses too).
+- `Images.lost` is fed by `BlockBreakEvent`, `EntityExplodeEvent` and `BlockExplodeEvent` at MONITOR, for everybody and all
+  the time: at most 256 entries a player, dropped when they leave. It skips `Questions.asked(event)`.
 
 Two rules that hold for all of them. A player whose movement the plugin changes is marked through
 `movement/Moved.mark` for as long as it lasts, and that is all an anticheat is ever told (`docs/protection.md`).

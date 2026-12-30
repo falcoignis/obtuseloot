@@ -79,9 +79,11 @@ public final class Stage implements Listener {
     /** And what changes a body's own measures: its weight, its reach. */
     private final Measures measures;
     public Measures measures() { return measures; }
+    /** And what is shown in small blocks and heads. */
+    private final Images images;
 
     private Stage(Plugin plugin) {
-        this.plugin = plugin; this.bonds = Bonds.start(server()); this.aloft = new Aloft(inTheAir()); this.measures = new Measures(measured());
+        this.plugin = plugin; this.bonds = Bonds.start(server()); this.aloft = new Aloft(inTheAir()); this.measures = new Measures(measured()); this.images = Images.start(shownSmall());
     }
     public static Stage start(Plugin plugin) {
         if (live != null) live.stop();
@@ -92,6 +94,7 @@ public final class Stage implements Listener {
     }
     public void stop() {
         bonds.stop();
+        images.stop();
         for (var viewing : new ArrayList<>(views.values())) end(viewing, true);
         for (var ride : new ArrayList<>(hitched.values())) alight(ride, true);
         rode.clear(); tunes.clear();
@@ -117,6 +120,7 @@ public final class Stage implements Listener {
         bonds.tick();
         aloft.tick();
         measures.tick();
+        images.tick();
         if (now % 10 == 0) auras();
         if (now % 20 == 0) effects();
     }
@@ -502,7 +506,7 @@ public final class Stage implements Listener {
     }
     /** Another world has its own rules for who flies there. */
     @EventHandler public void onWorldChanged(org.bukkit.event.player.PlayerChangedWorldEvent event) {
-        drop(event.getPlayer()); bonds.ended(event.getPlayer()); bonds.elsewhere(event.getPlayer()); bonds.sightEnded(event.getPlayer()); aloft.gone(event.getPlayer()); measures.ended(event.getPlayer());
+        drop(event.getPlayer()); bonds.ended(event.getPlayer()); bonds.elsewhere(event.getPlayer()); bonds.sightEnded(event.getPlayer()); aloft.gone(event.getPlayer()); measures.ended(event.getPlayer()); images.ended(event.getPlayer());
     }
 
     // ------------------------------------------------------------------ being thrown
@@ -692,6 +696,207 @@ public final class Stage implements Listener {
             @Override public boolean away(Player player) { return views.containsKey(player.getUniqueId()); }
             @Override public boolean down(Player player) { return Stage.this.down(player); }
             @Override public void owe(Player player, double fall, long ticks) { player.getPersistentDataContainer().set(SPARED, PersistentDataType.STRING, fall + ";" + ticks); }
+        };
+    }
+
+    // ------------------------------------------------------------------ shown in small blocks and heads
+
+    /** What was lost is known only for certain once every plugin has had its say. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockLost(org.bukkit.event.block.BlockBreakEvent event) {
+        if (obtuseloot.protection.Questions.asked(event)) return;
+        images.broke(event.getPlayer(), event.getBlock().getLocation(), event.getBlock().getBlockData());
+    }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlast(org.bukkit.event.entity.EntityExplodeEvent event) { if (destroys(event.getExplosionResult())) images.blast(event.getLocation(), event.blockList()); }
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockBlast(org.bukkit.event.block.BlockExplodeEvent event) { if (destroys(event.getExplosionResult())) images.blast(event.getBlock().getLocation(), event.blockList()); }
+    /** A gust of wind only rings the bells and swings the doors it meets. */
+    private static boolean destroys(org.bukkit.ExplosionResult result) { return result == org.bukkit.ExplosionResult.DESTROY || result == org.bukkit.ExplosionResult.DESTROY_WITH_DECAY; }
+
+    private record ImageLook(Particle particle, String shape, Sound sound, float pitch) { }
+    private static ImageLook look(Images.Cue cue) {
+        return switch (cue) {
+            case GHOST -> new ImageLook(Particle.SOUL, "ring", Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.4f);
+            case GHOST_OVER -> new ImageLook(Particle.SOUL, "halo", Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f);
+            case MODEL -> new ImageLook(Particle.END_ROD, "ring", Sound.ITEM_BOOK_PAGE_TURN, 0.8f);
+            case MODEL_OVER -> new ImageLook(Particle.POOF, "ring", Sound.ITEM_BOOK_PAGE_TURN, 0.6f);
+            case RUINS -> new ImageLook(Particle.END_ROD, "ring", Sound.BLOCK_DECORATED_POT_INSERT, 0.8f);
+            case RUINS_OVER -> new ImageLook(Particle.POOF, "ring", Sound.BLOCK_DECORATED_POT_INSERT_FAIL, 0.8f);
+            case MENDED -> new ImageLook(Particle.WAX_ON, "halo", Sound.BLOCK_NOTE_BLOCK_CHIME, 1.6f);
+        };
+    }
+    private static final org.bukkit.entity.Display.Brightness BRIGHT = new org.bukkit.entity.Display.Brightness(15, 15);
+    private static final org.bukkit.Color GHOSTLY = org.bukkit.Color.fromRGB(0xBFE9FF);
+    /** A head shown as an item reaches from half a block under where it is put up to there. So much higher, and its eyes are where a player's would be. */
+    private static final double EYES = 0.28;
+    private static org.bukkit.util.Transformation filling(Images.Box box) {
+        return new org.bukkit.util.Transformation(new org.joml.Vector3f((float) box.x(), (float) box.y(), (float) box.z()), new org.joml.Quaternionf(),
+                new org.joml.Vector3f((float) box.wide(), (float) box.tall(), (float) box.deep()), new org.joml.Quaternionf());
+    }
+    /** The game draws an item that is shown so turned about: a head would look back, and is turned again. */
+    private static org.bukkit.util.Transformation head(double x, double y, double z, double size, float yaw) {
+        return new org.bukkit.util.Transformation(new org.joml.Vector3f((float) x, (float) y, (float) z), new org.joml.Quaternionf().rotateY((float) (Math.PI - Math.toRadians(yaw))),
+                new org.joml.Vector3f((float) size), new org.joml.Quaternionf());
+    }
+    /**
+     * The profile is put on the item itself and not through its meta: that asks Mojang for the skin of whoever has none,
+     * every time and with a warning in the log, and whoever joined a server that does not ask Mojang has none.
+     */
+    private static ItemStack headOf(Player player) {
+        var head = new ItemStack(Material.PLAYER_HEAD);
+        head.setData(io.papermc.paper.datacomponent.DataComponentTypes.PROFILE, io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
+        return head;
+    }
+    /** Not saved, seen by nobody who is not shown it, and lit as by day. */
+    private static void plain(org.bukkit.entity.Display made) {
+        made.setPersistent(false); made.setVisibleByDefault(false); made.setInvulnerable(true); made.setGravity(false); made.setSilent(true);
+        made.setBrightness(BRIGHT);
+    }
+    private static <T extends Entity> T there(T made) {
+        if (made.isValid()) return made;
+        made.remove();
+        return null;
+    }
+    private static boolean awake(Location at) { return at.getWorld() != null && at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4); }
+    /** Water plants stand in water and nowhere else. */
+    private static final java.util.Set<Material> SEA = java.util.EnumSet.of(Material.WATER, Material.KELP, Material.KELP_PLANT, Material.SEAGRASS, Material.TALL_SEAGRASS, Material.BUBBLE_COLUMN);
+    /** How far down from the highest thing in a column its top is looked for: past barriers, grass, torches and the like. */
+    private static final int DOWN = 128;
+    /**
+     * The top of that column as a model shows it: the topmost block that covers what is under it, as a whole block of its
+     * kind, and never what it covers, which may be somebody's secret. No display shows water or lava, so ice and magma
+     * stand for them. Null where the world is asleep or there is no ground.
+     */
+    private static Images.Top top(World world, int x, int z) {
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return null;
+        int y = world.getHighestBlockYAt(x, z, org.bukkit.HeightMap.WORLD_SURFACE), least = Math.max(world.getMinHeight(), y - DOWN);
+        for (; y >= least; y--) {
+            var block = world.getBlockAt(x, y, z);
+            if (!covers(block)) continue;
+            var look = seen(block);
+            // Thin snow, a carpet or a plate is as high as what it lies on. A trapdoor under the top of its place is not.
+            var box = block.getBoundingBox();
+            boolean thin = box.getHeight() > 0 && box.getMaxY() - y < 0.5 && look != Material.BLUE_ICE;
+            // By its kind alone, so that neighbours that differ in nothing one could see are one piece.
+            return new Images.Top(thin ? y - 1 : y, look.createBlockData());
+        }
+        return null;
+    }
+    /** What stops one or holds water or lava, as the game's own map of heights has it, and what does not and still hides what is under it. Nobody sees a barrier, but the water in one. */
+    private static boolean covers(org.bukkit.block.Block block) {
+        var type = block.getType();
+        if (type.isAir()) return false;
+        if (type == Material.BARRIER) return soaked(block);
+        return block.isSolid() || block.isLiquid() || SEA.contains(type) || COVERS.contains(type) || type.name().endsWith("_CARPET") || soaked(block);
+    }
+    private static final java.util.Set<Material> COVERS = java.util.EnumSet.of(Material.POWDER_SNOW, Material.SNOW, Material.REPEATER, Material.COMPARATOR,
+            Material.SCAFFOLDING, Material.AZALEA, Material.FLOWERING_AZALEA);
+    private static boolean soaked(org.bukkit.block.Block block) { return block.getBlockData() instanceof org.bukkit.block.data.Waterlogged soaked && soaked.isWaterlogged(); }
+    private static Material seen(org.bukkit.block.Block block) {
+        var type = block.getType();
+        if (type == Material.LAVA) return Material.MAGMA_BLOCK;
+        if (type == Material.BARRIER) return Material.BLUE_ICE;
+        if (type.isOccluding() || org.bukkit.Tag.LEAVES.isTagged(type)) return type;
+        if (SEA.contains(type) || soaked(block)) return Material.BLUE_ICE;
+        // By its kind alone a wall is a post, two slabs are one, and eight layers of snow are one layer.
+        var whole = whole(type);
+        if (whole != null) return whole;
+        // Glass, farmland, a path, a chest: what nearly fills its place is shown as it is.
+        var box = block.getBoundingBox();
+        return Math.min(box.getWidthX(), box.getWidthZ()) > 0.85 && box.getHeight() > 0.85 ? type : Material.STONE;
+    }
+    private static final java.util.Map<Material, java.util.Optional<Material>> WHOLE = new java.util.EnumMap<>(Material.class);
+    /** The whole block that slabs, walls, panes, doors and the like are made of; null for what is not made of one. */
+    private static Material whole(Material part) {
+        return WHOLE.computeIfAbsent(part, kind -> {
+            switch (kind) {
+                case SNOW, POWDER_SNOW: return java.util.Optional.of(Material.SNOW_BLOCK);
+                case BAMBOO: return java.util.Optional.of(Material.BAMBOO_BLOCK);
+                case POINTED_DRIPSTONE: return java.util.Optional.of(Material.DRIPSTONE_BLOCK);
+                case PETRIFIED_OAK_SLAB: return java.util.Optional.of(Material.OAK_PLANKS);
+                default: break;
+            }
+            for (String end : List.of("_SLAB", "_STAIRS", "_WALL", "_FENCE", "_FENCE_GATE", "_CARPET", "_PANE", "_BARS", "_BED", "_TRAPDOOR", "_DOOR", "_PRESSURE_PLATE")) {
+                if (!kind.name().endsWith(end)) continue;
+                String of = kind.name().substring(0, kind.name().length() - end.length());
+                for (String name : List.of(of, of + "S", of + "_PLANKS", of + "_BLOCK", of + "_WOOL")) {
+                    var whole = Material.getMaterial(name);
+                    if (whole != null && whole.isBlock() && (whole.isOccluding() || end.equals("_PANE"))) return java.util.Optional.of(whole);
+                }
+                return java.util.Optional.of(Material.STONE);
+            }
+            return java.util.Optional.empty();
+        }).orElse(null);
+    }
+    private Images.Server shownSmall() {
+        return new Images.Server() {
+            @Override public void cue(Player source, Location at, Images.Cue cue, double tall) {
+                var look = look(cue);
+                // An image that goes because its block is back is seen by its holder alone, and so is that it goes.
+                var seen = cue == Images.Cue.MENDED ? List.of(source) : audience(source, at);
+                puff(seen, at, look.particle, Motion.points(look.shape, tall, now));
+                play(seen, at, look.sound, look.pitch);
+            }
+            @Override public void wisp(Player viewer, Location at) { puff(List.of(viewer), at, Particle.SOUL, List.of(new Vector(0, -0.6, 0), new Vector(0, -1.1, 0))); }
+            @Override public java.util.Collection<? extends Player> players() { return Bukkit.getOnlinePlayers(); }
+            @Override public java.util.Collection<Player> near(Player source, Location at) { return audience(source, at); }
+            @Override public boolean retraces(Player player) { return has(player, ".do-ghost-"); }
+            @Override public boolean away(Player player) { return views.containsKey(player.getUniqueId()); }
+            @Override public boolean open(Location at) {
+                if (!awake(at)) return false;
+                var block = at.getBlock();
+                return block.getType().isAir() || block.isReplaceable();
+            }
+            @Override public boolean solid(org.bukkit.block.data.BlockData look) { return look.getMaterial().isSolid() && look.getMaterial() != Material.BARRIER; }
+            @Override public boolean clear(Location at) {
+                if (!awake(at)) return false;
+                // A carpet, thin snow or a slab ends below it.
+                var block = at.getBlock();
+                return block.isPassable() || block.getBoundingBox().getMaxY() <= at.getY();
+            }
+            @Override public Entity ghost(Player of, Location eyes) {
+                return !awake(eyes) ? null : there(eyes.getWorld().spawn(eyes, ItemDisplay.class, made -> {
+                    plain(made);
+                    made.setItemStack(headOf(of));
+                    made.setTransformation(head(0, EYES, 0, 1, 0));
+                    made.setTeleportDuration(Images.EVERY);
+                    // A game that is told to draw things only near by would leave out the far end of the way.
+                    made.setViewRange(2);
+                    made.setGlowing(true); made.setGlowColorOverride(GHOSTLY);
+                }));
+            }
+            @Override public boolean glide(Entity ghost, Location eyes) { return ghost.isValid() && awake(eyes) && ghost.teleport(eyes); }
+            @Override public Images.Top[][] land(Location middle, int far) {
+                World world = middle.getWorld();
+                // Under a ceiling the top of the land is the ceiling.
+                if (world.hasCeiling()) return null;
+                var land = new Images.Top[Images.CELLS][Images.CELLS];
+                double step = 2.0 * far / Images.CELLS;
+                for (int x = 0; x < Images.CELLS; x++) for (int z = 0; z < Images.CELLS; z++)
+                    land[x][z] = top(world, (int) Math.floor(middle.getX() - far + (x + 0.5) * step), (int) Math.floor(middle.getZ() - far + (z + 0.5) * step));
+                return land;
+            }
+            @Override public Entity piece(Location at, org.bukkit.block.data.BlockData look, Images.Box box) {
+                // Turned as the world is, whichever way its holder looks, so that north on it is north.
+                var place = new Location(at.getWorld(), at.getX(), at.getY(), at.getZ());
+                return !awake(place) ? null : there(place.getWorld().spawn(place, org.bukkit.entity.BlockDisplay.class, made -> { plain(made); made.setBlock(look); made.setTransformation(filling(box)); }));
+            }
+            @Override public void shape(Entity piece, Images.Box box, int ticks) {
+                if (!(piece instanceof org.bukkit.entity.Display shown) || !shown.isValid()) return;
+                shown.setInterpolationDelay(0); shown.setInterpolationDuration(ticks); shown.setTransformation(filling(box));
+            }
+            @Override public Entity figure(Player of, Location at, double x, double y, double z, double size) {
+                var place = new Location(at.getWorld(), at.getX(), at.getY(), at.getZ());
+                return !awake(place) ? null : there(place.getWorld().spawn(place, ItemDisplay.class, made -> { plain(made); made.setItemStack(headOf(of)); made.setTransformation(head(x, y + size / 2, z, size, of.getYaw())); }));
+            }
+            @Override public void place(Entity figure, Player of, double x, double y, double z, double size, int ticks) {
+                if (!(figure instanceof org.bukkit.entity.Display shown) || !shown.isValid()) return;
+                shown.setInterpolationDelay(0); shown.setInterpolationDuration(ticks); shown.setTransformation(head(x, y + size / 2, z, size, of.getYaw()));
+            }
+            @Override public void show(Player viewer, Entity thing) { if (viewer.isOnline()) viewer.showEntity(plugin, thing); }
+            @Override public void hide(Player viewer, Entity thing) { if (viewer.isOnline()) viewer.hideEntity(plugin, thing); }
+            @Override public void remove(Entity thing) { thing.remove(); }
         };
     }
 
@@ -1339,6 +1544,7 @@ public final class Stage implements Listener {
         if (notice != null) notice.bar.removeAll();
         // Before the game saves them: a rider who leaves would take the mount along, and a carried creature would be dropped unseen.
         bonds.gone(player);
+        images.gone(player);
         digging.remove(player.getUniqueId());
         aloft.left(player, spared);
         borders.remove(player.getUniqueId());
@@ -1409,6 +1615,7 @@ public final class Stage implements Listener {
         drop(event.getEntity());
         bonds.ended(event.getEntity());
         aloft.gone(event.getEntity());
+        images.ended(event.getEntity());
     }
     /**
      * What ends only with a death that takes place. Another plugin may call a death off, as an arena does, and whoever
@@ -1593,6 +1800,18 @@ public final class Stage implements Listener {
         long stepped = (long) Math.ceil(wanted / step) * step;
         return (int) Math.min(Integer.MAX_VALUE, Math.max(own, stepped));
     }
+    /** Whether an ability on something the player has on does that act: its name as an ability is written, with what stands before and after it. */
+    private boolean has(Player player, String act) {
+        var equipment = plugin instanceof obtuseloot.ObtuseLoot own ? own.getEquipmentAbilities() : null;
+        var worn = equipment == null ? null : equipment.equipped(player.getUniqueId());
+        if (worn == null) return false;
+        for (var binding : worn.values()) {
+            var abilities = binding.artifact().getAbilities();
+            if (abilities == null) continue;
+            for (var entry : abilities.entries()) if (entry.effectPattern() != null && entry.effectPattern().contains(act)) return true;
+        }
+        return false;
+    }
     /** No line is drawn with more particles than this. */
     private static final int LINE = 48;
     private Bonds.Server server() {
@@ -1614,17 +1833,7 @@ public final class Stage implements Listener {
             @Override public void spark(Player source, Location at) { puff(audience(source, at), at, Particle.END_ROD, List.of(new Vector())); }
             @Override public java.util.Collection<Player> near(Player source, Location at) { return audience(source, at); }
             @Override public java.util.Collection<? extends Player> players() { return Bukkit.getOnlinePlayers(); }
-            @Override public boolean remembers(Player player) {
-                var equipment = plugin instanceof obtuseloot.ObtuseLoot own ? own.getEquipmentAbilities() : null;
-                var worn = equipment == null ? null : equipment.equipped(player.getUniqueId());
-                if (worn == null) return false;
-                for (var binding : worn.values()) {
-                    var abilities = binding.artifact().getAbilities();
-                    if (abilities == null) continue;
-                    for (var entry : abilities.entries()) if (entry.effectPattern() != null && entry.effectPattern().contains(".do-recall-")) return true;
-                }
-                return false;
-            }
+            @Override public boolean remembers(Player player) { return has(player, ".do-recall-"); }
             @Override public LivingEntity likeness(Player of, Location at) { return loaded(at) ? Stage.this.likeness(of, at) : null; }
             @Override public boolean put(Player player, Location spot) { return Stage.this.put(player, spot); }
             private static boolean loaded(Location at) { return at.getWorld() != null && at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4); }

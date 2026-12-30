@@ -331,6 +331,7 @@ abilities:
     #                                        # verb_peal 60, verb_rest 100, verb_perch 40,
     #                                        # verb_keep 40, verb_stash 200, verb_trail 100,
     #                                        # verb_court 100, verb_skiff 100, verb_pose 40,
+    #                                        # verb_ghost 60, verb_model 100, verb_ruins 60,
     #                                        # verb_put 60, verb_slide 60, verb_reach 60, verb_guide 40, verb_tether 60,
     #                                        # verb_gather 60, verb_mimic 60, verb_view 100, verb_carry 100,
     #                                        # verb_lantern 100, verb_follow 100, verb_sky 100, verb_bounce 100,

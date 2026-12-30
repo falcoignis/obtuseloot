@@ -216,6 +216,8 @@ final class ModeledWorld implements AutoCloseable {
     }
     private static final class Spot {
         final int id; final Sort sort; final int x, z; int since = -1_000_000; boolean common;
+        /** Who took it last. */
+        UUID by;
         Spot(int id, Sort sort, int x, int z) { this.id = id; this.sort = sort; this.x = x; this.z = z; }
     }
     private final class Site {
@@ -776,7 +778,7 @@ final class ModeledWorld implements AutoCloseable {
             if (turn >= lookFrom) { var from = toldFrom.get(player.id + (marked ? Thing.MARKED : "") + before.id()); if (from != null) look("credit " + (led ? "led" : spot.common ? "in passing" : "other") + ": told " + Math.min(15, turn - from[0]) + " turns before; " + (from[1] <= 4 ? "within reach" : from[1] <= 10 ? "5 to 10 blocks away" : "farther") + " then"); }
             look(led ? "credit: led" + (marked ? " by a mark" : "") : "credit by coincidence: " + (marked ? "a mark on " : "") + (spot.common ? "a common block the holder uses in passing" : spot.sort == player.need ? "what the holder wanted and " + (player.leader != null ? "another item led them to" : "found without help") : "something else"));
         }
-        spot.since = turn;
+        spot.since = turn; spot.by = player.id;
         // They know what comes next while they are still at it, so what an item says about the thing in hand can help.
         if (terms.living && spot.sort == player.need) want(player);
         if (click) input(player, spot.sort.creature ? AbilityTrigger.ON_ENTITY_INSPECT : AbilityTrigger.ON_BLOCK_INSPECT, before);
@@ -1154,7 +1156,7 @@ final class ModeledWorld implements AutoCloseable {
      * {@code deeds-30} so many turns of what players do besides, whole before each and all in the same moment, and
      * {@code turns-3} so many whole turns as a run has them, two seconds each. {@code land} is a hard landing,
      * {@code down} the end of a float, if one has run out, {@code hurt} a point of harm, {@code dies} the end of them,
-     * {@code sneak} a sneak, {@code blow} a blow of theirs that strikes the creature, {@code struck} the occasion of one of its own and {@code miss} a shot of theirs
+     * {@code broke} takes them to something they broke a turn ago, {@code sneak} a sneak, {@code blow} a blow of theirs that strikes the creature, {@code struck} the occasion of one of its own and {@code miss} a shot of theirs
      * coming to rest. {@code slain} ends the creature,
      * {@code next} brings another after that, and {@code until-next} is deeds, with one blow to spare for this
      * creature, until another has come by itself. {@code bow} puts a bow in their hand. {@code on:ON_JUMP} changes the
@@ -1211,6 +1213,8 @@ final class ModeledWorld implements AutoCloseable {
                 seen.add(String.join(", ", did));
             }
             else if (step.equals("where")) seen.add("moved " + Math.hypot(player.x - began, player.z - began));
+            // Something they broke a turn ago, and they stand where it was.
+            else if (step.equals("broke")) { var spot = player.site.common.getFirst(); spot.since = turn - 1; spot.by = player.id; player.x = spot.x; player.z = spot.z; }
             else if (step.equals("hurt")) harm(player, 1);
             else if (step.equals("dies")) { harm(player, player.health); player.away = 0; meets(player, kind); }
             else if (step.equals("slain")) { player.foe = null; gone(player); }
@@ -1559,6 +1563,34 @@ final class ModeledWorld implements AutoCloseable {
             // Round 23 (2026-12-29). Nobody breeds animals here, there is no water to swim in and no armor stand stands
             // about: none of the three is done.
             case "court", "skiff", "pose" -> { return null; }
+            // Round 24 (2026-12-30). A ghost goes the holder's last way again where it led four blocks or more from
+            // where it began, for as long as they took, and not while one is on its way; what is remembered here is a
+            // place a turn, for sixteen seconds. A model of the land is set up on a click and stands until its time is
+            // up. Both are paid for and earn nothing here.
+            case "ghost" -> {
+                if (runs(player, name, tick)) return null;
+                var way = new ArrayList<double[]>(List.of(new double[] {player.x, player.z}));
+                for (double[] then : player.stood) {
+                    if (way.size() > skill.count("back", args) * 20 / TICKS || Math.hypot(then[0] - player.x, then[1] - player.z) > 48) break;
+                    way.add(then);
+                }
+                while (way.size() > 1 && Arrays.equals(way.getLast(), way.get(way.size() - 2))) way.removeLast();
+                while (way.size() > 1 && Arrays.equals(way.getFirst(), way.get(1))) way.removeFirst();
+                double[] began = way.getLast();
+                if (way.stream().allMatch(then -> Math.hypot(then[0] - began[0], then[1] - began[1]) < 4)) return null;
+                commit = lasts(player, name, whom, tick + (way.size() - 1L) * TICKS);
+            }
+            case "model" -> {
+                if (runs(player, name, tick)) return null;
+                commit = lasts(player, name, whom, tick + skill.count("lasts", args) * 20L);
+            }
+            // What the holder broke and has not grown back, for ten minutes, but not what they are breaking just now:
+            // on the server that still stands.
+            case "ruins" -> {
+                double wide = skill.count("wide", args);
+                if (runs(player, name, tick) || player.site.spots.stream().noneMatch(spot -> lost(player, spot, wide)) && player.site.common.stream().noneMatch(spot -> lost(player, spot, wide))) return null;
+                commit = lasts(player, name, whom, tick + skill.count("lasts", args) * 20L);
+            }
             // A way that is marked is not marked again until it has run out, and a death ends it, as the plugin has it.
             case "trail" -> {
                 if (tick < player.trailUntil) return null;
@@ -1924,6 +1956,11 @@ final class ModeledWorld implements AutoCloseable {
     // ------------------------------------------------------------------ terrain
 
     private static double distance(Player player, Spot spot) { return Math.hypot(player.x - spot.x, player.z - spot.z); }
+    /** Whether that player broke it, near where they are, and nothing stands there now. Crops are nothing solid. */
+    private boolean lost(Player player, Spot spot, double wide) {
+        return player.id.equals(spot.by) && !spot.sort.creature && !spot.sort.crop && !there(spot) && spot.since < turn && turn - spot.since < 12_000 / TICKS
+                && Math.hypot(spot.x - player.x, spot.z - player.z) <= wide;
+    }
     private boolean there(Spot spot) { return !spot.sort.property.isEmpty() || turn - spot.since >= (spot.common ? 10 : terms.regrowth); }
     private String value(Spot spot) {
         int last = spot.sort.values.size() - 1;

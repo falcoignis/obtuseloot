@@ -3277,3 +3277,113 @@ file of the play run on files lie 2,700 seconds (round 22's run: 2,552 by the sa
 The 493 are the 464 of round 22 and the 29 of this one (there is no R23-9). Nothing failed in these runs. A fifth
 review, of what the fourth had led to and of the two corrections above, found no fault in the plugin and three places
 where the documents said something untrue or left something out; they are put right.
+
+## Round 24 (R24-1 to R24-6 and R24-9 to R24-32; added 2026-12-30, before their first run)
+
+Three acts, `ghost`, `model` and `ruins` (`docs/abilities-that-act.md`), each made of the game's display entities. The
+probe lists every display in the world: what it shows, where, how it is shaped, whether the world would keep it, and
+which players may see it (`images`), and how tall each was when it came into the world (`births`). Whether a player's
+game was told of one, and how often that something about it has changed, is read from what that game was sent.
+
+| check | what it holds |
+| --- | --- |
+| R24-1 | whoever has stood still since they put the item on: a crouch sends no ghost and nothing is spent |
+| R24-2 | after ten blocks along the lane a crouch sends the holder's head, which the world would not keep, from where they set out to where they are, never backward and at the height of their eyes; then it is gone. The item rests, and nothing is said |
+| R24-3 | it takes between 28 and 60 ticks from the first look at it to the last, for a way that took forty; the holder's game was told of it and that it is gone, the other player's, beside the way, was never told; at least eight wisps are shown to the holder between x 1 and 8, which the rings at its start and end do not reach, and none to the other |
+| R24-4 | whoever was put twenty-five blocks further by the server has no way there: no ghost, nothing spent |
+| R24-5 | a holder who dies while it is on its way: it is gone within 0.3 seconds |
+| R24-6 | whoever is denied `obtuseloot.verb.ghost` has none and pays nothing |
+| R24-9 | (added after the first review) the holder stands still: for 1.2 seconds neither game is told anything more of the small head, which it was told of before |
+| R24-10 | a click on the ground: pieces that the world would not keep, all beside one place 1.9 blocks before the holder and 0.7 above their feet, turned as the world is; together they cover 1.6 by 1.6 blocks, none is taller than that; the item rests, nothing is said |
+| R24-11 | a gold wall three blocks high and two columns long is one piece of gold on it, in its place, three twentieths of a block higher than the lane's stone |
+| R24-12 | every piece came into the world lying flat, and two seconds later every one stands |
+| R24-13 | one head of the holder's stands in the middle, 0.18 blocks big; they walk four blocks and it is a fifth of a block further |
+| R24-14 | the other player's game has every piece and the head; from when the holder is hidden from that player it has none of them, and the holder's has all |
+| R24-15 | between 9.5 and 13.5 seconds after the click nothing of a ten-second model is left, for either game |
+| R24-16 | with a wall where it would stand there is none and nothing is spent; the wall away, the same click sets one up. Without the grass the lane hangs 124 blocks above the ground: the model is 1.6 blocks tall and no more. The holder walks nineteen blocks off, and it is gone long before its minute |
+| R24-17 | whoever is denied `obtuseloot.verb.model` has none and pays nothing |
+| R24-18 | (added after the first review) a wall one block thick right before the holder, who clicks on it, with the place behind it free: there is no model, and nothing is spent |
+| R24-19 | (added after the first review) a slab on a block of diamond is one column of planks, and a carpet on a block of emerald one of wool, each in its place and at its height; neither diamond nor emerald is on the model. (Added after the second:) powder snow over a hole is snow, as high as it lies; a fence joined on all four sides is planks and no post. (Added after the third:) a trapdoor level with the top of its block is a block high, and water in a barrier is water |
+| R24-20 | nothing broken: a crouch shows nothing and spends nothing |
+| R24-21 | the holder breaks dirt, a pillar that lies on its side and a poppy, the other player another block of dirt: shown are the dirt and the pillar the holder broke, where they stood, lying as it lay, half as big and in the middle of their place; the item rests, nothing is said |
+| R24-22 | the other player may not see them and was not told of them |
+| R24-23 | a block of another kind is set in one place: that image goes and the other stays; with the second it is over |
+| R24-24 | TNT beside a wall, with the holder eight blocks off: the images are of the wall and of the floor under it, at least one of each, no two in one place, each where there is air now |
+| R24-25 | the holder dies: the images are gone. Come back, with another such item, they are shown the same number again |
+| R24-26 | a blast made by nothing, at a glass wall where the cobblestone stood: glass is shown and no cobblestone |
+| R24-27 | whoever is denied `obtuseloot.verb.ruins` breaks a block and is shown nothing, and pays nothing |
+| R24-28 | (added after the first review) the holder leaves the server while two images stand: they are gone; come back, with both places still empty, nothing is shown and nothing is spent |
+| R24-29 | (added after the first review) the holder is put twenty-six blocks off: the images are gone |
+| R24-30 | (added after a look at natural land) the ground is a block higher from the next block on, and the holder clicks on it: the model stands a tenth of a block above that ground |
+| R24-31 | (added after the second review) a room two blocks high with a carpet: the model stands 0.7 above the holder's feet, as anywhere |
+| R24-32 | (added after the third review) half slabs hang over the place, a block above the holder's feet: there is no model, and nothing is spent |
+
+Before any of these had run, a reader found that some would have failed with a right plugin, and they were corrected:
+the blast's images were counted with those of the blocks broken before it, which are remembered (the holder now leaves
+the server between the two, which is R24-28), the images of R24-25 still stood in the two checks after it (the holder
+is now put out of their reach, R24-29), and the pieces of R24-12 had to be caught in the two ticks they lie flat.
+
+For the model, grass is laid about the lane as high as it, and taken away again. What a blast took is set back after it.
+That a display is drawn as its numbers say, that a head looks ahead and that any of it is good to look at is not shown
+by any of this. No model is asked for in the Nether.
+
+### 2026-12-30: the first runs
+
+- **The build after the first review** (`a00e504`, `play-yaml` kept as `r24-first-run-fix1`): 27 of 27 on their first
+  run, and 8 of 8 after a restart.
+- **Control on the build before it** (`72ef35b`, `r24-control-first`): R24-2, R24-3, R24-9, R24-18 and R24-19 fail, as
+  they have to. The server asked Mojang for a skin there four times and logged a fault each time, for which the kit
+  fails a run by itself; on the later builds it does not ask. R24-28 and R24-29 pass there: they hold what the documents
+  had left out, and no fault.
+- **Control on the build after the first review** (`r24-control-fix1`): R24-30 fails, as it has to. **The build after
+  it** (`eb0e351`, `r24-second-run-fix2`): 28 of 28.
+- **Control on that build** (`r24-control-fix2`): R24-19 with what was added to it, and R24-31, fail, as they have to.
+  **The build after the second review** (`515d580`, `r24-third-run-fix3`): 29 of 29, and 8 of 8 after a restart.
+- **Control on that build** (`r24-control-fix3`): R24-19 with what the third review added to it, and R24-32, fail, as
+  they have to. **The build after the third review** (`de12f18`, `r24-fourth-run-fix4`): 30 of 30, and 8 of 8 after a
+  restart.
+
+Outside the kit's own checks, a copy of it with a natural world asked for models at six places and three reaches each
+(`look24-…`). That is how R24-30 was found. The models were drawn from the server's data with the game's textures to
+see whether they can be read: hills, trees, shores and the holder's place can.
+
+### 2026-12-30: the whole kit on the final build of round 24, and three corrections to the script
+
+One build of the plugin (`de12f18`) in all of these. Checks from earlier rounds failed in three of the runs, each time by
+a mistake of the script or for want of a quiet world, and nothing in the plugin was changed for them. The runs they
+failed in were made again.
+
+| Run | First time | Again |
+|---|---|---|
+| play, files | 522 of 523 (R16-26), restart 8 of 8 | 523 of 523, restart 8 of 8 |
+| storage, files | passed | |
+| play, SQLite | 523 of 523, restart 8 of 8 | |
+| storage, SQLite | passed | |
+| play, MySQL | 522 of 523 (R23-3), restart 8 of 8 | 519 of 523 (R17-15, 39, 40, 49), restart 8 of 8; then 523 of 523, restart 8 of 8 |
+| storage, MySQL | passed | |
+| guards beside WorldGuard | 72 of 72, restart 8 of 8 | |
+| guards beside GriefPrevention | 69 of 69, restart 8 of 8 | |
+
+The 523 are the 493 of round 23 and the 30 of this one. The first two corrections were in both second runs, the third
+only in the last one on MySQL.
+
+- **R16-26, a look where no wall is:** the item did not rest, so nothing had begun, but the holder's game was told of one
+  changed block in that second, and the check counted every block of the world. It did not write down which, so what it
+  was is not known. Blocks do change by themselves there: in the second run on MySQL three did, 120 blocks below the
+  lane (grass that became dirt, a fire, and its end), and four in the third (grass that became dirt). The check counts
+  the blocks within sixteen of the holder now, where this window reaches six, and prints what else there was. It had been
+  widened to the whole world in round 16.
+- **R23-3, a cow that has just had young:** the plugin did as it should, but the cow stood 0.53 blocks from where the
+  script had set it, and the check allows half a block. Its calf was left beside it, and who stands in another's place is
+  pushed out of it. Tried three times each with that scenario alone: the calf left beside it, the cow was pushed 0.44
+  blocks every time (`r24-calf-left-beside-…`); the calf taken away, it stood where it was set (`r24-calf-taken-away-…`).
+  The calf is taken away now, before the click.
+- **R17-15, R17-39, R17-40 and R17-49, who is heard and who is not:** a wandering trader and its llamas had come to the
+  lane, as they do in any world, and walked about beside the sculk and the warden. The run wrote down what the warden was
+  offered to hear: a llama's steps first, and the holder's hurt a second and a half later, when a warden that has just
+  heard something hears nothing for two seconds. For the three with a sensor the run did not write down whose steps they
+  were. With a trader and two llamas put there on purpose (`r24-with-a-trader-put-there-…`) R17-40 failed in one of two
+  tries and all passed in the other; with none, all 32 of that scenario passed. The probe now sees to it that no trader,
+  patrol or phantom comes by itself, and that the weather does not turn.
+- From this round on the kit writes which blocks far off the lane the first player's game was told of
+  (`elsewhere-play.json`). No check reads it.

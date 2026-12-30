@@ -1851,6 +1851,144 @@ The whole kit on that build: 493 of 493 on files, SQLite and MySQL, storage pass
 WorldGuard and 69 of 69 beside GriefPrevention; the unit tier (1,325 run) and the slow tier (56 run) with no
 failure. The first whole run had two failures, both mistakes of the checks, which the kit's README tells of.
 
+## A ghost of one's own way, the land as a model, and what stood here (2026-12-30)
+
+Three acts that show something, made of the game's own displays: blocks and heads that nobody can touch, hit or stand
+on. Nothing has to be downloaded and nothing in the world changes. Each was first held against the 57 hand-made
+abilities and the 51 acts there were. The nearest are the way back (recall), which takes the holder along it, the
+marked way (trail), which is lights on the ground from now on, and the likeness (lure), which is a body creatures go
+for. None shows the holder's own past, the land, or what is no longer there.
+
+**ghost** (Pacemaker, boots, on a sneak). The holder's own head, faintly outlined, sets out from where they were 20
+seconds ago (5 to 30 in what evolves) and goes the way they went, as fast as they went it, looking where they looked.
+A wisp hangs where it passed. Only the holder sees it. It ends where they were when it was asked for. A race against
+oneself, a look at a jump one has just made, or the way through a cave gone over again.
+
+There has to have been a way: one that led four blocks from where it began, so that crouching, jumping or shuffling on
+one spot is none, and none where the holder was put somewhere, by a pearl, a portal or anybody's hand (further than 16
+blocks in a fifth of a second). Standing still at either end is left out, as is whatever lies further than 48 blocks
+from where they are, and the time in which an item had them look from
+elsewhere. While one ghost is on its way no other sets out. Where there is no way, nothing is spent. The way is kept
+only for those who have such an ability on.
+
+**model** (World in Miniature, on a click on a block, never unasked). The land within 32 blocks of the holder (16 to
+64) stands before them as a small model, a block and a half wide and as high as a table, for 20 seconds (10 to 60). It
+rises from the middle outward and sinks again. Whoever is near sees it, and on it the holder's own small head, which
+goes where they go and looks where they look. North on it is north. It has 16 columns each way, each of the topmost
+block there, and the heights keep their proportion unless a tower would make the model taller than it is wide. The
+game cannot show water or lava this way, so blue ice and magma stand for them; what lies under snow is snow.
+
+It shows what a bird would see and only land the server has awake. A slab, stairs, a wall, a fence, a door or a carpet
+on top is shown as a whole block of what it is made of, and never what it lies on, nor what is under powder snow. Left
+out are plants (but not leaves, bamboo, cactus and azaleas), cobwebs, rails, torches, pots, heads and other small
+things, much as the game's own map of heights leaves them out, and barriers, which nobody sees. Where the ground before
+the holder is a block higher than theirs, it stands on that. It is not set up where a wall stands before the holder,
+however thin, nor in the Nether, where the top of the land is the ceiling. It is taken away when the holder is 16 blocks
+off.
+
+**ruins** (Mason's Memory, a tool, on a click on a block). The blocks the holder broke, and those a blast took within 32
+blocks of them, show themselves where they stood, half as big, for 30 seconds (10 to 60) and within 8 blocks (3 to 12):
+the wall a creeper opened, or the pillar one took down and wants back, in the kinds it was made of and turned as it was.
+Only the holder sees them. Where a block is set there again, whichever it is, its image goes with a chime; when all are,
+it is over. They are left behind when the holder is 24 blocks from where they asked.
+
+The last 256 blocks are remembered, for ten minutes, until the holder leaves the server; a death makes nobody forget.
+Only what is solid counts: no flowers, torches or water. No more than 48 are shown at once, the nearest. Where nothing
+is missing, nothing is spent.
+
+The ring and the sound with which each begins and ends are for everybody within 32 blocks who may see the holder, as
+with the other acts. Only what is shown between is for some eyes and not for others.
+
+All three end when the holder dies, leaves or goes to another world, and when the plugin stops; none is saved with
+the world, so a server that is killed leaves none. Each has a permission of its own (`obtuseloot.verb.ghost`,
+`obtuseloot.verb.model`, `obtuseloot.verb.ruins`), which everybody has unless it is taken away, and a rest that a server
+may set (`verb_ghost`, `verb_model`, `verb_ruins`). No guard is asked: nothing in the world is changed.
+
+### Set by me, for the owner to change
+
+- The ghost is a head and no body. A body would have to be a creature of a kind, and that opens doors: it weighs
+  down pressure plates and trips wires.
+- The ghost and what stood here are for the holder's eyes alone; the model is for whoever is near.
+- A model is only ever asked for by a click, since it stands right before the holder's face.
+- The most displays all models and images on a server may be made of together: 2,048. Beyond that none is set up, and
+  nothing is spent.
+- The costs: ghost 60 ticks and five for every second it goes back, model 100 and five for every second it stands,
+  ruins 60 and two for every second.
+
+### Known limits
+
+- A model shows a column by its topmost block and by that block's kind alone: no slopes, no half blocks (stairs are
+  planks or bricks as high as a block; what has no whole block of its own, such as a lantern or a sign, is stone), and
+  between two columns up to eight blocks of land are not shown.
+- A picture that has begun goes on to its end though the item is put away or given to somebody else, at most a minute.
+- Under a barrier roof the land is looked for 128 blocks down and no further. If there is none, there is no model, and
+  nothing is spent.
+- Land that is not awake is left out: at 64 blocks on a server with a short view the edges may be missing.
+- A block that a piston, an enderman, fire or another plugin took away is not remembered, nor is one another player
+  broke.
+- A chest is shown closed and without what was in it. Which chest it was, and what it held, the plugin does not know.
+- The holder's head wears the skin the server knows. For a player it has none for (a server that does not ask Mojang)
+  the game shows one of its own, and nobody is asked for it.
+- The holder's head on the model stands at the edge once they are off the land it shows.
+- What any of it looks like on a real screen is not seen by me. That the heads look ahead and stand at the height of the
+  eyes is read in the game's own drawing code, not seen.
+
+### What the reviews and a look at natural land found
+
+Two reviews read the round before any of its checks ran, one the code against the game's, one the checks and the
+documents. Two more readers, one after the other, read what came of them. What they said of the game was read again in its own code, or tried
+on the server, before anything was changed.
+
+- **A model gave away what lay under things.** Under a slab or a chest the first full block was shown: diamonds under a
+  slab floor were diamonds on the model. After that was put right, powder snow over a pit still showed the pit's floor,
+  because the game's own map of heights leaves powder snow out. One rule decides now what hides what is under it; all
+  32,366 states of the game's blocks were put through a copy of it, and none the game counts as the top is missed but
+  the barrier, which is left out on purpose.
+- **A model stood behind a thin wall** the holder was right in front of, where only whoever was on the other side saw
+  it. The whole way to its place is looked at now.
+- **The small head on the model jerked.** Told twice where to go, a game makes the last move once more, twice a second
+  for as long as the holder stood still. It is told only what is new.
+- **A crouch counted as a way.** A few crouches or jumps on one spot made four blocks, and a head bobbed there. The way
+  is measured by the feet now, and by how far it led.
+- **What was broken in a world that is gone** (a dungeon made for one visit) would have failed every use for the next
+  ten minutes, and whatever else that click was for.
+- **Every head asked Mojang for a skin** if the holder had none, with a fault in the log when nobody answered. The first
+  run on natural land showed it, and the reader of the checks found it at the same time.
+- **Uphill there was no model.** One step of ground before the holder refused it, which on natural land is everywhere.
+  No check had it, since the kit's land is flat; it was found by asking for models at six places of a natural world. It
+  stands on the step now, and a carpet or a slab is no step.
+- Walls and fences joined on all four sides were thin posts on the model; barriers were columns of nothing; and the far
+  end of a ghost's way was not drawn for whoever has their game show things only near by.
+- What let a model stand over a carpet let it stand in a half slab that hung low over its place as well. The last reader
+  found that, before the whole kit had run.
+- **Three checks could not have passed with a right plugin,** and two might have failed now and then. They were corrected
+  before their first run.
+
+### Seen on a server
+
+On Purpur 26.2 with two protocol players (the kit's README has each check and each run). Every check was written
+before its first run. All 27 there were by then passed the first time; three more came from the look at natural land and
+the later readers. Eight checks fail on the builds before what they stand for was put right.
+
+- **The ghost:** after ten blocks along the lane a crouch sent the holder's head the same way in 42 ticks, for a walk of
+  forty, at the height of their eyes and never backward, with wisps behind it. The other player's game was told of
+  neither. There was none for whoever had stood still or had been put there by the server, and it was gone with its
+  holder's life.
+- **The model:** the lane, the grass about it and a gold wall stood before the holder in their places and at their
+  heights, in thirteen pieces that covered a block and six tenths each way. They came flat and rose. The holder's head on it
+  went where they went. Both players' games had it, until the holder was hidden from the other one. It was gone after
+  its ten seconds, and when the holder walked off. A cliff of 124 blocks was as tall as the model is wide.
+- **What stood here:** the dirt and the pillar the holder had broken showed themselves where they had stood, the pillar
+  on its side as it had lain; not the flower, and not what the other player broke. Each went when something stood there
+  again. After a blast of TNT, and one that nothing had made, the images were of the blocks it took, and a death made
+  nobody forget.
+- **Whoever is denied one of the three permissions** gets none of it and pays nothing.
+
+The whole kit was run on the final build: on files, SQLite and MySQL, and beside WorldGuard and GriefPrevention. Checks of
+earlier rounds failed in three of those runs, by mistakes of the script and because a wandering trader came by (the kit's
+README tells of each). With that corrected the runs were made again, and all 523 checks have passed in one run on files,
+in one on SQLite and in one on MySQL.
+
 ## What was checked where
 
 `server-tests/release-readiness` (D1 to D35) runs 41 of the 45 with two protocol players on Purpur 26.2. Arrow Recall,

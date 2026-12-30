@@ -4427,3 +4427,26 @@ health lost: a little higher, and not shown.
 **What it does not say.** Nothing of the other two worlds, of acts that do earn something here, of a seventh or a tenth
 such act, or of players. Each step adds its own, and six more could cost what these six did not; the usual twelve-seed
 run after a batch would show only a large change.
+
+### Round 24 adds three acts: all are done in the test world, and none earns anything there (2026-12-30)
+
+Round 24 adds `ghost`, `model` and `ruins`, so the grammar has 54 acts and 62 starters. Unlike those of round 23 they
+find something to do in the test world, and an item there pays for them (`ModeledWorld.verb`):
+
+- **A ghost** goes where the holder's way within its seconds led four blocks or more from where it began, takes as long
+  as they took, and none goes while one is on its way. A
+  place a turn is remembered there, for sixteen seconds, so a ghost of 20 or 30 seconds goes over sixteen.
+- **A model** stands from a click until its time is up. That a wall may be in its place, or the land under a ceiling, is
+  not there. Nor is it taken away when the holder walks off.
+- **Images of what stood here** need something within reach that the holder broke in the last ten minutes and that has
+  not grown back. What they are breaking just now does not count: on the server it still stands when the ability is
+  weighed. Crops are nothing solid. There are no blasts there. Images stay their full time there even where the thing
+  grows back meanwhile or the holder walks off, which on the server would end them.
+
+None of them changes anything for the holder there. That it is worth something to see one's own way, the land from
+above or a broken wall is not modelled, so an item that has one is no better for it in any measure, and has paid. I
+expect nothing of them but what the acts before them brought: that there are more acts to draw from that earn nothing
+there. They change what is drawn at a birth, so no run on this state gives the rows of one before it.
+
+"Pacemaker" is drawn for boots and "Mason's Memory" for tools; "World in Miniature" is given to any item that can ask,
+and its act is only ever done when asked for by a click.

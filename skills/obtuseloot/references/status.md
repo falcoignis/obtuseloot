@@ -1,5 +1,29 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-30: round 24: a ghost that goes one's own way again, the land as a small model, and images of blocks that were lost
+
+No tag. The one thing that waits on the owner is still the question about views (the seventeenth run's entry).
+
+- **What:** three acts that show something, made of the game's own displays, with nothing changed in the world. `ghost`
+  (starter "Pacemaker", boots, on a sneak): the holder's own head goes the way they went in the last 20 seconds, for
+  their eyes alone. `model` (starter "World in Miniature", on a click on a block): the land within 32 blocks as a model
+  that would stand on a table, with the holder's small head on it, for whoever is near. `ruins` (starter "Mason's
+  Memory", a tool, on a click on a block): the blocks the holder broke or a blast took, half as big, where they stood,
+  until they are set there again. 54 acts, 62 starters. In `Images` and `ImageVerbs`; described in
+  `docs/abilities-that-act.md`.
+- **How the heads stand** was read in the game's own drawing code (26.2) and not seen on a screen.
+- **Reviews:** two readers before the first server run, and two more of what came of them. What they and a look at natural
+  land found is told in `docs/abilities-that-act.md`; the gravest was that a model showed what lay under a slab, a chest
+  or powder snow.
+- **State:** quick tier 1,340 tests and slow tier 56, no failure. 30 server checks (R24), each written before its first
+  run, all pass; eight of them fail on the builds before what they stand for was put right.
+- **The whole kit on the final build:** play 523 of 523 on files, SQLite and MySQL, storage passed on all three, 72 of 72
+  beside WorldGuard, 69 of 69 beside GriefPrevention, 8 of 8 after each restart. It took a second run on files and a
+  second and third on MySQL: R16-26, R23-3 and four checks of round 17 had failed, by mistakes of the script and because a
+  wandering trader walked through the test. The script is corrected. Which block had changed in R16-26 is not known.
+- **For the owner to see:** nobody has looked at any of the three on a real screen. The models were drawn from the
+  server's data with the game's textures, and can be read.
+
 ## 2026-12-30: the nineteenth registered evolution run: the six newest acts are not shown to cost anything on 144 new seeds; acts go on being added
 
 No tag. The one thing that waits on the owner is still the question about views (the seventeenth run's entry).
