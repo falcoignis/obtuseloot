@@ -1,5 +1,32 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-30: the twentieth registered evolution run: the three newest acts are not shown to cost anything, but one row failed for the plugin as it runs, and a slow loss with more acts is asked about next
+
+No tag. Two things wait on the owner: the question about views (the seventeenth run's entry), and what to do about the
+failed row.
+
+- **What:** the run fixed in writing beforehand (`d4335ce`), made once on the state with 54 acts: seeds 2401 to 2412 in
+  three worlds with all arms, the long run on six of them, and 36 seeds with the three newest acts and without. 234 jobs,
+  all ended cleanly. Record in `docs/open-ended-evolution.md` ("The twentieth registered run"), data in
+  `docs/data/open-ended-evolution/registered-2026-12-30-twentieth/`.
+- **Rows 1 to 6:** with the aids all pass in the changing and the steady world; **in the living world row 3 fails:** the
+  plugin serves hardly more of the things that are new there than random parents do (0.26 against 0.22 for each 1,000
+  turns, +0.04 ± 0.07). Without the aids all pass in all three worlds. Row 7 passes in the long run in all three.
+- **Against the kit** with the aids: not behind, not behind, ahead (changing, living, steady).
+- **How bad the failed row is:** there was much to serve on those seeds (the hand-made kit served 79, the tracker 169, the
+  plugin 25, random parents 21), and all else that evolves did better on them (32 to 41). On 24 further seeds the same
+  state served nearly twice as much. More likely than not the lead is there and small; it is not known.
+- **The three newest acts,** 54 less 51: health lost -0.8 ± 1.7, trips led -0.25 ± 0.17, newcomers served -0.03 ± 0.06.
+  None is shown. By the rule fixed beforehand acts may go on being added.
+- **They do not, for now.** Over the thirteen registered runs in worlds with deeds, as the acts grew from 10 to 54, the
+  plugin's lead in serving newcomers and the safety it buys have shrunk in the living world. A step of three acts is too
+  small to show that. Much else changed between the runs, so it is no proof, and it is asked by itself.
+- **Checked** by two independent readers before it was committed: the figures held but for three rounding slips; the
+  first draft had put the failure down to the seeds too readily and left out most of what speaks against the plugin, and
+  a part of the next run would have ended in an error. All put right.
+- **Next:** the twenty-first registered run, fixed in the same document before it starts: 72 new seeds, all 54 acts
+  against the 17 by which a holder can gain something in the test world, and random parents in the living world.
+
 ## 2026-12-30: round 24: a ghost that goes one's own way again, the land as a small model, and images of blocks that were lost
 
 No tag. The one thing that waits on the owner is still the question about views (the seventeenth run's entry).
