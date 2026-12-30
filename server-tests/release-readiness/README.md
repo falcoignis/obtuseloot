@@ -3325,3 +3325,20 @@ is now put out of their reach, R24-29), and the pieces of R24-12 had to be caugh
 For the model, grass is laid about the lane as high as it, and taken away again. What a blast took is set back after it.
 That a display is drawn as its numbers say, that a head looks ahead and that any of it is good to look at is not shown
 by any of this. No model is asked for in the Nether.
+
+### 2026-12-30: the first runs
+
+- **The build after the first review** (`a00e504`, `play-yaml` kept as `r24-first-run-fix1`): 27 of 27 on their first
+  run, and 8 of 8 after a restart.
+- **Control on the build before it** (`72ef35b`, `r24-control-first`): R24-2, R24-3, R24-9, R24-18 and R24-19 fail, as
+  they have to. The server asked Mojang for a skin there four times and logged a fault each time, for which the kit
+  fails a run by itself; on the later builds it does not ask. R24-28 and R24-29 pass there: they hold what the documents
+  had left out, and no fault.
+- **Control on the build after the first review** (`r24-control-fix1`): R24-30 fails, as it has to. **The build after
+  it** (`eb0e351`, `r24-second-run-fix2`): 28 of 28.
+- **Control on that build** (`r24-control-fix2`): R24-19 with what was added to it, and R24-31, fail, as they have to.
+  **The build after the second review** (`515d580`, `r24-third-run-fix3`): 29 of 29, and 8 of 8 after a restart.
+
+Outside the kit's own checks, a copy of it with a natural world asked for models at six places and three reaches each
+(`look24-…`). That is how R24-30 was found. The models were drawn from the server's data with the game's textures to
+see whether they can be read: hills, trees, shores and the holder's place can.

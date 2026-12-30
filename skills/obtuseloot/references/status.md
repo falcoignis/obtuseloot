@@ -12,8 +12,13 @@ No tag. The one thing that waits on the owner is still the question about views 
   until they are set there again. 54 acts, 62 starters. In `Images` and `ImageVerbs`; described in
   `docs/abilities-that-act.md`.
 - **How the heads stand** was read in the game's own drawing code (26.2) and not seen on a screen.
-- **State:** unit tests and the test world's own tests pass. The server checks (R24) are written and marked so; reviews
-  and server runs are still to come.
+- **Reviews:** two readers before the first server run, a third of what came of them. What they and a look at natural
+  land found is told in `docs/abilities-that-act.md`; the gravest was that a model showed what lay under a slab, a chest
+  or powder snow.
+- **State:** quick tier 1,340 tests and slow tier 56, no failure. 29 server checks (R24), each written before its first
+  run, all pass; seven of them fail on the builds before what they stand for was put right.
+- **For the owner to see:** nobody has looked at any of the three on a real screen. The models were drawn from the
+  server's data with the game's textures, and can be read.
 
 ## 2026-12-30: the nineteenth registered evolution run: the six newest acts are not shown to cost anything on 144 new seeds; acts go on being added
 
