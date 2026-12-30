@@ -1563,20 +1563,22 @@ final class ModeledWorld implements AutoCloseable {
             // Round 23 (2026-12-29). Nobody breeds animals here, there is no water to swim in and no armor stand stands
             // about: none of the three is done.
             case "court", "skiff", "pose" -> { return null; }
-            // Round 24 (2026-12-30). A ghost goes the holder's last way again where they went four blocks or more in
-            // that time, and not while one is on its way; what is remembered here is a place a turn, for sixteen
-            // seconds. A model of the land is set up on a click and stands until its time is up. Both are paid for and
-            // earn nothing here.
+            // Round 24 (2026-12-30). A ghost goes the holder's last way again where it led four blocks or more from
+            // where it began, for as long as they took, and not while one is on its way; what is remembered here is a
+            // place a turn, for sixteen seconds. A model of the land is set up on a click and stands until its time is
+            // up. Both are paid for and earn nothing here.
             case "ghost" -> {
                 if (runs(player, name, tick)) return null;
-                double x = player.x, z = player.z, went = 0;
-                int back = 0;
+                var way = new ArrayList<double[]>(List.of(new double[] {player.x, player.z}));
                 for (double[] then : player.stood) {
-                    if (back++ >= skill.count("back", args) * 20 / TICKS || Math.hypot(then[0] - player.x, then[1] - player.z) > 48) break;
-                    went += Math.hypot(then[0] - x, then[1] - z); x = then[0]; z = then[1];
+                    if (way.size() > skill.count("back", args) * 20 / TICKS || Math.hypot(then[0] - player.x, then[1] - player.z) > 48) break;
+                    way.add(then);
                 }
-                if (went < 4) return null;
-                commit = lasts(player, name, whom, tick + skill.count("back", args) * 20L);
+                while (way.size() > 1 && Arrays.equals(way.getLast(), way.get(way.size() - 2))) way.removeLast();
+                while (way.size() > 1 && Arrays.equals(way.getFirst(), way.get(1))) way.removeFirst();
+                double[] began = way.getLast();
+                if (way.stream().allMatch(then -> Math.hypot(then[0] - began[0], then[1] - began[1]) < 4)) return null;
+                commit = lasts(player, name, whom, tick + (way.size() - 1L) * TICKS);
             }
             case "model" -> {
                 if (runs(player, name, tick)) return null;

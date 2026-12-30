@@ -356,6 +356,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 unrung = unseated = false; rung.clear(); mounts.clear(); // round 20
                 unkept = false; aged.clear(); // round 21
                 unloved = unsettled = unplaced = false; untouched.clear(); blows = 0; boarded.clear(); launched.clear(); loved.clear(); bred.clear(); toggled.clear(); // round 23
+                births.clear(); // round 24
                 platform(world, -6, 40); world.getEntitiesByClasses(Item.class, Cow.class).forEach(Entity::remove);
                 mobs.values().forEach(Entity::remove); mobs.clear(); world.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, true); world.setDifficulty(Difficulty.PEACEFUL);
                 for (var online : List.copyOf(Bukkit.getOnlinePlayers())) {
@@ -738,6 +739,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     }
     private final Map<String, Mob> mobs = new LinkedHashMap<>();
     private final Map<Location, org.bukkit.block.data.BlockData> scars = new LinkedHashMap<>(); // round 24
+    private final List<List<Object>> births = new ArrayList<>(); // round 24: what display came into the world, and how tall it was then
+    @EventHandler public void born(com.destroystokyo.paper.event.entity.EntityAddToWorldEvent event) { if (event.getEntity() instanceof org.bukkit.entity.Display shown) births.add(List.of(shown.getType().name(), shown.getTransformation().getScale().y())); }
     /** The border this probe gave a player, standing in for some other plugin's. */
     private final Map<java.util.UUID, org.bukkit.WorldBorder> foreign = new java.util.HashMap<>();
     private final Map<String, org.bukkit.entity.ArmorStand> stands = new LinkedHashMap<>();
@@ -1144,6 +1147,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             row.put("arms", stand.hasArms()); row.put("holds", stand.getEquipment().getItemInMainHand().getType().name()); row.put("marked", stand.getPersistentDataContainer().getKeys().stream().map(NamespacedKey::toString).sorted().toList()); poses.put(entry.getKey(), row); }
         result.put("poses", poses);
         // Round 24: everything that is shown and is no thing of the world's: what, where, how it is shaped, whether the world would keep it, and which players may see it.
+        result.put("births", List.copyOf(births));
         result.put("images", world.getEntitiesByClass(org.bukkit.entity.Display.class).stream().map(shown -> { var row = new LinkedHashMap<String, Object>(); var at = shown.getLocation(); var form = shown.getTransformation();
             row.put("id", shown.getEntityId()); row.put("kind", shown.getType().name());
             row.put("look", shown instanceof org.bukkit.entity.BlockDisplay block ? block.getBlock().getAsString() : shown instanceof org.bukkit.entity.ItemDisplay item ? item.getItemStack().getType().name() : "");

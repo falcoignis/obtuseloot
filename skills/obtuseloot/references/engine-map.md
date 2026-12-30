@@ -516,7 +516,13 @@ Round 24 (ghost, model, ruins; `ImageVerbs`, state in `Images`, its `Server` in 
 - **A player head in an `ItemDisplay`** hangs half a block below the entity, and looks back: the client turns every
   shown item about once. `Stage.head` turns it again and `EYES` lifts it. Read in the client of 26.2
   (`PlayerHeadSpecialRenderer`, `DisplayRenderer$ItemDisplayRenderer`, `items/player_head.json`).
-- **No display shows a fluid.** `Stage.top` puts ice and magma in their place.
+- **A game told the same change of a display twice makes it twice:** the delay is sent even when the shape is the same, and
+  the last move begins once more. `Images.stand` tells a figure only what is new.
+- **`SkullMeta.setPlayerProfile` asks Mojang** for whoever has no skin, at every use, with a stack trace in the log when
+  that fails. `Stage.headOf` sets the item's `PROFILE` component, which does not.
+- **No display shows a fluid or a barrier.** `Stage.top` puts ice and magma in place of the first and looks under the second.
+  It never looks under anything else: what a slab lies on is not to be known from a model.
+- **`Location.getWorld` throws once its world was unloaded.** What is kept for minutes keeps the world's number (`Images.Lost`).
 - `Images.keepers` samples ways only for holders whose abilities name `.do-ghost-` (`Stage.has`, which `recall` uses too).
 - `Images.lost` is fed by `BlockBreakEvent`, `EntityExplodeEvent` and `BlockExplodeEvent` at MONITOR, for everybody and all
   the time: at most 256 entries a player, dropped when they leave. It skips `Questions.asked(event)`.

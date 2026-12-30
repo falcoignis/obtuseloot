@@ -126,15 +126,17 @@ public final class Images {
 
     /** A place is kept this often, in ticks, and a ghost goes from one to the next in the same time. */
     public static final int EVERY = 4;
-    /** The longest a ghost goes back, in seconds; the least way worth one, in blocks; and how far off a way may begin. */
+    /** The longest a ghost goes back, in seconds; how far from where it sets out the way has to have led, in blocks; and how far off a way may begin. */
     public static final int LONGEST = 30;
     static final double SHORTEST = 4, SIGHT = 48;
     /** Whoever is this far from where they were within {@link #EVERY} ticks did not go there but was taken there. */
     static final double TAKEN = 16;
     private static final int KEPT = LONGEST * 20 / EVERY + 1;
     private final Set<Player> keepers = new LinkedHashSet<>();
-    /** Where the eyes of each keeper were, the oldest first. */
-    private final Map<UUID, ArrayDeque<Location>> ways = new HashMap<>();
+    /** Where somebody's eyes were, which is what a ghost shows, and where their feet were, which says whether they went anywhere: a crouch is no way. */
+    private record Step(Location eyes, Location feet) { }
+    /** Where each keeper was, the oldest first. */
+    private final Map<UUID, ArrayDeque<Step>> ways = new HashMap<>();
     /** Only the way of those who have an ability on that could use it is kept. */
     private void keepers() {
         keepers.clear();
@@ -146,36 +148,36 @@ public final class Images {
             if (!player.isOnline() || player.isDead()) { ways.remove(player.getUniqueId()); continue; }
             if (server.away(player)) continue;
             var way = ways.computeIfAbsent(player.getUniqueId(), first -> new ArrayDeque<>());
-            var here = player.getEyeLocation();
+            var here = player.getLocation();
             var last = way.peekLast();
             // From there on they are somebody who has just arrived: a ghost does not go through a portal or a pearl.
-            if (last != null && (!Objects.equals(last.getWorld(), here.getWorld()) || last.distanceSquared(here) > TAKEN * TAKEN)) way.clear();
-            way.addLast(here);
+            if (last != null && (!Objects.equals(last.feet.getWorld(), here.getWorld()) || last.feet.distanceSquared(here) > TAKEN * TAKEN)) way.clear();
+            way.addLast(new Step(player.getEyeLocation(), here));
             while (way.size() > KEPT) way.removeFirst();
         }
     }
     /**
      * Where the player's eyes were in the last so many seconds, the oldest first: from the moment they first moved to
-     * the last, and no more of it than began within sight of where they are. Empty when they have hardly gone anywhere.
+     * the last, and no more of it than began within sight of where they are. Empty when they were never {@link #SHORTEST}
+     * blocks from where that begins: crouching, jumping and shuffling on one spot are no way, and up a ladder is.
      */
     public List<Location> way(Player player, int seconds) {
         var kept = ways.get(player.getUniqueId());
         if (kept == null) return List.of();
-        var here = player.getEyeLocation();
-        var way = new ArrayDeque<Location>();
+        var here = player.getLocation();
+        var way = new ArrayDeque<Step>();
         for (var each = kept.descendingIterator(); each.hasNext() && way.size() <= seconds * 20 / EVERY;) {
             var then = each.next();
-            if (!Objects.equals(then.getWorld(), here.getWorld()) || then.distanceSquared(here) > SIGHT * SIGHT) break;
+            if (!Objects.equals(then.feet.getWorld(), here.getWorld()) || then.feet.distanceSquared(here) > SIGHT * SIGHT) break;
             way.addFirst(then);
         }
         var gone = new ArrayList<>(way);
         while (gone.size() > 1 && still(gone.get(0), gone.get(1))) gone.removeFirst();
         while (gone.size() > 1 && still(gone.get(gone.size() - 1), gone.get(gone.size() - 2))) gone.removeLast();
-        double far = 0;
-        for (int at = 1; at < gone.size(); at++) far += gone.get(at).distance(gone.get(at - 1));
-        return far < SHORTEST ? List.of() : List.copyOf(gone);
+        for (Step step : gone) if (step.feet.distanceSquared(gone.getFirst().feet) >= SHORTEST * SHORTEST) return gone.stream().map(Step::eyes).toList();
+        return List.of();
     }
-    private static boolean still(Location one, Location other) { return one.distanceSquared(other) < 0.01; }
+    private static boolean still(Step one, Step other) { return one.feet.distanceSquared(other.feet) < 0.01; }
 
     private static final class Ghost {
         final Player player; final List<Location> way; final Entity shown; final long began;
@@ -229,6 +231,8 @@ public final class Images {
         /** How many pieces have been laid, and how many of those have begun to rise. */
         int laid, risen;
         Entity figure;
+        /** Where the figure was last told to stand and to look. */
+        double x, y, z; float yaw;
         /** When what has sunk is taken away; -1 while it stands. */
         long over = -1;
         Picture(Player player, Location at, List<Part> parts, long until, double leaves, Cue ends, Land land) {
@@ -339,13 +343,17 @@ public final class Images {
         return new Model(boxes, looks, tall);
     }
     public boolean modelled(Player player) { return models.containsKey(player.getUniqueId()); }
-    /** Where a model would stand before the player: a step away, as high as a table. Null where something is in its place. */
+    /** Where a model would stand before the player: a step away, as high as a table. Null where something is in its place or between it and them, such as a wall they stand at. */
     public Location table(Player player) {
         if (!player.isOnline() || player.isDead()) return null;
         var here = player.getLocation();
         double yaw = Math.toRadians(here.getYaw());
-        var at = new Location(here.getWorld(), here.getX() - Math.sin(yaw) * 1.9, here.getY() + 0.7, here.getZ() + Math.cos(yaw) * 1.9);
-        return server.clear(at) && server.clear(at.clone().add(0, 1, 0)) ? at : null;
+        Location at = null;
+        for (double off : new double[] {0.4, 0.9, 1.4, 1.9}) {
+            at = new Location(here.getWorld(), here.getX() - Math.sin(yaw) * off, here.getY() + 0.7, here.getZ() + Math.cos(yaw) * off);
+            if (!server.clear(at) || !server.clear(at.clone().add(0, 1, 0))) return null;
+        }
+        return at;
     }
     /** The land around the player as far as {@code far} blocks each way; null where there is none to show, or no room on the server for another model. */
     public Top[][] land(Player player, int far) {
@@ -375,6 +383,10 @@ public final class Images {
         double x = (here.getX() - land.x) * WIDE / (2 * land.far), z = (here.getZ() - land.z) * WIDE / (2 * land.far), edge = WIDE / 2 - 0.001;
         x = Math.clamp(x, -edge, edge); z = Math.clamp(z, -edge, edge);
         double y = land.tall[(int) ((x + WIDE / 2) * CELLS / WIDE)][(int) ((z + WIDE / 2) * CELLS / WIDE)];
+        // Told the same again, a game begins its last move once more: the figure would jump back and go there again.
+        boolean there = picture.figure != null && x == picture.x && y == picture.y && z == picture.z && here.getYaw() == picture.yaw;
+        picture.x = x; picture.y = y; picture.z = z; picture.yaw = here.getYaw();
+        if (there) return;
         if (picture.figure != null) { server.place(picture.figure, picture.player, x, y, z, FIGURE, LOOKED_OVER); return; }
         picture.figure = server.figure(picture.player, picture.at, x, y, z, FIGURE);
         if (picture.figure != null) for (Player viewer : picture.seen) server.show(viewer, picture.figure);
@@ -382,15 +394,22 @@ public final class Images {
 
     // ------------------------------------------------------------------ what stood here
 
-    /** A block that is no more: where, what, and since when. */
-    public record Lost(Location at, BlockData was, long since) { }
+    /**
+     * A block that is no more: where, what, and since when. The world by its number: worlds come and go on some servers,
+     * and what is asked of a place in one that is gone fails.
+     */
+    public record Lost(UUID world, int x, int y, int z, BlockData was, long since) {
+        Location at(org.bukkit.World here) { return new Location(here, x, y, z); }
+        private double off(Location from) { return Math.hypot(Math.hypot(x + 0.5 - from.getX(), y + 0.5 - from.getY()), z + 0.5 - from.getZ()); }
+    }
+    private static Lost lost(Location at, BlockData was, long since) { return new Lost(at.getWorld().getUID(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), was, since); }
     /** So many are remembered for each player, for so long; a blast is seen from so far; and so many are shown at once. */
     static final int REMEMBERED = 256, FORGOTTEN = 12_000, BLAST_SEEN = 32, SHOWN = 48;
     /** How big what is shown of a block is, and how far from it its holder may go before it is taken away. */
     static final double IMAGE = 0.5, LEAVES = 24;
     private final Map<UUID, ArrayDeque<Lost>> lost = new HashMap<>();
     /** The player broke that block. */
-    public void broke(Player player, Location at, BlockData was) { if (server.solid(was)) lose(player, new Lost(at, was, now)); }
+    public void broke(Player player, Location at, BlockData was) { if (server.solid(was)) lose(player, lost(at, was, now)); }
     private void lose(Player player, Lost block) {
         var known = lost.computeIfAbsent(player.getUniqueId(), first -> new ArrayDeque<>());
         known.addLast(block);
@@ -405,7 +424,7 @@ public final class Images {
         for (Block block : blocks) {
             var was = block.getBlockData();
             if (!server.solid(was)) continue;
-            var one = new Lost(block.getLocation(), was, now);
+            var one = lost(block.getLocation(), was, now);
             for (Player player : near) lose(player, one);
         }
     }
@@ -415,26 +434,27 @@ public final class Images {
         if (known == null) return List.of();
         while (!known.isEmpty() && now - known.getFirst().since >= FORGOTTEN) known.removeFirst();
         var here = player.getLocation();
+        UUID world = here.getWorld().getUID();
         var places = new HashSet<Location>();
         var found = new ArrayList<Lost>();
         // The newest first: of two that stood in one place, the one that stood there last.
         for (var each = known.descendingIterator(); each.hasNext();) {
             var block = each.next();
-            if (!Objects.equals(block.at.getWorld(), here.getWorld()) || middle(block).distanceSquared(here) > wide * wide || !places.add(block.at) || !server.open(block.at)) continue;
-            found.add(block);
+            if (!block.world.equals(world) || block.off(here) > wide) continue;
+            var at = block.at(here.getWorld());
+            if (places.add(at) && server.open(at)) found.add(block);
         }
-        found.sort(java.util.Comparator.comparingDouble(block -> middle(block).distanceSquared(here)));
+        found.sort(java.util.Comparator.comparingDouble(block -> block.off(here)));
         var shown = found.size() > SHOWN ? List.copyOf(found.subList(0, SHOWN)) : List.copyOf(found);
         return room(shown.size()) ? shown : List.of();
     }
-    private static Location middle(Lost block) { return block.at.clone().add(0.5, 0.5, 0.5); }
     public boolean ruined(Player player) { return ruins.containsKey(player.getUniqueId()); }
     /** Small images of those blocks stand where they stood, for the player's eyes alone, until something stands there again. */
     public void ruins(Player player, List<Lost> blocks, long ticks) {
         if (ruined(player) || !player.isOnline() || player.isDead() || blocks.isEmpty()) return;
         double edge = (1 - IMAGE) / 2;
         var parts = new ArrayList<Part>();
-        for (var block : blocks) parts.add(new Part(block.at, new Box(edge, edge, edge, IMAGE, IMAGE, IMAGE), block.was));
+        for (var block : blocks) parts.add(new Part(block.at(player.getWorld()), new Box(edge, edge, edge, IMAGE, IMAGE, IMAGE), block.was));
         var picture = new Picture(player, player.getLocation(), parts, now + ticks, LEAVES, Cue.RUINS_OVER, null);
         picture.seen.add(player);
         ruins.put(player.getUniqueId(), picture);

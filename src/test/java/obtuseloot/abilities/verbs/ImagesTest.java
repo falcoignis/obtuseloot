@@ -40,14 +40,14 @@ class ImagesTest {
             }
         });
     }
-    private static World world(String name) { return fake(World.class, name, Map.of()); }
+    private static World world(String name) { var id = UUID.randomUUID(); return fake(World.class, name, Map.of("getUID", args -> id)); }
     private static BlockData look(String name) { return fake(BlockData.class, name, Map.of()); }
 
     private static final class Body {
-        World world; double x, y = 64, z; float yaw; boolean online = true, dead;
+        World world; double x, y = 64, z, eyes = 1.6; float yaw; boolean online = true, dead;
         final UUID id = UUID.randomUUID();
         final Player player = fake(Player.class, "Body", Map.of("getUniqueId", args -> id, "isOnline", args -> online, "isDead", args -> dead, "getHeight", args -> 1.8,
-                "getWorld", args -> world, "getLocation", args -> new Location(world, x, y, z, yaw, 0), "getEyeLocation", args -> new Location(world, x, y + 1.6, z, yaw, 0)));
+                "getWorld", args -> world, "getLocation", args -> new Location(world, x, y, z, yaw, 0), "getEyeLocation", args -> new Location(world, x, y + eyes, z, yaw, 0)));
         Body(World world) { this.world = world; }
         void at(double x, double z) { this.x = x; this.z = z; }
     }
@@ -65,7 +65,7 @@ class ImagesTest {
         final List<String> did = new ArrayList<>();
         final List<Shown> shown = new ArrayList<>();
         Images.Top[][] land; boolean refuses, asleep;
-        int wisps;
+        int wisps, placed;
         final Images images = Images.start(this);
         Body body() { var body = new Body(world); online.add(body.player); near.add(body.player); return body; }
         void ticks(int many) { for (int tick = 0; tick < many; tick++) images.tick(); }
@@ -92,7 +92,7 @@ class ImagesTest {
         @Override public Entity piece(Location at, BlockData look, Images.Box box) { return made("piece of " + look, at, box); }
         @Override public void shape(Entity piece, Images.Box box, int ticks) { of(piece).box = box; }
         @Override public Entity figure(Player of, Location at, double x, double y, double z, double size) { var made = made("figure", at, null); if (made != null) of(made).figure = new double[] {x, y, z}; return made; }
-        @Override public void place(Entity figure, Player of, double x, double y, double z, double size, int ticks) { of(figure).figure = new double[] {x, y, z}; }
+        @Override public void place(Entity figure, Player of, double x, double y, double z, double size, int ticks) { placed++; of(figure).figure = new double[] {x, y, z}; }
         @Override public void show(Player viewer, Entity thing) { assertTrue(of(thing).seen.add(viewer), "shown once"); }
         @Override public void hide(Player viewer, Entity thing) { assertTrue(of(thing).seen.remove(viewer), "hidden from who saw it"); }
         @Override public void remove(Entity thing) { of(thing).there = false; }
@@ -183,6 +183,22 @@ class ImagesTest {
         assertEquals(List.of(), small.images.way(body.player, 30), "taken off: forgotten");
     }
 
+    @Test void crouchingAndJumpingOnOneSpotAreNoWayAndALadderIs() {
+        var small = new Small();
+        var body = small.body();
+        small.retraces.add(body.player);
+        small.ticks(20);
+        for (int time = 0; time < 12; time++) { body.eyes = 1.27; small.ticks(4); body.eyes = 1.6; small.ticks(4); }
+        for (int time = 0; time < 12; time++) { body.y = 65.25; small.ticks(4); body.y = 64; small.ticks(4); }
+        for (int time = 0; time < 12; time++) { body.x = 1.5; small.ticks(4); body.x = 0; small.ticks(4); }
+        assertEquals(List.of(), small.images.way(body.player, 30), "up and down, and to and fro, is nowhere");
+        for (int step = 0; step < 10; step++) { body.y += 0.5; small.ticks(4); }
+        assertEquals(69 + 1.6, small.images.way(body.player, 30).getLast().getY(), 1e-9);
+        // What is seen is where the eyes were: a crouch on the way is gone over as a crouch.
+        for (int step = 0; step < 10; step++) { body.eyes = step == 5 ? 1.27 : 1.6; body.x += 0.5; small.ticks(4); }
+        assertEquals(1, small.images.way(body.player, 30).stream().filter(then -> Math.abs(then.getY() - 70.27) < 1e-9).count());
+    }
+
     @Test void aGhostEndsWithTheGroundUnderItWithItsHolderAndWithThePlugin() {
         for (String how : List.of("asleep", "taken", "ended", "gone", "stop", "refused")) {
             var small = new Small();
@@ -233,7 +249,7 @@ class ImagesTest {
                     if (midX < box.x() || midX > box.x() + box.wide() || midZ < box.z() || midZ > box.z() + box.deep()) continue;
                     over++;
                     assertSame(land[x][z].look(), model.looks().get(piece));
-                    assertEquals((land[x][z].y() - 60 + 2) * 0.05, box.tall(), 0.051, "a block is a twentieth where thirty-two are the width");
+                    assertEquals((land[x][z].y() - 60 + 2) * 0.05, box.tall(), 1e-9, "a block is a twentieth where thirty-two are the width");
                 }
                 assertEquals(land[x][z] == null ? 0 : 1, over);
             }
@@ -282,6 +298,9 @@ class ImagesTest {
         body.x = 8; small.ticks(10);
         assertEquals(8 * 0.025, figure.figure[0], 1e-9);
         assertTrue(figure.figure[1] > 0);
+        assertEquals(1, small.placed);
+        small.ticks(30); assertEquals(1, small.placed, "told the same again, a game would have it make its last move once more");
+        body.yaw = 90; small.ticks(10); assertEquals(2, small.placed, "a turn is told");
         // Somebody comes near and goes again.
         small.near.add(friend.player); small.ticks(10);
         assertTrue(small.there().stream().allMatch(one -> one.seen.equals(Set.of(body.player, friend.player))));
@@ -306,12 +325,18 @@ class ImagesTest {
         assertNull(act(model, body, AbilityTrigger.ON_BLOCK_INSPECT, Sense.Reach.ASKED, "32", "20"), "over nothing");
         BlockData grass = look("grass");
         small.land = land((x, z) -> new Images.Top(64 + x * N + z, grass));
-        for (int up = 64; up < 66; up++) {
-            var wall = new Location(small.world, 0, up, 1);
+        body.z = 0.05;
+        for (int up = 64; up < 66; up++) for (int off = 0; off < 2; off++) {
+            // The place itself, 1.95 along; and a wall right before them, with the place behind it free.
+            var wall = new Location(small.world, 0, up, off);
             small.filled.add(wall);
-            assertNull(act(model, body, AbilityTrigger.ON_BLOCK_INSPECT, Sense.Reach.ASKED, "32", "20"), "a wall is there");
+            assertNull(act(model, body, AbilityTrigger.ON_BLOCK_INSPECT, Sense.Reach.ASKED, "32", "20"), "a wall is there, or between");
             small.filled.clear();
         }
+        body.z = 0.5;
+        small.filled.add(new Location(small.world, 0, 64, 1));
+        assertNull(act(model, body, AbilityTrigger.ON_BLOCK_INSPECT, Sense.Reach.ASKED, "32", "20"), "a wall one block thick, and the place behind it is free");
+        small.filled.clear(); body.z = 0;
         for (int many = 0; many < Images.MOST / (N * N); many++) {
             var one = small.body();
             act(model, one, AbilityTrigger.ON_BLOCK_INSPECT, Sense.Reach.ASKED, "32", "60").commit().run();
@@ -419,11 +444,27 @@ class ImagesTest {
         assertEquals(Images.SHOWN, lost.size());
         assertTrue(small.images.lost(body.player, 3).size() < Images.SHOWN);
         double before = 0;
-        for (var one : lost) { double off = one.at().clone().add(0.5, 0.5, 0.5).distance(body.player.getLocation()); assertTrue(off >= before); before = off; }
-        assertTrue(lost.stream().noneMatch(one -> one.at().getBlockY() < 62), "the first fifty are forgotten");
+        for (var one : lost) { double off = one.at(small.world).add(0.5, 0.5, 0.5).distance(body.player.getLocation()); assertTrue(off >= before); before = off; }
+        assertTrue(lost.stream().noneMatch(one -> one.y() < 62), "the first fifty are forgotten");
     }
 
-    @Test void nothingIsAskedOfAGuardAndNothingIsForShowOnlyOrKeptUpByWearing() {
+    @Test void aBlockInAWorldThatIsGoneIsNoTrouble() {
+        var small = new Small();
+        var body = small.body();
+        var stone = look("stone");
+        // A place in a world that was unloaded fails when it is asked for its world: nothing may ask it.
+        var gone = new boolean[1];
+        var id = UUID.randomUUID();
+        var arena = fake(World.class, "arena", Map.of("getUID", args -> { if (gone[0]) throw new IllegalArgumentException("World unloaded"); return id; }));
+        body.world = arena; small.images.broke(body.player, new Location(arena, 1, 64, 0), stone);
+        assertEquals(1, small.images.lost(body.player, 8).size());
+        body.world = small.world; small.images.ended(body.player); gone[0] = true;
+        assertEquals(0, small.images.lost(body.player, 8).size());
+        small.images.broke(body.player, block(small, 2, 64, 0), stone);
+        assertEquals(1, small.images.lost(body.player, 8).size());
+    }
+
+    @Test void eachIsOneAtATimeAndNoneIsForShowOnlySpentOrKeptUpByWearing() {
         for (var verb : List.of(new ImageVerbs.Ghost(), new ImageVerbs.Model(), new ImageVerbs.Ruins())) {
             assertTrue(verb.once()); assertFalse(verb.skill().show()); assertFalse(verb.skill().keeps()); assertFalse(verb.skill().spends());
         }

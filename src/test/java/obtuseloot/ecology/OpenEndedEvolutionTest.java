@@ -486,8 +486,10 @@ class OpenEndedEvolutionTest {
             assertEquals(List.of("recall-15"), world.refused, "nor is there one from before what is remembered");
 
             // Round 24.
-            world.fight(SNEAK, "zombie", List.of("ghost-20", "walk-0", "walk-3", "ghost-20", "walk-1", "ghost-20", "ghost-20", "wait-400", "ghost-20"));
-            assertEquals(List.of("ghost-20", "ghost-20", "ghost-20"), world.refused, "a ghost needs a way of four blocks to go, and goes it before it is sent again");
+            world.fight(SNEAK, "zombie", List.of("ghost-20", "walk-0", "walk-3", "ghost-20", "walk-1", "ghost-20", "ghost-20", "wait-80", "ghost-20"));
+            assertEquals(List.of("ghost-20", "ghost-20", "ghost-20"), world.refused, "a ghost needs a way that led four blocks, and goes it, in the two turns it took, before it is sent again");
+            world.fight(SNEAK, "zombie", List.of("walk-3", "walk--3", "walk-3", "walk--3", "ghost-20"));
+            assertEquals(List.of("ghost-20"), world.refused, "to and fro is no way");
             world.fight(SNEAK, "zombie", List.of("walk-4", "walk-0", "walk-0", "ghost-5", "ghost-10"));
             assertEquals(List.of("ghost-5"), world.refused, "and the way has to lie within the seconds asked for");
             assertEquals(List.of("moved 4.0"), world.fight(SNEAK, "zombie", List.of("walk-4", "ghost-20", "where")), "it takes nobody along");

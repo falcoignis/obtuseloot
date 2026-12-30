@@ -1864,7 +1864,8 @@ seconds ago (5 to 30 in what evolves) and goes the way they went, as fast as the
 A wisp hangs where it passed. Only the holder sees it. It ends where they were when it was asked for. A race against
 oneself, a look at a jump one has just made, or the way through a cave gone over again.
 
-There has to have been a way: four blocks of it at least, and none where the holder was put somewhere, by a pearl, a
+There has to have been a way: one that led four blocks from where it began, so that crouching, jumping or shuffling on
+one spot is none, and none where the holder was put somewhere, by a pearl, a
 portal or anybody's hand (further than 16 blocks in a fifth of a second). Standing still at either end is left out, as
 is whatever lies further than 48 blocks from where they are, and the time in which an item had them look from
 elsewhere. While one ghost is on its way no other sets out. Where there is no way, nothing is spent. The way is kept
@@ -1877,19 +1878,23 @@ goes where they go and looks where they look. North on it is north. It has 16 co
 block there, and the heights keep their proportion unless a tower would make the model taller than it is wide. The
 game cannot show water or lava this way, so blue ice and magma stand for them; what lies under snow is snow.
 
-It shows what a bird would see, nothing under it, and only land the server has awake. It is not set up where a wall
-stands before the holder, nor in the Nether, where the top of the land is the ceiling. It is taken away when the holder is
-16 blocks off.
+It shows what a bird would see, nothing under it, and only land the server has awake. A slab, stairs, a wall, a fence
+or a carpet on top is shown as a whole block of what it is made of, and what it lies on is not shown. Barriers, which
+nobody sees, are looked through. It is not set up where a wall stands before the holder, however thin, nor in the
+Nether, where the top of the land is the ceiling. It is taken away when the holder is 16 blocks off.
 
 **ruins** (Mason's Memory, a tool, on a click on a block). The blocks the holder broke, and those a blast took within
 32 blocks of them, show themselves where they stood, half as big, for 30 seconds (10 to 60) and within 8 blocks (3 to
 12): the wall a creeper opened, or the pillar one took down and wants back, in the kinds it was made of and turned as
 it was. Only the holder sees them. Where a block is set there again, whichever it is, its image goes with a chime; when all are,
-it is over.
+it is over. They are left behind when the holder is 24 blocks from where they asked.
 
 The last 256 blocks are remembered, for ten minutes, until the holder leaves the server; a death makes nobody forget.
 Only what is solid counts: no flowers, torches or water. No more than 48 are shown at once, the nearest. Where nothing
 is missing, nothing is spent.
+
+The ring and the sound with which each begins and ends are for everybody within 32 blocks who may see the holder, as
+with the other acts. Only what is shown between is for some eyes and not for others.
 
 All three end when the holder dies, leaves or goes to another world, and when the plugin stops; none is saved with
 the world, so a server that is killed leaves none. Each has a permission of its own (`obtuseloot.verb.ghost`,
@@ -1909,14 +1914,15 @@ may set (`verb_ghost`, `verb_model`, `verb_ruins`). No guard is asked: nothing i
 
 ### Known limits
 
-- A model shows a column by its topmost block and by that block's kind alone: no slopes, no half blocks (a roof of
-  slabs is stone), and between two columns up to eight blocks of land are not shown.
+- A model shows a column by its topmost block and by that block's kind alone: no slopes, no half blocks
+  (stairs are planks or bricks as high as a block; what has no whole block of its own, such as a lantern, is stone), and between two columns up to eight blocks of land are not shown.
+- A picture that has begun goes on to its end though the item is put away or given to somebody else, at most a minute.
 - Land that is not awake is left out: at 64 blocks on a server with a short view the edges may be missing.
 - A block that a piston, an enderman, fire or another plugin took away is not remembered, nor is one another player
   broke.
 - A chest is shown closed and without what was in it. Which chest it was, and what it held, the plugin does not know.
-- The holder's head needs their skin, which their own game has. For a player the server does not know from Mojang the
-  game shows one of its own.
+- The holder's head wears the skin the server knows. For a player it has none for (a server that does not ask Mojang) the
+  game shows one of its own, and nobody is asked for it.
 - The holder's head on the model stands at the edge once they are off the land it shows.
 - What any of it looks like on a real screen is not seen by me. That the heads look ahead and stand at the height of the eyes is
   read in the game's own drawing code, not seen.
