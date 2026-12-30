@@ -4253,3 +4253,45 @@ view it began unasked. That would be something a player did, not a rule about vi
 where their arrow hangs stays, and the ability is passed on as now. The two other ways are to leave it as it is, or
 to let views begin only when asked for, which would take a whole kind of ability away from evolution and with it the
 bow that shows the view from its arrow. No option is chosen by whether it makes the two rows pass.
+
+### The eighteenth registered run: fixed before it starts (2026-12-30)
+
+**Why another run, and why this one.** In the seventeenth run the players of the plugin with its aids, which is how it
+runs, lost 7.3 ± 2.9 more health with 51 acts than with 48 (2.5 errors, all three worlds). The reading fixed for that
+run averages the arm with the aids and the one without, and by it nothing was shown. The figure was picked after the
+fact, and so was the one for newcomers served (-0.24 ± 0.08), so neither proves anything; but the first is about the
+plugin as it runs, and what it points at is the very thing the pairs were made to find: whether having more acts to
+draw from that earn nothing wears the plugin down. The way to know is to ask it once, beforehand, on new seeds, with
+more of them and across a longer stretch.
+
+**One run.** The plugin with its aids and no other arm; 24,000 turns; seeds 2101 to 2136, which nobody has used;
+`changing-doing`, `living-doing` and `steady-doing`; three states of the plugin on the same seeds: the code of
+`e74b8e7` (45 acts), of `8000715` (48) and of `dcc6b0e` (51), each with the test code of `dcc6b0e`. 324 jobs. Each seed
+once for each state, nothing repeated, nothing tuned. The states differ in whatever else was changed in the plugin
+between them, too; what is compared is the plugin then and now, not one act.
+
+**What decides, fixed here.** The 51-act state less the 45-act state in the last third, seed by seed, the worlds of a
+seed averaged first, so 36 differences. Three measures are named:
+
+1. **health lost** for each player in 1,000 turns;
+2. **trips led** for each player in 1,000 turns;
+3. **newcomers served** for each 1,000 turns (changing and living world only; the steady one has none).
+
+A change is **shown** if it is past **two and a half** times its error. (Three questions are asked at once; at that line
+chance alone answers yes to one of the three about one time in twenty.) Anything else is **not shown**.
+
+- **If more health lost, fewer trips led or fewer newcomers served is shown,** no more acts that earn nothing in this
+  test world are added until it is known why, and the batch now being prepared waits.
+- **If none is shown,** acts may go on being added. The change that would not have been seen, two and a half errors, is
+  given for each.
+- A change for the better is reported in the same way.
+
+**Printed and deciding nothing:** each world by itself; each of the two steps by itself (45 to 48, 48 to 51); deaths,
+the share of worn items with a proven deed, ways of doing, abilities in 100 trips, and new working shapes.
+
+No row is judged, nothing is compared with the kit, and the seventeenth run is not judged again by this one.
+
+**I expect** health lost a little higher with 51 acts, by 1 to 5, and not shown; trips led lower by up to 0.4, not
+shown; newcomers served lower by 0.05 to 0.2, the nearest to being shown. An error of about 1.6 for health lost.
+
+    # for each state: OpenEndedEvolutionTest.main(world, 24000, seed, "SELECTION") for seeds 2101 to 2136
