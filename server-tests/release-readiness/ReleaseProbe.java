@@ -453,7 +453,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "spawner-kill" -> world.getEntitiesByClass(Zombie.class).forEach(z -> z.setHealth(0));
             case "monster" -> { // came with a helmet, and picks up the boots and the new helmet beside it; the allay was given an axe
                 world.setDifficulty(Difficulty.EASY); world.getEntitiesByClass(Item.class).forEach(Entity::remove); var at = new Location(world, 4.5, 64, .5);
-                var zombie = world.spawn(at, Zombie.class, z -> { z.setAdult(); z.setAI(false); z.getEquipment().clear(); z.getEquipment().setHelmet(new ItemStack(Material.IRON_HELMET)); z.getEquipment().setHelmetDropChance(1); z.setCanPickupItems(true); });
+                var zombie = world.spawn(at, Zombie.class, z -> { z.setAdult(); z.setAI(false); z.getEquipment().clear(); z.getEquipment().setHelmet(new ItemStack(Material.IRON_HELMET)); z.getEquipment().setHelmetDropChance(1); z.setCanPickupItems(true); z.setShouldBurnInDay(false); }); // 2026-12-30: at noon the sun may wear its helmet first, and it then puts on the new one
                 for (var found : List.of(Material.IRON_BOOTS, Material.IRON_HELMET)) world.dropItem(at, new ItemStack(found)).setPickupDelay(0);
                 var allay = world.spawn(new Location(world, 5.5, 64, 2.5), Allay.class, a -> { a.setAI(false); a.getEquipment().setItemInMainHand(new ItemStack(Material.GOLDEN_AXE)); a.getEquipment().setItemInMainHandDropChance(0); }); monster = List.of(zombie, allay);
             }
@@ -574,7 +574,8 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "unstray" -> Bukkit.getWorlds().forEach(every -> every.getEntitiesByClass(org.bukkit.entity.Boat.class).forEach(Entity::remove));
             case "stray" -> world.spawn(new Location(world, Double.parseDouble(request.getProperty("x")), 64, .5), org.bukkit.entity.boat.OakBoat.class, boat -> { if (Boolean.parseBoolean(request.getProperty("marked")))
                 boat.getPersistentDataContainer().set(new org.bukkit.NamespacedKey("obtuseloot", "skiff"), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1); });
-            case "unstand" -> { stands.values().forEach(Entity::remove); stands.clear(); }
+            // 2026-12-30: looked for in the world. One made in an earlier scenario is another object once its chunk was unloaded and loaded again, and the first whole run left such a one in the lane.
+            case "unstand" -> { world.getEntitiesByClass(ArmorStand.class).stream().filter(stand -> !stand.getPersistentDataContainer().has(new NamespacedKey("obtuseloot", "dot"))).forEach(Entity::remove); stands.clear(); }
             case "arrange" -> { var stand = stands.get(request.getProperty("name"));
                 if (request.getProperty("bows") != null) stand.setHeadPose(new org.bukkit.util.EulerAngle(Math.toRadians(Double.parseDouble(request.getProperty("bows"))), 0, 0));
                 if (request.getProperty("holds") != null) stand.getEquipment().setItemInMainHand(new ItemStack(Material.valueOf(request.getProperty("holds")))); }

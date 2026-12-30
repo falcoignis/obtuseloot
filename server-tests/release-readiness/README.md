@@ -3240,3 +3240,18 @@ question that is put by event alone: R23-8 and R23-30.
   `b6a7d7d` with every other pose (`play-yaml-r23-control-pose-refused`), R23-13 on the build before the reviews
   (`play-yaml-r23-control-first3`).
 - **The build after it** (`play-yaml-r23-new3`): 30 of 30, and 8 of 8 after a restart.
+
+### 2026-12-30: two mistakes of the scripts, found by the first whole run
+
+The first whole run on YAML had 491 of 493 (`play-yaml-r23-final-1798592230`), and was stopped during the next to
+correct what had failed. Neither was the plugin's:
+
+- **R23-25:** the armour stand of R13-11 was still in the lane, and was posed. The stands made for the checks were taken
+  away by the objects they had been made as, and one is another object once its chunk was unloaded and loaded again. They
+  are looked for in the world now. With both players away for forty seconds before the scenario, R23-25 failed the same
+  way before the correction (`play-yaml-r23-control-stand-left`) and passes after it (`play-yaml-r23-corrected-lane`).
+- **M1, "own":** it had passed in the 82 earlier runs whose logs are kept. At noon the sun wears a zombie's helmet now
+  and then, and a zombie puts on an identical one that is less worn; if the sun is first, its own helmet ends up as
+  something it picked up, which is no artifact. With a helmet that is worn from the start the check failed the same way
+  (`play-yaml-r23-control-lane-and-sun`). The zombie of the check does not burn now. In the game this can happen, and the
+  helmet stays an ordinary one then.
