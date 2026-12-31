@@ -261,6 +261,19 @@ class FortunesTest {
             else assertTrue(fortunes.worth("on_jump: other view") > 0, "taken for part of the absence it seems spared: " + fortunes.tried());
         }
     }
+    /** Whoever dies while they look on lost all they had, as anybody who dies. */
+    @Test void whoeverDiesWhileAwayLostAllTheyHad() {
+        var fortunes = new Fortunes();
+        var random = new Random(9);
+        for (int occasion = 0; occasion < 600; occasion++) {
+            long tick = occasion * 400L;
+            boolean held = fortunes.holdsBack(trial(item(), "on_jump: other view"), "zombie", tick, WHOLE, 4, random);
+            if (held) { var after = new Fortunes.Standing(18 + random.nextInt(3), 20, 0, 0); fortunes.settle(tick + 100, holder -> after); }
+            else { fortunes.settle(tick + 1, holder -> WHOLE, holder -> true); fortunes.died(HOLDER); }
+        }
+        var health = fortunes.tried().stream().filter(one -> one.measure() == Fortunes.Measure.HEALTH).findFirst().orElseThrow();
+        assertTrue(health.better() < -1, health.toString());
+    }
     /** Neither better nor worse in health than chance alone would have it. */
     private static void showsNothing(Fortunes fortunes, String deed) {
         var health = fortunes.tried().stream().filter(one -> one.deed().equals(deed) && one.measure() == Fortunes.Measure.HEALTH).findFirst().orElseThrow();

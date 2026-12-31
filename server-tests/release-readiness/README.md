@@ -3437,4 +3437,5 @@ control on a build without it, where it must fail.
   counts: the plugin's own list still counts from the full health the player had at the crouch, not from what the blow
   left. Added after a review found that it was taken for part of the absence; run first as a control on the build
   before the fix. (Corrected 2026-12-31 after its first runs: it compared the health lost with the player's health
-  some time later, when a blow of one point had healed. The control failed on that reading too.)
+  some time later, when a blow of one point had healed. The control failed on that
+  reading too; on this one it reads 19 of 20, so the blow does cost health.)
