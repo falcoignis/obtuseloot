@@ -5474,3 +5474,36 @@ faults in how the time away was left out. One was mine from after the look and n
 A third was in the look itself: an occasion that bears a later tick than the view that follows from it was watched up to 30 ticks
 too long. All are mended in `2497ddd`, and the look is made again on that, on the same development seeds, with nothing else changed.
 The expectation stays as written, and I now expect it to fail again, for the reason given with the result.
+
+**Result of the second look** (run 52948735604, commit `eb9c2d7`, 144 jobs, all ended cleanly; the 72 jobs of the state before gave the
+same rows as in the first look). Third 3, 24 seeds; the error is over seeds.
+
+| After less before | changing | living | steady | all three |
+|---|---|---|---|---|
+| % of time in unasked views | -1.64 ± 0.81 | -1.28 ± 0.92 | +0.70 ± 1.28 | -0.74 ± 0.52, from 7.1 to 6.4 |
+| come upon alone | -0.03 ± 0.19 | +0.00 ± 0.06 | -0.09 ± 0.24 | -0.04 ± 0.10 |
+| trips led | +0.85 ± 0.26 | -0.05 ± 0.12 | -0.18 ± 0.45 | +0.21 ± 0.21 |
+| wants met | +0.82 ± 0.25 | -0.05 ± 0.11 | -0.27 ± 0.49 | +0.17 ± 0.21 |
+| health lost | +2.73 ± 1.99 | -2.26 ± 3.26 | +0.28 ± 3.55 | +0.25 ± 1.69 |
+| ways of doing among 100 | -1.26 ± 1.15 | -0.46 ± 0.81 | -0.21 ± 1.24 | -0.64 ± 0.60 |
+
+**The credit is gone.** At the end of the 72 runs before, 63 of 415 deeds that look from elsewhere were shown to help their holder's
+health. After, none of 370; four are shown to harm it (`deeds-that-look-from-elsewhere.txt`).
+
+**The time is not shown to go, so what I expected did not come true.** Not under 5 percent, no more come upon alone, no more health
+lost. That credit was wrong, but it is not what the views live on. Over all worlds nothing is shown to be better or worse. In the
+changing world trips led and wants met stand 3.3 errors higher; that is one world of three on used seeds, among dozens of
+comparisons, and nothing is claimed from it.
+
+**What they do live on is not settled.** Four seeds, two worlds, counted on the classes of the first look
+(`what-items-with-views-live-on.txt`, with its patch): most abilities with an unasked view also tell of something, and are
+paid when their holder deals with that thing, at about the rate of abilities that only tell (in the living world 0.9 against 1.4
+trips led and 24.5 against 16.2 credits in passing, for each 1,000 times one was counted as worn). The view comes along with the
+telling. Items with a view are 12 and 14 percent of those worn, with random parents 18 and 14; time in views is 4.3 and 2.6
+percent against 4.8 and 2.5, and differs up to eightfold from seed to seed. Four seeds do not overturn what eighteen runs
+showed on 2026-12-30, that the plugin's holders spend 3.6 points more of their time in views than those of random parents.
+
+**No registered run is made of this, and row 4 stays failed.** The plan was to ask row 4 in the living world anew once views earn less.
+Wants met there did not move (-0.05 ± 0.11), so a new run would only draw the same lot again. The change stays because the credit
+was wrong, not because anything got better by it. What an unasked view takes from its holder, time, is still measured by
+nothing in the trials; what now speaks against one is its holder crouching out, which only real players do.

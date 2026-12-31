@@ -1,0 +1,54 @@
+('changing-doing', 'neutral')
+   doing              worn  53.1%  credits per 1000 worn-samples: {'led': 0.8, 'in passing': 1.3, 'by chance': 0.3} proofs 0 worth 0.0
+   handmade           worn  26.7%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 0.0, 'by chance': 0.0} proofs 0 worth 0.0
+   telling            worn  12.2%  credits per 1000 worn-samples: {'led': 1.1, 'in passing': 0.9, 'by chance': 0.1} proofs 0 worth 0.0
+   view alone         worn   1.0%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 0.5, 'by chance': 0.5} proofs 0 worth 0.0
+   view and doing     worn   1.7%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 1.4, 'by chance': 0.2} proofs 0 worth 0.0
+   view and telling   worn   5.2%  credits per 1000 worn-samples: {'led': 2.0, 'in passing': 0.7, 'by chance': 0.5} proofs 0 worth 0.0
+   items with a view 81025 without 377627
+   {'born to a viewer with a view': 5128, 'born to a viewer without': 330, 'born to another with a view': 359, 'born to another without': 25056}
+('changing-doing', 'selection')
+   doing              worn  64.7%  credits per 1000 worn-samples: {'led': 10.6, 'in passing': 22.5, 'by chance': 4.1} proofs 3872 worth 201.523
+   handmade           worn  17.1%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 0.0, 'by chance': 0.0} proofs 0 worth 0.0
+   telling            worn  14.5%  credits per 1000 worn-samples: {'led': 7.7, 'in passing': 14.2, 'by chance': 1.4} proofs 0 worth 0.0
+   view alone         worn   0.3%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 0.0, 'by chance': 0.2} proofs 0 worth 0.0
+   view and doing     worn   0.5%  credits per 1000 worn-samples: {'led': 4.9, 'in passing': 27.0, 'by chance': 1.8} proofs 0 worth 0.0
+   view and telling   worn   2.9%  credits per 1000 worn-samples: {'led': 6.4, 'in passing': 15.2, 'by chance': 2.9} proofs 59 worth 5.803
+   items with a view 53680 without 405566
+   {'born to a viewer with a view': 3339, 'born to a viewer without': 186, 'born to another with a view': 308, 'born to another without': 26844}
+('living-doing', 'neutral')
+   doing              worn  55.3%  credits per 1000 worn-samples: {'led': 0.2, 'in passing': 0.9, 'by chance': 0.0} proofs 0 worth 0.0
+   handmade           worn  24.2%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 0.0, 'by chance': 0.0} proofs 0 worth 0.0
+   telling            worn  14.5%  credits per 1000 worn-samples: {'led': 0.2, 'in passing': 1.0, 'by chance': 0.0} proofs 0 worth 0.0
+   view alone         worn   0.7%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 3.4, 'by chance': 0.0} proofs 0 worth 0.0
+   view and doing     worn   1.8%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 0.7, 'by chance': 0.0} proofs 0 worth 0.0
+   view and telling   worn   3.6%  credits per 1000 worn-samples: {'led': 0.2, 'in passing': 1.3, 'by chance': 0.0} proofs 0 worth 0.0
+   items with a view 65995 without 390497
+   {'born to a viewer with a view': 4171, 'born to a viewer without': 289, 'born to another with a view': 348, 'born to another without': 25953}
+('living-doing', 'selection')
+   doing              worn  68.1%  credits per 1000 worn-samples: {'led': 1.6, 'in passing': 24.2, 'by chance': 0.7} proofs 15949 worth 2378.2
+   handmade           worn  13.4%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 0.0, 'by chance': 0.0} proofs 0 worth 0.0
+   telling            worn  14.1%  credits per 1000 worn-samples: {'led': 1.4, 'in passing': 16.2, 'by chance': 0.1} proofs 0 worth 0.0
+   view alone         worn   0.8%  credits per 1000 worn-samples: {'led': 0.0, 'in passing': 0.6, 'by chance': 0.0} proofs 0 worth 0.0
+   view and doing     worn   0.5%  credits per 1000 worn-samples: {'led': 0.8, 'in passing': 3.6, 'by chance': 0.2} proofs 423 worth 66.787
+   view and telling   worn   3.1%  credits per 1000 worn-samples: {'led': 0.9, 'in passing': 24.5, 'by chance': 0.4} proofs 396 worth 40.141
+   items with a view 65692 without 394178
+   {'born to a viewer with a view': 4162, 'born to a viewer without': 231, 'born to another with a view': 327, 'born to another without': 26091}
+
+each run, last third of time in unasked views, whole run of items worn
+changing-doing neutral 9001 unasked views 10.2% of the time, 24.2% of worn items have one
+changing-doing neutral 9002 unasked views 1.7% of the time, 12.0% of worn items have one
+changing-doing neutral 9003 unasked views 3.4% of the time, 20.0% of worn items have one
+changing-doing neutral 9004 unasked views 3.7% of the time, 14.5% of worn items have one
+changing-doing selection 9001 unasked views 1.2% of the time, 4.6% of worn items have one
+changing-doing selection 9002 unasked views 7.8% of the time, 20.2% of worn items have one
+changing-doing selection 9003 unasked views 5.4% of the time, 7.5% of worn items have one
+changing-doing selection 9004 unasked views 2.9% of the time, 14.4% of worn items have one
+living-doing neutral 9001 unasked views 3.2% of the time, 16.1% of worn items have one
+living-doing neutral 9002 unasked views 1.0% of the time, 15.0% of worn items have one
+living-doing neutral 9003 unasked views 0.8% of the time, 8.1% of worn items have one
+living-doing neutral 9004 unasked views 4.9% of the time, 18.5% of worn items have one
+living-doing selection 9001 unasked views 2.2% of the time, 23.5% of worn items have one
+living-doing selection 9002 unasked views 2.2% of the time, 8.9% of worn items have one
+living-doing selection 9003 unasked views 2.2% of the time, 8.7% of worn items have one
+living-doing selection 9004 unasked views 4.0% of the time, 16.0% of worn items have one
