@@ -2976,10 +2976,10 @@ async function play() {
     // Added after the review of 6115c0a: one ability of B's item only reads the mark that A's left on the ore, the next marks the ore anew, and only then is noted what the first found.
     await request('case', { role: 'r25-marks' }); await place(20.5, 24.5); await request('at', { x: 22, z: 0, data: 'minecraft:diamond_ore' }); await request('at', { x: 26, z: 0, data: 'minecraft:stone' });
     await request('sense', { item: 'first-marker', program: 'on_block_inspect tell target.remember' });
-    await request('sense', { player: B.name, item: 'both', program: 'on_block_inspect tell target/near:mark_of_diamond_ore[]:6.where;on_block_inspect tell target/near:diamond_ore[]:6.remember' }); await sleep(400);
+    await request('sense', { player: B.name, item: 'both', program: 'on_block_inspect holds 2 by clock tell target/near:mark_of_diamond_ore[]:6.where;on_block_inspect tell target/near:diamond_ore[]:6.remember' }); await sleep(400);
     await A.click(22, 64, 0); await settle('first-marker'); const from = B.chat.length; await B.click(26, 64, 0); await settle('both'); const heard = B.chat.slice(from).map(strip), marker = (await request('snapshot')).items['first-marker'].key;
     const thanks = async () => (await request('in-use')).notes.inUse[marker] || []; const early = await thanks(); await B.mine(22, 64, 0); const late = await thanks();
-    expect('R25-3:whoever-left-the-mark-that-was-read-is-thanked', heard.length === 2 && /mark of diamond ore 4 blocks west$/.test(heard[0]) && /diamond ore marked$/.test(heard[1]) && early.length === 0 && late.length === 1, { heard, early, late });
+    expect('R25-3:whoever-left-the-mark-that-was-read-is-thanked', heard.length === 2 && /mark of diamond ore 2 blocks west$/.test(heard[0]) && /diamond ore marked$/.test(heard[1]) && early.length === 0 && late.length === 1, { heard, early, late });
     await request('clear'); await request('case', { role: 'r25-nearby' });
   });
   await scenario('before-restart', async () => {

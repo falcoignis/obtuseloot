@@ -3408,7 +3408,9 @@ know what is in use around a place, and to know it after a restart.
 - R25-3, added after a review of the plugin (`6115c0a`) and first run on it as a control, where it must fail. One item
   marks an ore. An item of the second player has two abilities that answer the same click: the first tells where the mark
   is, the second marks the ore anew. When its holder then mines the ore, the item that had left the mark they were told of
-  is on record as having been of use.
+  is on record as having been of use. Two of the script's own mistakes were put right after its first run, on both builds:
+  the way is told from the holder and not from the block, and an item's second ability answers the same click only when the
+  first has charges of its own, because otherwise the whole item rests (`play-yaml-r25-3-…`).
 
 **Other checks stood here first and were replaced the same day,** before the plugin they belonged to was ever merged. A
 birth was also to lose and alter first what had been of no use to the parent's holder, for which the plugin noted which

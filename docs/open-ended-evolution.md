@@ -5210,7 +5210,8 @@ candidate, the same measures and the same lines. If it fails there is no third i
 **Changed after the trial and before the run.** This text first named `6115c0a`, and the trial on seed 221 was made with that.
 A reviewer then found that the patch left the rule in where the test world draws a birth again (the arms `small` and
 `frozen`, which decide nothing here), and that on a server an item could still go unthanked for its mark when another
-ability of the reader's item had marked the same block anew. Both are put right, what is done about a job that ends in an
+ability of the reader's item had marked the same block anew (which takes a first one with charges of its own, as the whole
+item rests otherwise). Both are put right, what is done about a job that ends in an
 error is said below, and the trial is made again. Nothing of the run itself had been started.
 
 **The run.** Each seed once for each state, nothing tuned; `changing-doing`, `living-doing` and `steady-doing`.
