@@ -5537,3 +5537,30 @@ had shown 885 against some 26,600, so one seed says little about the size).
 **I expect,** the rule against the same crouching ignored, over all worlds: at 1, views begun fewer by more than half; at 0.3, fewer, shown; at 0.1, not
 shown. Wants met more at 1, by less than half a want, and not shown at 0.3 and 0.1. Health lost not shown to change, as those who leave a view are
 in the game either way. Ways of doing not shown to change.
+
+**Result** (run 52977437972, commit `fa3d29b`; 504 jobs, all ended cleanly; with nobody crouching all 216 rows are the stored ones to the last digit;
+the main figures counted again from the raw output by separate code, with the same result; `reading.txt`). Third 3, 24 seeds, all three worlds, the
+rule against the same crouching ignored:
+
+| Share of the views crouched out of | 0.1 | 0.3 | all |
+|---|---|---|---|
+| views begun unasked, for each player in 1,000 turns | 13.3 to 6.1, **-54%** (4.8 errors) | 14.6 to 4.1, **-72%** (9.5) | 31.0 to 2.5, **-92%** (10.7) |
+| percent of the time they took | 6.4 to 3.4 (5.0) | 5.9 to 2.1 (8.1) | 3.1 to 0.3 (10.7) |
+| wants met | +0.43 ± 0.13 (3.2) | +0.72 ± 0.14 (5.2) | +0.65 ± 0.18 (3.7) |
+| trips led | +0.19 ± 0.14 | +0.23 ± 0.19 | +0.44 ± 0.24 |
+| health lost | +4.8 ± 2.6 (1.9) | +4.4 ± 3.2 (1.4) | +2.8 ± 2.3 (1.2) |
+| ways of doing among 100 | +0.5 ± 0.8 | -1.0 ± 0.6 | -0.3 ± 0.7 |
+
+**The rule works, and it takes little crouching.** Where players leave one such view in ten, half as many begin, and players meet 2 percent more of what they
+want; at three in ten 72 percent fewer begin and 3 percent more is met. So one crouch weighing as much as one plain use is not too little.
+
+**It very likely costs some safety.** At no share by itself is health lost shown to go up. Taken over the three shares together, which was not written down
+beforehand, it is +4.0 ± 1.5, 2.7 errors, some 5 percent. That is what one would expect: nothing strikes somebody who looks on from elsewhere, and
+without such views at all it was 11 percent more.
+
+**What I had expected, and got wrong.** At 0.1 I expected nothing to be shown: views are halved. Wants met I expected to be shown only where all views are
+left, and by less than half a want: they are shown at every share, and by more than half at two of them. The rest came as written.
+
+**What this does not say.** Used seeds, and many comparisons. How often real players crouch out is still not known. Here every player leaves the same share of
+them, drawn anew for each view. Should a few players leave every one and the others none, the abilities would live on with those who stay, which may be as it
+should, and the figures would be others. In the living world by itself wants met go up by 0.34 ± 0.13 at 0.1 and 0.27 ± 0.15 at 0.3, short of the three errors asked of one world.
