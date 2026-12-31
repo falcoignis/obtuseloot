@@ -3387,3 +3387,15 @@ only in the last one on MySQL.
   patrol or phantom comes by itself, and that the weather does not turn.
 - From this round on the kit writes which blocks far off the lane the first player's game was told of
   (`elsewhere-play.json`). No check reads it.
+
+## Round 25 (R25-1 to R25-3 and an addition to S3; added 2026-12-31, before their first run)
+
+A birth now loses and alters first what was of no use to the parent's holder, so the plugin has to know which part of
+an evolved ability was of use, and to know it after a restart.
+
+- S3, added: the 40 items' uses of evolved abilities are on record with a part, and those are identical after the restart.
+- R25-1. An ability that tells the time of day and where a poppy is leads its holder to the poppy. Before they pick it the
+  ability is known for nothing; afterwards for its second part alone.
+- R25-2. An ability that tells the time of day and tosses what is clicked is known for its second part alone once a cow was
+  clicked, and for nothing before.
+- R25-3. After the restart the ability of R25-2 is still known for that part and no other. (Only where R25-2 was run.)
