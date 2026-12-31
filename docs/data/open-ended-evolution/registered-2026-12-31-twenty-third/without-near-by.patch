@@ -1,0 +1,22 @@
+--- a/src/main/java/obtuseloot/ecology/LocalEcosystem.java
++++ b/src/main/java/obtuseloot/ecology/LocalEcosystem.java
+@@ -264,7 +264,7 @@
+             var inherited = new ArtifactGenome(seed, parent.getGenome().traits(), parent.getGenome().latentTraits(), parent.getGenome().activatedLatentTraits());
+             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
+             child.setGenome(mutation.mutate(inherited, 2));
+-            child.setAbilities(abilities.inherit(parent, child, once(() -> inUse(origin, resolved)), random));
++            child.setAbilities(abilities.inherit(parent, child, java.util.List::of, random));
+             parent.getExperience().forEach(child::addExperience);
+             child.setLatentLineage(parent.getLatentLineage());
+             child.setParentStorageKey(parent.getArtifactStorageKey());
+--- a/src/test/java/obtuseloot/ecology/ModeledWorld.java
++++ b/src/test/java/obtuseloot/ecology/ModeledWorld.java
+@@ -639,7 +639,7 @@
+         if (heredity == Heredity.TRACKER) item.setAbilities(tracker(item, parent < 0 ? null : everyone.get(parent)));
+         if (heredity == Heredity.KIT) item.setAbilities(kit(item, parent < 0 ? null : everyone.get(parent)));
+         if (parent >= 0 && ceiling != null) {
+-            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, () -> from.inUse(here, new HashMap<>()), random));
++            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, java.util.List::of, random));
+             if (!ceiling.fits(item.getAbilities())) { var limit = ceiling; item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.only(item.getAbilities(), entry -> limit.fits(entry.sense()))); }
+         }
+         var abilities = resolver.resolve(item, item.getItemReputation()).abilities();

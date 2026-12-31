@@ -87,7 +87,7 @@ public final class ServerSurroundings implements Surroundings {
     /**
      * The reach of an act on the holder themselves. Asked is a click the game had no use of its own for: one that
      * opened a door or placed a torch ({@code taken}) asked for that. An act that may be done to the holder on any
-     * occasion is done so, asked or not. The test world asks this same question, with no click ever taken.
+     * occasion is done so, asked or not. The test world asks this same question.
      */
     public static Sense.Reach own(java.util.Set<Sense.Reach> reaches, obtuseloot.abilities.AbilityTrigger on, boolean taken) {
         boolean asked = Sense.Reach.ASKED.on(on) && !taken;

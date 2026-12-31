@@ -22,7 +22,7 @@ final class ModeledWorldLook {
                 default -> ModeledWorld.Terms.changing(seed);
             };
             var terms = deeds ? plain.withDeeds() : plain;
-            try (var world = new ModeledWorld(terms, arm, new double[0])) {
+            try (var world = new ModeledWorld(terms, arm)) {
                 world.lookFrom = turns - turns / 3;
                 world.run(turns);
                 double per = world.players() * (turns / 3) / 1000.0;

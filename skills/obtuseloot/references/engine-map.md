@@ -200,12 +200,22 @@ and dated validation status; this is not proof of natural niche formation.
 
 ## 3a. Inherited abilities, senses and credit (2026-12-22)
 
-- **`AbilityInheritance.grow`** gives a child its parent's abilities. Each may be replaced, dropped or duplicated, or a new one
-  added, with the chance `AbilityInheritance.rate`: one such change per birth (`CHANGES`) shared over everything the item
-  holds, so the more its senses hold, the more rarely a whole ability changes. Each sense changes in one thing per birth on
-  average (`SENSE_CHANGES`, fourth round, 2026-12-23), however long it is. Both follow the parent's
-  `GenomeMutationEngine.amplitude`. The generator
+- **`AbilityInheritance.inherit`** gives a child its parent's abilities. A birth brings one change on average (`CHANGES`)
+  for everything the item holds together: whole abilities (lost, drawn anew, added) and the parts of its senses alike
+  (`AbilityInheritance.rate`), more or less by the parent's `GenomeMutationEngine.amplitude`. The generator
   above only serves items without a parent, so its diversity aids act on founders alone.
+- **What serves near by may be the new ability (since 2026-12-31).** Where a birth draws a whole new ability, the evolved
+  abilities that were of measured use around there are in the draw too, each once beside the base and starting abilities,
+  if the child can use them (`LocalInheritancePool.inUse`, `LocalEcosystem.inUse`, `AbilityInheritance.draw`). "Around
+  there" is what it is for parents: the same reach, window and kind of place, and only items as they are now. They come
+  as they are; what becomes of them is decided by use like anything else. The more is in use around a place, the
+  smaller the share of base and starting abilities in such a draw. Founders, whom nobody's use precedes, and the ability an
+  awakening adds are drawn as before. In the experiment the arm with random parents has as many in the draw as the
+  plugin had at that time, taken by lot from what is worn there; the hand-made kit has one ability and never draws a whole
+  one, so this gives it nothing. A second rule was tried beside it and taken out again: that a birth loses and alters
+  first what was of no use to the parent's holder, down to the parts of a sense. The two together cost more variety than
+  had been allowed beforehand (twenty-second registered run, `docs/open-ended-evolution.md`). This one by itself was asked
+  again on new seeds and stayed (twenty-third run); it costs 8.4 percent of the different ways of doing among 100 abilities.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
   input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by
   another, at any place; one that comes or takes another's place is as often fresh as it is a copy turned to something else
@@ -324,8 +334,12 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   `ON_PROJECTILE_APEX` (`Stage.watch` follows a rising shot and calls `ShotHighestEvent`), `ON_PROJECTILE_LAND` (a block
   was hit), `ON_PROJECTILE_HIT` (a shot struck a creature and the server let it hurt), `ON_JUMP`, `ON_CRAFT`, `ON_EAT`, `ON_BLOCK_BREAK`,
   `ON_SLAY`, `ON_BREED`, `ON_NOTICED`. A spear's jab arrives as an ordinary blow.
-- **Credit.** An act that changed something counts at once on any occasion the holder brought about
-  (`Sense.happens`). Shows count for nothing and cost nothing. What is kept while worn earns nothing.
+- **Credit.** An act of an evolved ability that changed something counts at once when the holder asked for it by a click
+  (`Sense.Report.asked`): on a click the game had no use of its own for whatever was done, on any other only what was
+  done to the clicked thing itself, not to the holder with regard to it (`Act.toward`). A base ability on a click counts
+  at once either way. Everything else counts when its holder goes on to deal with what it named; what is done on an
+  occasion that is no click counts besides when trials have shown that it helps.
+  Shows count for nothing and cost nothing. What is kept while worn earns nothing.
 - **Kinds of doing** (`ActionTarget.of(trigger, event)`, used by `LocalInheritancePool.record` for every measured
   ability, base ones included): a click or a broken block is filed under the block, as before; a blow, a kill, a
   breeding or a creature's notice under the creature's kind; harm taken under who or what did it (`zombie`, `fall`,

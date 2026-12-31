@@ -1,0 +1,466 @@
+diff --git a/src/main/java/obtuseloot/abilities/AbilityInheritance.java b/src/main/java/obtuseloot/abilities/AbilityInheritance.java
+index 3a08014..cbf329f 100644
+--- a/src/main/java/obtuseloot/abilities/AbilityInheritance.java
++++ b/src/main/java/obtuseloot/abilities/AbilityInheritance.java
+@@ -23,14 +23,40 @@ public final class AbilityInheritance {
+     public AbilityInheritance(AbilityRegistry registry) { this.registry = registry; }
+ 
+     /** The child's abilities, or null when the parent never had any. The child's genes must already be set. */
+-    public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) {
++    public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) { return inherit(parent, child, List.of(), random); }
++    /** {@code inUse}: the abilities that were of measured use around the birthplace lately. */
++    public StoredAbilities inherit(Artifact parent, Artifact child, List<StoredAbilities.Entry> inUse, RandomGenerator random) {
+         var inherited = parent.getAbilities();
+         if (inherited == null) return null;
+         double rate = rate(parent);
+-        var change = new SenseMutation(random, rate, experience(parent), inputs(child), skills(child, inherited));
++        var skills = skills(child, inherited);
++        var offered = skills;
++        if (obtuseloot.ecology.LocalEcosystem.USE_PARTS && !inUse.isEmpty()) {
++            var acts = new java.util.HashSet<String>();
++            for (var used : java.util.stream.Stream.concat(inUse.stream(), inherited.entries().stream()).toList()) {
++                if (used.sense() != null) for (var reading : used.sense().tell()) if (reading.act() != null) acts.add(reading.act());
++                acts.add(AbilityRegistry.Lender.name(used.id()));
++            }
++            offered = skills.stream().filter(skill -> acts.contains(skill.name())).toList();
++        }
++        nearby = obtuseloot.ecology.LocalEcosystem.USE_ABILITIES ? inUse : List.of();
++        var change = new SenseMutation(random, rate, experience(parent), inputs(child), skills, offered);
++        if (obtuseloot.ecology.LocalEcosystem.BORROW) change.nearby = inUse.stream().filter(used -> used.sense() != null && used.sense().input() != Sense.WORN)
++                .flatMap(used -> used.sense().tell().stream()).filter(reading -> !reading.property().equals(Sense.REMEMBER)).distinct().toList();
+         var entries = new ArrayList<StoredAbilities.Entry>();
++        var struck = new java.util.HashSet<String>();
++        if (obtuseloot.ecology.LocalEcosystem.SPARE_ALL) {
++            int hits = 0;
++            for (var entry : inherited.entries()) if (random.nextDouble() < rate) hits++;
++            var ids = new ArrayList<>(inherited.entries().stream().map(StoredAbilities.Entry::id).toList());
++            for (; hits > 0; hits--) {
++                var idle = ids.stream().filter(id -> !struck.contains(id) && served.getOrDefault(id, java.util.Set.of()).isEmpty()).toList();
++                var from = idle.isEmpty() ? ids.stream().filter(id -> !struck.contains(id)).toList() : idle;
++                struck.add(from.get(random.nextInt(from.size())));
++            }
++        }
+         for (var entry : inherited.entries()) {
+-            boolean altered = random.nextDouble() < rate;
++            boolean altered = obtuseloot.ecology.LocalEcosystem.SPARE_ALL ? struck.contains(entry.id()) : random.nextDouble() < rate;
+             if (altered && random.nextInt(3) == 0) continue;
+             var next = altered ? draw(child, entries, change, random) : usable(entry, child, change);
+             if (next != null) add(entries, next);
+@@ -43,6 +69,7 @@ public final class AbilityInheritance {
+             if (added != null) add(entries, added);
+         }
+         if (entries.isEmpty()) add(entries, draw(child, entries, change, random));
++        nearby = List.of();
+         return new StoredAbilities(inherited.profileId(), entries);
+     }
+ 
+@@ -94,11 +121,25 @@ public final class AbilityInheritance {
+ 
+     /** Null when the child cannot use it: a sense then listens to something else, any other ability is lost. */
+     private StoredAbilities.Entry usable(StoredAbilities.Entry entry, Artifact child, SenseMutation change) {
+-        if (entry.sense() != null) return sense(change.mutate(entry.sense()));
++        if (entry.sense() != null) return sense(change.mutate(entry.sense(), proven(obtuseloot.ecology.LocalEcosystem.SPARE_PARTS ? served.getOrDefault(entry.id(), java.util.Set.of()) : java.util.Set.of())));
+         var template = registry.templateById(entry.id());
+         return template == null || registry.templatesFor(child).contains(template) ? entry : null;
+     }
+ 
++    /** Look only: what the parent of the birth at hand has been of use for, by ability. */
++    public java.util.Map<String, java.util.Set<String>> served = java.util.Map.of();
++    private java.util.function.Predicate<Sense.Reading> proven(java.util.Set<String> served) {
++        if (served.isEmpty()) return reading -> false;
++        return reading -> {
++            if (reading.act() != null && served.contains("") && !registry.acts().show(reading)) return true;
++            for (var step : reading.of().steps()) if (step instanceof Sense.Nearest near) {
++                String name = near.kind().name();
++                if (served.contains(name.startsWith(Thing.MARK_OF) ? name.substring(Thing.MARK_OF.length()) : name)) return true;
++            }
++            return false;
++        };
++    }
++    private List<StoredAbilities.Entry> nearby = List.of();
+     private StoredAbilities.Entry draw(Artifact item, List<StoredAbilities.Entry> held, SenseMutation change, RandomGenerator random) {
+         var open = registry.templatesFor(item).stream()
+                 .filter(template -> template.id().equals(SenseEffect.ID) || held.stream().noneMatch(entry -> entry.id().equals(template.id()))).toList();
+@@ -108,6 +149,12 @@ public final class AbilityInheritance {
+         var starters = registry.templateById(SenseEffect.ID) == null ? List.<StoredAbilities.Entry>of() : registry.starters().stream()
+                 .filter(starter -> occasions.contains(starter.sense().input()) && starter.fits(item) && (asks || !asked(starter.sense())))
+                 .map(starter -> sense(starter.sense())).filter(starter -> held.stream().noneMatch(entry -> entry.id().equals(starter.id()))).toList();
++        if (!nearby.isEmpty()) {
++            var ids = new java.util.HashSet<String>(); starters.forEach(starter -> ids.add(starter.id())); held.forEach(entry -> ids.add(entry.id()));
++            var more = new ArrayList<>(starters);
++            for (var used : nearby) if (used.sense() != null && occasions.contains(used.sense().input()) && (asks || !asked(used.sense())) && ids.add(used.id())) more.add(used);
++            starters = more;
++        }
+         if (open.isEmpty() && starters.isEmpty()) return null;
+         int drawn = random.nextInt(open.size() + starters.size());
+         if (drawn >= open.size()) return starters.get(drawn - open.size());
+diff --git a/src/main/java/obtuseloot/abilities/AbilityRegistry.java b/src/main/java/obtuseloot/abilities/AbilityRegistry.java
+index b7ff62c..5f7f095 100644
+--- a/src/main/java/obtuseloot/abilities/AbilityRegistry.java
++++ b/src/main/java/obtuseloot/abilities/AbilityRegistry.java
+@@ -648,7 +648,15 @@ public class AbilityRegistry {
+             starter("Pacemaker", "on_sneak tell holder.do-ghost-20", obtuseloot.artifacts.EquipmentRole.BOOTS),
+             starter("World in Miniature", "on_block_inspect tell holder.do-model-32-20"),
+             starter("Mason's Memory", "on_block_inspect tell holder.do-ruins-8-30", obtuseloot.artifacts.EquipmentRole.TOOL));
+-    public List<Starter> starters() { return starters; }
++    /** LOOKING ONLY: the thirty-seven acts nobody gains by in the test world. */
++    public static final Set<String> IDLE = Set.of("size","show","sound","carry","tether","guide","gather","lantern","strew","sky","tune","flare","slide","reach","tint","window","stride","hush","bench",
++            "vantage","gauge","douse","soak","dye","camp","peal","rest","perch","keep","stash","trail","court","skiff","pose","ghost","model","ruins");
++    public static boolean idle(obtuseloot.abilities.sense.Sense sense) {
++        var acts = sense.tell().stream().filter(reading -> reading.act() != null).toList();
++        return acts.size() == sense.tell().size() && acts.stream().allMatch(reading -> IDLE.contains(reading.act()));
++    }
++    private static final boolean NO_IDLE_STARTERS = Boolean.getBoolean("look.noIdleStarters"), NO_IDLE_PARTS = Boolean.getBoolean("look.noIdleParts");
++    public List<Starter> starters() { return NO_IDLE_STARTERS ? starters.stream().filter(starter -> starter.sense().tell().stream().anyMatch(reading -> reading.act() == null || !IDLE.contains(reading.act()))).toList() : starters; }
+ 
+     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */
+     private Set<AbilityTrigger> occasions = Set.copyOf(obtuseloot.abilities.sense.SenseMutation.INPUTS);
+@@ -698,7 +706,7 @@ public class AbilityRegistry {
+                 else if (reading.act() != null && verbs.get(reading.act()) != null) skills.add(verbs.get(reading.act()).skill());
+             }
+         }
+-        if (verbsOffered) for (var verb : verbs.all()) skills.add(verb.skill());
++        if (verbsOffered) for (var verb : verbs.all()) if (!(NO_IDLE_PARTS && IDLE.contains(verb.name()))) skills.add(verb.skill());
+         return skills.stream().distinct().toList();
+     }
+     private boolean verbsOffered = true;
+diff --git a/src/main/java/obtuseloot/abilities/sense/Sense.java b/src/main/java/obtuseloot/abilities/sense/Sense.java
+index 81c262c..d5afe43 100644
+--- a/src/main/java/obtuseloot/abilities/sense/Sense.java
++++ b/src/main/java/obtuseloot/abilities/sense/Sense.java
+@@ -244,6 +244,15 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
+         public boolean did() { return acts.stream().anyMatch(act -> !act.show()); }
+         /** Nothing but show: it told nothing, marked nothing and changed nothing. */
+         public boolean showOnly() { return !acts.isEmpty() && !did() && text.isEmpty() && remember == null; }
++        /**
++         * Whether the holder asked for what was done, which is what counts at once. They ask by a click. One that the
++         * game had a use of its own for ({@code taken}: it opened a door, fed a cow) asked for that; it still says what
++         * the item is to deal with, so what was done to the clicked thing was asked for all the same, and what happened
++         * to the holder or anywhere else was not.
++         */
++        public boolean asked(AbilityTrigger on, boolean taken, Thing clicked) {
++            return click(on) && did() && (!taken || clicked != null && acts.stream().anyMatch(act -> !act.show() && act.at().id().equals(clicked.id())));
++        }
+     }
+ 
+     public Sense {
+diff --git a/src/main/java/obtuseloot/abilities/sense/SenseMutation.java b/src/main/java/obtuseloot/abilities/sense/SenseMutation.java
+index 0421f01..9db86cc 100644
+--- a/src/main/java/obtuseloot/abilities/sense/SenseMutation.java
++++ b/src/main/java/obtuseloot/abilities/sense/SenseMutation.java
+@@ -42,15 +42,18 @@ public final class SenseMutation {
+     private final List<Thing> experience;
+     private final List<AbilityTrigger> inputs;
+     private final List<Skill> skills;
++    /** Of those, the acts a new part may be; what an ability of the line does already it goes on doing. */
++    private final List<Skill> offered;
+ 
+     public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs) {
+         this(random, rate, experience, inputs, List.of());
+     }
+     /** {@code rate} is the chance of a change for each of the {@link #chances} a sense holds. */
+-    public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs, List<Skill> skills) {
++    public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs, List<Skill> skills) { this(random, rate, experience, inputs, skills, skills); }
++    public SenseMutation(RandomGenerator random, double rate, List<Thing> experience, List<AbilityTrigger> inputs, List<Skill> skills, List<Skill> offered) {
+         if (!(rate >= 0 && rate <= 1) || inputs.isEmpty()) throw new IllegalArgumentException("Invalid mutation");
+         this.random = random; this.rate = rate; this.experience = List.copyOf(experience); this.inputs = List.copyOf(inputs);
+-        this.skills = skills.stream().distinct().toList();
++        this.skills = skills.stream().distinct().toList(); this.offered = offered.stream().distinct().toList();
+     }
+ 
+     /** The simplest sense: one reading, no conditions. */
+@@ -97,6 +100,13 @@ public final class SenseMutation {
+         return change(parent, times);
+     }
+ 
++    /** Look only: whether a part has been of use to the parent's holder; one that has is lost or changed only when no other is there to be. */
++    private java.util.function.Predicate<Reading> proven = reading -> false;
++    public Sense mutate(Sense parent, java.util.function.Predicate<Reading> proven) { this.proven = proven; try { return mutate(parent); } finally { this.proven = reading -> false; } }
++    private int spot(List<Reading> tell) {
++        var free = java.util.stream.IntStream.range(0, tell.size()).filter(at -> !proven.test(tell.get(at))).toArray();
++        return free.length == 0 ? random.nextInt(tell.size()) : free[random.nextInt(free.length)];
++    }
+     /** The sense after that many changes. A change that cannot be made, as when the only reading would go, is drawn again. */
+     Sense change(Sense parent, int times) {
+         var input = inputs.contains(parent.input()) ? parent.input() : pick(inputs);
+@@ -111,15 +121,15 @@ public final class SenseMutation {
+                     var come = another(tell, tell.get(random.nextInt(tell.size())), origins);
+                     if (come != null) tell.add(random.nextInt(tell.size() + 1), come);
+                 }
+-                case 1 -> { if (tell.size() > 1) tell.remove(random.nextInt(tell.size())); else made = false; }
++                case 1 -> { if (tell.size() > 1) tell.remove(spot(tell)); else made = false; }
+                 case 2 -> {
+-                    int at = random.nextInt(tell.size());
+-                    var next = another(tell, tell.get(at), origins);
++                    int at = spot(tell);
++                    var next = like(tell.get(at), () -> another(tell, tell.get(at), origins));
+                     if (next != null) tell.set(at, next);
+                 }
+                 default -> {
+                     switch (random.nextInt(6)) {
+-                        case 0 -> { int at = random.nextInt(tell.size()); tell.set(at, vary(tell.get(at), origins)); }
++                        case 0 -> { int at = spot(tell); tell.set(at, vary(tell.get(at), origins)); }
+                         case 1 -> input = pick(inputs);
+                         case 5 -> { var next = vary(pace); if (next.equals(pace)) made = false; else pace = next; }
+                         case 2 -> { var added = condition(origins); if (added != null) when.add(added); else made = false; }
+@@ -279,7 +289,7 @@ public final class SenseMutation {
+         var skill = reading.act() == null ? null : skill(reading.act());
+         // What an act is done with changes as often as the act itself.
+         if (which == 1 && skill != null && !skill.dials().isEmpty() && random.nextBoolean()) return turned(reading, skill);
+-        if (which == 1) return new Reading(reading.of(), property(reading.of()));
++        if (which == 1) return like(reading, () -> !near().isEmpty() && random.nextBoolean() ? from(pick(near()), origins) : new Reading(reading.of(), property(reading.of())));
+         if (which == 2) steps.add(random.nextInt(steps.size() + 1), step());
+         else if (random.nextBoolean()) steps.set(which - 3, steps.get(which - 3) instanceof Nearest near ? vary(near) : step());
+         else steps.remove(which - 3);
+@@ -306,7 +316,15 @@ public final class SenseMutation {
+         return new Nearest(new Kind(near.kind().name(), state), near.range());
+     }
+ 
++    /** Look only: a changed part stays what it was, something told or something done; parts that come are drawn freely. */
++    public static final boolean KEEP = Boolean.getBoolean("look.keep");
++    private Boolean only;
++    private <T> T like(Reading was, java.util.function.Supplier<T> change) { if (KEEP) only = was.act() != null; try { return change.get(); } finally { only = null; } }
++    private List<Reading> near() { return only == null ? nearby : nearby.stream().filter(reading -> reading.act() != null == only).toList(); }
++    /** Look only: the readings of the abilities that were of measured use around the birthplace lately. */
++    public List<Reading> nearby = List.of();
+     private Reading reading(List<Origin> origins) {
++        if (!near().isEmpty() && random.nextBoolean()) return from(pick(near()), origins);
+         var steps = new ArrayList<Step>();
+         if (random.nextBoolean()) steps.add(step());
+         var place = new Place(pick(origins), steps);
+@@ -364,7 +382,10 @@ public final class SenseMutation {
+         var known = new ArrayList<>(EVERYWHERE);
+         for (var thing : experience) if (kind == null ? !thing.kind().equals(Thing.HOLDER) : thing.kind().equals(kind))
+             for (String property : thing.state().keySet()) if (!known.contains(property)) known.add(property);
+-        if (acts) for (var skill : skills) if (skill.at(place)) known.add(fresh(skill));
++        if (acts && only != Boolean.FALSE) {
++            if (only != null && offered.stream().anyMatch(skill -> skill.at(place))) known.clear();
++            for (var skill : offered) if (skill.at(place)) known.add(fresh(skill));
++        }
+         return pick(known);
+     }
+ 
+diff --git a/src/main/java/obtuseloot/ecology/LocalEcosystem.java b/src/main/java/obtuseloot/ecology/LocalEcosystem.java
+index 54d4dd3..a872587 100644
+--- a/src/main/java/obtuseloot/ecology/LocalEcosystem.java
++++ b/src/main/java/obtuseloot/ecology/LocalEcosystem.java
+@@ -220,6 +220,19 @@ public final class LocalEcosystem {
+             if (marks.changed()) { store.saveMarks(marks.encode()); marks.saved(); }
+         }
+     }
++    public static final boolean SPARE_PARTS = Boolean.getBoolean("look.spare") || Boolean.getBoolean("look.spareAll"), SPARE_ALL = Boolean.getBoolean("look.spareAll") || Boolean.getBoolean("look.spareAbilities"), SPARE = SPARE_PARTS || SPARE_ALL;
++    public static final boolean USE_PARTS = Boolean.getBoolean("look.useParts"), USE_ABILITIES = Boolean.getBoolean("look.useAbilities"), BORROW = Boolean.getBoolean("look.borrow");
++    /** The abilities that were of measured use around here lately, each once. */
++    private java.util.List<obtuseloot.abilities.StoredAbilities.Entry> inUse(WorldPosition origin, java.util.Map<String, Artifact> resolved) {
++        var settings = RuntimeSettings.get();
++        var entries = new java.util.LinkedHashMap<String, obtuseloot.abilities.StoredAbilities.Entry>();
++        pool.inUse(origin, settings.inheritanceRadiusChunks(), settings.inheritanceOutcomeWindowTicks()).forEach((item, by) -> {
++            if (!isCurrent(item, resolved)) return;
++            var held = resolved.get(item.storageKey()).getAbilities();
++            if (held != null) for (var entry : held.entries()) if (by.contains(entry.id())) entries.putIfAbsent(entry.id(), entry);
++        });
++        return java.util.List.copyOf(entries.values());
++    }
+     public Artifact createEquipment(UUID initialHolder, EquipmentArchetype archetype, WorldPosition origin) {
+         return createEquipment(initialHolder, archetype, origin, ThreadLocalRandom.current());
+     }
+@@ -248,7 +261,8 @@ public final class LocalEcosystem {
+             var inherited = new ArtifactGenome(seed, parent.getGenome().traits(), parent.getGenome().latentTraits(), parent.getGenome().activatedLatentTraits());
+             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
+             child.setGenome(mutation.mutate(inherited, 2));
+-            child.setAbilities(abilities.inherit(parent, child, random));
++            abilities.served = SPARE ? pool.served(selected, settings.inheritanceOutcomeWindowTicks()) : java.util.Map.of();
++            child.setAbilities(abilities.inherit(parent, child, USE_PARTS || USE_ABILITIES || BORROW ? inUse(origin, resolved) : java.util.List.of(), random));
+             parent.getExperience().forEach(child::addExperience);
+             child.setLatentLineage(parent.getLatentLineage());
+             child.setParentStorageKey(parent.getArtifactStorageKey());
+diff --git a/src/main/java/obtuseloot/ecology/LocalInheritancePool.java b/src/main/java/obtuseloot/ecology/LocalInheritancePool.java
+index f6d586e..2c8c346 100644
+--- a/src/main/java/obtuseloot/ecology/LocalInheritancePool.java
++++ b/src/main/java/obtuseloot/ecology/LocalInheritancePool.java
+@@ -113,6 +113,29 @@ public final class LocalInheritancePool {
+         return result;
+     }
+ 
++    /** What a parent's abilities have been of use for: by ability, the kinds of thing its holder dealt with after hearing of them, and "" for something done. */
++    java.util.Map<String, Set<String>> served(ParentCandidate parent, long windowTicks) {
++        var found = new HashMap<String, Set<String>>();
++        var held = evidence.get(new Identity(parent.storageKey(), new GenomeRevision(parent.seed(), parent.genomeRevision())));
++        if (held != null) for (Sample sample : held.samples) if (sample.tick > gameTick - windowTicks && use(sample.outcome) > 0) {
++            var kinds = found.computeIfAbsent(sample.outcome.abilityId(), ignored -> new HashSet<>());
++            kinds.add(sample.outcome.outcomeType() == AbilityOutcomeType.WORLD_INTERACTION ? "" : sample.target);
++        }
++        return found;
++    }
++
++    /** What was of measured use around here lately: by item and genome, the abilities it was of use by. */
++    java.util.Map<ParentCandidate, Set<String>> inUse(WorldPosition origin, int radiusChunks, long windowTicks) {
++        var found = new LinkedHashMap<ParentCandidate, Set<String>>();
++        long cutoff = gameTick - windowTicks;
++        for (Evidence parent : evidence.values()) {
++            var by = new TreeSet<String>();
++            for (Sample sample : parent.samples) if (sample.tick > cutoff && sample.position.within(origin, radiusChunks) && use(sample.outcome) > 0) by.add(sample.outcome.abilityId());
++            if (!by.isEmpty()) found.put(new ParentCandidate(parent.identity.key(), parent.identity.genome().seed(), parent.identity.genome().revision(), parent.lineage, 0, 0), by);
++        }
++        return found;
++    }
++
+     /** The holder acted on this kind of thing. Forgotten after the evidence window and when the server stops. */
+     void did(UUID holder, String kind) { doings.computeIfAbsent(holder, ignored -> new HashMap<>()).put(kind, gameTick); }
+     /** The kinds of thing the holder acted on lately, or that an item measurably did something for in their hands. */
+diff --git a/src/test/java/obtuseloot/ecology/ModeledWorld.java b/src/test/java/obtuseloot/ecology/ModeledWorld.java
+index 754ae45..b1f6a28 100644
+--- a/src/test/java/obtuseloot/ecology/ModeledWorld.java
++++ b/src/test/java/obtuseloot/ecology/ModeledWorld.java
+@@ -374,6 +374,26 @@ final class ModeledWorld implements AutoCloseable {
+     int lookFrom = Integer.MAX_VALUE;
+     private int looking;
+     private final Map<String, int[]> toldFrom = new HashMap<>();
++    static final boolean NO_IDLE_PAY = Boolean.getBoolean("look.noIdlePay"), NO_IDLE_REST = Boolean.getBoolean("look.noIdleRest");
++    final Map<String, Double> paid = new TreeMap<>();
++    /** LOOKING ONLY: what sort of ability it is. */
++    String sort(AbilityDefinition ability) {
++        var sense = ability.sense();
++        if (sense == null) return "base";
++        if (AbilityRegistry.idle(sense)) return "idle";
++        boolean tells = sense.tell().stream().anyMatch(reading -> reading.act() == null), acts = sense.tell().stream().anyMatch(reading -> reading.act() != null && !AbilityRegistry.IDLE.contains(reading.act()));
++        return tells ? acts ? "tells+acts" : "tells" : "acts";
++    }
++    String sortOf(String id) {
++        String program = programs.get(id);
++        if (program == null) return "base";
++        var sense = Sense.parse(program);
++        if (AbilityRegistry.idle(sense)) return "idle";
++        boolean tells = sense.tell().stream().anyMatch(reading -> reading.act() == null), acts = sense.tell().stream().anyMatch(reading -> reading.act() != null && !AbilityRegistry.IDLE.contains(reading.act()));
++        return tells ? acts ? "tells+acts" : "tells" : "acts";
++    }
++    private void pay(String how, AbilityDefinition ability, double worth) { if (turn >= payFrom) paid.merge(how + " " + sort(ability), worth, Double::sum); }
++    int payFrom = 0;
+     private void look(String what) { if (turn >= lookFrom) look.merge(what, 1, Integer::sum); }
+     /** What players wear right now, in a line. */
+     String wornNow() {
+@@ -762,6 +782,9 @@ final class ModeledWorld implements AutoCloseable {
+         var state = holder(player).state();
+         return sort.when.equals("food<15") ? Integer.parseInt(state.get("food")) < 15 : sort.when.equals("time=" + state.get("time")) || sort.when.equals("weather=" + state.get("weather"));
+     }
++    private static final boolean TAKEN = Boolean.getBoolean("look.taken");
++    private static final boolean TAKEN_PAY = Boolean.getBoolean("look.takenPay");
++    private boolean taken;
+     private void use(Player player, Spot spot) {
+         var before = thing(spot);
+         String circumstances = holder(player).words(), words = new Thing("", before.kind(), own(spot), 0, 0, 0).words();
+@@ -771,6 +794,7 @@ final class ModeledWorld implements AutoCloseable {
+         var acted = new Thing(before.id(), before.kind(), own(spot), 0, 0, 0);
+         if (ROUTINE_CREDIT || !spot.common) founding.acted(player.id, acted, click, player.site.position(player.x, player.z));
+         if (ROUTINE_CREDIT || !spot.common) for (var outcome : ecosystem.acted(player.id, acted, click, player.site.position(player.x, player.z))) {
++            pay("went on", outcome.definition(), 1);
+             int item = numbers.get(outcome.context().artifact().getArtifactStorageKey());
+             boolean marked = outcome.result().observationKey().startsWith(Thing.MARKED);
+             boolean led = marked ? player.leader != null && outcome.context().artifact().getArtifactStorageKey().equals(player.marker) : (item + outcome.definition().id()).equals(player.leader);
+@@ -781,7 +805,10 @@ final class ModeledWorld implements AutoCloseable {
+         spot.since = turn; spot.by = player.id;
+         // They know what comes next while they are still at it, so what an item says about the thing in hand can help.
+         if (terms.living && spot.sort == player.need) want(player);
++        // The click that feeds or shears an animal, or turns a switch, is one the game had a use for.
++        taken = TAKEN && click;
+         if (click) input(player, spot.sort.creature ? AbilityTrigger.ON_ENTITY_INSPECT : AbilityTrigger.ON_BLOCK_INSPECT, before);
++        taken = false;
+         if (spot.sort.crop) input(player, AbilityTrigger.ON_BLOCK_HARVEST, before);
+         if (terms.doing == null) return;
+         // What is broken drops something, and an animal that was fed may have young.
+@@ -1766,7 +1793,7 @@ final class ModeledWorld implements AutoCloseable {
+             }
+             var sense = ability.sense();
+             long recovery;
+-            boolean did = false;
++            boolean did = false, unpaid = false;
+             List<String> subjects;
+             Thing remembered = null;
+             List<Sense.Act> acted = List.of();
+@@ -1788,7 +1815,7 @@ final class ModeledWorld implements AutoCloseable {
+                 var spot = target == null || !click(trigger) ? null : spot(player.site, target);
+                 var doing = spot == null ? null : act(lent(ability.id()), spot, target);
+                 if (doing == null) continue;
+-                doing.commit().run();
++                doing.commit().run(); pay("click", ability, 1);
+                 item.setAbilityReadyAt(ability.id(), tick + doing.ticks());
+                 ecosystem.pool().record(observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), doing.ticks(), true), target.kind(), window);
+                 deeds.add(new Credit(turn, worn.number, ability.id(), target.kind(), null));
+@@ -1804,15 +1831,18 @@ final class ModeledWorld implements AutoCloseable {
+                 var report = sense.sense(around);
+                 if (report == null) { look("silent " + trigger); continue; }
+                 // As in the plugin: what would be done unasked is now and then held back, and costs nothing then.
+-                if (terms.doing != null && filing != null && !click(trigger) && report.did() && !report.showOnly()
++                boolean idle = terms.doing != null && AbilityRegistry.idle(sense) && !report.showOnly();
++                if (idle && NO_IDLE_PAY) unpaid = true;
++                if (terms.doing != null && filing != null && !click(trigger) && report.did() && !report.showOnly() && !unpaid && ecosystem.worth(sense.deed(catalog.acts()::show)) > 0) pay("proved", ability, ecosystem.worth(sense.deed(catalog.acts()::show)));
++                if (terms.doing != null && filing != null && !click(trigger) && report.did() && !report.showOnly() && !unpaid
+                         && ecosystem.holdsBack(new Fortunes.Trial(item, GenomeRevision.capture(item), ability, trigger, player.id, here, sense.deed(catalog.acts()::show)), filing, tick, trials)) continue;
+                 // What is only for show costs nothing, earns nothing and is not told.
+                 if (terms.doing != null && report.showOnly()) { report.acts().forEach(act -> act.commit().run()); continue; }
+-                recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
++                recovery = idle && NO_IDLE_REST ? 0 : (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
+                 remembered = report.remember();
+                 acted = report.acts();
+                 // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with what it concerned.
+-                did = terms.doing != null ? report.did() && (CLICK_COUNTS && Sense.click(trigger) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
++                did = terms.doing != null ? report.did() && (CLICK_COUNTS && report.asked(trigger, TAKEN_PAY && taken, target) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
+                         : !report.acts().isEmpty() && Sense.click(trigger);
+                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
+                 // Whatever did something is said each time.
+@@ -1847,7 +1877,9 @@ final class ModeledWorld implements AutoCloseable {
+             else item.setAbilityReadyAt(ability.id(), tick + recovery);
+             // As in the plugin: what was done in answer to the holder counts at once, anything else when the holder deals with it.
+             String kind = filing != null ? filing : target == null ? ActionTarget.NONE : target.kind();
+-            if (did) ecosystem.pool().record(terms.doing == null ? observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true)
++            if (did && !unpaid) pay("click", ability, 1);
++            if (unpaid) { }
++            else if (did) ecosystem.pool().record(terms.doing == null ? observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true)
+                     : observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true, answer(ability, trigger)), kind, window);
+             else {
+                 var told = observation(item, ability, here, AbilityOutcomeType.INFORMATION, 1, subjects, recovery, deliberate);
+@@ -2029,7 +2061,7 @@ final class ModeledWorld implements AutoCloseable {
+             if (!self && nowhere(at)) return null;
+             var reaches = verb.skill().reaches();
+             // A click here is always one the world had no other use for: nothing in it opens or is placed by a click.
+-            Sense.Reach reach = self ? obtuseloot.abilities.effects.ServerSurroundings.own(reaches, on, false)
++            Sense.Reach reach = self ? obtuseloot.abilities.effects.ServerSurroundings.own(reaches, on, taken)
+                     : about && shot(at) && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(on) ? Sense.Reach.OWN
+                     : about && (foe(at) || creature(player, at)) && reaches.contains(Sense.Reach.MET) && Sense.Reach.MET.on(on) ? Sense.Reach.MET : Sense.Reach.TOWARD;
+             return reaches.contains(reach) ? verb(player, verb, verb.skill().settled(args), reach, at, on) : null;
+diff --git a/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java b/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
+index 46bb94d..afcfc4f 100644
+--- a/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
++++ b/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
+@@ -25,7 +25,7 @@ class OpenEndedEvolutionTest {
+         assertTrue(own > 2 * random, own + " against " + random);
+     }
+     private static ModeledWorld run(ModeledWorld.Terms terms, ModeledWorld.Heredity arm, double[] founders, int turns) {
+-        try (var world = new ModeledWorld(terms, arm, founders)) { world.run(turns); return world; }
++        try (var world = new ModeledWorld(terms, arm, founders)) { world.payFrom = turns - turns / 3; world.run(turns); return world; }
+     }
+ 
+     /** One third of one run. */
+@@ -41,6 +41,14 @@ class OpenEndedEvolutionTest {
+                     OpenEndedness.Third.of(java.util.Arrays.stream(cell).skip(5).mapToDouble(Double::parseDouble).toArray()));
+         }
+     }
++    /** LOOKING ONLY: what the items born in the last third carry, and what parenthood in the last third was earned by. */
++    private static void looking(ModeledWorld world, ModeledWorld.Heredity arm, int turns) {
++        var born = world.births.stream().filter(birth -> birth.turn() >= turns - turns / 3).toList();
++        var sorts = new java.util.TreeMap<String, Integer>();
++        for (var birth : born) for (String id : birth.abilities()) sorts.merge(world.sortOf(id), 1, Integer::sum);
++        System.err.printf(Locale.ROOT, "look %s born %d founders %d %s%n", arm, born.size(), born.stream().filter(birth -> birth.parent() < 0).count(), sorts);
++        System.err.printf(Locale.ROOT, "look %s paid %s%n", arm, world.paid);
++    }
+     /** Selection comes first, because random breeding needs its share of founders. */
+     private static final List<ModeledWorld.Heredity> ARMS = List.of(ModeledWorld.Heredity.values());
+     /**
+@@ -76,6 +84,7 @@ class OpenEndedEvolutionTest {
+                     + OpenEndedness.freshByPeriod(world, turns, 12).stream().map(one -> one[0] + "/" + one[1] + "/" + one[2] + " " + one[3] + "/" + one[4]).collect(java.util.stream.Collectors.joining(", ")));
+             for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, turns, arm, seed, i + 1, thirds.get(i)));
+             // Beside the criteria, to see what the abilities that act are doing: none of this is judged.
++            looking(world, arm, turns);
+             var late = world.births.subList(Math.max(0, world.births.size() - 500), world.births.size());
+             System.err.printf(Locale.ROOT, "also %s %d %s: base abilities used on purpose %d times, acts borrowed by senses %d, trips led by an act %d of %d; of all %d births %d carry a sense that acts; of the last %d births %d carry a sense and %d a sense that acts%n",
+                     name, seed, arm.name().toLowerCase(Locale.ROOT), world.deeds.size(), world.borrowed.size(),

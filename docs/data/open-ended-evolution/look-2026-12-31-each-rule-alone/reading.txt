@@ -1,0 +1,49 @@
+all worlds
+  health_lost               82.86 | first alone   -3.39 ± 1.61  -2.1  -4.1% | second alone   -3.25 ± 1.45  -2.2  -3.9% | both   -4.20 ± 1.51  -2.8  -5.1%
+  trips_led                  5.72 | first alone   +0.60 ± 0.15  +4.1 +10.5% | second alone   +1.24 ± 0.14  +8.7 +21.7% | both   +2.00 ± 0.14 +13.8 +34.9%
+  wants_met                 20.34 | first alone   +0.47 ± 0.15  +3.2  +2.3% | second alone   +0.65 ± 0.14  +4.5  +3.2% | both   +1.19 ± 0.15  +8.1  +5.9%
+  newcomers                  1.34 | first alone   -0.06 ± 0.05  -1.2  -4.3% | second alone   +0.14 ± 0.05  +2.8 +10.5% | both   +0.28 ± 0.05  +5.5 +21.1%
+  ways_of_doing_in_100      28.88 | first alone   -1.54 ± 0.42  -3.6  -5.3% | second alone   -1.29 ± 0.46  -2.8  -4.5% | both   -3.51 ± 0.42  -8.4 -12.2%
+  new_ways_of_doing          9.78 | first alone   -0.06 ± 0.14  -0.4  -0.6% | second alone   +0.11 ± 0.15  +0.7  +1.1% | both   +0.04 ± 0.14  +0.3  +0.4%
+  new_shapes                90.90 | first alone   +1.69 ± 1.86  +0.9  +1.9% | second alone   +6.91 ± 1.54  +4.5  +7.6% | both   +9.94 ± 1.73  +5.7 +10.9%
+  kinds_served              29.69 | first alone   +0.75 ± 0.49  +1.5  +2.5% | second alone   +2.52 ± 0.52  +4.8  +8.5% | both   +3.95 ± 0.48  +8.3 +13.3%
+  abilities_in_100          61.92 | first alone   +3.40 ± 0.79  +4.3  +5.5% | second alone   -1.11 ± 0.76  -1.5  -1.8% | both   +1.69 ± 0.76  +2.2  +2.7%
+  items_with_proven_deed     0.23 | first alone   +0.02 ± 0.01  +1.8  +9.6% | second alone   -0.01 ± 0.01  -0.6  -3.4% | both   -0.01 ± 0.01  -1.1  -6.3%
+  abilities_that_do         12.17 | first alone   +0.72 ± 0.21  +3.4  +5.9% | second alone   +5.66 ± 0.27 +21.1 +46.5% | both   +7.34 ± 0.27 +27.3 +60.3%
+changing-doing
+  health_lost               85.08 | first alone   -2.71 ± 3.04  -0.9  -3.2% | second alone   -5.06 ± 2.86  -1.8  -5.9% | both   -5.51 ± 3.27  -1.7  -6.5%
+  trips_led                  6.07 | first alone   +0.48 ± 0.24  +2.0  +7.9% | second alone   +0.91 ± 0.22  +4.2 +15.0% | both   +1.67 ± 0.23  +7.3 +27.5%
+  wants_met                 26.39 | first alone   +0.48 ± 0.26  +1.8  +1.8% | second alone   +0.13 ± 0.26  +0.5  +0.5% | both   +0.98 ± 0.26  +3.8  +3.7%
+  newcomers                  2.22 | first alone   -0.09 ± 0.08  -1.1  -4.1% | second alone   +0.20 ± 0.10  +2.1  +9.0% | both   +0.48 ± 0.10  +5.0 +21.6%
+  ways_of_doing_in_100      30.16 | first alone   -1.28 ± 0.69  -1.9  -4.2% | second alone   -2.04 ± 0.77  -2.7  -6.8% | both   -3.88 ± 0.75  -5.2 -12.9%
+  new_ways_of_doing         10.09 | first alone   -0.08 ± 0.27  -0.3  -0.8% | second alone   -0.24 ± 0.26  -0.9  -2.4% | both   -0.23 ± 0.26  -0.9  -2.3%
+  new_shapes                96.45 | first alone   -1.47 ± 3.14  -0.5  -1.5% | second alone   +2.51 ± 2.85  +0.9  +2.6% | both   +5.85 ± 2.70  +2.2  +6.1%
+  kinds_served              37.15 | first alone   +0.14 ± 1.10  +0.1  +0.4% | second alone   +2.31 ± 0.99  +2.3  +6.2% | both   +4.88 ± 0.91  +5.4 +13.1%
+  abilities_in_100          68.75 | first alone   +3.54 ± 1.33  +2.7  +5.2% | second alone   -2.18 ± 1.23  -1.8  -3.2% | both   +0.72 ± 1.08  +0.7  +1.0%
+  items_with_proven_deed     0.20 | first alone   +0.03 ± 0.02  +1.7 +17.2% | second alone   +0.02 ± 0.02  +1.1 +10.1% | both   -0.01 ± 0.02  -0.7  -7.5%
+  abilities_that_do         13.11 | first alone   -0.00 ± 0.36  -0.0  -0.0% | second alone   +4.76 ± 0.48  +9.9 +36.3% | both   +6.72 ± 0.44 +15.1 +51.2%
+living-doing
+  health_lost               78.22 | first alone   -5.42 ± 2.47  -2.2  -6.9% | second alone   -2.19 ± 2.34  -0.9  -2.8% | both   -2.84 ± 2.20  -1.3  -3.6%
+  trips_led                  0.86 | first alone   +0.08 ± 0.06  +1.4  +9.9% | second alone   +0.27 ± 0.07  +3.8 +31.9% | both   +0.39 ± 0.07  +5.3 +45.1%
+  wants_met                  5.54 | first alone   +0.05 ± 0.09  +0.6  +1.0% | second alone   +0.21 ± 0.09  +2.3  +3.8% | both   +0.27 ± 0.09  +2.9  +4.8%
+  newcomers                  0.45 | first alone   -0.02 ± 0.04  -0.6  -5.0% | second alone   +0.08 ± 0.04  +2.1 +17.7% | both   +0.08 ± 0.03  +2.5 +18.5%
+  ways_of_doing_in_100      27.60 | first alone   -2.86 ± 0.74  -3.9 -10.4% | second alone   -0.71 ± 0.81  -0.9  -2.6% | both   -4.58 ± 0.80  -5.7 -16.6%
+  new_ways_of_doing          9.62 | first alone   -0.45 ± 0.28  -1.6  -4.7% | second alone   +0.56 ± 0.30  +1.9  +5.9% | both   +0.13 ± 0.27  +0.5  +1.4%
+  new_shapes                75.54 | first alone   -0.36 ± 2.78  -0.1  -0.5% | second alone   +9.98 ± 2.77  +3.6 +13.2% | both   +8.27 ± 3.27  +2.5 +10.9%
+  kinds_served               8.86 | first alone   +0.61 ± 0.61  +1.0  +6.9% | second alone   +2.15 ± 0.58  +3.7 +24.3% | both   +2.19 ± 0.61  +3.6 +24.8%
+  abilities_in_100          42.64 | first alone   +2.83 ± 1.77  +1.6  +6.6% | second alone   -0.25 ± 1.69  -0.2  -0.6% | both   +2.11 ± 1.82  +1.2  +4.9%
+  items_with_proven_deed     0.31 | first alone   +0.04 ± 0.02  +1.9 +13.5% | second alone   -0.01 ± 0.02  -0.3  -2.5% | both   +0.01 ± 0.02  +0.6  +4.2%
+  abilities_that_do          9.41 | first alone   +0.87 ± 0.32  +2.8  +9.3% | second alone   +5.14 ± 0.41 +12.4 +54.7% | both   +6.23 ± 0.49 +12.8 +66.2%
+steady-doing
+  health_lost               85.28 | first alone   -2.04 ± 1.84  -1.1  -2.4% | second alone   -2.49 ± 2.11  -1.2  -2.9% | both   -4.24 ± 1.83  -2.3  -5.0%
+  trips_led                 10.23 | first alone   +1.23 ± 0.33  +3.7 +12.0% | second alone   +2.54 ± 0.32  +7.9 +24.8% | both   +3.94 ± 0.33 +11.9 +38.5%
+  wants_met                 29.08 | first alone   +0.88 ± 0.30  +2.9  +3.0% | second alone   +1.60 ± 0.29  +5.5  +5.5% | both   +2.32 ± 0.34  +6.9  +8.0%
+  ways_of_doing_in_100      28.87 | first alone   -0.47 ± 0.80  -0.6  -1.6% | second alone   -1.12 ± 0.74  -1.5  -3.9% | both   -2.08 ± 0.71  -2.9  -7.2%
+  new_ways_of_doing          9.61 | first alone   +0.36 ± 0.25  +1.4  +3.8% | second alone   +0.00 ± 0.25  +0.0  +0.0% | both   +0.21 ± 0.26  +0.8  +2.1%
+  new_shapes               100.70 | first alone   +6.90 ± 3.26  +2.1  +6.9% | second alone   +8.25 ± 3.05  +2.7  +8.2% | both  +15.69 ± 2.75  +5.7 +15.6%
+  kinds_served              43.06 | first alone   +1.50 ± 0.85  +1.8  +3.5% | second alone   +3.11 ± 0.79  +3.9  +7.2% | both   +4.79 ± 0.87  +5.5 +11.1%
+  abilities_in_100          74.36 | first alone   +3.84 ± 1.09  +3.5  +5.2% | second alone   -0.91 ± 1.13  -0.8  -1.2% | both   +2.25 ± 0.94  +2.4  +3.0%
+  items_with_proven_deed     0.19 | first alone   -0.01 ± 0.02  -0.5  -4.7% | second alone   -0.04 ± 0.02  -2.0 -19.1% | both   -0.04 ± 0.02  -2.1 -22.4%
+  abilities_that_do         13.97 | first alone   +1.29 ± 0.39  +3.3  +9.2% | second alone   +7.07 ± 0.51 +13.8 +50.6% | both   +9.06 ± 0.51 +17.8 +64.9%
+share of the gain in trips led: {'second alone': '62%', 'first alone': '30%'} ; loses less in ways of doing: second alone ; CANDIDATE: second alone
+first less second in ways of doing: -0.25 ± 0.45

@@ -39,6 +39,8 @@ public final class Marks {
     private final LinkedHashMap<String, Mark> all = new LinkedHashMap<>();
     private final Map<String, LinkedHashMap<String, Mark>> byKind = new HashMap<>();
     private boolean changed;
+    /** Whose mark each ability has found in this tick, by item, ability and block: another may be there by the time it is noted. */
+    private final Map<String, Maker> found = new HashMap<>();
 
     /** Creatures walk away and air is nothing to find, so only other blocks can bear a mark. */
     public static boolean canBear(Thing thing) { return thing.id().startsWith("block:") && !thing.kind().endsWith("air"); }
@@ -57,6 +59,24 @@ public final class Marks {
 
     /** The mark on that block, or null. */
     public Mark on(String block) { return all.get(block); }
+    /**
+     * This ability of this item is about to tell of these things. What it found is noted only after all abilities of the
+     * item have done what they do, and by then it or another may have put a mark of its own in the place of the one it read.
+     */
+    public void found(String item, String ability, List<Thing> about) {
+        for (var thing : about) if (thing.id().startsWith(Thing.MARKED)) {
+            var mark = all.get(thing.id().substring(Thing.MARKED.length()));
+            if (mark != null) found.put(item + " " + ability + " " + mark.thing().id(), mark.maker());
+        }
+    }
+    /** Who left the mark that this ability of this item has found on that block in this tick, or else whose is there now, or null. */
+    Maker read(String block, String item, String ability) {
+        var maker = found.get(item + " " + ability + " " + block);
+        var mark = maker != null ? null : all.get(block);
+        return mark == null ? maker : mark.maker();
+    }
+    /** The tick is over: what was found in it is noted. */
+    void settled() { if (!found.isEmpty()) found.clear(); }
     public void remove(String block) {
         var mark = all.remove(block);
         if (mark == null) return;

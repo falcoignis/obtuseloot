@@ -160,6 +160,58 @@ class MarksTest {
                 .map(LocalInheritancePool.ParentCandidate::storageKey).toList()));
     }
 
+    /** An ability that reads a mark and leaves its own on the same block has done the second by the time the first is noted. */
+    @Test void aMarkThatTookThePlaceOfTheOneItsAbilityReadThanksNobodyForIt() {
+        leave(ORE);
+        ecosystem.advanceTick();
+        finds(maker(reader)); ecosystem.marks().leave(WORLD, ORE, maker(reader));
+        ecosystem.observe(read(reader), (String) null);
+        ecosystem.advanceTick();
+        assertEquals(List.of(reader, leaver), ecosystem.acted(FINDER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList(), "the mark it read was the other's");
+        // Marked again and a tick later, the mark that is there is the one that is read.
+        ecosystem.marks().leave(WORLD, ORE, maker(leaver)); ecosystem.marks().leave(WORLD, ORE, maker(reader));
+        ecosystem.advanceTick();
+        ecosystem.observe(read(leaver), (String) null);
+        ecosystem.advanceTick();
+        assertEquals(List.of(leaver, reader), ecosystem.acted(MAKER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList());
+    }
+
+    /** In one tick a helmet reads a mark and leaves its own, and the boots find that one: each is credited to whoever it read. */
+    @Test void whoReadsAMarkThatIsNewInThisTickThanksWhoeverLeftThatOne() {
+        leave(ORE);
+        ecosystem.advanceTick();
+        var third = item(new UUID(0, 9));
+        ecosystem.marks().leave(WORLD, ORE, maker(third));
+        finds(maker(reader));
+        ecosystem.observe(read(reader), (String) null);
+        ecosystem.advanceTick();
+        assertEquals(List.of(reader, third), ecosystem.acted(FINDER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList());
+    }
+
+    /** The abilities of one item are all done before the first of them is noted. */
+    @Test void whatTwoAbilitiesOfAnItemLeaveInARowIsToldApart() {
+        leave(ORE);
+        ecosystem.advanceTick();
+        Marks.Maker old = ecosystem.marks().on(ORE.id()).maker(), first = maker(reader), second = new Marks.Maker(first.item(), first.genome(), "perception.sense#00000002");
+        finds(first); ecosystem.marks().leave(WORLD, ORE, first); finds(second); ecosystem.marks().leave(WORLD, ORE, second);
+        assertEquals(old, ecosystem.marks().read(ORE.id(), first.item(), first.ability()), "the first read what was there before");
+        assertEquals(first, ecosystem.marks().read(ORE.id(), second.item(), second.ability()), "the second read the first's");
+        assertEquals(second, ecosystem.marks().read(ORE.id(), old.item(), old.ability()), "whoever left none in this tick reads the one that is there");
+        ecosystem.advanceTick();
+        assertEquals(second, ecosystem.marks().read(ORE.id(), second.item(), second.ability()), "a tick later its own");
+    }
+
+    /** One ability of an item only reads a mark, the next leaves its own there, and only then is the first noted. */
+    @Test void whoLeftTheMarkIsThankedAlthoughAnotherAbilityOfTheReadersItemHasMarkedTheBlockSince() {
+        leave(ORE);
+        ecosystem.advanceTick();
+        finds(maker(reader));
+        ecosystem.marks().leave(WORLD, ORE, new Marks.Maker(reader.getArtifactStorageKey(), GenomeRevision.capture(reader), "perception.sense#00000002"));
+        ecosystem.observe(read(reader), (String) null);
+        ecosystem.advanceTick();
+        assertEquals(List.of(reader, leaver), ecosystem.acted(FINDER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList());
+    }
+
     @Test void nobodyIsThankedWithoutBeingAsked() {
         leave(ORE);
         ecosystem.advanceTick();
@@ -173,6 +225,8 @@ class MarksTest {
         assertEquals(List.of(), ecosystem.acted(FINDER, ORE, true, HERE), "clicking again what was clicked to ask");
     }
 
+    /** That ability of that item finds the mark on the ore, before anything is done. */
+    private void finds(Marks.Maker by) { ecosystem.marks().found(by.item(), by.ability(), List.of(ecosystem.marks().on(ORE.id()).seen())); }
     private void leave(Thing thing) { ecosystem.marks().leave(WORLD, thing, maker(leaver)); }
     private Thing nearest(String kind, int range) { return ecosystem.marks().nearest(WORLD, at(0), wanted(kind, range), any -> true); }
     private static Sense.Nearest wanted(String kind, int range) { return new Sense.Nearest(new Sense.Kind(kind, new TreeMap<>()), range); }

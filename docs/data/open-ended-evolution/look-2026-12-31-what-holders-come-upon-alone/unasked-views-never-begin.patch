@@ -1,0 +1,12 @@
+diff --git a/src/test/java/obtuseloot/ecology/ModeledWorld.java b/src/test/java/obtuseloot/ecology/ModeledWorld.java
+index 1e72ecc..7934d83 100644
+--- a/src/test/java/obtuseloot/ecology/ModeledWorld.java
++++ b/src/test/java/obtuseloot/ecology/ModeledWorld.java
+@@ -1584,6 +1584,7 @@ final class ModeledWorld implements AutoCloseable {
+                 // Whoever hangs in the air is let down first.
+                 commit = () -> {
+                     if (!on.asked()) { counted.merge((turn / 1000) + "|begun " + on.name() + " " + name, 1, Integer::sum); counted.merge((turn / 1000) + "|ticks " + on.name() + " " + name, (int) (until - tick), Integer::sum); }
++                    if (!on.asked()) return; // a look: a view nobody asked for takes no time, and keeps nobody out of reach either
+                     player.viewAsked = on.asked(); player.viewUntil = until; player.following = along ? whom : null; player.heldUntil = 0;
+                     ended(player, "hang", tick); still(player, "view", tick, until);
+                     if (tick <= player.springUntil) player.springUntil += until - tick;

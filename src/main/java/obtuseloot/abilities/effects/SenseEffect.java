@@ -13,6 +13,7 @@ import obtuseloot.artifacts.ArtifactWaypoint;
 import obtuseloot.ecology.Marks;
 import org.bukkit.entity.Player;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -108,7 +109,8 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         var charge = pace.charges() == 0 ? null : charge(definition, item, player);
         if (charge != null && charge.left(pace) < 1) return null;
         var line = deliberate(context) ? null : lines.get(player);
-        var report = sense.sense(around.of(player, context, item.abilityWaypoint(ID), line != null && line.tick() == context.gameTick() ? line.length() : 0));
+        var surroundings = around.of(player, context, item.abilityWaypoint(ID), line != null && line.tick() == context.gameTick() ? line.length() : 0);
+        var report = sense.sense(surroundings);
         if (report == null) return null;
         // An ability that was to do something and was not allowed to has not been used: it tells nothing either, spends
         // no charge and costs no recovery. Had it done any of what it does, the rest that was refused is simply left out.
@@ -118,6 +120,8 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         // With no room left on the line it marked or did something without a word.
         String text = report.text().isEmpty() ? "" : definition.name() + ": " + report.text();
         var subjects = report.about().stream().map(Thing::id).toList();
+        var marks = ObtuseLoot.get() == null || ObtuseLoot.get().getLocalEcosystem() == null ? null : ObtuseLoot.get().getLocalEcosystem().marks();
+        if (marks != null) marks.found(item.getArtifactStorageKey(), definition.id(), report.about());
         Runnable acts = () -> {
             report.acts().forEach(act -> act.commit().run());
             if (charge == null) return;
@@ -126,16 +130,16 @@ public final class SenseEffect extends MeasuredUtilityEffect {
             obtuseloot.integrations.StateLine.send(player, charges(definition, spent.left(pace), pace.charges()));
         };
         // What was asked for by a click counts at once. What an item does by itself, in answer to a jump or a blow or
-        // while its holder travels, counts like anything it tells: when the holder goes on to deal with what it was done
-        // to. Whatever did something is said each time.
+        // while its holder travels, or to its holder on a click that fed a cow, counts like anything it tells: when the
+        // holder goes on to deal with what it was done to. Whatever did something is said each time.
         boolean did = report.did();
         String key = did ? text + ":" + context.gameTick() : text;
-        var kind = did && Sense.click(context.trigger()) ? AbilityOutcomeType.WORLD_INTERACTION : null;
+        var asked = report.asked(context.trigger(), context.runtimeContext() != null && context.runtimeContext().taken(), surroundings::target);
+        var kind = asked.isEmpty() ? null : AbilityOutcomeType.WORLD_INTERACTION;
         if (report.remember() == null) return new Report(text, key, 1, kind == null ? AbilityOutcomeType.INFORMATION : kind, acts, () -> { })
-                .about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(did ? sense.deed(this.acts::show) : null);
+                .about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(sense.deed(report.done()));
         var previous = item.abilityWaypoint(ID);
         var point = new ArtifactWaypoint(player.getWorld().getUID(), report.remember().x(), report.remember().y(), report.remember().z());
-        var marks = ObtuseLoot.get() == null || ObtuseLoot.get().getLocalEcosystem() == null ? null : ObtuseLoot.get().getLocalEcosystem().marks();
         return new Report(text, key, 1, kind != null ? kind : subjects.isEmpty() ? AbilityOutcomeType.MEMORY_MARK : AbilityOutcomeType.INFORMATION,
                 () -> {
                     acts.run();
@@ -144,7 +148,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
                     if (marks != null && ArtifactStorageKeys.isItem(item.getArtifactStorageKey()) && Marks.canBear(report.remember())
                             && Boolean.TRUE.equals(ServerSurroundings.stands(player.getWorld(), report.remember()))) marks.leave(player.getWorld().getUID(), report.remember(), new Marks.Maker(item.getArtifactStorageKey(), context.genomeRevision(), definition.id()));
                 },
-                () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(did ? sense.deed(this.acts::show) : null);
+                () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(sense.deed(report.done()));
     }
 
     /** A sense that can do what a base ability does waits for the item's recovery whatever its own parts are set to cost. */

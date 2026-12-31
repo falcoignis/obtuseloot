@@ -416,6 +416,13 @@ choices for review, not a new owner-confirmed balance policy. Read
 - **Marks don't fade with time.** "20 minute fade is dumb" (owner, 2026-12-23). A mark stays as long as its block, is saved, and
   goes only when the block is gone or broken, a newer mark takes its place, or more than 1,024 newer marks on that kind of block exist
   (65,536 in all, to bound memory; implementation choice).
+- **What serves near by may be the new ability** (implementation choice, 2026-12-31; the owner's to overturn). A birth that
+  draws a whole new ability has the evolved abilities that were of measured use around there in the draw too, each once. It
+  stayed by a rule fixed before the twenty-third registered run and knows its price: on 72 new seeds a fifth more trips led,
+  a tenth more newcomers served, 5 percent less health lost, and 8.4 percent fewer different ways of doing among 100
+  abilities (a tenth was the line, set by hand). It is no cap, quota or favourite: it names no act and goes by what holders
+  did. *Use it or lose it,* that what was of no use to the parent's holder is lost and changed first, was tried beside it
+  and is not in the code: the two together cost 12.2 percent (twenty-second run).
 - **How abilities vary at a birth** (implementation choices, 2026-12-23; edited the same day in the fourth round, after the
   owner asked for growth and the gap to the hand-made kit to be worked on). One change per birth on average for the whole
   item, shared over everything it holds (each ability and each part of each sense), more or less by the parent's genes.
@@ -469,6 +476,12 @@ choices for review, not a new owner-confirmed balance policy. Read
   should be called an alpha and tagged, the owner answered with those words. So: no tag, the question of an alpha is
   not to be raised again until the owner does, and work goes on from the roadmap. My reading, the owner's to correct:
   it is neither a yes nor a no to the alpha.
+- **2026-12-31, decided by the owner: crouching out of a view that nobody asked for counts against the ability.** Asked
+  "If the player crouches to get out of that view, should it count against the ability, so it gets passed on less? I
+  recommend yes. The alternatives are to leave these views as they are, or to only start them when the player asks, which
+  would end the bow that shows the view from its paused arrow", the owner answered: "yes, crouching out should count
+  against it". So views that begin unasked stay, the bow's among them. How much one crouch counts was not said; what is
+  built for it is Claude's choice and the owner's to change.
 - **2026-12-26, decided by the owner: against the kit, finding and safety both count.** The seventh registered run:
   all seven rows pass in all three worlds, and by trips led the plugin with its aids is behind the hand-made kit in
   the changing and the living world, while its players lose a third less health than the kit's. The cause is this

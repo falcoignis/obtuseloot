@@ -19,13 +19,13 @@ class OpenEndedEvolutionTest {
     /** A quick guard for every build, on one seed. It keeps the mechanism working; it is no evidence of open-endedness. */
     @Test void breedingFromWhatHoldersActedOnBeatsBreedingAtRandom() {
         var terms = ModeledWorld.Terms.changing(1);
-        ModeledWorld selection = run(terms, ModeledWorld.Heredity.SELECTION, new double[0], 3000), again = run(terms, ModeledWorld.Heredity.SELECTION, new double[0], 3000);
+        ModeledWorld selection = run(terms, ModeledWorld.Heredity.SELECTION, ModeledWorld.Given.NOTHING, 3000), again = run(terms, ModeledWorld.Heredity.SELECTION, ModeledWorld.Given.NOTHING, 3000);
         assertEquals(selection.credits, again.credits, "the same seed replays the same history");
-        int own = selection.credits.size(), random = run(terms, ModeledWorld.Heredity.NEUTRAL, selection.foundersByTime(), 3000).credits.size();
+        int own = selection.credits.size(), random = run(terms, ModeledWorld.Heredity.NEUTRAL, selection.given(), 3000).credits.size();
         assertTrue(own > 2 * random, own + " against " + random);
     }
-    private static ModeledWorld run(ModeledWorld.Terms terms, ModeledWorld.Heredity arm, double[] founders, int turns) {
-        try (var world = new ModeledWorld(terms, arm, founders)) { world.run(turns); return world; }
+    private static ModeledWorld run(ModeledWorld.Terms terms, ModeledWorld.Heredity arm, ModeledWorld.Given given, int turns) {
+        try (var world = new ModeledWorld(terms, arm, given)) { world.run(turns); return world; }
     }
 
     /** One third of one run. */
@@ -65,11 +65,11 @@ class OpenEndedEvolutionTest {
             default -> throw new IllegalArgumentException(name);
         };
         if (deeds) terms = terms.withDeeds();
-        double[] founders = new double[0];
+        var given = ModeledWorld.Given.NOTHING;
         for (var arm : ARMS) {
             if (only != null && !only.contains(arm.name())) continue;
-            var world = run(terms, arm, founders, turns);
-            if (arm == ModeledWorld.Heredity.SELECTION) founders = world.foundersByTime();
+            var world = run(terms, arm, given, turns);
+            if (arm == ModeledWorld.Heredity.SELECTION) given = world.given();
             var thirds = OpenEndedness.measure(world, turns).thirds();
             if (deeds) System.err.println("doing " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + ": " + world.doingNow(turns));
             if (deeds) System.err.println("ways " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + " in twelfths, ways new to the run / not in the twelfth before / working, then shapes new to the run / working: "
@@ -107,7 +107,7 @@ class OpenEndedEvolutionTest {
      * undone.
      */
     @Test void aGlideALighterBodyAndASpringTakeTheHarmOutOfAHardLanding() {
-        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION)) {
             var jump = obtuseloot.abilities.AbilityTrigger.ON_JUMP; var sneak = obtuseloot.abilities.AbilityTrigger.ON_SNEAK; var hurt = obtuseloot.abilities.AbilityTrigger.ON_HURT;
             var none = List.<String>of();
             world.run(1); // so that the clock is past the moment at which nothing has begun yet
@@ -191,7 +191,7 @@ class OpenEndedEvolutionTest {
 
     /** A world for looking at single acts: one turn old, and what its first player wears answers nothing that is done below. */
     private static ModeledWorld quiet() {
-        var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0]);
+        var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION);
         world.run(1);
         for (int slot = 0; slot < 6; slot++) world.wears(slot, "on_world_scan when holder.time is day tell holder/near:wheat[age=7]:8.where");
         return world;
@@ -516,7 +516,7 @@ class OpenEndedEvolutionTest {
      * the test world with such an ability, so nothing noticed.
      */
     @Test void oneAbilityDoesOneBenchAndPaysForOneInTheTestWorldToo() {
-        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION)) {
             world.run(1);
             long one = world.restsAfterClick("on_block_inspect tell holder.do-bench-loom");
             assertTrue(one > 0, "a bench is done on a click, and paid for");
@@ -526,13 +526,57 @@ class OpenEndedEvolutionTest {
         }
     }
 
+    /** Tried, and paid for when it is shown to help, is what an ability does this time, in the test world as in the plugin (2026-12-31). */
+    @Test void theTestWorldTriesWhatWasDoneAndNotAllThatMightHaveBeen() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION)) {
+            assertEquals(java.util.Set.of("on_hurt: holder push up"), world.tried("on_hurt tell holder/near:bell[]:3.do-toss-up-3 + holder.do-push-up-3", 40), "there is no bell to toss");
+        }
+    }
+
+    /** The control with random parents must not learn from use by the back door: what others wear is in its draw by lot (2026-12-31). */
+    @Test void whatRandomParentsMayCopyIsDrawnByLot() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.living(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new ModeledWorld.Given(new double[] {0}, new double[] {6.5}))) {
+            world.run(800);
+            assertEquals(1, world.evenDrawsLeanTowardUse(400), .15, "of use or not");
+        }
+    }
+
+    /** By its own count a world with random parents would copy others' abilities far less often (2026-12-31). */
+    @Test void randomParentsHaveAsManyAbilitiesOfOthersInTheDrawAsTheSelection() {
+        var terms = ModeledWorld.Terms.living(1).withDeeds();
+        double[] own = run(terms, ModeledWorld.Heredity.SELECTION, ModeledWorld.Given.NOTHING, 3000).given().nearby();
+        double[] random = run(terms, ModeledWorld.Heredity.NEUTRAL, new ModeledWorld.Given(new double[] {.02}, own), 3000).given().nearby();
+        assertTrue(own[5] > 3, "some are of use by then: " + own[5]);
+        for (int i = 2; i < 6; i++) assertEquals(own[i], random[i], 1 + own[i] / 10, "turns from " + i * 500);
+    }
+
+    /**
+     * A click that fed an animal or turned a switch asked for that, here as on a server (2026-12-31): what is done only
+     * when asked for is not done on it and costs nothing. What may be done on any occasion is done on that one too.
+     */
+    @Test void aClickTheGameHadAUseForAsksNothingOfTheItemInTheTestWorldToo() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.living(1).withDeeds(), ModeledWorld.Heredity.SELECTION)) {
+            world.run(1);
+            for (boolean creature : new boolean[] {false, true}) {
+                String on = creature ? "on_entity_inspect" : "on_block_inspect";
+                assertEquals(0, world.restsAfterUse(on + " tell holder.do-bench-loom", creature), "the click was for the " + (creature ? "animal" : "switch"));
+                assertTrue(world.restsAfterUse(on + " tell holder.do-push-up-3", creature) > 0, "and this needs no asking");
+                assertFalse(world.countsAtOnce(on + " tell holder.do-push-up-4", creature), "but nobody asked for it, so it does not count at once");
+                assertFalse(world.countsAtOnce(on + " tell target.do-push-over-3", creature), "nor for a leap over the clicked thing");
+            }
+            assertTrue(world.countsAtOnce("on_entity_inspect tell target.do-toss-up-3", true), "what is done to the clicked animal was asked for by the click on it");
+            for (String program : List.of("on_block_inspect tell holder.do-push-up-4", "on_block_inspect tell holder.do-bench-loom"))
+                assertTrue(world.restsAfterClick(program) > 0, "the click after it is a free one again");
+        }
+    }
+
     /**
      * A dot on the holder's own locator bar shows the way as words do (2026-12-28): the holder sets out for what they
      * want when their item puts it on the bar, as when it says where the thing is, and not when it only strews flowers
      * about it or lets them see through what is behind it.
      */
     @Test void aDotOnTheLocatorBarShowsTheWayAsWordsDo() {
-        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION)) {
             world.run(1);
             for (int slot = 0; slot < 6; slot++) world.wears(slot, "on_hurt tell holder.do-show-flame-spiral");
             assertTrue(world.led("on_world_scan tell holder/near:KIND[]:8.where"), "told where it is");

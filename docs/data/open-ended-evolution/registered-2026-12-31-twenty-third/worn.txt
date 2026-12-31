@@ -1,0 +1,76 @@
+Last third (what is worn: at the end), without the rule, and with less without:
+  evolved abilities worn                   all worlds         595.1  +271.32 ± 8.51 +45.6%
+  evolved abilities worn                   changing-doing     597.3  +266.65 ± 17.02 +44.6%
+  evolved abilities worn                   living-doing       595.6  +268.12 ± 14.46 +45.0%
+  evolved abilities worn                   steady-doing       592.5  +279.19 ± 14.81 +47.1%
+  ways of doing at work                    all worlds         143.7    +7.35 ± 1.45 +5.1%
+  ways of doing at work                    changing-doing     144.9    +8.75 ± 2.75 +6.0%
+  ways of doing at work                    living-doing       131.3    +8.68 ± 2.43 +6.6%
+  ways of doing at work                    steady-doing       154.8    +4.62 ± 2.62 +3.0%
+  shapes at work                           all worlds         318.2   +39.83 ± 4.98 +12.5%
+  shapes at work                           changing-doing     322.4   +39.51 ± 9.63 +12.3%
+  shapes at work                           living-doing       260.7   +42.29 ± 7.76 +16.2%
+  shapes at work                           steady-doing       371.5   +37.69 ± 10.44 +10.1%
+  acts worn that give somebody something   all worlds         764.0  +369.81 ± 25.40 +48.4%
+  acts worn that give somebody something   changing-doing     786.8  +407.03 ± 47.56 +51.7%
+  acts worn that give somebody something   living-doing       620.0  +342.01 ± 38.77 +55.2%
+  acts worn that give somebody something   steady-doing       885.3  +360.39 ± 45.90 +40.7%
+  acts worn that give nobody anything      all worlds         776.9  +301.85 ± 22.44 +38.9%
+  acts worn that give nobody anything      changing-doing     777.6  +313.64 ± 39.24 +40.3%
+  acts worn that give nobody anything      living-doing       780.4  +277.99 ± 36.74 +35.6%
+  acts worn that give nobody anything      steady-doing       772.6  +313.92 ± 36.96 +40.6%
+acts worn at the end for each run, without and with:
+  beacon    gives something    197.7   291.5   +93.8 ± 14.3 *
+  bench                          0.0     0.0    +0.0 ± 0.0
+  bounce    gives something      6.1    10.7    +4.5 ± 1.2 *
+  camp                           0.0     0.0    -0.0 ± 0.0 *
+  carry                          0.4     0.1    -0.3 ± 0.1 *
+  court                          0.2     0.3    +0.0 ± 0.1
+  douse                         11.3    13.2    +1.8 ± 1.5
+  dye                            0.2     0.2    -0.0 ± 0.1
+  flare                         78.3   111.3   +33.0 ± 5.7 *
+  follow    gives something      0.7     0.4    -0.3 ± 0.3
+  gather                       103.2   171.3   +68.1 ± 10.5 *
+  gauge                          0.3     0.5    +0.3 ± 0.2
+  ghost                          7.8     8.9    +1.1 ± 1.1
+  give      gives something     13.3     9.3    -3.9 ± 1.0 *
+  guide                          0.0     0.0    +0.0 ± 0.0
+  hitch     gives something      0.0     0.0    -0.0 ± 0.0
+  hold      gives something      9.9    13.4    +3.5 ± 1.4 *
+  hush                           7.2    10.3    +3.1 ± 1.1 *
+  keep                           0.1     0.2    +0.1 ± 0.1
+  lantern                        6.9     9.4    +2.5 ± 1.1 *
+  lure      gives something    100.2   163.5   +63.3 ± 8.9 *
+  mimic     gives something      0.3     0.4    +0.1 ± 0.1
+  model                          0.0     0.0    +0.0 ± 0.0
+  peal                          12.0    13.2    +1.2 ± 1.4
+  perch                          0.0     0.0    -0.0 ± 0.0 *
+  pose                           0.0     0.0    +0.0 ± 0.0
+  push      gives something    198.7   278.6   +79.9 ± 15.1 *
+  put       gives something    139.5   233.3   +93.8 ± 11.9 *
+  reach                          7.5     9.2    +1.7 ± 1.1
+  recall    gives something      4.6     6.3    +1.7 ± 0.7 *
+  rest                          10.3    11.9    +1.6 ± 1.4
+  ride      gives something      0.2     0.2    +0.1 ± 0.1
+  ruins                          8.0    12.1    +4.1 ± 1.3 *
+  show                          94.2   124.9   +30.8 ± 5.8 *
+  size                          19.7    22.0    +2.3 ± 2.1
+  skiff                         12.0    12.8    +0.9 ± 1.3
+  sky                            6.6     8.9    +2.3 ± 1.0 *
+  slide                          6.4     8.7    +2.3 ± 1.0 *
+  soak                           9.3    12.1    +2.8 ± 1.3 *
+  soar      gives something      7.4    10.5    +3.1 ± 1.1 *
+  sound                         83.8   112.8   +29.1 ± 5.2 *
+  stash                          0.0     0.0    +0.0 ± 0.0
+  strew                         80.2   103.8   +23.6 ± 5.0 *
+  stride                         6.9     9.7    +2.7 ± 1.1 *
+  swap      gives something      0.6     0.4    -0.2 ± 0.2
+  tether                         0.9     0.7    -0.3 ± 0.2
+  tint                           8.5     9.2    +0.7 ± 1.2
+  toss      gives something      0.5     1.2    +0.7 ± 0.3 *
+  trail                          6.3    10.5    +4.2 ± 1.1 *
+  tune                          83.3   114.0   +30.7 ± 5.7 *
+  vantage                        7.1     9.9    +2.8 ± 1.1 *
+  view      gives something     77.9   105.8   +27.9 ± 7.2 *
+  weight    gives something      6.5     8.2    +1.8 ± 0.9
+  window                        97.7   146.5   +48.8 ± 7.2 *

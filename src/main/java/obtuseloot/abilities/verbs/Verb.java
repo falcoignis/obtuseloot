@@ -72,7 +72,7 @@ public abstract class Verb {
 
     /** Seen, not told: what a verb does needs no line of text. */
     protected final Sense.Act doing(Doing doing, List<String> args, Runnable commit) {
-        return new Sense.Act(name(), doing.at(), "", ticks(args), commit, false, skill.show());
+        return new Sense.Act(name(), doing.at(), "", ticks(args), commit, false, skill.show(), doing.reach() == Sense.Reach.TOWARD);
     }
     static String seconds(int seconds) { return seconds + " s"; }
     static String blocks(double blocks) {

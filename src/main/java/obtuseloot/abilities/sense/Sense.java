@@ -23,19 +23,17 @@ import java.util.stream.Collectors;
 public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<Reading> tell) {
     public Sense(AbilityTrigger input, List<Condition> when, List<Reading> tell) { this(input, Pace.SHARED, when, tell); }
     /**
-     * What it does, apart from how strongly, under what condition and how often: the occasion, and each act with whom
-     * it is done to and the way it is done ("on_hurt: holder push up"). Null for an ability that only tells or shows.
-     * Abilities with the same deed differ in numbers, conditions and pace only.
+     * What the acts at these places of {@link #tell} do, apart from how strongly, under what condition and how often: the
+     * occasion, and each act with whom it is done to and the way it is done ("on_hurt: holder push up"). Null for none.
+     * What has the same deed differs in numbers, conditions and pace only.
      */
-    public String deed(java.util.function.Predicate<Reading> shows) {
-        var acts = new java.util.TreeSet<String>();
-        for (var reading : tell) {
-            if (reading.act() == null || shows.test(reading)) continue;
-            var words = new StringBuilder(reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "holder " : "other ").append(reading.act());
-            for (String arg : reading.args()) if (arg.matches("[a-z_]+")) words.append(' ').append(arg);
-            acts.add(words.toString());
-        }
-        return acts.isEmpty() ? null : input.name().toLowerCase(Locale.ROOT) + ": " + String.join(" + ", acts);
+    public String deed(java.util.Collection<Integer> parts) {
+        return parts.isEmpty() ? null : input.name().toLowerCase(Locale.ROOT) + ": " + parts.stream().map(part -> done(tell.get(part))).distinct().collect(java.util.stream.Collectors.joining(" + "));
+    }
+    private static String done(Reading act) {
+        var words = new StringBuilder(act.of().steps().isEmpty() && act.of().origin() == Origin.HOLDER ? "holder " : "other ").append(act.act());
+        for (String arg : act.args()) if (arg.matches("[a-z_]+")) words.append(' ').append(arg);
+        return words.toString();
     }
     public static final int TICKS_PER_PART = 20;
     /** Remembers the place instead of telling something about it. */
@@ -147,7 +145,15 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
     /** The inputs by which a holder asks for something. */
     public static boolean click(AbilityTrigger input) { return input == AbilityTrigger.ON_BLOCK_INSPECT || input == AbilityTrigger.ON_ENTITY_INSPECT; }
     /** What would be done now: said like "lit the campfire", costing the base ability's recovery in ticks, done by {@code commit}. */
-    public record Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show) {
+    public record Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show, boolean toward, int part) {
+        /**
+         * {@code toward}: it is done to the holder with regard to {@code at}, which stays as it is ({@link Reach#TOWARD}).
+         * {@code part}: its place in {@link Sense#tell}, once an ability does it.
+         */
+        public Act { }
+        public Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show, boolean toward) { this(name, at, done, ticks, commit, spends, show, toward, -1); }
+        public Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show) { this(name, at, done, ticks, commit, spends, show, false); }
+        Act by(int part) { return new Act(name, at, done, ticks, commit, spends, show, toward, part); }
         public Act(String name, Thing at, String done, long ticks, Runnable commit) { this(name, at, done, ticks, commit, true, false); }
     }
     /** What a worn ability keeps up: {@code begin} starts it and returns what ends it. Two with the same {@code key} are the same thing kept up. */
@@ -244,6 +250,19 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         public boolean did() { return acts.stream().anyMatch(act -> !act.show()); }
         /** Nothing but show: it told nothing, marked nothing and changed nothing. */
         public boolean showOnly() { return !acts.isEmpty() && !did() && text.isEmpty() && remember == null; }
+        /**
+         * The acts the holder asked for, which is what counts at once; none when nothing they asked for was done. They ask by a click. One that the
+         * game had a use of its own for ({@code taken}: it opened a door, fed a cow) asked for that; it still says what
+         * the item is to deal with, so what was done to the clicked thing was asked for all the same, and what happened
+         * to the holder (a leap over the cow too) or anywhere else was not. {@code clicked} is only looked up when needed.
+         */
+        public List<Act> asked(AbilityTrigger on, boolean taken, java.util.function.Supplier<Thing> clicked) {
+            if (!click(on) || !did()) return List.of();
+            var thing = taken ? clicked.get() : null;
+            return acts.stream().filter(act -> !act.show() && (!taken || thing != null && !act.toward() && act.at().id().equals(thing.id()))).toList();
+        }
+        /** The parts that did something this time and not only showed it, by their place in {@link Sense#tell}. */
+        public List<Integer> done() { return acts.stream().filter(act -> !act.show()).map(Act::part).toList(); }
     }
 
     public Sense {
@@ -281,7 +300,8 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         int parts = 1, length = 0, room = click(input) ? Integer.MAX_VALUE : -1, taken = click(input) ? 0 : around.taken();
         boolean any = false, full = false;
         var acts = new ArrayList<Act>();
-        for (var reading : tell) {
+        for (int at = 0; at < tell.size(); at++) {
+            var reading = tell.get(at);
             boolean does = reading.act() != null || reading.property().equals(REMEMBER);
             // Once something found no room, the line is closed: nothing more is told, and nobody searches for it.
             if (full && !does) continue;
@@ -298,12 +318,12 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             String single = act == null ? null : around.single(act.name());
             if (single != null && acts.stream().anyMatch(done -> single.equals(around.single(done.name())) && done.at().id().equals(act.at().id()))) continue;
             // A show is seen, not told: it takes no room on the line and is no part of what the ability costs.
-            if (act != null && act.show()) { any = true; acts.add(act); continue; }
+            if (act != null && act.show()) { any = true; acts.add(act.by(at)); continue; }
             // So is anything else that says nothing of itself: it is done, it costs its part, and no word stands for it.
             if (act != null && act.done().isEmpty()) {
                 any = true;
                 parts += reading.size();
-                acts.add(act);
+                acts.add(act.by(at));
                 if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
                 continue;
             }
@@ -331,7 +351,7 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             if (!fits && !does) continue;
             any = true;
             parts += reading.size();
-            if (act != null) acts.add(act);
+            if (act != null) acts.add(act.by(at));
             if (reading.property().equals(REMEMBER)) remember = thing;
             else if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
             if (!fits) continue;

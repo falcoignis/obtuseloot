@@ -1,0 +1,14 @@
+diff --git a/src/main/java/obtuseloot/ecology/LocalEcosystem.java b/src/main/java/obtuseloot/ecology/LocalEcosystem.java
+index 7c2e967..7bd10cd 100644
+--- a/src/main/java/obtuseloot/ecology/LocalEcosystem.java
++++ b/src/main/java/obtuseloot/ecology/LocalEcosystem.java
+@@ -262,8 +262,7 @@ public class LocalEcosystem {
+             var inherited = new ArtifactGenome(seed, parent.getGenome().traits(), parent.getGenome().latentTraits(), parent.getGenome().activatedLatentTraits());
+             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
+             child.setGenome(mutation.mutate(inherited, 2));
+-            child.setAbilities(abilities.inherit(parent, child, pool.proven(selected.storageKey(), new obtuseloot.abilities.genome.GenomeRevision(selected.seed(), selected.genomeRevision()),
+-                    settings.inheritanceOutcomeWindowTicks()), () -> inUse(origin, resolved), random));
++            child.setAbilities(abilities.inherit(parent, child, obtuseloot.abilities.Proven.NOTHING, java.util.List::of, random));
+             parent.getExperience().forEach(child::addExperience);
+             child.setLatentLineage(parent.getLatentLineage());
+             child.setParentStorageKey(parent.getArtifactStorageKey());

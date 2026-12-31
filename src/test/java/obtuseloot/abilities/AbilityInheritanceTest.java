@@ -55,6 +55,34 @@ class AbilityInheritanceTest {
         return changed / 2000.0;
     }
 
+    /** What served around the birthplace is in the draw for a whole new ability, once each and only if the child can use it (2026-12-31). */
+    @Test void whatServedNearbyMayBeTheNewAbility() {
+        var senses = catalog.templateById(SenseEffect.ID);
+        java.util.function.Function<String, StoredAbilities.Entry> evolved = program -> StoredAbilities.entry(senses, Sense.parse(program));
+        var parent = item(EquipmentArchetype.IRON_PICKAXE);
+        parent.setAbilities(new StoredAbilities("test", List.of(StoredAbilities.entry(catalog.templateById("survival.weather_omen")))));
+        var digs = evolved.apply("on_block_harvest tell holder/near:cow[]:8.where"); var shoots = evolved.apply("on_projectile_land tell holder/near:cow[]:8.where");
+        var insight = StoredAbilities.entry(catalog.templateById("precision.material_insight"));
+        int asked = 0, got = 0, others = 0, births = 12_000; var calls = new java.util.concurrent.atomic.AtomicInteger();
+        for (int seed = 0; seed < births; seed++) {
+            int before = calls.get();
+            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), () -> { calls.incrementAndGet(); return List.of(digs, shoots, digs, insight); }, new Random(seed)).entries();
+            if (calls.get() > before) asked++;
+            if (child.contains(digs)) got++;
+            if (child.contains(insight)) others++;
+            assertFalse(child.contains(shoots), "a pickaxe shoots nothing");
+        }
+        assertTrue(asked > births / 20 && asked < births * 9 / 10, "asked for only when an ability is drawn: " + asked);
+        assertTrue(got > 40 && got < 3 * others && others < 3 * got, "as likely as any one of the others: " + got + " and " + others);
+        // What is only ever done when asked for by a click is nothing to an item whose every click the game takes.
+        var bench = evolved.apply("on_player_witness tell holder.do-bench-loom"); int offered = 0;
+        for (int seed = 0; seed < 4000; seed++) {
+            assertFalse(inheritance.inherit(parent, item(EquipmentArchetype.SHIELD), () -> List.of(bench), new Random(seed)).entries().contains(bench));
+            if (inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), () -> List.of(bench), new Random(seed)).entries().contains(bench)) offered++;
+        }
+        assertTrue(offered > 3, "a pickaxe can be asked: " + offered);
+    }
+
     /** Right-clicking puts a helmet on, so nothing a helmet inherits may need that click. */
     @Test void aHelmetNeverInheritsWhatOnlyAHeldItemCanUse() {
         var parent = parent(EquipmentArchetype.IRON_PICKAXE);

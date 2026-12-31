@@ -18,7 +18,7 @@ import java.util.logging.Logger;
 import java.util.random.RandomGenerator;
 
 /** Reproduction changes future item ancestry; it never removes an owned item. */
-public final class LocalEcosystem {
+public class LocalEcosystem {
     private final PlayerStateStore store;
     private final ArtifactManager artifacts;
     private final LocalInheritancePool pool;
@@ -75,6 +75,21 @@ public final class LocalEcosystem {
                         settings.inheritanceOutcomeWindowTicks(), candidate -> isCurrent(candidate, resolved)),
                 key -> resolved.computeIfAbsent(key, artifacts::resolveByStorageKey));
     }
+    /** The abilities that were of measured use around there lately, each once. {@code resolved}: the items looked up already. */
+    java.util.List<obtuseloot.abilities.StoredAbilities.Entry> inUse(WorldPosition origin, java.util.Map<String, Artifact> resolved) {
+        var settings = RuntimeSettings.get();
+        var entries = new java.util.LinkedHashMap<String, obtuseloot.abilities.StoredAbilities.Entry>();
+        pool.inUse(origin, settings.inheritanceRadiusChunks(), settings.inheritanceOutcomeWindowTicks(), candidate -> isCurrent(candidate, resolved)).forEach((item, by) -> {
+            var held = resolved.get(item.storageKey()).getAbilities();
+            if (held != null) for (var entry : held.entries()) if (by.contains(entry.id())) entries.putIfAbsent(entry.id(), entry);
+        });
+        return java.util.List.copyOf(entries.values());
+    }
+    /** Looked up when it is first asked for, and once for a birth however many abilities that draws. */
+    private static <T> Supplier<T> once(Supplier<T> source) {
+        var found = new java.util.ArrayList<T>(1);
+        return () -> { if (found.isEmpty()) found.add(source.get()); return found.getFirst(); };
+    }
     private boolean isCurrent(LocalInheritancePool.ParentCandidate candidate, java.util.Map<String, Artifact> resolved) {
         Artifact item;
         try {
@@ -95,6 +110,7 @@ public final class LocalEcosystem {
     }
     public void advanceTick() {
         pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        marks.settled();
         fortunes().settle(pool.gameTick(), standings);
     }
     /** Whether what items do unasked helps their holders, as trials show it ({@link Fortunes}). Read from what was saved. */
@@ -152,8 +168,8 @@ public final class LocalEcosystem {
     public void observe(AbilityOutcomeObservation report, String asked) {
         var makers = new java.util.HashMap<String, Marks.Maker>();
         for (String subject : report.result().subjects()) if (subject.startsWith(Thing.MARKED)) {
-            var mark = marks.on(subject.substring(Thing.MARKED.length()));
-            if (mark != null) makers.put(subject, mark.maker());
+            var maker = marks.read(subject.substring(Thing.MARKED.length()), report.context().artifact().getArtifactStorageKey(), report.definition().id());
+            if (maker != null) makers.put(subject, maker);
         }
         followThrough.told(report, asked, pool.gameTick(), makers);
     }
@@ -248,7 +264,7 @@ public final class LocalEcosystem {
             var inherited = new ArtifactGenome(seed, parent.getGenome().traits(), parent.getGenome().latentTraits(), parent.getGenome().activatedLatentTraits());
             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
             child.setGenome(mutation.mutate(inherited, 2));
-            child.setAbilities(abilities.inherit(parent, child, random));
+            child.setAbilities(abilities.inherit(parent, child, once(() -> inUse(origin, resolved)), random));
             parent.getExperience().forEach(child::addExperience);
             child.setLatentLineage(parent.getLatentLineage());
             child.setParentStorageKey(parent.getArtifactStorageKey());

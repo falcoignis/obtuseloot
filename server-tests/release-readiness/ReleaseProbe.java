@@ -166,12 +166,13 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, 2, null, "probe")
                         .withObservationKey("probe:" + i).withPerformance(new AbilityPerformanceMeasurement(2, 40));
                 var observation = new AbilityOutcomeObservation(context, result, definition, 1);
-                require(observation.liveMeasured(), "Fixture outcome is not measured"); core().getLocalEcosystem().observe(observation);
+                require(observation.liveMeasured(), "Fixture outcome is not measured"); core().getLocalEcosystem().pool().record(observation, obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks()); // as when the holder has gone on to deal with it
                 item.setAbilityReadyAt(definition.id(), tick + 100_000 + i); measured++;
             }
             core().getArtifactManager().saveItem(item); core().getLineageRegistry().evaluateSpeciation(item);
         }
         require(measured > 0, "No measured fixture"); notes.put("measured", measured);
+        require(!core().getLocalEcosystem().pool().inUse(origin, 20, 24_000, any -> true).isEmpty(), "No use is on record"); // added 2026-12-31
         var niches = core().getArtifactUsageTracker().nichePopulationTracker(); var a = items.get("item-0"); var b = items.get("item-1");
         for (int i = 1; i <= 40 && niches.bifurcationRegistry().dynamicNicheCount() == 0; i++) {
             niches.recordTelemetry(a.getArtifactSeed(), a.getLatentLineage(), signals(4.0 * i, i, 10.0 * i));
@@ -484,6 +485,11 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 require(player.getOpenInventory().getType() != org.bukkit.event.inventory.InventoryType.CRAFTING, "No bench is open");
                 player.getOpenInventory().getTopInventory().setItem(1, new ItemStack(Material.valueOf(request.getProperty("type")), Integer.parseInt(request.getProperty("amount", "1")))); }
             case "parents" -> notes.put("parents", core().getLocalEcosystem().pool().candidates(obtuseloot.ecology.WorldPosition.from(player.getLocation()), 20, 24_000).stream().map(p -> p.storageKey()).toList());
+            case "in-use" -> { // added 2026-12-31: whose abilities may come up in an item born where this player stands, by item
+                var used = new TreeMap<String, List<String>>(); core().getLocalEcosystem().pool().inUse(obtuseloot.ecology.WorldPosition.from(player.getLocation()), 20, 24_000, any -> true)
+                        .forEach((item, by) -> used.put(item.storageKey(), by.stream().sorted().toList()));
+                notes.put("inUse", used);
+            }
             case "chances" -> { // who may be the parent of an item this player finds here, and with what chance
                 var settings = obtuseloot.config.RuntimeSettings.get(); var chances = new TreeMap<String, Double>();
                 for (var candidate : core().getLocalEcosystem().pool().candidates(obtuseloot.ecology.WorldPosition.from(player.getLocation()), player.getUniqueId(),

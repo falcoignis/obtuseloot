@@ -601,6 +601,43 @@ class SenseTest {
         assertEquals("cow hold 3", Sense.parse("on_strike tell target.do-toss-up-2 + target.do-hold-3").sense(world).text());
     }
 
+    /** Asked for by a click is what the click was free for, and what was done to the clicked thing itself (2026-12-31). */
+    @Test void aClickTheGameTookAskedOnlyForWhatIsDoneToTheClickedThing() {
+        var cow = new Thing("cow", "cow", new TreeMap<>(), 3, 64, 0);
+        var self = new Thing(Thing.HOLDER, Thing.HOLDER, new TreeMap<>(), 0, 64, 0);
+        var other = new Thing("sheep", "sheep", new TreeMap<>(), 5, 64, 0);
+        Sense.Act toCow = new Sense.Act("toss", cow, "", 20, () -> { }), toSelf = new Sense.Act("push", self, "", 20, () -> { }),
+                toOther = new Sense.Act("toss", other, "", 20, () -> { }), show = new Sense.Act("show", cow, "", 0, () -> { }, false, true),
+                overCow = new Sense.Act("push", cow, "", 20, () -> { }, false, false, true);
+        for (var click : List.of(AbilityTrigger.ON_ENTITY_INSPECT, AbilityTrigger.ON_BLOCK_INSPECT)) {
+            for (var act : List.of(toCow, toSelf, toOther)) assertTrue(asked(report(act), click, false, () -> fail("not looked up")), "a free click asks for anything the item does");
+            assertFalse(asked(report(show), click, false, () -> fail("not looked up")), "a show counts for nothing");
+            assertTrue(asked(report(toCow), click, true, () -> cow));
+            assertTrue(asked(report(toSelf, toCow), click, true, () -> cow));
+            assertFalse(asked(report(toSelf), click, true, () -> cow));
+            assertFalse(asked(report(toOther), click, true, () -> cow));
+            assertFalse(asked(report(overCow), click, true, () -> cow), "a leap over the cow is done to the holder");
+            assertFalse(asked(report(toSelf, show), click, true, () -> cow), "a show at the cow is not done to it");
+            assertFalse(asked(report(toSelf), click, true, () -> null));
+        }
+        for (var unasked : List.of(AbilityTrigger.ON_JUMP, AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_WORLD_SCAN)) assertFalse(asked(report(toCow), unasked, false, () -> cow));
+    }
+    private static Sense.Report report(Sense.Act... acts) { return new Sense.Report("", List.of(), null, 1, List.of(acts)); }
+    private static boolean asked(Sense.Report report, AbilityTrigger on, boolean taken, java.util.function.Supplier<Thing> clicked) { return !report.asked(on, taken, clicked).isEmpty(); }
+
+    /** It is known which parts did something this time, apart from those that found nothing and those that only show (2026-12-31). */
+    @Test void aReportKnowsWhichOfItsPartsDidSomething() {
+        var world = new Field(Map.of("time", "day"));
+        world.put(3, 0, "cow[]"); world.put(0, 5, "wheat[]");
+        world.does("toss", "cow", 20); world.does("push", Thing.HOLDER, 20); world.does("show", "wheat", 0);
+        world.silent.addAll(List.of("toss", "push")); world.free.addAll(List.of("toss", "push")); world.shows.add("show");
+        var sense = Sense.parse("on_jump tell holder/near:bell[]:8.do-toss-up-3 + holder/near:cow[]:8.where + holder/near:cow[]:8.do-toss-up-3 + holder.do-push-up-3 + holder/near:wheat[]:8.do-show-a + holder.time");
+        var report = sense.sense(world);
+        assertEquals(List.of(2, 3), report.done());
+        assertEquals("on_jump: other toss up + holder push up", sense.deed(report.done()));
+        assertNull(sense.deed(List.of()), "nothing was done");
+    }
+
     /**
      * A review of round 17 found that an ability which names a bench twice paid for two and opened one: each act is
      * weighed before any is done, so the second looked as if it could be. Of what one body has one of at a time, the

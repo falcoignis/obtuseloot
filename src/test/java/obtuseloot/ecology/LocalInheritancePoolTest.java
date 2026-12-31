@@ -136,6 +136,33 @@ class LocalInheritancePoolTest {
         assertEquals(Set.of(), pool.kindsOf(miner, 1_000_000), "and takes no memory");
     }
 
+    /** What may come up in a new ability's draw: of use, here, lately, by an item as it is now (2026-12-31). */
+    @Test void whatIsInUseHereIsWhatWasOfUseHereLatelyByItemsAsTheyAre() {
+        var pool = new LocalInheritancePool();
+        pool.record(observation(item(1), origin, true, 1, 0, "early"), 100);
+        for (int i = 0; i < 60; i++) pool.advanceTick(100);
+        pool.record(observation(item(2), origin, true, 0, -1, "failed"), 100);
+        pool.record(observation(item(3), new WorldPosition(world, 321, 0), true, 1, 0, "far"), 100);
+        pool.record(observation(item(4), origin, true, 1, 0, "other genes"), 100);
+        pool.record(observation(item(5), origin, true, 1, 0, "here"), 100);
+        String ability = observation(item(5), origin, true, 1, 0, "").definition().id();
+        java.util.function.Supplier<Map<String, Set<String>>> used = () -> {
+            var found = new TreeMap<String, Set<String>>();
+            pool.inUse(origin, 20, 100, candidate -> !candidate.storageKey().equals(item(4).getArtifactStorageKey())).forEach((item, by) -> found.put(item.storageKey(), by));
+            return found;
+        };
+        assertEquals(Map.of(item(1).getArtifactStorageKey(), Set.of(ability), item(5).getArtifactStorageKey(), Set.of(ability)), used.get());
+        for (int i = 0; i < 45; i++) pool.advanceTick(100);
+        assertEquals(Map.of(item(5).getArtifactStorageKey(), Set.of(ability)), used.get(), "the first is out of the window");
+        // Only the kind of place nearest to the birthplace counts, as it does for who may be the parent.
+        var places = new LocalInheritancePool();
+        for (int light : new int[]{15, 4, 1, 4}) places.record(observation(item(20 + light), new WorldPosition(world, 0, 0, new HabitatContext(light)), true, 1, 0, "in " + light), 100);
+        var found = new TreeSet<String>();
+        places.inUse(new WorldPosition(world, 0, 0, new HabitatContext(5)), 20, 100, candidate -> true).keySet().forEach(item -> found.add(item.storageKey()));
+        assertEquals(Set.of(item(24).getArtifactStorageKey()), found);
+        assertEquals(found, places.candidates(new WorldPosition(world, 0, 0, new HabitatContext(5)), 20, 100).stream().map(LocalInheritancePool.ParentCandidate::storageKey).collect(java.util.stream.Collectors.toSet()));
+    }
+
     @Test void restartPreservesEvidenceAndClock() {
         var pool = new LocalInheritancePool();
         var parent = item(1);

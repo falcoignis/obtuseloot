@@ -113,6 +113,30 @@ public final class LocalInheritancePool {
         return result;
     }
 
+    /**
+     * The abilities that were of measured use around there within the window, by the item that has them. It goes by reach,
+     * window, present genes and the nearest kind of place, as {@link #competitiveEvidence} does for parents, and not by
+     * what the holder deals with, which decides among those who the parent is.
+     */
+    public Map<ParentCandidate, Set<String>> inUse(WorldPosition origin, int radiusChunks, long windowTicks, java.util.function.Predicate<ParentCandidate> currentGenome) {
+        var found = new LinkedHashMap<ParentCandidate, Set<String>>();
+        double nearest = Double.POSITIVE_INFINITY;
+        for (Evidence parent : evidence.values()) {
+            var candidate = new ParentCandidate(parent.identity.key(), parent.identity.genome().seed(), parent.identity.genome().revision(), parent.lineage, 0, 0);
+            Boolean current = null;
+            for (Sample sample : parent.samples) {
+                if (sample.tick <= gameTick - windowTicks || !sample.position.within(origin, radiusChunks) || !(use(sample.outcome) > 0)) continue;
+                double distance = habitatDistance(origin.habitat(), sample.position.habitat());
+                if (!(distance <= nearest) || !Double.isFinite(distance)) continue;
+                if (current == null) current = currentGenome.test(candidate);
+                if (!current) break;
+                if (distance < nearest) { nearest = distance; found.clear(); }
+                found.computeIfAbsent(candidate, ignored -> new TreeSet<>()).add(sample.outcome.abilityId());
+            }
+        }
+        return found;
+    }
+
     /** The holder acted on this kind of thing. Forgotten after the evidence window and when the server stops. */
     void did(UUID holder, String kind) { doings.computeIfAbsent(holder, ignored -> new HashMap<>()).put(kind, gameTick); }
     /** The kinds of thing the holder acted on lately, or that an item measurably did something for in their hands. */

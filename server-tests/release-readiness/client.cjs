@@ -2968,11 +2968,25 @@ async function play() {
       { adventure, made, bound: { ...bound, s: undefined }, free: { ...free, s: undefined } });
     await request('bed', {}); await request('case', { role: 'r19-camp' });
   });
+  await scenario('r25-nearby', async () => {
+    await request('case', { role: 'r25-led' }); await place(14.5, 60.5); await poppy(); await feat('leader', 'on_world_scan tell holder/near:poppy[]:8.where'); await sleep(400);
+    const got = await crossing(), key = (await request('snapshot')).items.leader.key, used = async () => (await request('in-use')).notes.inUse[key] || [];
+    const before = await used(); await A.dig(19, 64, 3); const after = await used();
+    expect('R25-1:what-led-its-holder-somewhere-is-in-use-there', got.top.length === 1 && got.top[0].includes('poppy') && before.length === 0 && after.length === 1 && after[0].startsWith('perception.sense#'), { got, before, after });
+    // Added after the review of 6115c0a: one ability of B's item only reads the mark that A's left on the ore, the next marks the ore anew, and only then is noted what the first found.
+    await request('case', { role: 'r25-marks' }); await place(20.5, 24.5); await request('at', { x: 22, z: 0, data: 'minecraft:diamond_ore' }); await request('at', { x: 26, z: 0, data: 'minecraft:stone' });
+    await request('sense', { item: 'first-marker', program: 'on_block_inspect tell target.remember' });
+    await request('sense', { player: B.name, item: 'both', program: 'on_block_inspect holds 2 by clock tell target/near:mark_of_diamond_ore[]:6.where;on_block_inspect tell target/near:diamond_ore[]:6.remember' }); await sleep(400);
+    await A.click(22, 64, 0); await settle('first-marker'); const from = B.chat.length; await B.click(26, 64, 0); await settle('both'); const heard = B.chat.slice(from).map(strip), marker = (await request('snapshot')).items['first-marker'].key;
+    const thanks = async () => (await request('in-use')).notes.inUse[marker] || []; const early = await thanks(); await B.mine(22, 64, 0); const late = await thanks();
+    expect('R25-3:whoever-left-the-mark-that-was-read-is-thanked', heard.length === 2 && /mark of diamond ore 2 blocks west$/.test(heard[0]) && /diamond ore marked$/.test(heard[1]) && early.length === 0 && late.length === 1, { heard, early, late });
+    await request('clear'); await request('case', { role: 'r25-nearby' });
+  });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
     await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);
     await request('give', { item: 'kept' }); await request('sense', { item: 'kept-small', slot: 'HEAD', program: 'on_worn tell holder.do-size-2-5' }); await sleep(400); const info = await A.command('ol info'), s = await request('snapshot');
-    fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify({ marker: s.items['kept-marker'].key, info, senseInfo, sense: s.items['kept-sense'].abilities, key: s.players.OLAlpha.key, speed: s.players.OLAlpha.speed }));
+    const leader = s.items.leader?.key; fs.writeFileSync(path.join(root, 'kept.json'), JSON.stringify({ leader, used: leader && (await request('in-use')).notes.inUse[leader], marker: s.items['kept-marker'].key, info, senseInfo, sense: s.items['kept-sense'].abilities, key: s.players.OLAlpha.key, speed: s.players.OLAlpha.speed }));
     const odd = s.warnings.filter(w => !w.text.startsWith("Duplicated artifact '")); expect('R2:warnings', odd.length === 0 && (process.env.ONLY ? s.warnings.length <= 2 : s.warnings.length === 2), s.warnings);
   });
   await request('finish');
@@ -3047,6 +3061,7 @@ async function restart() {
   await request('sense', { item: 'finder', program: 'on_block_inspect tell target/near:mark_of_diamond_ore[]:6.where' }); await sleep(400); const asked = A.chat.length; await A.click(2, 64, 0); await sleep(300); const way = A.chat.slice(asked).map(strip);
   await request('goto', { player: A.name, x: 22.5 }); await sleep(700); await A.mine(24, 64, 0); s = await request('parents');
   expect('R3:mark', way.length === 1 && /^Diamond Ore Mark Sense: mark of diamond ore 24 blocks east$/.test(way[0]) && s.notes.parents.includes(kept.marker) && s.notes.parents.includes(s.items.finder.key), { way, parents: s.notes.parents, marker: kept.marker, finder: s.items.finder.key });
+  if (kept.leader) { const still = (await request('in-use')).notes.inUse[kept.leader]; expect('R25-2:and-still-after-a-restart', still?.length === 1 && JSON.stringify(still) === JSON.stringify(kept.used), { before: kept.used, after: still }); }
   s = await request('snapshot'); expect('R2:restart-warnings', s.warnings.length === 0, s.warnings); await request('finish');
 }
 (process.env.FIGHTS ? (phase === 'restart' ? afterFights() : fights()) : phase === 'restart' ? restart() : play()).catch(e => { console.error(e.stack); results.push({ id: 'client', passed: false, detail: e.stack.slice(0, 600) }); })

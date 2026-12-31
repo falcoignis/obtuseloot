@@ -171,7 +171,10 @@ final class ModeledWorld implements AutoCloseable {
     /** For looking at: how often, at a look every 300 turns, an ability counted for how occasions went, by what it does. */
     final SortedMap<String, Integer> countedWays = new TreeMap<>();
     /** Health lost and deaths, by turn: for telling whether what items do unasked spares their holders anything. */
-    /** Looked at every 300 turns: the share of worn items with an ability that does, unasked, something shown to help just then. */
+    /**
+     * Looked at every 300 turns: the share of worn items with an ability of which all it can do unasked, taken together, is
+     * shown to help just then. By what it can do and not by what it did, as in every registered run.
+     */
     record Carried(int turn, double share) { }
     final List<Carried> carried = new ArrayList<>();
     private double carriedNow() {
@@ -181,7 +184,7 @@ final class ModeledWorld implements AutoCloseable {
             items++;
             boolean any = false;
             for (var ability : worn.abilities) {
-                String deed = ability.sense() == null ? ability.id() : ability.sense().deed(catalog.acts()::show);
+                String deed = ability.sense() == null ? ability.id() : OpenEndedness.deed(ability.sense(), catalog.acts()::show);
                 if (deed != null && worth.computeIfAbsent(deed, one -> ecosystem.worth(one) > 0)) { any = true; break; }
             }
             if (any) carrying++;
@@ -359,8 +362,27 @@ final class ModeledWorld implements AutoCloseable {
     final List<Credit> replants = new ArrayList<>();
     /** What a base ability did when its holder used it on purpose, and what a sense did with a borrowed one. */
     final List<Credit> deeds = new ArrayList<>(), borrowed = new ArrayList<>();
-    /** Per 500 turns, the share of births without a parent in the selection this neutral world is compared with. */
-    private final double[] founders;
+    /**
+     * What a world with random parents is given of the selection it is compared with, per 500 turns: the share of births
+     * without a parent, and how many evolved abilities of others were in the draw when a birth drew an ability. Little is
+     * of use where parents are random, so by its own count it would copy others' abilities a tenth as often, and what
+     * copying alone does would be taken for what choosing by use does.
+     */
+    record Given(double[] founders, double[] nearby) { static final Given NOTHING = new Given(new double[0], new double[0]); }
+    private final Given given;
+    private final SortedMap<Integer, int[]> inTheDraw = new TreeMap<>();
+    /** The mean of how many were in the draw in those 500 turns; where nothing was drawn, as in those before. */
+    private double[] nearbyByTime() {
+        double[] mean = new double[turn / 500 + 1];
+        for (int i = 0; i < mean.length; i++) { var seen = inTheDraw.get(i); mean[i] = seen != null ? (double) seen[0] / seen[1] : i == 0 ? 0 : mean[i - 1]; }
+        return mean;
+    }
+    Given given() { return new Given(foundersByTime(), nearbyByTime()); }
+    private List<obtuseloot.abilities.StoredAbilities.Entry> drawn(List<obtuseloot.abilities.StoredAbilities.Entry> nearby) {
+        var seen = inTheDraw.computeIfAbsent(turn / 500, ignored -> new int[2]);
+        seen[0] += (int) nearby.stream().filter(obtuseloot.abilities.StoredAbilities.Entry::evolved).count(); seen[1]++;
+        return nearby;
+    }
     /** The programs of the senses that existed, by ability id, and how many parts each has. */
     final Map<String, String> programs = new HashMap<>();
     final Map<String, Integer> sizes = new HashMap<>();
@@ -494,9 +516,9 @@ final class ModeledWorld implements AutoCloseable {
     int population() { return players.size() * SLOTS.size(); }
     int players() { return players.size(); }
 
-    ModeledWorld(Terms terms, Heredity heredity) { this(terms, heredity, new double[0]); }
-    ModeledWorld(Terms terms, Heredity heredity, double[] founders) {
-        this.terms = terms; this.heredity = heredity; this.founders = founders;
+    ModeledWorld(Terms terms, Heredity heredity) { this(terms, heredity, Given.NOTHING); }
+    ModeledWorld(Terms terms, Heredity heredity, Given given) {
+        this.terms = terms; this.heredity = heredity; this.given = given;
         // A world without deeds brings about five occasions, and an ability that answered a blow or a shot would never be set
         // off there, so no item is born with one. A world with deeds brings about every occasion but being worn, as a server does.
         catalog = terms.doing != null ? new AbilityRegistry().implementedOnly() : new AbilityRegistry().withoutVerbs().implementedOnly().answering(List.of(AbilityTrigger.ON_WORLD_SCAN,
@@ -508,7 +530,9 @@ final class ModeledWorld implements AutoCloseable {
         random = new Random(terms.seed); terrain = new Random(terms.seed ^ 0x5445525241494EL);
         var identities = new Random(terms.seed ^ 0x4944454E54495459L);
         ecosystem = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
-                () -> "artifact:" + new UUID(identities.nextLong(), identities.nextLong()));
+                () -> "artifact:" + new UUID(identities.nextLong(), identities.nextLong())) {
+            @Override List<obtuseloot.abilities.StoredAbilities.Entry> inUse(WorldPosition origin, Map<String, Artifact> resolved) { return drawn(super.inUse(origin, resolved)); }
+        };
         // Only health is counted here: nothing an item does in this world changes food, experience or what is picked up.
         // For finding out what the starting abilities of round 7 cost: with this, a new ability is never drawn from them.
         if (Boolean.getBoolean("obtuseloot.withoutNamedStarters")) try {
@@ -571,7 +595,8 @@ final class ModeledWorld implements AutoCloseable {
         }
     }
     /** The share of births without a parent, per 500 turns. */
-    double[] foundersByTime() {
+    private double at(double[] byTime) { return byTime[Math.min(byTime.length - 1, turn / 500)]; }
+    private double[] foundersByTime() {
         double[] all = new double[turn / 500 + 1], without = new double[all.length];
         for (var birth : births) if (birth.turn > 0) { all[birth.turn / 500]++; if (birth.parent < 0) without[birth.turn / 500]++; }
         for (int i = 0; i < all.length; i++) without[i] /= Math.max(1, all[i]);
@@ -606,7 +631,7 @@ final class ModeledWorld implements AutoCloseable {
     private void equip(Player player, int slot) {
         var here = player.site.position(player.x, player.z);
         var from = heredity == Heredity.KIT && KIT_EVENLY && everyone.size() >= population() ? evenly(player) : heredity != Heredity.NEUTRAL ? ecosystem
-                : everyone.size() < population() || random.nextDouble() < founders[Math.min(founders.length - 1, turn / 500)] ? founding : evenly(player);
+                : everyone.size() < population() || random.nextDouble() < at(given.founders()) ? founding : evenly(player);
         var item = from.createEquipment(player.id, kind(player, slot), here, random);
         int parent = item.getParentStorageKey() == null ? -1 : numbers.get(item.getParentStorageKey());
         if (heredity == Heredity.REDRAWN) item.setAbilities(null);
@@ -614,7 +639,7 @@ final class ModeledWorld implements AutoCloseable {
         if (heredity == Heredity.TRACKER) item.setAbilities(tracker(item, parent < 0 ? null : everyone.get(parent)));
         if (heredity == Heredity.KIT) item.setAbilities(kit(item, parent < 0 ? null : everyone.get(parent)));
         if (parent >= 0 && ceiling != null) {
-            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, random));
+            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, () -> from.inUse(here, new HashMap<>()), random));
             if (!ceiling.fits(item.getAbilities())) { var limit = ceiling; item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.only(item.getAbilities(), entry -> limit.fits(entry.sense()))); }
         }
         var abilities = resolver.resolve(item, item.getItemReputation()).abilities();
@@ -687,7 +712,17 @@ final class ModeledWorld implements AutoCloseable {
             var any = resolver.resolve(item, item.getItemReputation()).abilities().getFirst();
             pool.record(observation(item, any, player.site.position(player.x, player.z), AbilityOutcomeType.CROP_REPLANT, 1, List.of(), 0, false), 1);
         }
-        return new LocalEcosystem(store, artifacts, pool, catalog, () -> "artifact:" + UUID.nameUUIDFromBytes(("neutral" + everyone.size()).getBytes()));
+        return new LocalEcosystem(store, artifacts, pool, catalog, () -> "artifact:" + UUID.nameUUIDFromBytes(("neutral" + everyone.size()).getBytes())) {
+            /** As many abilities of others are in the draw as in the selection's at that time, and which ones is drawn evenly from all that were worn here, of use or not. */
+            @Override java.util.List<obtuseloot.abilities.StoredAbilities.Entry> inUse(WorldPosition origin, Map<String, Artifact> resolved) {
+                long many = given.nearby().length == 0 ? 0 : (long) (at(given.nearby()) + random.nextDouble());
+                var all = new java.util.LinkedHashMap<String, obtuseloot.abilities.StoredAbilities.Entry>();
+                for (var worn : candidates) for (var entry : everyone.get(worn[0]).getAbilities().entries()) if (entry.sense() != null) all.putIfAbsent(entry.id(), entry);
+                var lot = new ArrayList<>(all.values());
+                java.util.Collections.shuffle(lot, random);
+                return drawn(lot.stream().limit(many).toList());
+            }
+        };
     }
     private AbilityOutcomeObservation observation(Artifact item, AbilityDefinition ability, WorldPosition where, AbilityOutcomeType type,
                                                   double benefit, List<String> subjects, long recovery, boolean deliberate) {
@@ -738,7 +773,11 @@ final class ModeledWorld implements AutoCloseable {
                 var goal = player.goal;
                 player.goal = null;
                 if (player.leader != null) look("arrived led: " + (goal.sort != player.need ? "no longer wanted" : ripe(goal) ? "ripe" : there(goal) ? "there, not ripe" : "gone"));
-                if (goal.sort == player.need && !ripe(goal) && there(goal) && tends(player, goal)) input(player, AbilityTrigger.ON_BLOCK_INSPECT, thing(goal));
+                if (goal.sort == player.need && !ripe(goal) && there(goal) && tends(player, goal)) {
+                    taken = !goal.sort.crop;
+                    input(player, AbilityTrigger.ON_BLOCK_INSPECT, thing(goal));
+                    taken = false;
+                }
                 if (goal.sort == player.need && ripe(goal)) { met.add(new Met(turn, goal.sort.name, player.leader != null)); player.last = goal.sort; use(player, goal); if (!terms.living) player.need = null; }
                 if (player.goal == null) { player.leader = null; player.form = null; }
             }
@@ -762,6 +801,13 @@ final class ModeledWorld implements AutoCloseable {
         var state = holder(player).state();
         return sort.when.equals("food<15") ? Integer.parseInt(state.get("food")) < 15 : sort.when.equals("time=" + state.get("time")) || sort.when.equals("weather=" + state.get("weather"));
     }
+    /**
+     * Whether the click that items hear of just now is one the game had a use of its own for (2026-12-31). Until then
+     * every click here passed for a free one, also the ones that feed, shear or turn what a player wants; on a server
+     * such a click asks nothing of the item in hand ({@code ServerSurroundings.own}). A click on a crop that is not
+     * ready yet is a free one; one on a fire to be lit is not, since a campfire or a candle answers clicks itself.
+     */
+    private boolean taken;
     private void use(Player player, Spot spot) {
         var before = thing(spot);
         String circumstances = holder(player).words(), words = new Thing("", before.kind(), own(spot), 0, 0, 0).words();
@@ -781,7 +827,10 @@ final class ModeledWorld implements AutoCloseable {
         spot.since = turn; spot.by = player.id;
         // They know what comes next while they are still at it, so what an item says about the thing in hand can help.
         if (terms.living && spot.sort == player.need) want(player);
+        // The game itself had a use for that click: it fed the animal or turned the switch.
+        taken = click;
         if (click) input(player, spot.sort.creature ? AbilityTrigger.ON_ENTITY_INSPECT : AbilityTrigger.ON_BLOCK_INSPECT, before);
+        taken = false;
         if (spot.sort.crop) input(player, AbilityTrigger.ON_BLOCK_HARVEST, before);
         if (terms.doing == null) return;
         // What is broken drops something, and an animal that was fed may have young.
@@ -1260,6 +1309,58 @@ final class ModeledWorld implements AutoCloseable {
         player.goal = null; player.leader = null; player.form = null; player.need = null;
         return led;
     }
+    /**
+     * For tests: for how long the first player's pickaxe rests, with exactly this ability, after they used something
+     * they click on: an animal or a thing with a switch.
+     */
+    long restsAfterUse(String program, boolean creature) {
+        var player = players.getFirst();
+        wears(0, program);
+        for (var worn : player.worn) for (String rested : List.copyOf(worn.item.abilityRecoverySnapshot().keySet())) worn.item.setAbilityReadyAt(rested, 0);
+        later = 0;
+        var spot = sites.stream().flatMap(site -> site.spots.stream()).filter(each -> creature ? each.sort.creature : !each.sort.creature && !each.sort.crop && !each.sort.property.isEmpty()).findFirst().orElseThrow();
+        use(player, spot);
+        return Math.max(0, player.worn[0].item.abilitiesReadyAt() - ecosystem.pool().gameTick());
+    }
+    /**
+     * For tests: what a birth from an evenly drawn parent has in the draw of what others wear, as many as this world was
+     * given. How many of them were of use here, over so many draws, against how many would be if chance alone put them there: the first by the second is about 1.
+     */
+    double evenDrawsLeanTowardUse(int draws) {
+        double seen = 0, expected = 0;
+        for (int i = 0; i < draws; i++) {
+            var player = players.get(i % players.size());
+            var here = player.site.position(player.x, player.z);
+            var use = ecosystem.inUse(here, new HashMap<>()).stream().filter(entry -> entry.sense() != null).map(obtuseloot.abilities.StoredAbilities.Entry::id).toList();
+            var lot = evenly(player).inUse(here, new HashMap<>());
+            var worn = new HashSet<String>();
+            for (var item : used.get(player.site.index)) for (var entry : everyone.get(item[0]).getAbilities().entries()) if (entry.sense() != null) worn.add(entry.id());
+            if (Math.abs(lot.size() - Math.min(at(given.nearby()), worn.size())) >= 1) throw new IllegalStateException(lot.size() + " in the draw and not " + at(given.nearby()) + " of " + worn.size());
+            seen += lot.stream().filter(entry -> use.contains(entry.id())).count();
+            expected += lot.size() * (double) use.stream().filter(worn::contains).count() / Math.max(1, worn.size());
+        }
+        return expected == 0 ? Double.NaN : seen / expected;
+    }
+    /**
+     * For tests: which deeds are tried when the first player, whose pickaxe has exactly this ability, is struck so many
+     * times, now and then to their harm. Nothing is learned from the first few, nor from any if all go alike.
+     */
+    Set<String> tried(String program, int blows) {
+        wears(0, program);
+        ecosystem.passOneIn(10);
+        fight(AbilityTrigger.ON_HURT, "zombie", java.util.stream.IntStream.range(0, 3 * blows).mapToObj(i -> i % 3 == 0 ? "struck" : i % 3 == 2 ? "wait-200" : i % 4 == 0 ? "hurt" : "wait-1").toList());
+        return ecosystem.tried().stream().map(Fortunes.Tried::deed).collect(java.util.stream.Collectors.toCollection(TreeSet::new));
+    }
+    /** For tests: whether what that ability did on such a use counted at once, as asked for. */
+    boolean countsAtOnce(String program, boolean creature) {
+        restsAfterUse(program, creature);
+        String id = players.getFirst().worn[0].abilities.getFirst().id();
+        programs.put(id, players.getFirst().worn[0].abilities.getFirst().effectPattern());
+        var kept = new org.bukkit.configuration.file.YamlConfiguration();
+        try { kept.loadFromString(ecosystem.pool().encode()); } catch (org.bukkit.configuration.InvalidConfigurationException impossible) { throw new IllegalStateException(impossible); }
+        return kept.getKeys(true).stream().filter(key -> key.endsWith(".ability") && id.equals(kept.getString(key)))
+                .anyMatch(key -> AbilityOutcomeType.WORLD_INTERACTION.name().equals(kept.getString(key.substring(0, key.length() - "ability".length()) + "type")));
+    }
     /** For tests: for how long the first player's pickaxe rests after one click on a block with exactly this ability. */
     long restsAfterClick(String program) {
         var player = players.getFirst();
@@ -1639,7 +1740,7 @@ final class ModeledWorld implements AutoCloseable {
             }
             default -> { }
         }
-        return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());
+        return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show(), reach == Sense.Reach.TOWARD);
     }
     /**
      * An effect on the holder, as the game has it: one that would not last longer than the one already there is not
@@ -1805,14 +1906,16 @@ final class ModeledWorld implements AutoCloseable {
                 if (report == null) { look("silent " + trigger); continue; }
                 // As in the plugin: what would be done unasked is now and then held back, and costs nothing then.
                 if (terms.doing != null && filing != null && !click(trigger) && report.did() && !report.showOnly()
-                        && ecosystem.holdsBack(new Fortunes.Trial(item, GenomeRevision.capture(item), ability, trigger, player.id, here, sense.deed(catalog.acts()::show)), filing, tick, trials)) continue;
+                        && ecosystem.holdsBack(new Fortunes.Trial(item, GenomeRevision.capture(item), ability, trigger, player.id, here, sense.deed(report.done())), filing, tick, trials)) continue;
                 // What is only for show costs nothing, earns nothing and is not told.
                 if (terms.doing != null && report.showOnly()) { report.acts().forEach(act -> act.commit().run()); continue; }
+                ecosystem.marks().found(item.getArtifactStorageKey(), ability.id(), report.about());
                 recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
                 remembered = report.remember();
                 acted = report.acts();
                 // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with what it concerned.
-                did = terms.doing != null ? report.did() && (CLICK_COUNTS && Sense.click(trigger) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
+                var asked = CLICK_COUNTS ? report.asked(trigger, taken, () -> target) : List.<Sense.Act>of();
+                did = terms.doing != null ? report.did() && (!asked.isEmpty() || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
                         : !report.acts().isEmpty() && Sense.click(trigger);
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
                 // Whatever did something is said each time.
@@ -2028,8 +2131,7 @@ final class ModeledWorld implements AutoCloseable {
             boolean self = at.id().equals(Thing.HOLDER), about = !self && target != null && target.id().equals(at.id());
             if (!self && nowhere(at)) return null;
             var reaches = verb.skill().reaches();
-            // A click here is always one the world had no other use for: nothing in it opens or is placed by a click.
-            Sense.Reach reach = self ? obtuseloot.abilities.effects.ServerSurroundings.own(reaches, on, false)
+            Sense.Reach reach = self ? obtuseloot.abilities.effects.ServerSurroundings.own(reaches, on, taken)
                     : about && shot(at) && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(on) ? Sense.Reach.OWN
                     : about && (foe(at) || creature(player, at)) && reaches.contains(Sense.Reach.MET) && Sense.Reach.MET.on(on) ? Sense.Reach.MET : Sense.Reach.TOWARD;
             return reaches.contains(reach) ? verb(player, verb, verb.skill().settled(args), reach, at, on) : null;

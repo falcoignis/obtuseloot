@@ -3,6 +3,7 @@ package obtuseloot.abilities.effects;
 import obtuseloot.abilities.AbilityDefinition;
 import obtuseloot.abilities.AbilityEventContext;
 import obtuseloot.abilities.AbilityExecutionResult;
+import obtuseloot.abilities.AbilityOutcomeType;
 import obtuseloot.abilities.AbilityProfile;
 import obtuseloot.abilities.AbilityRuntimeContext;
 import obtuseloot.abilities.AbilitySource;
@@ -204,6 +205,41 @@ class GuardedActsTest {
             assertNull(toss.act(null, new Verb.Doing(f.holder, AbilityTrigger.ON_ENTITY_INSPECT, at, cow, Sense.Reach.MET), far));
             assertTrue(Ask.refused());
             assertEquals(List.of(), f.did);
+        }
+    }
+
+    /**
+     * What counts at once is what the holder asked for (2026-12-31). A click that fed a cow asked for that: what the
+     * ability does to its holder on it came about by itself, as after a jump, and what it does to the cow was meant for
+     * the cow all the same.
+     */
+    @Test void whatHappensToTheHolderOnAClickTheGameTookWasNotAskedFor() throws Exception {
+        try (var f = new Fixture()) {
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 3, 0, "isInsideVehicle", false, "getHeight", 1.4);
+            var self = evolved(f, "on_entity_inspect tell holder.do-push-up-3");
+            var other = evolved(f, "on_entity_inspect tell target.do-toss-up-3");
+            var over = evolved(f, "on_entity_inspect tell target.do-push-over-3");
+            for (boolean taken : new boolean[] {false, true}) for (var ability : List.of(self, other, over)) {
+                var item = f.item(.5);
+                f.event = f.click(cow);
+                var context = new AbilityEventContext(AbilityTrigger.ON_ENTITY_INSPECT, item, item.getItemReputation(), 1, "deeds", AbilityRuntimeContext.intentional(AbilitySource.OTHER).taken(taken),
+                        f.event, true, new WorldPosition(Fixture.WORLD, 0, 0)).withGameTick(100);
+                var report = sense(f, cow, ability == over ? Sense.Reach.TOWARD : Sense.Reach.MET, 3, 0).prepare(ability, context, f.holder, 1);
+                assertNotNull(report.deed(), "it is done either way");
+                assertEquals(taken && ability != other ? AbilityOutcomeType.INFORMATION : AbilityOutcomeType.WORLD_INTERACTION, report.type(), ability.sense() + (taken ? " on a click the game took" : " on a free click"));
+            }
+        }
+    }
+
+    /** What is tried, and paid for when it is shown to help, is what is done this time and not all the ability could do (2026-12-31). */
+    @Test void whatFindsNothingToDoIsNotTried() throws Exception {
+        try (var f = new Fixture()) {
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 3, 0, "isInsideVehicle", false, "getHeight", 1.4);
+            for (String more : List.of("", "holder.remember + ")) {
+                var both = evolved(f, "on_strike tell " + more + "holder/near:pig[]:8.do-push-up-3 + target.do-toss-up-3");
+                var report = sense(f, cow, Sense.Reach.MET, 3, 0).prepare(both, context(f, AbilityTrigger.ON_STRIKE, f.item(.5), 100, null), f.holder, 1);
+                assertEquals("on_strike: other toss up", report.deed(), "there is no pig to push");
+            }
         }
     }
 
