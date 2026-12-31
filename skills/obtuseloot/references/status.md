@@ -16,7 +16,9 @@ No tag. No act is added; the condition of the twenty-first run is still not met.
 - **Found by review and mended before the merge:** a blow that ends a view was taken for part of the absence, a death as a
   spectator for no loss, and, in the test world only, the blow that starts a view was taken out.
 - **State:** the plugin code is that of `b6bbae1`: quick tier 1,363 tests, 5 skipped as before, no failure; slow tier 56 tests, 8
-  skipped as before, no failure. The whole server kit on it is under way as this is written.
+  skipped as before, no failure. The whole server kit on it: 528 checks in play and 9 after a restart on files, SQLite and
+  MySQL each, storage on all three, and the guards beside WorldGuard (72 and 8) and GriefPrevention (69 and 8), no failure. The
+  first go was cut off by its two-hour limit in the MySQL part, at 218 checks without a failure; that part was begun again.
 
 
 ## 2026-12-31: round 25: why the idle acts cost evolution something, one new rule of inheritance that goes by use, and the twenty-second and twenty-third registered runs
