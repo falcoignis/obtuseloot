@@ -5275,8 +5275,9 @@ shown, 0.2 to 0.4.
 **In short.** **The rule stays:** what serves near by may be the new ability. On seeds nobody had used the plugin with it leads
 a fifth more trips, serves a tenth more newcomers and spares its holders 5 percent of the health they lose. **Its price is
 variety:** among 100 abilities that do something there are 8.4 percent fewer different ways of doing, against a line of a
-tenth. The lead over random parents is there. **One row failed:** row 4 in the living world, with the aids, because wants
-met are not shown to be more than with random parents or redrawn abilities. It fails without the rule as well.
+tenth. The lead over random parents is there. **One row failed:** row 4 in the living world, with the aids: what items lead
+their holders to is nearly all taken back by what these no longer come upon alone. It fails without the rule as well, and
+the rule adds to that loss.
 
 **The run.** Made once, as fixed (`a2c9609`; started by `bc35892`): 468 jobs on twenty of GitHub's machines (run 52919945307),
 all ended cleanly, none started again, 576 of 576 rows needed. Nothing was tuned. Beforehand both sets of classes had been
@@ -5306,6 +5307,10 @@ worse; wants met in the changing world go down, -0.31 ± 0.27.
 | new working shapes | 92.9 | 98.5 | +5.5 ± 1.6 | 3.5 | **shown**, 6 percent more |
 
 The first is lower by 8 to 9 percent in every world by itself, and by more from third to third of the run (-1.2, -2.0, -2.5).
+In the long run, six seeds and deciding nothing, it is lower by 6 percent over all worlds and by 16 in the living one (-4.8 ±
+1.2 of 30.9). The gain in new working shapes is not to be seen there any more (-1.8 ± 6.3), new ways of doing are 7 percent
+fewer (-0.25 ± 0.10), and trips led are 9 percent more (+0.76 ± 0.36). So over a longer time the rule may gain less and cost
+more than the figures it was judged by.
 
 **So the rule stays.** All three conditions hold. The third by little: 8.4 ± 1.3 percent, 1.2 errors from the tenth. The look
 on the seeds before had found 4.5 percent for the same rule. It had been picked there, in part for costing less, so the figure
@@ -5325,6 +5330,10 @@ Wants met, which do not count in the rule against the kit, are fewer than the ki
 world (-0.9 ± 0.3), with the aids, and more in the steady one (+1.7 ± 0.6). *Growth,* not judged, would have failed in all
 three.
 
+The other state, without the rule, decides nothing (`verdict-without-the-rule.md`, `verdict-long-without-the-rule.md`): the same
+row 4 fails in the living world with the aids, all other rows pass, row 7 in the long run too. Against the kit with the
+aids it is ahead (trips led +3 percent, level; health lost -24), not behind (-44; -30) and ahead (+31; -25).
+
 **The failed row.** Row 4 asks that trips led and wants met are both clearly more than with random parents and with redrawn
 abilities, past two errors each. Trips led are, by far (0.98 against 0.09 and 0.01). Wants met are not, on these twelve seeds:
 
@@ -5333,17 +5342,36 @@ abilities, past two errors each. Trips led are, by far (0.98 against 0.09 and 0.
 | wants met, more than random parents | +0.27 ± 0.22 (**1.2**) | +0.28 ± 0.12 (2.3) |
 | wants met, more than redrawn abilities | +0.13 ± 0.21 (**0.6**) | +0.20 ± 0.13 (**1.6**) |
 
-It is the first time that row fails for the plugin with its aids in a world with deeds. The rule is not shown to have a
-part in it: over 72 seeds wants met in that world are +0.06 ± 0.08 with it. The same part
-had stood near its line there before (2.0 errors in the sixteenth run, 2.9 in the twentieth). Most wants in this world are met without anybody being led, some 5.1 of the 5.4, so what an ability adds is a small part of
-what is counted.
+It is the first time that row fails for the plugin with its aids in a world with deeds. Without the aids the same part
+failed there in the seventeenth run (1.98 errors against redrawn abilities).
 
-*Looked at afterwards, deciding nothing:* random parents ran on all 72 seeds, and there the plugin meets more wants, +0.50 ±
-0.07, seven errors. With a lead of that size twelve seeds fail that part one time in five. Redrawn abilities ran on the
-twelve only, where they meet a little more than random parents do (+0.14 ± 0.07); against them a lead of about 0.36 would be
-left, and twelve seeds would miss that nearly every second time. So the failure is likely an unlucky draw of too few seeds,
-and **whether the plugin meets more wants there than redrawn abilities is not known from this run.** The next registered run
-has to ask it on enough seeds.
+**Why it failed: what items lead to is nearly all taken back by what their holders no longer come upon alone.** Wants met are
+those an item led to and those come upon alone. Living world, with the aids, the same twelve seeds:
+
+| | the plugin | random parents | redrawn abilities | the plugin less redrawn |
+|---|---|---|---|---|
+| led to | 0.98 | 0.09 | 0.01 | +0.97 ± 0.13 |
+| come upon alone | 4.41 | 5.03 | 5.26 | -0.85 ± 0.15, **16 percent fewer** |
+
+Over all 72 seeds the plugin's holders come upon 0.48 ± 0.05 fewer alone than those of random parents. The same loss, against
+redrawn abilities, with the aids, twelve seeds a run: 2 to 4 percent in the seventh to the fifteenth run, 7 to 8 in the
+sixteenth, seventeenth and twentieth, 12 in the twenty-second (with both rules), 16 now, and 11 now without the rule. **It has
+grown.** In the other two worlds it is larger still (19 percent in the changing, 23 in the steady one), but there many
+more are led to (6.5 and 12.5), and some of those the holder would probably have met alone a little later.
+
+**The rule adds to it.** Over all worlds and 72 seeds it leads to 1.12 more wants and lets holders come upon 0.75 ± 0.09 fewer
+alone; that is why wants met are not shown. In the living world the second is 0.14 ± 0.06.
+
+*What takes it* is not known for this state. On development seeds, after the seventeenth run, **views that begin unasked,** in
+which a holder looks on from elsewhere and does not walk, went with the larger part of such a loss ("Where the small lead in
+the living world comes from"); that they were its cause in the registered runs was called likely and not shown. Views are
+worn more with the rule (106 for each run against 78). That is looked at next, on development seeds.
+
+*How much twelve seeds can say.* Random parents ran on all 72 seeds, and against them the plugin does meet more wants, +0.50 ±
+0.07, seven errors; twelve seeds would miss a lead of that size one time in five. Redrawn abilities ran on the twelve only,
+where they meet 0.14 ± 0.07 more than random parents do. Were the lead over them some 0.36, twelve seeds would miss it about
+every second time. So the row is too weak to tell a small lead from none, and **whether the plugin meets more wants there
+than redrawn abilities is not known from this run.** The next registered run has to ask it on enough seeds.
 
 **Fourth question: the lead over random parents is shown.** In the living world, 72 seeds, the plugin serves 0.56 newcomers
 for each 1,000 turns and random parents 0.21, +0.35 ± 0.04, 9.7 errors. Without the rule it is +0.28 ± 0.03, also shown.
@@ -5359,4 +5387,23 @@ Ways of doing lower by 0.3 to 2.3: it is 2.5, and a tenth or more, which I had g
 A row failing in the living world, but row 3, not row 4. The rest came as written.
 
 **What follows.** The rule goes to `main` with the corrections that were found on the way. The owner is told the price and can
-have it taken out again. The condition of the twenty-first run stays not met, so no act is added.
+have it taken out again. The condition of the twenty-first run stays not met, so no act is added. Next is asked what keeps
+holders from coming upon things alone.
+
+*Checked* by an independent reader, who counted everything again. The figures held but for one: the first version put the wants
+met alone at 5.1 instead of 4.4 and called the failed row a likely unlucky draw. It also left the long run out.
+
+### What holders come upon alone: a look, written down before it is made (2026-12-31)
+
+**Why.** Row 4 failed in the living world because the plugin's holders come upon 16 percent fewer wants alone than those with
+redrawn abilities. Views that begin unasked are suspected. **A look at seeds that have been used; it decides nothing.**
+
+1. *Where the time goes.* The jobs of the twenty-third run on seeds 2701 to 2712, both states, all arms, with the counter of
+   2026-12-30 in the test world, which only counts: every row has to come out as it was. What each holder's turns went to in
+   the last third: walking, walking to what an item led to, looking on from elsewhere (asked or not), hanging, resting.
+2. *What it costs.* The plugin with its aids on seeds 2701 to 2736, in a test world where a view nobody asked for never begins:
+   it takes no time and keeps nobody out of reach either. Against the same seeds of the run: wants come upon alone, wants
+   met, trips led, health lost. That is the most that could be won by doing something about such views.
+
+**I expect** 6 to 14 percent of the plugin's time to go to unasked views, about 1 of redrawn abilities', more with the rule than
+without. Without such views about half of the loss gone, and health lost a little up.

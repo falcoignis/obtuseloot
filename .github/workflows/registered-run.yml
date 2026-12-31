@@ -1,18 +1,18 @@
-name: Twenty-third registered run
+name: Look at what holders come upon alone
 
 # For these runs only, and taken off the branch again before review. Starts when the file "stage" of the run is pushed. The twenty-second registered
-# run was made by it as it stood in a2123c8, the look at each rule alone in f7e6e38. What is run and what is read from it: docs/open-ended-evolution.md.
+# run was made by it as it stood in a2123c8, the look at each rule alone in f7e6e38, the twenty-third registered run in bc35892. What is run and what is read from it: docs/open-ended-evolution.md.
 on:
   push:
     branches: [claude/phase-8-3-release-readiness-snXk4]
-    paths: [docs/data/open-ended-evolution/registered-2026-12-31-twenty-third/stage]
+    paths: [docs/data/open-ended-evolution/look-2026-12-31-what-holders-come-upon-alone/stage]
 
 permissions:
   contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  RUN: docs/data/open-ended-evolution/registered-2026-12-31-twenty-third
+  RUN: docs/data/open-ended-evolution/look-2026-12-31-what-holders-come-upon-alone
   COMMIT: a2c96099113046531a3d113538f782c5533fa794
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
       - id: stage
         run: |
           stage=$(cat "$RUN/stage"); echo "stage=$stage" >> "$GITHUB_OUTPUT"
-          if [ "$stage" = run ]; then of=20; else of=1; fi
+          if [ "$stage" = look ]; then of=20; else of=1; fi
           echo "of=$of" >> "$GITHUB_OUTPUT"; echo "parts=[$(seq -s, 1 $of)]" >> "$GITHUB_OUTPUT"
       - name: Build the sets of classes
         run: bash "$RUN/build.sh" "$COMMIT" classes && tar czf classes.tgz classes

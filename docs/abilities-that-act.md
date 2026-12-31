@@ -2004,7 +2004,8 @@ test would need the game's registry of effects, so only the server checks it.
 - The seven worn abilities are plain additions to an attribute, like Fleetfoot. None touches armor or damage. Whether the
   owner's rule against plain bonuses covers them is the owner's call.
 - A new ability is still drawn evenly from everything an item can use, so with 54 entries to draw from a sense, the one kind
-  that evolution can rewrite, is drawn about one time in 54 instead of one in 10.
+  that evolution can rewrite, is drawn about one time in 54 instead of one in 10. (Since 2026-12-31 the starting abilities
+  and, at a birth, the evolved abilities that were of use near by are in the draw too, so evolved ones come up more often.)
 - Only seven abilities lend what they do. A sense cannot yet take over what answers a blow, a fall or a kill.
 - A sense that uses a borrowed act on a block reaches as far as the sense finds things (up to 10 blocks for each step of
   its search, never by a mark), where the base ability needs the holder's own reach. It still needs sight of the block and
