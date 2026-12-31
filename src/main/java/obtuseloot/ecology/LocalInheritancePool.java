@@ -114,6 +114,29 @@ public final class LocalInheritancePool {
     }
 
     /**
+     * The abilities that were of measured use around there within the window, by the item that has them: of the items a
+     * parent may be drawn from, and of what they did in the kind of place that decides about that ({@link #competitiveEvidence}).
+     */
+    public Map<ParentCandidate, Set<String>> inUse(WorldPosition origin, int radiusChunks, long windowTicks, java.util.function.Predicate<ParentCandidate> currentGenome) {
+        var found = new LinkedHashMap<ParentCandidate, Set<String>>();
+        double nearest = Double.POSITIVE_INFINITY;
+        for (Evidence parent : evidence.values()) {
+            var candidate = new ParentCandidate(parent.identity.key(), parent.identity.genome().seed(), parent.identity.genome().revision(), parent.lineage, 0, 0);
+            Boolean current = null;
+            for (Sample sample : parent.samples) {
+                if (sample.tick <= gameTick - windowTicks || !sample.position.within(origin, radiusChunks) || !(use(sample.outcome) > 0)) continue;
+                double distance = habitatDistance(origin.habitat(), sample.position.habitat());
+                if (!(distance <= nearest) || !Double.isFinite(distance)) continue;
+                if (current == null) current = currentGenome.test(candidate);
+                if (!current) break;
+                if (distance < nearest) { nearest = distance; found.clear(); }
+                found.computeIfAbsent(candidate, ignored -> new TreeSet<>()).add(sample.outcome.abilityId());
+            }
+        }
+        return found;
+    }
+
+    /**
      * What an item with these genes has measurably been of use by within the window, wherever that was: each ability, and
      * of an evolved one the parts. Uses saved before parts were kept say which ability it was and no more.
      */

@@ -13,7 +13,8 @@ import java.util.random.RandomGenerator;
 
 /**
  * Abilities pass from parent to child and change on the way. A new ability is drawn evenly from everything the item can
- * use: what spreads afterwards is decided by what holders do with it, not here.
+ * use, and at a birth also from the evolved abilities that were of use around there: what spreads afterwards is decided by
+ * what holders do with it, not here.
  */
 public final class AbilityInheritance {
     /** A newborn founder has two abilities, and an awakened item at least three. */
@@ -23,14 +24,17 @@ public final class AbilityInheritance {
     public AbilityInheritance(AbilityRegistry registry) { this.registry = registry; }
 
     /** The child's abilities, or null when the parent never had any. The child's genes must already be set. */
-    public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) { return inherit(parent, child, Proven.NOTHING, random); }
+    public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) { return inherit(parent, child, Proven.NOTHING, List::of, random); }
     /**
      * {@code proven} is what the parent was of use by. When abilities are lost or drawn anew, those that were of no use go
      * first, and inside an ability that was of use the parts that were of none ({@link SenseMutation#mutate}). A birth
      * brings as many changes as ever, shared between abilities and parts as ever, and where all was of use they fall on
      * that, so nothing is closed to change: an ability of a single part still varies in that part.
+     * {@code nearby} are the abilities that were of measured use around the birthplace, asked for only when a whole ability
+     * is drawn. The evolved ones among them that the child can use are then in the draw too, each once like everything else
+     * in it (the others are in it anyway).
      */
-    public StoredAbilities inherit(Artifact parent, Artifact child, Proven proven, RandomGenerator random) {
+    public StoredAbilities inherit(Artifact parent, Artifact child, Proven proven, java.util.function.Supplier<List<StoredAbilities.Entry>> nearby, RandomGenerator random) {
         var inherited = parent.getAbilities();
         if (inherited == null) return null;
         double rate = rate(parent);
@@ -39,17 +43,17 @@ public final class AbilityInheritance {
         var altered = altered(inherited.entries(), rate, proven, random);
         for (var entry : inherited.entries()) {
             if (altered.contains(entry.id()) && random.nextInt(3) == 0) continue;
-            var next = altered.contains(entry.id()) ? draw(child, entries, change, random) : usable(entry, child, change, proven);
+            var next = altered.contains(entry.id()) ? draw(child, entries, change, nearby, random) : usable(entry, child, change, proven);
             if (next != null) add(entries, next);
         }
         if (random.nextDouble() < rate) {
             // A copy of a sense is free to become something else while the original keeps working.
             var senses = entries.stream().filter(entry -> entry.sense() != null).toList();
-            var added = senses.isEmpty() || random.nextBoolean() ? draw(child, entries, change, random)
+            var added = senses.isEmpty() || random.nextBoolean() ? draw(child, entries, change, nearby, random)
                     : sense(change.mutate(senses.get(random.nextInt(senses.size())).sense()));
             if (added != null) add(entries, added);
         }
-        if (entries.isEmpty()) add(entries, draw(child, entries, change, random));
+        if (entries.isEmpty()) add(entries, draw(child, entries, change, nearby, random));
         return new StoredAbilities(inherited.profileId(), entries);
     }
 
@@ -89,7 +93,7 @@ public final class AbilityInheritance {
         var entries = new ArrayList<>(held);
         var change = fresh(item, held, random);
         for (int i = 0; i < more; i++) {
-            var added = draw(item, entries, change, random);
+            var added = draw(item, entries, change, List::of, random);
             if (added != null) add(entries, added);
         }
         return entries;
@@ -114,18 +118,21 @@ public final class AbilityInheritance {
         return template == null || registry.templatesFor(child).contains(template) ? entry : null;
     }
 
-    private StoredAbilities.Entry draw(Artifact item, List<StoredAbilities.Entry> held, SenseMutation change, RandomGenerator random) {
+    private StoredAbilities.Entry draw(Artifact item, List<StoredAbilities.Entry> held, SenseMutation change, java.util.function.Supplier<List<StoredAbilities.Entry>> nearby, RandomGenerator random) {
         var open = registry.templatesFor(item).stream()
                 .filter(template -> template.id().equals(SenseEffect.ID) || held.stream().noneMatch(entry -> entry.id().equals(template.id()))).toList();
         // A starting ability that is written as an evolved one is drawn like any base ability, and is from then on its line's to change.
         var occasions = inputs(item);
         boolean asks = AbilityActivationPolicy.asks(item);
-        var starters = registry.templateById(SenseEffect.ID) == null ? List.<StoredAbilities.Entry>of() : registry.starters().stream()
-                .filter(starter -> occasions.contains(starter.sense().input()) && starter.fits(item) && (asks || !asked(starter.sense())))
-                .map(starter -> sense(starter.sense())).filter(starter -> held.stream().noneMatch(entry -> entry.id().equals(starter.id()))).toList();
-        if (open.isEmpty() && starters.isEmpty()) return null;
-        int drawn = random.nextInt(open.size() + starters.size());
-        if (drawn >= open.size()) return starters.get(drawn - open.size());
+        var starters = registry.templateById(SenseEffect.ID) == null ? java.util.stream.Stream.<StoredAbilities.Entry>of() : registry.starters().stream()
+                .filter(starter -> starter.fits(item)).map(starter -> sense(starter.sense()));
+        var evolved = new java.util.LinkedHashMap<String, StoredAbilities.Entry>();
+        java.util.stream.Stream.concat(starters, nearby.get().stream().filter(entry -> entry.sense() != null))
+                .filter(entry -> occasions.contains(entry.sense().input()) && (asks || !asked(entry.sense())) && held.stream().noneMatch(has -> has.id().equals(entry.id())))
+                .forEach(entry -> evolved.putIfAbsent(entry.id(), entry));
+        if (open.isEmpty() && evolved.isEmpty()) return null;
+        int drawn = random.nextInt(open.size() + evolved.size());
+        if (drawn >= open.size()) return List.copyOf(evolved.values()).get(drawn - open.size());
         var template = open.get(drawn);
         return template.id().equals(SenseEffect.ID) ? sense(change.begin()) : StoredAbilities.entry(template);
     }
@@ -133,8 +140,11 @@ public final class AbilityInheritance {
     /** Whether the ability names an act that is only ever done when asked for by a click, which some items can never be ({@link AbilityActivationPolicy#asks}). */
     private boolean asked(Sense sense) {
         for (var reading : sense.tell()) {
-            var verb = reading.act() == null ? null : registry.verbs().get(reading.act());
-            if (verb != null && verb.skill().reaches().equals(java.util.Set.of(Sense.Reach.ASKED))) return true;
+            if (reading.act() == null) continue;
+            var lender = registry.lender(reading.act());
+            var verb = registry.verbs().get(reading.act());
+            var skill = lender != null ? lender.skill() : verb != null ? verb.skill() : null;
+            if (skill != null && skill.reaches().equals(java.util.Set.of(Sense.Reach.ASKED))) return true;
         }
         return false;
     }

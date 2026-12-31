@@ -614,7 +614,7 @@ final class ModeledWorld implements AutoCloseable {
         if (heredity == Heredity.TRACKER) item.setAbilities(tracker(item, parent < 0 ? null : everyone.get(parent)));
         if (heredity == Heredity.KIT) item.setAbilities(kit(item, parent < 0 ? null : everyone.get(parent)));
         if (parent >= 0 && ceiling != null) {
-            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, proven(everyone.get(parent)), random));
+            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, proven(everyone.get(parent)), () -> from.inUse(here, new HashMap<>()), random));
             if (!ceiling.fits(item.getAbilities())) { var limit = ceiling; item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.only(item.getAbilities(), entry -> limit.fits(entry.sense()))); }
         }
         var abilities = resolver.resolve(item, item.getItemReputation()).abilities();
@@ -700,7 +700,17 @@ final class ModeledWorld implements AutoCloseable {
             var any = obtuseloot.abilities.AbilityChoiceFixture.base(catalog, other).ability(other, catalog);
             pool.record(observation(item, any, player.site.position(player.x, player.z), AbilityOutcomeType.CROP_REPLANT, 1, List.of(), 0, false), 1);
         }
-        return new LocalEcosystem(store, artifacts, pool, catalog, () -> "artifact:" + UUID.nameUUIDFromBytes(("neutral" + everyone.size()).getBytes()));
+        return new LocalEcosystem(store, artifacts, pool, catalog, () -> "artifact:" + UUID.nameUUIDFromBytes(("neutral" + everyone.size()).getBytes())) {
+            /** As many abilities of others are in the draw as were of use here, and which ones is drawn evenly from all that were worn here, of use or not. */
+            @Override java.util.List<obtuseloot.abilities.StoredAbilities.Entry> inUse(WorldPosition origin, Map<String, Artifact> resolved) {
+                long many = ecosystem.inUse(origin, new HashMap<>()).stream().filter(entry -> entry.sense() != null).count();
+                var all = new java.util.LinkedHashMap<String, obtuseloot.abilities.StoredAbilities.Entry>();
+                for (var worn : candidates) for (var entry : everyone.get(worn[0]).getAbilities().entries()) if (entry.sense() != null) all.putIfAbsent(entry.id(), entry);
+                var lot = new ArrayList<>(all.values());
+                java.util.Collections.shuffle(lot, random);
+                return lot.stream().limit(many).toList();
+            }
+        };
     }
     private AbilityOutcomeObservation observation(Artifact item, AbilityDefinition ability, WorldPosition where, AbilityOutcomeType type,
                                                   double benefit, List<String> subjects, long recovery, boolean deliberate) {
@@ -1344,6 +1354,25 @@ final class ModeledWorld implements AutoCloseable {
         }
         if (drawn == 0) throw new IllegalStateException("nobody was drawn");
         return true;
+    }
+    /**
+     * For tests: what a birth from an evenly drawn parent has in the draw of what others wear. How many of them were of use
+     * here, over so many draws, against how many would be if chance alone put them there: the first by the second is about 1.
+     */
+    double evenDrawsLeanTowardUse(int draws) {
+        double seen = 0, expected = 0;
+        for (int i = 0; i < draws; i++) {
+            var player = players.get(i % players.size());
+            var here = player.site.position(player.x, player.z);
+            var use = ecosystem.inUse(here, new HashMap<>()).stream().filter(entry -> entry.sense() != null).map(obtuseloot.abilities.StoredAbilities.Entry::id).toList();
+            var lot = evenly(player).inUse(here, new HashMap<>());
+            var worn = new HashSet<String>();
+            for (var item : used.get(player.site.index)) for (var entry : everyone.get(item[0]).getAbilities().entries()) if (entry.sense() != null) worn.add(entry.id());
+            if (lot.size() != Math.min(use.size(), worn.size())) throw new IllegalStateException(lot.size() + " in the draw where " + use.size() + " were of use");
+            seen += lot.stream().filter(entry -> use.contains(entry.id())).count();
+            expected += lot.size() * (double) use.stream().filter(worn::contains).count() / Math.max(1, worn.size());
+        }
+        return expected == 0 ? Double.NaN : seen / expected;
     }
     /** For tests: whether what that ability did on such a use counted at once, as asked for. */
     boolean countsAtOnce(String program, boolean creature) {

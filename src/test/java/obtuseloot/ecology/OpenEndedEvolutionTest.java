@@ -546,6 +546,8 @@ class OpenEndedEvolutionTest {
         try (var world = new ModeledWorld(ModeledWorld.Terms.living(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
             world.run(200);
             assertTrue(world.evenDrawsKnowNothingOfUse(200));
+            world.run(600);
+            assertEquals(1, world.evenDrawsLeanTowardUse(400), .15, "what others wear is in its draw by lot, of use or not");
         }
     }
 

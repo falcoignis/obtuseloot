@@ -18,7 +18,7 @@ import java.util.logging.Logger;
 import java.util.random.RandomGenerator;
 
 /** Reproduction changes future item ancestry; it never removes an owned item. */
-public final class LocalEcosystem {
+public class LocalEcosystem {
     private final PlayerStateStore store;
     private final ArtifactManager artifacts;
     private final LocalInheritancePool pool;
@@ -74,6 +74,16 @@ public final class LocalEcosystem {
                 pool.selectionCandidates(origin, holder, settings.inheritanceRadiusChunks(),
                         settings.inheritanceOutcomeWindowTicks(), candidate -> isCurrent(candidate, resolved)),
                 key -> resolved.computeIfAbsent(key, artifacts::resolveByStorageKey));
+    }
+    /** The abilities that were of measured use around there lately, each once. {@code resolved}: the items looked up already. */
+    java.util.List<obtuseloot.abilities.StoredAbilities.Entry> inUse(WorldPosition origin, java.util.Map<String, Artifact> resolved) {
+        var settings = RuntimeSettings.get();
+        var entries = new java.util.LinkedHashMap<String, obtuseloot.abilities.StoredAbilities.Entry>();
+        pool.inUse(origin, settings.inheritanceRadiusChunks(), settings.inheritanceOutcomeWindowTicks(), candidate -> isCurrent(candidate, resolved)).forEach((item, by) -> {
+            var held = resolved.get(item.storageKey()).getAbilities();
+            if (held != null) for (var entry : held.entries()) if (by.contains(entry.id())) entries.putIfAbsent(entry.id(), entry);
+        });
+        return java.util.List.copyOf(entries.values());
     }
     private boolean isCurrent(LocalInheritancePool.ParentCandidate candidate, java.util.Map<String, Artifact> resolved) {
         Artifact item;
@@ -252,7 +262,7 @@ public final class LocalEcosystem {
             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
             child.setGenome(mutation.mutate(inherited, 2));
             child.setAbilities(abilities.inherit(parent, child, pool.proven(selected.storageKey(), new obtuseloot.abilities.genome.GenomeRevision(selected.seed(), selected.genomeRevision()),
-                    settings.inheritanceOutcomeWindowTicks()), random));
+                    settings.inheritanceOutcomeWindowTicks()), () -> inUse(origin, resolved), random));
             parent.getExperience().forEach(child::addExperience);
             child.setLatentLineage(parent.getLatentLineage());
             child.setParentStorageKey(parent.getArtifactStorageKey());

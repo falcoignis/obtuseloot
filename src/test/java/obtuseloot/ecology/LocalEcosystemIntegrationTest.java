@@ -122,6 +122,43 @@ class LocalEcosystemIntegrationTest {
         assertTrue(others > 100 && lost < others / idle.size() / 5, id + " lost " + lost + " times, the idle ones " + others);
     }
 
+    /** An evolved ability that served its holder can come up in the offspring of another item near by, and one that served nobody cannot (2026-12-31). */
+    @Test void whatServedOneItemMayComeUpInTheOffspringOfAnother() throws Exception {
+        var store = store();
+        var manager = new ArtifactManager(store);
+        var ecosystem = new LocalEcosystem(store, manager);
+        var catalog = new obtuseloot.abilities.AbilityRegistry();
+        String[] programs = {"on_block_harvest tell holder/near:cow[]:8.where", "on_block_harvest tell holder/near:pig[]:8.where", "on_block_harvest tell holder/near:hen[]:8.where"};
+        var items = new ArrayList<Artifact>(); var ids = new ArrayList<String>();
+        for (int i = 0; i < 3; i++) {
+            var item = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_PICKAXE, origin, new Random(4 + i));
+            item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.sense(catalog, obtuseloot.abilities.sense.Sense.parse(programs[i])));
+            manager.saveItem(item); items.add(item); ids.add(item.getAbilities().entries().getFirst().id());
+        }
+        // The first two were of use, the second far away.
+        for (int i = 0; i < 2; i++) {
+            var definition = items.get(i).getAbilities().ability(ids.get(i), catalog);
+            var where = i == 0 ? origin : new WorldPosition(origin.worldId(), 5000, 0);
+            var context = new obtuseloot.abilities.AbilityEventContext(definition.trigger(), items.get(i), items.get(i).getItemReputation(), 1, "test",
+                    obtuseloot.abilities.AbilityRuntimeContext.intentional(obtuseloot.abilities.AbilitySource.OTHER), null, true, where);
+            ecosystem.pool().record(new obtuseloot.abilities.AbilityOutcomeObservation(context, obtuseloot.abilities.AbilityExecutionResult.observed(definition, context,
+                    obtuseloot.abilities.AbilityOutcomeType.WORLD_INTERACTION, 1, null, "").withObservationKey("use").withPerformance(new obtuseloot.abilities.AbilityPerformanceMeasurement(1, 0)), definition, 0), "cow", RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        }
+        var parent = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_PICKAXE, origin, new Random(9));
+        parent.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.base(catalog, LocalInheritancePoolTest.observation(parent, origin, true, 1, 1, "").definition().id()));
+        manager.saveItem(parent);
+        ecosystem.observe(LocalInheritancePoolTest.observation(parent, origin, true, 1, 1, "used"));
+        var came = new int[3]; int children = 0;
+        for (int seed = 0; seed < 6000; seed++) {
+            var child = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_PICKAXE, origin, new Random(seed));
+            if (!parent.getArtifactStorageKey().equals(child.getParentStorageKey())) continue;
+            children++;
+            for (int i = 0; i < 3; i++) { String id = ids.get(i); if (child.getAbilities().entries().stream().anyMatch(entry -> entry.id().equals(id))) came[i]++; }
+        }
+        assertTrue(children > 1000 && came[0] > 3, "of " + children + " it came up in " + came[0]);
+        assertEquals(0, came[1] + came[2], "neither what served far away nor what served nobody");
+    }
+
     @Test void noNearbySuccessCreatesFounderAndDistantSuccessCannotLeakIn() throws Exception {
         var store = store();
         var ecosystem = new LocalEcosystem(store, new ArtifactManager(store));

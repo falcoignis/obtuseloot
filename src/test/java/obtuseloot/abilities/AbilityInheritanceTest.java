@@ -73,7 +73,7 @@ class AbilityInheritanceTest {
         assertEquals(unknown.get("changed"), known.get("changed"), 200, "births with a change");
         var all = new Proven(Map.of("survival.weather_omen", Set.of(), "precision.material_insight", Set.of(), sense.id(), Set.of(0, 1, 2)));
         for (int seed = 0; seed < 4000; seed++) assertEquals(inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed)),
-                inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), all, new Random(seed)), "with everything of use, everything is open to change just as before");
+                inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), all, List::of, new Random(seed)), "with everything of use, everything is open to change just as before");
         // Saved before parts were kept: the ability was of use, by which part is not known.
         var older = births(parent, new Proven(Map.of(sense.id(), Set.of())), cow);
         assertTrue(older.get("cow") > 200, "any part may go: " + older);
@@ -99,11 +99,39 @@ class AbilityInheritanceTest {
                 new obtuseloot.abilities.sense.SenseMutation(new Random(seed), .3, seen, obtuseloot.abilities.sense.SenseMutation.INPUTS).mutate(three, Set.of(0, 1, 2)));
     }
 
+    /** What served around the birthplace is in the draw for a whole new ability, once each and only if the child can use it (2026-12-31). */
+    @Test void whatServedNearbyMayBeTheNewAbility() {
+        var senses = catalog.templateById(SenseEffect.ID);
+        java.util.function.Function<String, StoredAbilities.Entry> evolved = program -> StoredAbilities.entry(senses, Sense.parse(program));
+        var parent = item(EquipmentArchetype.IRON_PICKAXE);
+        parent.setAbilities(new StoredAbilities("test", List.of(StoredAbilities.entry(catalog.templateById("survival.weather_omen")))));
+        var digs = evolved.apply("on_block_harvest tell holder/near:cow[]:8.where"); var shoots = evolved.apply("on_projectile_land tell holder/near:cow[]:8.where");
+        var insight = StoredAbilities.entry(catalog.templateById("precision.material_insight"));
+        int asked = 0, got = 0, others = 0, births = 12_000; var calls = new java.util.concurrent.atomic.AtomicInteger();
+        for (int seed = 0; seed < births; seed++) {
+            int before = calls.get();
+            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), Proven.NOTHING, () -> { calls.incrementAndGet(); return List.of(digs, shoots, digs, insight); }, new Random(seed)).entries();
+            if (calls.get() > before) asked++;
+            if (child.contains(digs)) got++;
+            if (child.contains(insight)) others++;
+            assertFalse(child.contains(shoots), "a pickaxe shoots nothing");
+        }
+        assertTrue(asked > births / 20 && asked < births * 9 / 10, "asked for only when an ability is drawn: " + asked);
+        assertTrue(got > 40 && got < 3 * others && others < 3 * got, "as likely as any one of the others: " + got + " and " + others);
+        // What is only ever done when asked for by a click is nothing to an item whose every click the game takes.
+        var bench = evolved.apply("on_player_witness tell holder.do-bench-loom"); int offered = 0;
+        for (int seed = 0; seed < 4000; seed++) {
+            assertFalse(inheritance.inherit(parent, item(EquipmentArchetype.SHIELD), Proven.NOTHING, () -> List.of(bench), new Random(seed)).entries().contains(bench));
+            if (inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), Proven.NOTHING, () -> List.of(bench), new Random(seed)).entries().contains(bench)) offered++;
+        }
+        assertTrue(offered > 3, "a pickaxe can be asked: " + offered);
+    }
+
     /** Out of 4,000 births: how many lost the omen, the insight, the part about the cow, and how many are not what their parent was. */
     private Map<String, Integer> births(Artifact parent, Proven proven, Sense.Reading cow) {
         var lost = new TreeMap<String, Integer>(Map.of("omen", 0, "insight", 0, "cow", 0, "changed", 0));
         for (int seed = 0; seed < 4000; seed++) {
-            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), proven, new Random(seed)).entries();
+            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), proven, List::of, new Random(seed)).entries();
             if (child.stream().noneMatch(entry -> entry.id().equals("survival.weather_omen"))) lost.merge("omen", 1, Integer::sum);
             if (child.stream().noneMatch(entry -> entry.id().equals("precision.material_insight"))) lost.merge("insight", 1, Integer::sum);
             if (child.stream().noneMatch(entry -> entry.sense() != null && entry.sense().tell().contains(cow))) lost.merge("cow", 1, Integer::sum);
