@@ -5447,3 +5447,23 @@ account.
 views. The players of the test world never sneak out of a view, as real ones can, so on a server it should be less; how much
 less nobody has measured. What I had expected held for the time spent; the loss that goes is three quarters in the living
 world and not half, and health lost goes up more than a little.
+
+### Time out of the game counts for nothing: a development look, written down before it is made (2026-12-31)
+
+**What was changed** (`4460ae2`). Trials compare how the five seconds after an occasion go with an answer and without one. Whoever
+looks on from elsewhere is a spectator, whom nothing strikes, so a view was shown to spare health for as long as it lasted.
+Now the clock of a trial stands still while its holder is a spectator, and what changes meanwhile (health that comes back)
+counts neither for the deed nor against it. No deed is given a worth by hand and none is named: a view may still earn by
+what is different once its holder is back, and a hang, a leap or a push are tried as before.
+
+In the same commit crouching out of an unasked view counts against the ability, as the owner decided. **The players of the test
+world never crouch out of one, so nothing below says anything of that rule.** How often real players would is not known, and
+no number is made up for it.
+
+**The look.** Development seeds 9001 to 9024, which are in no registered run; three worlds; the plugin with its aids; before
+(`963b322`) and after; with the counter of 2026-12-30. It decides whether a registered run is made, and nothing else.
+
+**I expect** unasked views to take clearly less of the time (from about 11 percent to under 5), more wants come upon alone and met, and
+health lost to go up, by no more than the 11 percent it does where such views never begin. If the time in unasked views does
+not fall, the change does not do what it is for and is looked at again. If health lost goes up by more than that, or trips led
+fall, it takes something else along, and that is looked for before anything is registered.
