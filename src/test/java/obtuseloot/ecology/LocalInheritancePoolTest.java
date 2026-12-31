@@ -136,7 +136,6 @@ class LocalInheritancePoolTest {
         assertEquals(Set.of(), pool.kindsOf(miner, 1_000_000), "and takes no memory");
     }
 
-    /** What a birth knows of its parent (2026-12-31): the abilities that were of use within the window and by which parts, also after a restart. */
     /** What may come up in a new ability's draw: of use, here, lately, by an item as it is now (2026-12-31). */
     @Test void whatIsInUseHereIsWhatWasOfUseHereLatelyByItemsAsTheyAre() {
         var pool = new LocalInheritancePool();
@@ -162,38 +161,6 @@ class LocalInheritancePoolTest {
         places.inUse(new WorldPosition(world, 0, 0, new HabitatContext(5)), 20, 100, candidate -> true).keySet().forEach(item -> found.add(item.storageKey()));
         assertEquals(Set.of(item(24).getArtifactStorageKey()), found);
         assertEquals(found, places.candidates(new WorldPosition(world, 0, 0, new HabitatContext(5)), 20, 100).stream().map(LocalInheritancePool.ParentCandidate::storageKey).collect(java.util.stream.Collectors.toSet()));
-    }
-
-    @Test void whatAnItemWasOfUseByIsKnownByAbilityAndPart() throws Exception {
-        var pool = new LocalInheritancePool();
-        var parent = item(1); var other = item(2);
-        var genome = obtuseloot.abilities.genome.GenomeRevision.capture(parent);
-        java.util.function.BiFunction<LocalInheritancePool, Artifact, Proven> known = (from, item) -> from.proven(item.getArtifactStorageKey(), obtuseloot.abilities.genome.GenomeRevision.capture(item), 100);
-        assertEquals(Proven.NOTHING, known.apply(pool, parent));
-        pool.record(by(observation(parent, origin, true, 0, -1, "failed"), 4), 100);
-        assertEquals(Proven.NOTHING, known.apply(pool, parent), "what did not work was of no use");
-        pool.record(by(observation(parent, origin, true, 1, 0, "early"), 3), 100);
-        for (int i = 0; i < 60; i++) pool.advanceTick(100);
-        var elsewhere = new WorldPosition(world, 5000, 0);
-        pool.record(by(observation(parent, elsewhere, true, 1, 0, "stone"), 0), 100);
-        pool.record(by(observation(parent, origin, true, 1, 0, "cow"), 2, 0), 100);
-        pool.record(observation(other, origin, true, 1, 0, "cow"), 100);
-        String ability = observation(parent, origin, true, 1, 0, "").definition().id();
-        assertEquals(new Proven(Map.of(ability, Set.of(0, 2, 3))), known.apply(pool, parent));
-        assertEquals(new Proven(Map.of(ability, Set.of())), known.apply(pool, other), "of use, by no part that is known");
-        var reopened = LocalInheritancePool.decode(pool.encode());
-        assertEquals(known.apply(pool, parent), known.apply(reopened, parent));
-        assertEquals(known.apply(pool, other), known.apply(reopened, other));
-        assertEquals(pool.encode(), reopened.encode());
-        assertEquals(Proven.NOTHING, pool.proven(parent.getArtifactStorageKey(), new obtuseloot.abilities.genome.GenomeRevision(genome.seed(), genome.revision() + 1), 100), "with other genes it is not that item any more");
-        for (int i = 0; i < 40; i++) pool.advanceTick(100);
-        assertEquals(new Proven(Map.of(ability, Set.of(0, 2))), known.apply(pool, parent), "the first is out of the window");
-        // A state saved before parts were kept is read as it was.
-        var older = LocalInheritancePool.decode(pool.encode().replaceAll("(?m)^ +parts:\\n( +- .*\\n)+", ""));
-        assertEquals(new Proven(Map.of(ability, Set.of())), known.apply(older, parent));
-    }
-    private static AbilityOutcomeObservation by(AbilityOutcomeObservation use, Integer... parts) {
-        return new AbilityOutcomeObservation(use.context(), use.result().withParts(obtuseloot.abilities.sense.Parts.of(List.of(parts))), use.definition(), use.utilityDelta());
     }
 
     @Test void restartPreservesEvidenceAndClock() {

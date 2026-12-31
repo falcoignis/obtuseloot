@@ -2,7 +2,6 @@ package obtuseloot.ecology;
 
 import obtuseloot.abilities.*;
 import obtuseloot.abilities.genome.GenomeRevision;
-import obtuseloot.abilities.sense.Parts;
 import obtuseloot.abilities.sense.Sense;
 import obtuseloot.abilities.sense.Thing;
 import obtuseloot.artifacts.*;
@@ -159,31 +158,6 @@ class MarksTest {
         assertEquals(List.of(reader, leaver), outcomes.stream().map(outcome -> outcome.context().artifact()).toList());
         assertEquals(Set.of(reader.getArtifactStorageKey(), leaver.getArtifactStorageKey()), new HashSet<>(ecosystem.pool().candidates(HERE, 20, 24_000).stream()
                 .map(LocalInheritancePool.ParentCandidate::storageKey).toList()));
-    }
-
-    /** Each of the two by the part that led there: the one that told of the mark and the one that left it (2026-12-31). */
-    @Test void theOneWhoLeftTheMarkWasOfUseByThePartThatLeavesIt() {
-        var marking = AbilityChoiceFixture.sense(CATALOG, Sense.parse("on_block_inspect tell target.kind + target.remember"));
-        leaver.setAbilities(marking);
-        String id = marking.entries().getFirst().id();
-        ecosystem.marks().leave(WORLD, ORE, new Marks.Maker(leaver.getArtifactStorageKey(), GenomeRevision.capture(leaver), id));
-        var told = read(reader);
-        ecosystem.observe(new AbilityOutcomeObservation(told.context(), told.result().withParts(new Parts(List.of(), Map.of(Thing.MARKED + ORE.id(), List.of(5), "other", List.of(6)))),
-                told.definition(), 0), (String) null);
-        ecosystem.advanceTick();
-        assertEquals(2, ecosystem.acted(FINDER, ORE, false, HERE).size());
-        assertEquals(new Proven(Map.of(id, Set.of(1))), ecosystem.pool().proven(leaver.getArtifactStorageKey(), GenomeRevision.capture(leaver), 24_000));
-        assertEquals(new Proven(Map.of(ability().id(), Set.of(5))), ecosystem.pool().proven(reader.getArtifactStorageKey(), GenomeRevision.capture(reader), 24_000));
-    }
-
-    /** An item that finds its own mark again earns once, and by both parts when one ability left it and read it. */
-    @Test void anAbilityThatReadsItsOwnMarkWasOfUseByLeavingItAsWell() {
-        leave(ORE);
-        var told = read(leaver);
-        ecosystem.observe(new AbilityOutcomeObservation(told.context(), told.result().withParts(new Parts(List.of(), Map.of(Thing.MARKED + ORE.id(), List.of(3)))), told.definition(), 0), (String) null);
-        ecosystem.advanceTick();
-        assertEquals(1, ecosystem.acted(MAKER, ORE, false, HERE).size());
-        assertEquals(new Proven(Map.of(ability().id(), Set.of(0, 3))), ecosystem.pool().proven(leaver.getArtifactStorageKey(), GenomeRevision.capture(leaver), 24_000));
     }
 
     /** An ability that reads a mark and leaves its own on the same block has done the second by the time the first is noted. */

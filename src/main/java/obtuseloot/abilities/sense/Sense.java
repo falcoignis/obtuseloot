@@ -248,8 +248,8 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         /** NaN compares false, so an order between words never holds. */
         private static double number(String text) { return text.matches("-?[0-9]{1,9}") ? Integer.parseInt(text) : Double.NaN; }
     }
-    /** What was told, what it was about, and the place to remember, if any. {@code named}: which parts each thing it was about came from. */
-    public record Report(String text, List<Thing> about, Thing remember, int parts, List<Act> acts, Map<String, List<Integer>> named) {
+    /** What was told, what it was about, and the place to remember, if any. */
+    public record Report(String text, List<Thing> about, Thing remember, int parts, List<Act> acts) {
         /** What the acts cost on top of the parts. */
         public long extraTicks() { return acts.stream().mapToLong(Act::ticks).sum(); }
         /** Whether it changed anything: an act that is more than a show. */
@@ -267,10 +267,8 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             var thing = taken ? clicked.get() : null;
             return acts.stream().filter(act -> !act.show() && (!taken || thing != null && !act.toward() && act.at().id().equals(thing.id()))).toList();
         }
-        /** Which parts stand behind it: behind {@code asked}, or behind all that was done when nothing was asked for. */
-        public Parts by(List<Act> asked) {
-            return new Parts((asked.isEmpty() ? acts.stream().filter(act -> !act.show()) : asked.stream()).map(Act::part).toList(), named);
-        }
+        /** The parts that did something this time and not only showed it, by their place in {@link Sense#tell}. */
+        public List<Integer> done() { return acts.stream().filter(act -> !act.show()).map(Act::part).toList(); }
     }
 
     public Sense {
@@ -308,7 +306,6 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         int parts = 1, length = 0, room = click(input) ? Integer.MAX_VALUE : -1, taken = click(input) ? 0 : around.taken();
         boolean any = false, full = false;
         var acts = new ArrayList<Act>();
-        var named = new HashMap<String, List<Integer>>();
         for (int at = 0; at < tell.size(); at++) {
             var reading = tell.get(at);
             boolean does = reading.act() != null || reading.property().equals(REMEMBER);
@@ -333,7 +330,7 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
                 any = true;
                 parts += reading.size();
                 acts.add(act.by(at));
-                if (!thing.id().equals(holder.id())) name(thing, at, about, named);
+                if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
                 continue;
             }
             String subject = thing.id().equals(holder.id()) ? "" : label(thing.kind());
@@ -362,7 +359,7 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             parts += reading.size();
             if (act != null) acts.add(act.by(at));
             if (reading.property().equals(REMEMBER)) remember = thing;
-            else if (!thing.id().equals(holder.id())) name(thing, at, about, named);
+            else if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
             if (!fits) continue;
             length += more;
             if (told == null) facts.put(subject, news); else told.addAll(news);
@@ -371,14 +368,8 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         String text = facts.entrySet().stream().map(entry -> entry.getKey().isEmpty() || entry.getValue().isEmpty()
                 ? entry.getKey() + String.join(", ", entry.getValue())
                 : entry.getKey() + " " + String.join(", ", entry.getValue())).collect(Collectors.joining(" | "));
-        return new Report(text, List.copyOf(about.values()), remember, parts, List.copyOf(acts), named);
+        return new Report(text, List.copyOf(about.values()), remember, parts, List.copyOf(acts));
     }
-    private static void name(Thing thing, int part, Map<String, Thing> about, Map<String, List<Integer>> named) {
-        about.put(thing.id(), thing);
-        named.computeIfAbsent(thing.id(), ignored -> new ArrayList<>()).add(part);
-    }
-    /** The parts that leave a mark. */
-    public Parts marking() { return Parts.of(java.util.stream.IntStream.range(0, tell.size()).filter(at -> tell.get(at).property().equals(REMEMBER)).boxed().toList()); }
 
     /**
      * What an ability that is {@link #WORN} keeps up right now: each of its acts on the holder, while every condition

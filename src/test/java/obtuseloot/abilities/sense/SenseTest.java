@@ -622,24 +622,20 @@ class SenseTest {
         }
         for (var unasked : List.of(AbilityTrigger.ON_JUMP, AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_WORLD_SCAN)) assertFalse(asked(report(toCow), unasked, false, () -> cow));
     }
-    private static Sense.Report report(Sense.Act... acts) { return new Sense.Report("", List.of(), null, 1, List.of(acts), Map.of()); }
+    private static Sense.Report report(Sense.Act... acts) { return new Sense.Report("", List.of(), null, 1, List.of(acts)); }
     private static boolean asked(Sense.Report report, AbilityTrigger on, boolean taken, java.util.function.Supplier<Thing> clicked) { return !report.asked(on, taken, clicked).isEmpty(); }
 
-    /** Whatever the holder goes on to deal with, and whatever was asked for, it is known which parts were of use by it (2026-12-31). */
-    @Test void aReportKnowsWhichPartsStandBehindIt() {
+    /** It is known which parts did something this time, apart from those that found nothing and those that only show (2026-12-31). */
+    @Test void aReportKnowsWhichOfItsPartsDidSomething() {
         var world = new Field(Map.of("time", "day"));
         world.put(3, 0, "cow[]"); world.put(0, 5, "wheat[]");
         world.does("toss", "cow", 20); world.does("push", Thing.HOLDER, 20); world.does("show", "wheat", 0);
         world.silent.addAll(List.of("toss", "push")); world.free.addAll(List.of("toss", "push")); world.shows.add("show");
-        var report = Sense.parse("on_jump tell holder/near:bell[]:8.where + holder/near:cow[]:8.where + holder/near:cow[]:8.do-toss-up-3 + holder.do-push-up-3"
-                + " + holder/near:wheat[]:8.do-show-a + holder/near:wheat[]:8.where + holder.time").sense(world);
-        var by = report.by(List.of());
-        assertEquals(List.of(1, 2), by.to("3,0").did(), "what told of the cow and what was done to it");
-        assertEquals(List.of(5), by.to("0,5").did(), "a show at the wheat led nobody there");
-        assertEquals(Parts.NONE, by.to("somewhere else"));
-        assertEquals(List.of(2, 3), by.did(), "what was done, without the show");
-        assertEquals(List.of(3), report.by(report.acts().stream().filter(act -> act.name().startsWith("push")).toList()).did(), "or only what was asked for");
-        assertEquals(List.of(1, 3), Sense.parse("on_jump tell holder.time + holder/near:cow[]:8.remember + holder/near:cow[]:8.where + target.remember").marking().did());
+        var sense = Sense.parse("on_jump tell holder/near:bell[]:8.do-toss-up-3 + holder/near:cow[]:8.where + holder/near:cow[]:8.do-toss-up-3 + holder.do-push-up-3 + holder/near:wheat[]:8.do-show-a + holder.time");
+        var report = sense.sense(world);
+        assertEquals(List.of(2, 3), report.done());
+        assertEquals("on_jump: other toss up + holder push up", sense.deed(report.done()));
+        assertNull(sense.deed(List.of()), "nothing was done");
     }
 
     /**

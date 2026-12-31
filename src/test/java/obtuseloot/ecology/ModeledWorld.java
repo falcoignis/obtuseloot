@@ -639,7 +639,7 @@ final class ModeledWorld implements AutoCloseable {
         if (heredity == Heredity.TRACKER) item.setAbilities(tracker(item, parent < 0 ? null : everyone.get(parent)));
         if (heredity == Heredity.KIT) item.setAbilities(kit(item, parent < 0 ? null : everyone.get(parent)));
         if (parent >= 0 && ceiling != null) {
-            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, proven(everyone.get(parent)), () -> from.inUse(here, new HashMap<>()), random));
+            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, () -> from.inUse(here, new HashMap<>()), random));
             if (!ceiling.fits(item.getAbilities())) { var limit = ceiling; item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.only(item.getAbilities(), entry -> limit.fits(entry.sense()))); }
         }
         var abilities = resolver.resolve(item, item.getItemReputation()).abilities();
@@ -652,10 +652,6 @@ final class ModeledWorld implements AutoCloseable {
         births.add(new Birth(number, parent, turn, abilities.stream().map(AbilityDefinition::id).toList()));
     }
 
-    /** What a birth of the plugin's knows of its parent's use. */
-    private obtuseloot.abilities.Proven proven(Artifact parent) {
-        return ecosystem.pool().proven(parent.getArtifactStorageKey(), GenomeRevision.capture(parent), obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks());
-    }
     /** Three births in five change what the item looks for, as often as an ability of the plugin changes. */
     private obtuseloot.abilities.StoredAbilities tracker(Artifact item, Artifact parent) {
         if (parent != null && random.nextDouble() < .4) return parent.getAbilities();
@@ -696,12 +692,6 @@ final class ModeledWorld implements AutoCloseable {
         var tell = parent == null ? new ArrayList<String>() : new ArrayList<>(List.of(parent.getAbilities().entries().getFirst().sense().encode().split(" tell ")[1].split(" \\+ ")));
         String fresh = way(parent == null ? item : parent);
         int at = tell.isEmpty() ? 0 : random.nextInt(tell.size());
-        // As in the plugin since 2026-12-31: ways that were of no use to the parent's holder go first, while there are any.
-        if (parent != null) {
-            var used = (KIT_EVENLY ? obtuseloot.abilities.Proven.NOTHING : proven(parent)).parts().getOrDefault(parent.getAbilities().entries().getFirst().id(), Set.of());
-            var idle = java.util.stream.IntStream.range(0, tell.size()).filter(way -> !used.contains(way)).boxed().toList();
-            if (!used.isEmpty() && !idle.isEmpty()) at = idle.get(random.nextInt(idle.size()));
-        }
         if (tell.isEmpty()) tell.add(fresh);
         else switch (random.nextInt(3)) {
             case 0 -> { if (tell.size() < KIT_WAYS && !tell.contains(fresh)) tell.add(fresh); }
@@ -719,10 +709,7 @@ final class ModeledWorld implements AutoCloseable {
         candidates.removeIf(entry -> deaths.getOrDefault(entry[0], turn) < turn - window);
         if (!candidates.isEmpty()) {
             var item = everyone.get(candidates.get(random.nextInt(candidates.size()))[0]);
-            // It is only to be drawn. Of what use it was nobody is told, so the use noted here is of an ability it has not got.
-            var held = item.getAbilities().entries().stream().map(obtuseloot.abilities.StoredAbilities.Entry::id).toList();
-            String other = List.of("survival.gentle_harvest", "precision.material_insight", "survival.weather_omen", "social.witness_imprint", "survival.feather_landing").stream().filter(id -> !held.contains(id)).findFirst().orElseThrow();
-            var any = obtuseloot.abilities.AbilityChoiceFixture.base(catalog, other).ability(other, catalog);
+            var any = resolver.resolve(item, item.getItemReputation()).abilities().getFirst();
             pool.record(observation(item, any, player.site.position(player.x, player.z), AbilityOutcomeType.CROP_REPLANT, 1, List.of(), 0, false), 1);
         }
         return new LocalEcosystem(store, artifacts, pool, catalog, () -> "artifact:" + UUID.nameUUIDFromBytes(("neutral" + everyone.size()).getBytes())) {
@@ -749,10 +736,6 @@ final class ModeledWorld implements AutoCloseable {
         var result = AbilityExecutionResult.observed(ability, context, type, benefit, null, "").withObservationKey(key)
                 .withPerformance(new AbilityPerformanceMeasurement(benefit, recovery)).withSubjects(subjects);
         return new AbilityOutcomeObservation(context, result, ability, 0);
-    }
-
-    private static AbilityOutcomeObservation from(AbilityOutcomeObservation of, obtuseloot.abilities.sense.Parts parts) {
-        return new AbilityOutcomeObservation(of.context(), of.result().withParts(parts), of.definition(), of.utilityDelta());
     }
 
     // ------------------------------------------------------------------ players
@@ -1339,50 +1322,6 @@ final class ModeledWorld implements AutoCloseable {
         use(player, spot);
         return Math.max(0, player.worn[0].item.abilitiesReadyAt() - ecosystem.pool().gameTick());
     }
-    /** For tests: as if trials had shown long ago that everything a starting ability does helps. */
-    void everyStarterHelps() {
-        var deeds = new TreeSet<String>();
-        for (var starter : catalog.starters()) for (int part = 0; part < starter.sense().tell().size(); part++) {
-            var reading = starter.sense().tell().get(part);
-            if (reading.act() != null && !catalog.acts().show(reading)) deeds.add(starter.sense().deed(List.of(part)));
-        }
-        ecosystem.pool().trials(deeds.stream().map(deed -> deed + "\tHEALTH\t60.0\t60.0\t-60.0\t60.0\n").collect(java.util.stream.Collectors.joining()));
-    }
-    /** For tests: every use of an evolved ability on record, as "type source parts". Throws when a part is none the ability has, or one that does nothing is said to have done something. */
-    Map<String, Integer> usesByParts() {
-        var uses = new TreeMap<String, Integer>();
-        var kept = new org.bukkit.configuration.file.YamlConfiguration();
-        try { kept.loadFromString(ecosystem.pool().encode()); } catch (org.bukkit.configuration.InvalidConfigurationException impossible) { throw new IllegalStateException(impossible); }
-        for (String key : kept.getKeys(true)) {
-            if (!key.endsWith(".ability") || !kept.getString(key).contains("#")) continue;
-            String at = key.substring(0, key.length() - "ability".length());
-            var sense = Sense.parse(programs.get(kept.getString(key)));
-            var parts = kept.getIntegerList(at + "parts");
-            boolean did = AbilityOutcomeType.WORLD_INTERACTION.name().equals(kept.getString(at + "type"));
-            for (int part : parts) {
-                var reading = sense.tell().get(part);
-                if (did && (reading.act() == null || catalog.acts().show(reading))) throw new IllegalStateException("part " + part + " of " + sense + " did nothing");
-            }
-            uses.merge((did ? "done" : "led") + " " + kept.getString(at + "source") + (parts.isEmpty() ? " by nothing known" : " by parts"), 1, Integer::sum);
-        }
-        return uses;
-    }
-    /** For tests: what a birth from an evenly drawn parent would know of that parent's use, over so many draws. */
-    boolean evenDrawsKnowNothingOfUse(int draws) {
-        int drawn = 0;
-        for (int i = 0; i < draws; i++) {
-            var player = players.get(i % players.size());
-            var pool = evenly(player).pool();
-            for (var candidate : pool.candidates(player.site.position(player.x, player.z), 1 << 20, 1 << 20)) {
-                drawn++;
-                var parent = artifacts.resolveByStorageKey(candidate.storageKey());
-                var known = pool.proven(candidate.storageKey(), new GenomeRevision(candidate.seed(), candidate.genomeRevision()), 1 << 20);
-                if (parent.getAbilities().entries().stream().anyMatch(entry -> known.parts().containsKey(entry.id()))) return false;
-            }
-        }
-        if (drawn == 0) throw new IllegalStateException("nobody was drawn");
-        return true;
-    }
     /**
      * For tests: what a birth from an evenly drawn parent has in the draw of what others wear, as many as this world was
      * given. How many of them were of use here, over so many draws, against how many would be if chance alone put them there: the first by the second is about 1.
@@ -1401,6 +1340,16 @@ final class ModeledWorld implements AutoCloseable {
             expected += lot.size() * (double) use.stream().filter(worn::contains).count() / Math.max(1, worn.size());
         }
         return expected == 0 ? Double.NaN : seen / expected;
+    }
+    /**
+     * For tests: which deeds are tried when the first player, whose pickaxe has exactly this ability, is struck so many
+     * times, now and then to their harm. Nothing is learned from the first few, nor from any if all go alike.
+     */
+    Set<String> tried(String program, int blows) {
+        wears(0, program);
+        ecosystem.passOneIn(10);
+        fight(AbilityTrigger.ON_HURT, "zombie", java.util.stream.IntStream.range(0, 3 * blows).mapToObj(i -> i % 3 == 0 ? "struck" : i % 3 == 2 ? "wait-200" : i % 4 == 0 ? "hurt" : "wait-1").toList());
+        return ecosystem.tried().stream().map(Fortunes.Tried::deed).collect(java.util.stream.Collectors.toCollection(TreeSet::new));
     }
     /** For tests: whether what that ability did on such a use counted at once, as asked for. */
     boolean countsAtOnce(String program, boolean creature) {
@@ -1922,7 +1871,6 @@ final class ModeledWorld implements AutoCloseable {
             List<String> subjects;
             Thing remembered = null;
             List<Sense.Act> acted = List.of();
-            var by = obtuseloot.abilities.sense.Parts.NONE;
             var base = sense != null ? null : catalog.registrationById(ability.id());
             if (base != null && terms.doing != null && !click(trigger) && filing != null && base.liveEffect() instanceof obtuseloot.abilities.effects.Lendable reaction) {
                 // One of the abilities that answer what happens to their holder. It rests as the plugin has it, and nobody asked for it.
@@ -1958,7 +1906,7 @@ final class ModeledWorld implements AutoCloseable {
                 if (report == null) { look("silent " + trigger); continue; }
                 // As in the plugin: what would be done unasked is now and then held back, and costs nothing then.
                 if (terms.doing != null && filing != null && !click(trigger) && report.did() && !report.showOnly()
-                        && ecosystem.holdsBack(new Fortunes.Trial(item, GenomeRevision.capture(item), ability, trigger, player.id, here, sense.deed(report.by(List.of()).did()), report.by(List.of()).did()), filing, tick, trials)) continue;
+                        && ecosystem.holdsBack(new Fortunes.Trial(item, GenomeRevision.capture(item), ability, trigger, player.id, here, sense.deed(report.done())), filing, tick, trials)) continue;
                 // What is only for show costs nothing, earns nothing and is not told.
                 if (terms.doing != null && report.showOnly()) { report.acts().forEach(act -> act.commit().run()); continue; }
                 recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
@@ -1966,7 +1914,6 @@ final class ModeledWorld implements AutoCloseable {
                 acted = report.acts();
                 // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with what it concerned.
                 var asked = CLICK_COUNTS ? report.asked(trigger, taken, () -> target) : List.<Sense.Act>of();
-                by = report.by(asked);
                 did = terms.doing != null ? report.did() && (!asked.isEmpty() || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
                         : !report.acts().isEmpty() && Sense.click(trigger);
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
@@ -2002,10 +1949,10 @@ final class ModeledWorld implements AutoCloseable {
             else item.setAbilityReadyAt(ability.id(), tick + recovery);
             // As in the plugin: what was done in answer to the holder counts at once, anything else when the holder deals with it.
             String kind = filing != null ? filing : target == null ? ActionTarget.NONE : target.kind();
-            if (did) ecosystem.pool().record(from(terms.doing == null ? observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true)
-                    : observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true, answer(ability, trigger)), by), kind, window);
+            if (did) ecosystem.pool().record(terms.doing == null ? observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true)
+                    : observation(item, ability, here, AbilityOutcomeType.WORLD_INTERACTION, 1, List.of(), recovery, true, answer(ability, trigger)), kind, window);
             else {
-                var told = from(observation(item, ability, here, AbilityOutcomeType.INFORMATION, 1, subjects, recovery, deliberate), by);
+                var told = observation(item, ability, here, AbilityOutcomeType.INFORMATION, 1, subjects, recovery, deliberate);
                 ecosystem.observe(told, target == null ? null : target.id());
             }
             if (recovery > 0 && charge == null) return true;

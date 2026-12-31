@@ -96,32 +96,6 @@ class LocalEcosystemIntegrationTest {
         return new obtuseloot.abilities.AbilityOutcomeObservation(context, result, definition, 0);
     }
 
-    /** What the parent was measurably of use by goes on, and the changes of a birth fall on the rest (2026-12-31). */
-    @Test void aBirthKeepsWhatItsParentWasOfUseBy() throws Exception {
-        var store = store();
-        var manager = new ArtifactManager(store);
-        var ecosystem = new LocalEcosystem(store, manager);
-        var parent = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_PICKAXE, origin, new Random(4));
-        var catalog = new obtuseloot.abilities.AbilityRegistry();
-        var used = LocalInheritancePoolTest.observation(parent, origin, true, 1, 1, "used");
-        String id = used.definition().id();
-        var idle = List.of("precision.material_insight", "survival.weather_omen", "social.witness_imprint").stream().filter(other -> !other.equals(id)).toList();
-        var entries = new ArrayList<>(obtuseloot.abilities.AbilityChoiceFixture.base(catalog, id).entries());
-        for (String other : idle) entries.addAll(obtuseloot.abilities.AbilityChoiceFixture.base(catalog, other).entries());
-        parent.setAbilities(new obtuseloot.abilities.StoredAbilities("test", entries));
-        manager.saveItem(parent);
-        ecosystem.observe(used);
-        int lost = 0, others = 0;
-        for (int seed = 0; seed < 300; seed++) {
-            var child = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_PICKAXE, origin, new Random(seed));
-            assertEquals(parent.getArtifactStorageKey(), child.getParentStorageKey());
-            var ids = child.getAbilities().entries().stream().map(obtuseloot.abilities.StoredAbilities.Entry::id).toList();
-            if (!ids.contains(id)) lost++;
-            for (String other : idle) if (!ids.contains(other)) others++;
-        }
-        assertTrue(others > 100 && lost < others / idle.size() / 5, id + " lost " + lost + " times, the idle ones " + others);
-    }
-
     /** An evolved ability that served its holder can come up in the offspring of another item near by, and one that served nobody cannot (2026-12-31). */
     @Test void whatServedOneItemMayComeUpInTheOffspringOfAnother() throws Exception {
         var store = store();
@@ -196,8 +170,8 @@ class LocalEcosystemIntegrationTest {
         assertEquals(ecosystem.tried(), reopened.tried(), "what the periodic save wrote is what had been tried");
     }
 
-    /** What an ability does together is tried together, but only the part whose own deed is shown to help was of use (2026-12-31). */
-    @Test void ofWhatWasDoneTogetherOnlyWhatIsShownToHelpWasOfUse() throws Exception {
+    /** What an ability does together is tried together, and what it did not do this time it is not paid for (2026-12-31). */
+    @Test void onlyWhatWasDoneIsPaidFor() throws Exception {
         var store = store();
         var pool = new LocalInheritancePool();
         pool.trials("on_hurt: holder push up\tHEALTH\t60.0\t60.0\t-60.0\t60.0\non_hurt: other toss up\tHEALTH\t-12.0\t60.0\t0.0\t60.0\n");
@@ -214,10 +188,10 @@ class LocalEcosystemIntegrationTest {
         assertTrue(ecosystem.worth("on_hurt: holder push up") > 0 && ecosystem.worth("on_hurt: other toss up") == 0 && ecosystem.worth(program.deed(any -> false)) > 0, "one helps, one does not, together they do");
         var random = new Random(3);
         for (var parts : List.of(List.of(0), List.of(0, 1))) {
-            var trial = new Fortunes.Trial(item, genome, item.getAbilities().ability(id, catalog), obtuseloot.abilities.AbilityTrigger.ON_HURT, owner, origin, program.deed(parts), parts);
+            var trial = new Fortunes.Trial(item, genome, item.getAbilities().ability(id, catalog), obtuseloot.abilities.AbilityTrigger.ON_HURT, owner, origin, program.deed(parts));
             for (int tick = 0; tick <= Fortunes.WINDOW_TICKS; tick++) ecosystem.advanceTick();
             assertFalse(ecosystem.holdsBack(trial, "zombie", pool.gameTick(), random));
-            assertEquals(parts.size() == 1 ? obtuseloot.abilities.Proven.NOTHING : new obtuseloot.abilities.Proven(java.util.Map.of(id, java.util.Set.of(1))), pool.proven(item.getArtifactStorageKey(), genome, window));
+            assertEquals(parts.size() == 1 ? 0 : 1, pool.inUse(origin, 20, window, candidate -> true).size(), "the toss alone helps nobody, though the leap this ability may do as well would have");
         }
     }
 

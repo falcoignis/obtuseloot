@@ -45,7 +45,7 @@ public final class LocalInheritancePool {
         var identity = new Identity(artifact.getArtifactStorageKey(), observation.context().genomeRevision());
         Evidence current = evidence.computeIfAbsent(identity, ignored -> new Evidence(identity, artifact.getLatentLineage()));
         current.samples.addLast(new Sample(gameTick, observation.context().position(), outcome, result.holderId(),
-                target, result.parts().did()));
+                target));
         prune(windowTicks);
     }
     /** The source of a use that was counted because the deed had been shown to help. */
@@ -63,7 +63,7 @@ public final class LocalInheritancePool {
                 new obtuseloot.abilities.AbilityPerformanceMeasurement(worth, 0), trial.genome());
         var identity = new Identity(artifact.getArtifactStorageKey(), trial.genome());
         Evidence current = evidence.computeIfAbsent(identity, ignored -> new Evidence(identity, artifact.getLatentLineage()));
-        current.samples.addLast(new Sample(gameTick, trial.where(), outcome, trial.holder(), kind, trial.parts()));
+        current.samples.addLast(new Sample(gameTick, trial.where(), outcome, trial.holder(), kind));
         prune(windowTicks);
     }
     /** What trials have shown of every deed, kept here only so that it is saved and read with the rest. */
@@ -135,19 +135,6 @@ public final class LocalInheritancePool {
             }
         }
         return found;
-    }
-
-    /**
-     * What an item with these genes has measurably been of use by within the window, wherever that was: each ability, and
-     * of an evolved one the parts. Uses saved before parts were kept say which ability it was and no more.
-     */
-    public Proven proven(String item, GenomeRevision genome, long windowTicks) {
-        var held = evidence.get(new Identity(item, genome));
-        if (held == null) return Proven.NOTHING;
-        var parts = new HashMap<String, Set<Integer>>();
-        for (Sample sample : held.samples) if (sample.tick > gameTick - windowTicks && use(sample.outcome) > 0)
-            parts.computeIfAbsent(sample.outcome.abilityId(), ignored -> new TreeSet<>()).addAll(sample.parts);
-        return new Proven(parts);
     }
 
     /** The holder acted on this kind of thing. Forgotten after the evidence window and when the server stops. */
@@ -296,7 +283,6 @@ public final class LocalInheritancePool {
                 yaml.set(path + "tick", sample.tick); yaml.set(path + "world", sample.position.worldId().toString());
                 yaml.set(path + "x", sample.position.x()); yaml.set(path + "z", sample.position.z());
                 yaml.set(path + "holder", sample.holder.toString()); yaml.set(path + "target", sample.target);
-                if (!sample.parts.isEmpty()) yaml.set(path + "parts", new ArrayList<>(sample.parts));
                 var habitat = sample.position.habitat();
                 yaml.set(path + "habitat.kind", habitat == null ? "unknown" : habitat.columnHeightBlocks() == null ? "sky" : "roofed");
                 if (habitat != null && habitat.columnHeightBlocks() != null) yaml.set(path + "habitat.column-height-blocks", habitat.columnHeightBlocks());
@@ -384,7 +370,7 @@ public final class LocalInheritancePool {
                     var holder = UUID.fromString(Objects.requireNonNull(yaml.getString(path + "holder"), "Missing evidence holder"));
                     String target = Objects.requireNonNull(yaml.getString(path + "target"), "Missing action target");
                     if (!ActionTarget.valid(target)) throw new IllegalArgumentException("Invalid action target");
-                    parent.samples.addLast(new Sample(tick, position, outcome, holder, target, yaml.getIntegerList(path + "parts")));
+                    parent.samples.addLast(new Sample(tick, position, outcome, holder, target));
                 }
                 pool.evidence.put(identity, parent);
             }
@@ -412,8 +398,8 @@ public final class LocalInheritancePool {
         PerformanceSummary snapshot() { return new PerformanceSummary(count, benefit, recovery); }
     }
     private record Identity(String key, GenomeRevision genome) { }
-    private record Sample(long tick, WorldPosition position, UtilityOutcomeRecord outcome, UUID holder, String target, List<Integer> parts) {
-        Sample { Objects.requireNonNull(holder); Objects.requireNonNull(target); parts = List.copyOf(parts); }
+    private record Sample(long tick, WorldPosition position, UtilityOutcomeRecord outcome, UUID holder, String target) {
+        Sample { Objects.requireNonNull(holder); Objects.requireNonNull(target); }
     }
     private static final class Evidence {
         final Identity identity; final String lineage; final Deque<Sample> samples = new ArrayDeque<>();

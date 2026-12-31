@@ -141,10 +141,7 @@ public class LocalEcosystem {
         // Asked a second time in one tick it has its answer, and what it did is counted once.
         if (told == Fortunes.Answer.ANSWERED_BEFORE) return false;
         double worth = fortunes().worth(trial.deed());
-        // Of what it does together, only what is itself shown to help is known to have been of use.
-        var sense = trial.ability().sense();
-        if (worth > 0) pool.proved(trial.by(sense == null ? java.util.List.of() : trial.parts().stream().filter(part -> fortunes().worth(sense.deed(java.util.List.of(part))) > 0).toList()),
-                kind, worth, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        if (worth > 0) pool.proved(trial, kind, worth, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
         return false;
     }
     /** The holder died: whatever was being watched for them ended there. */
@@ -267,8 +264,7 @@ public class LocalEcosystem {
             var inherited = new ArtifactGenome(seed, parent.getGenome().traits(), parent.getGenome().latentTraits(), parent.getGenome().activatedLatentTraits());
             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
             child.setGenome(mutation.mutate(inherited, 2));
-            child.setAbilities(abilities.inherit(parent, child, pool.proven(selected.storageKey(), new obtuseloot.abilities.genome.GenomeRevision(selected.seed(), selected.genomeRevision()),
-                    settings.inheritanceOutcomeWindowTicks()), once(() -> inUse(origin, resolved)), random));
+            child.setAbilities(abilities.inherit(parent, child, once(() -> inUse(origin, resolved)), random));
             parent.getExperience().forEach(child::addExperience);
             child.setLatentLineage(parent.getLatentLineage());
             child.setParentStorageKey(parent.getArtifactStorageKey());

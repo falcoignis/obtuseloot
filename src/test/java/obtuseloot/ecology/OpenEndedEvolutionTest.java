@@ -526,29 +526,18 @@ class OpenEndedEvolutionTest {
         }
     }
 
-    /** The test world notes the parts behind each use as the plugin does: what led by the parts that told of it, what was done by the parts that did it. */
-    @Test void theTestWorldKnowsThePartsBehindEveryUse() {
-        try (var world = new ModeledWorld(ModeledWorld.Terms.living(1).withDeeds(), ModeledWorld.Heredity.SELECTION)) {
-            world.everyStarterHelps();
-            world.run(800);
-            assertTrue(world.countsAtOnce("on_entity_inspect tell holder.time + target.do-toss-up-3", true));
-            var uses = world.usesByParts();
-            for (String way : List.of("led modeled", "done modeled", "done proof")) assertTrue(uses.getOrDefault(way + " by parts", 0) > 0, way + " came up: " + uses);
-            // An ability that did only what is not shown to help was once paid for the helpful act it might have done.
-            for (String none : List.of("led modeled", "done modeled", "done proof")) assertEquals(0, uses.getOrDefault(none + " by nothing known", 0), none + " " + uses);
+    /** Tried, and paid for when it is shown to help, is what an ability does this time, in the test world as in the plugin (2026-12-31). */
+    @Test void theTestWorldTriesWhatWasDoneAndNotAllThatMightHaveBeen() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.changing(1).withDeeds(), ModeledWorld.Heredity.SELECTION)) {
+            assertEquals(java.util.Set.of("on_hurt: holder push up"), world.tried("on_hurt tell holder/near:bell[]:3.do-toss-up-3 + holder.do-push-up-3", 40), "there is no bell to toss");
         }
     }
 
-    /**
-     * The control with random parents must not learn from use by the back door: what is of use is passed on unchanged
-     * since 2026-12-31, and a parent is drawn evenly by noting a use of it.
-     */
-    @Test void aParentDrawnEvenlyIsNotKnownToHaveBeenOfUse() {
+    /** The control with random parents must not learn from use by the back door: what others wear is in its draw by lot (2026-12-31). */
+    @Test void whatRandomParentsMayCopyIsDrawnByLot() {
         try (var world = new ModeledWorld(ModeledWorld.Terms.living(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new ModeledWorld.Given(new double[] {0}, new double[] {6.5}))) {
-            world.run(200);
-            assertTrue(world.evenDrawsKnowNothingOfUse(200));
-            world.run(600);
-            assertEquals(1, world.evenDrawsLeanTowardUse(400), .15, "what others wear is in its draw by lot, of use or not");
+            world.run(800);
+            assertEquals(1, world.evenDrawsLeanTowardUse(400), .15, "of use or not");
         }
     }
 

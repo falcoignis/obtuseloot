@@ -3388,23 +3388,26 @@ only in the last one on MySQL.
 - From this round on the kit writes which blocks far off the lane the first player's game was told of
   (`elsewhere-play.json`). No check reads it.
 
-## Round 25 (R25-1 to R25-3 and an addition to S3; added 2026-12-31, before their first run)
+## Round 25 (R25-1, R25-2 and an addition to S3; added 2026-12-31)
 
-A birth now loses and alters first what was of no use to the parent's holder, so the plugin has to know which part of
-an evolved ability was of use, and to know it after a restart.
+An item born to a parent may now get, as a new ability, one that was of use to somebody around there. So the plugin has to
+know what is in use around a place, and to know it after a restart.
 
-- S3, added: the 40 items' uses of evolved abilities are on record with a part, and those are identical after the restart.
+- S3, added: the uses of the 40 items' abilities are on record, and are identical after the restart.
 - S3, corrected before that first run: **since 2026-12-22 the storage runs have compared no local reproductive evidence.**
   The probe handed its 40 items' outcomes over as reports. From that day on (`c50b818`) a report counts only when its
   holder goes on to deal with what it named, and these named nothing, so there was nothing on record before the restart
   and nothing after it (`evidenceLines: 0` in the saved results). "Identical" was true and said nothing. The rest of S3
   was compared, and the play runs did compare such evidence over their restart (571 lines in the last one on files).
   The probe now puts the uses on record as the plugin does once they count, and fails when nothing is.
-- R25-1. An ability that tells the time of day and where a poppy is leads its holder to the poppy. Before they pick it the
-  ability is known for nothing; afterwards for its second part alone.
-  - *Corrected 2026-12-31 after its first run,* which failed: the script set the poppy and then called for the clean slate,
-    which takes everything off the platform. The item told the time and rightly no poppy. The clean slate comes first now.
-    What is expected is as it was.
-- R25-2. An ability that tells the time of day and tosses what is clicked is known for its second part alone once a cow was
-  clicked, and for nothing before.
-- R25-3. After the restart the ability of R25-2 is still known for that part and no other. (Only where R25-2 was run.)
+- R25-1. An ability that tells where a poppy is leads its holder to the poppy. Before they pick it the ability is not among
+  those that may come up in an item born there; afterwards it is.
+- R25-2. After the restart it still is. (Only where R25-1 was run.)
+
+**Other checks stood here first and were replaced the same day,** before the plugin they belonged to was ever merged. A
+birth was also to lose and alter first what had been of no use to the parent's holder, for which the plugin noted which
+*part* of an evolved ability had been of use. Three checks (then R25-1 to R25-3) and a line of S3 asked for that. On that
+plugin (`22b65cb`) they passed on files and on SQLite, R25-1 on files only after the script had been put right (it set the
+poppy and then called for the clean slate, which takes everything off the platform). The rule was taken out again because
+it costs too much variety (`docs/open-ended-evolution.md`, the twenty-second registered run), and with it went what these
+checks looked at.

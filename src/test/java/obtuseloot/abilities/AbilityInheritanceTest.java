@@ -55,50 +55,6 @@ class AbilityInheritanceTest {
         return changed / 2000.0;
     }
 
-    /**
-     * Use it or lose it (2026-12-31): the changes of a birth fall first on what was of no use to the parent's holder.
-     * There are as many of them as before, and when all of it was of use they fall on that.
-     */
-    @Test void whatWasOfUseGoesOnAndTheRestIsWhatChanges() {
-        var parent = item(EquipmentArchetype.IRON_PICKAXE);
-        var sense = StoredAbilities.entry(catalog.templateById(SenseEffect.ID), Sense.parse("on_world_scan tell holder/near:wheat[age=7]:8.where + holder/near:cow[]:8.where + holder/near:stone[]:8.where"));
-        parent.setAbilities(new StoredAbilities("test", List.of(StoredAbilities.entry(catalog.templateById("precision.material_insight")), sense, StoredAbilities.entry(catalog.templateById("survival.weather_omen")))));
-        parent.addExperience("wheat[age=7]"); parent.addExperience("cow[baby=true]"); parent.addExperience("stone[]");
-        var cow = Sense.parse("on_world_scan tell holder/near:cow[]:8.where").tell().getFirst();
-        var unknown = births(parent, Proven.NOTHING, cow);
-        var known = births(parent, new Proven(Map.of("survival.weather_omen", Set.of(), sense.id(), Set.of(1))), cow);
-        assertTrue(unknown.get("omen") > 60 && unknown.get("cow") > 300, "nothing known, anything may go: " + unknown);
-        assertTrue(known.get("omen") < unknown.get("omen") / 5 && known.get("cow") < unknown.get("cow") / 5, known + " against " + unknown);
-        assertTrue(known.get("insight") > unknown.get("insight") * 2, "it falls on what nobody had any use of: " + known + " against " + unknown);
-        assertEquals(unknown.get("changed"), known.get("changed"), 200, "births with a change");
-        var all = new Proven(Map.of("survival.weather_omen", Set.of(), "precision.material_insight", Set.of(), sense.id(), Set.of(0, 1, 2)));
-        for (int seed = 0; seed < 4000; seed++) assertEquals(inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed)),
-                inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), all, List::of, new Random(seed)), "with everything of use, everything is open to change just as before");
-        // Saved before parts were kept: the ability was of use, by which part is not known.
-        var older = births(parent, new Proven(Map.of(sense.id(), Set.of())), cow);
-        assertTrue(older.get("cow") > 200, "any part may go: " + older);
-        assertDoesNotThrow(() -> births(parent, new Proven(Map.of(sense.id(), Set.of(7))), cow), "a part it has not got");
-    }
-    /** A part that leads back to a place is of use only with the one that remembers it, and an occasion or a condition changes as ever. */
-    @Test void whatALeadBackNeedsIsKeptWithIt() {
-        for (String program : List.of("on_world_scan tell holder.remember + mark.where + holder/near:cow[]:8.where + holder/near:stone[]:8.where",
-                "on_world_scan when mark.light above 3 tell holder.remember + holder.time + holder/near:cow[]:8.where + holder/near:stone[]:8.where")) {
-            var parent = item(EquipmentArchetype.IRON_PICKAXE);
-            var sense = StoredAbilities.entry(catalog.templateById(SenseEffect.ID), Sense.parse(program));
-            parent.setAbilities(new StoredAbilities("test", List.of(sense)));
-            parent.addExperience("cow[baby=true]"); parent.addExperience("stone[]");
-            var remember = sense.sense().tell().getFirst();
-            int unknown = births(parent, Proven.NOTHING, remember).get("cow"), known = births(parent, new Proven(Map.of(sense.id(), Set.of(1))), remember).get("cow");
-            assertTrue(unknown > 300 && known < unknown / 4, program + ": the place is no longer remembered " + known + " times, and with nothing known " + unknown);
-        }
-        // Several changes in one birth: what comes in the first is as open to the second as what was of use.
-        var three = Sense.parse("on_world_scan tell holder/near:cow[]:8.where + holder/near:stone[]:8.where + holder/near:wheat[]:8.where");
-        var seen = List.of(obtuseloot.abilities.sense.Thing.parse("cow[baby=true]"), obtuseloot.abilities.sense.Thing.parse("stone[]"), obtuseloot.abilities.sense.Thing.parse("wheat[age=7]"));
-        for (int seed = 0; seed < 2000; seed++) assertEquals(
-                new obtuseloot.abilities.sense.SenseMutation(new Random(seed), .3, seen, obtuseloot.abilities.sense.SenseMutation.INPUTS).mutate(three),
-                new obtuseloot.abilities.sense.SenseMutation(new Random(seed), .3, seen, obtuseloot.abilities.sense.SenseMutation.INPUTS).mutate(three, Set.of(0, 1, 2)));
-    }
-
     /** What served around the birthplace is in the draw for a whole new ability, once each and only if the child can use it (2026-12-31). */
     @Test void whatServedNearbyMayBeTheNewAbility() {
         var senses = catalog.templateById(SenseEffect.ID);
@@ -110,7 +66,7 @@ class AbilityInheritanceTest {
         int asked = 0, got = 0, others = 0, births = 12_000; var calls = new java.util.concurrent.atomic.AtomicInteger();
         for (int seed = 0; seed < births; seed++) {
             int before = calls.get();
-            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), Proven.NOTHING, () -> { calls.incrementAndGet(); return List.of(digs, shoots, digs, insight); }, new Random(seed)).entries();
+            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), () -> { calls.incrementAndGet(); return List.of(digs, shoots, digs, insight); }, new Random(seed)).entries();
             if (calls.get() > before) asked++;
             if (child.contains(digs)) got++;
             if (child.contains(insight)) others++;
@@ -121,23 +77,10 @@ class AbilityInheritanceTest {
         // What is only ever done when asked for by a click is nothing to an item whose every click the game takes.
         var bench = evolved.apply("on_player_witness tell holder.do-bench-loom"); int offered = 0;
         for (int seed = 0; seed < 4000; seed++) {
-            assertFalse(inheritance.inherit(parent, item(EquipmentArchetype.SHIELD), Proven.NOTHING, () -> List.of(bench), new Random(seed)).entries().contains(bench));
-            if (inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), Proven.NOTHING, () -> List.of(bench), new Random(seed)).entries().contains(bench)) offered++;
+            assertFalse(inheritance.inherit(parent, item(EquipmentArchetype.SHIELD), () -> List.of(bench), new Random(seed)).entries().contains(bench));
+            if (inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), () -> List.of(bench), new Random(seed)).entries().contains(bench)) offered++;
         }
         assertTrue(offered > 3, "a pickaxe can be asked: " + offered);
-    }
-
-    /** Out of 4,000 births: how many lost the omen, the insight, the part about the cow, and how many are not what their parent was. */
-    private Map<String, Integer> births(Artifact parent, Proven proven, Sense.Reading cow) {
-        var lost = new TreeMap<String, Integer>(Map.of("omen", 0, "insight", 0, "cow", 0, "changed", 0));
-        for (int seed = 0; seed < 4000; seed++) {
-            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), proven, List::of, new Random(seed)).entries();
-            if (child.stream().noneMatch(entry -> entry.id().equals("survival.weather_omen"))) lost.merge("omen", 1, Integer::sum);
-            if (child.stream().noneMatch(entry -> entry.id().equals("precision.material_insight"))) lost.merge("insight", 1, Integer::sum);
-            if (child.stream().noneMatch(entry -> entry.sense() != null && entry.sense().tell().contains(cow))) lost.merge("cow", 1, Integer::sum);
-            if (!child.equals(parent.getAbilities().entries())) lost.merge("changed", 1, Integer::sum);
-        }
-        return lost;
     }
 
     /** Right-clicking puts a helmet on, so nothing a helmet inherits may need that click. */

@@ -90,23 +90,15 @@ public final class SenseMutation {
      * itself, so most births bring none or one, and a child often has the sense just as its parent had it. Without that
      * there are no lines of descent to speak of, only a cloud in which no two items carry the same ability.
      */
-    public Sense mutate(Sense parent) { return mutate(parent, java.util.Set.of()); }
-    /**
-     * {@code proven}: the parts that were of use to the parent's holder, by their place. Where parts are lost, replaced or
-     * altered, those of the parent's that were of none go first, while there are any; then any part, as without this. How
-     * many changes there are and which kinds is not touched, so another occasion or condition comes as often as ever.
-     */
-    public Sense mutate(Sense parent, java.util.Set<Integer> proven) {
+    public Sense mutate(Sense parent) {
         double mean = rate * chances(parent), none = Math.exp(-mean), drawn = random.nextDouble();
         int times = 0;
         while (drawn > none && times < 64) { times++; drawn *= random.nextDouble(); }
-        return change(parent, times, proven);
+        return change(parent, times);
     }
 
     /** The sense after that many changes. A change that cannot be made, as when the only reading would go, is drawn again. */
-    Sense change(Sense parent, int times) { return change(parent, times, java.util.Set.of()); }
-    private Sense change(Sense parent, int times, java.util.Set<Integer> proven) {
-        var idle = idle(parent, proven);
+    Sense change(Sense parent, int times) {
         var input = inputs.contains(parent.input()) ? parent.input() : pick(inputs);
         var pace = parent.pace();
         var when = new ArrayList<>(parent.when());
@@ -119,15 +111,15 @@ public final class SenseMutation {
                     var come = another(tell, tell.get(random.nextInt(tell.size())), origins);
                     if (come != null) tell.add(random.nextInt(tell.size() + 1), come);
                 }
-                case 1 -> { if (tell.size() > 1) tell.remove(spot(tell, idle)); else made = false; }
+                case 1 -> { if (tell.size() > 1) tell.remove(random.nextInt(tell.size())); else made = false; }
                 case 2 -> {
-                    int at = spot(tell, idle);
+                    int at = random.nextInt(tell.size());
                     var next = another(tell, tell.get(at), origins);
                     if (next != null) tell.set(at, next);
                 }
                 default -> {
                     switch (random.nextInt(6)) {
-                        case 0 -> { int at = spot(tell, idle); tell.set(at, vary(tell.get(at), origins)); }
+                        case 0 -> { int at = random.nextInt(tell.size()); tell.set(at, vary(tell.get(at), origins)); }
                         case 1 -> input = pick(inputs);
                         case 5 -> { var next = vary(pace); if (next.equals(pace)) made = false; else pace = next; }
                         case 2 -> { var added = condition(origins); if (added != null) when.add(added); else made = false; }
@@ -163,25 +155,6 @@ public final class SenseMutation {
         when.replaceAll(condition -> new Condition(plain(from(condition.of(), origins)), condition.test(), condition.value()));
         tell.replaceAll(reading -> settled(from(reading, origins), heard));
         return new Sense(input, pace, distinct(when), distinct(tell));
-    }
-    /**
-     * The parts that were of no use, when some of the same ability are known to have been. What leads back to a place is of
-     * use only together with the part that remembers it, and so is everything where a condition asks about that place.
-     */
-    private static java.util.Set<Reading> idle(Sense parent, java.util.Set<Integer> proven) {
-        var used = new java.util.HashSet<Reading>();
-        for (int at : proven) if (at >= 0 && at < parent.tell().size()) used.add(parent.tell().get(at));
-        if (used.isEmpty()) return java.util.Set.of();
-        if (java.util.stream.Stream.concat(used.stream(), parent.when().stream().map(Condition::of)).anyMatch(reading -> reading.of().origin() == Origin.MARK))
-            for (int at : parent.marking().did()) used.add(parent.tell().get(at));
-        var idle = new java.util.HashSet<>(parent.tell());
-        idle.removeAll(used);
-        return idle;
-    }
-    /** Where a change falls: on any of the {@code idle} parts that are left, or on any part at all when none is. */
-    private int spot(List<Reading> tell, java.util.Set<Reading> idle) {
-        var left = java.util.stream.IntStream.range(0, tell.size()).filter(at -> idle.contains(tell.get(at))).toArray();
-        return left.length == 0 ? random.nextInt(tell.size()) : left[random.nextInt(left.length)];
     }
     private Skill skill(String name) { return skills.stream().filter(known -> known.name().equals(name)).findFirst().orElse(null); }
     private boolean keeps(Reading reading) {

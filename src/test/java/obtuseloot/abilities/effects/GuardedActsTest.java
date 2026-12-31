@@ -226,22 +226,8 @@ class GuardedActsTest {
                         f.event, true, new WorldPosition(Fixture.WORLD, 0, 0)).withGameTick(100);
                 var report = sense(f, cow, ability == over ? Sense.Reach.TOWARD : Sense.Reach.MET, 3, 0).prepare(ability, context, f.holder, 1);
                 assertNotNull(report.deed(), "it is done either way");
-                assertEquals(List.of(0), report.by().did(), "and it is known which part did it");
-                assertEquals(List.of(0), MeasuredUtilityEffect.trial(ability, context, f.holder, report).parts(), "also when it is tried");
                 assertEquals(taken && ability != other ? AbilityOutcomeType.INFORMATION : AbilityOutcomeType.WORLD_INTERACTION, report.type(), ability.sense() + (taken ? " on a click the game took" : " on a free click"));
             }
-        }
-    }
-
-    /** Remembering a place takes a way of its own through the effect, and there too it is known which part did what (2026-12-31). */
-    @Test void anAbilityThatRemembersKnowsItsPartsToo() throws Exception {
-        try (var f = new Fixture()) {
-            var cow = f.creature("cow", Cow.class, EntityType.COW, 3, 0, "isInsideVehicle", false, "getHeight", 1.4);
-            var both = evolved(f, "on_entity_inspect tell holder.remember + target.do-toss-up-3");
-            f.event = f.click(cow);
-            var report = sense(f, cow, Sense.Reach.MET, 3, 0).prepare(both, context(f, AbilityTrigger.ON_ENTITY_INSPECT, f.item(.5), 100, f.event), f.holder, 1);
-            assertEquals(List.of(1), report.by().did());
-            assertEquals(List.of(1), report.by().to(report.subjects().getFirst()).did());
         }
     }
 
@@ -324,7 +310,6 @@ class GuardedActsTest {
             var result = sense(f, wolf, Sense.Reach.MET, 2, 0).execute(both, context(f, AbilityTrigger.ON_ENTITY_INSPECT, item, 100, click), 1);
             assertEquals(SUCCESS, result.status());
             assertEquals(List.of("harm", "tend"), f.asked);
-            assertEquals(List.of(1), result.parts().did(), "the use is noted with the part that did it");
             f.sees("wolf.setAngry(false)", "wolf.setTarget(null)");
             assertEquals(0, f.count("wolf.setVelocity"));
             assertTrue(item.abilitiesReadyAt() > 100, "it was used, and rests as after any use");

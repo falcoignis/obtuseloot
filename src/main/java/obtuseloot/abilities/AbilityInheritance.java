@@ -24,26 +24,22 @@ public final class AbilityInheritance {
     public AbilityInheritance(AbilityRegistry registry) { this.registry = registry; }
 
     /** The child's abilities, or null when the parent never had any. The child's genes must already be set. */
-    public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) { return inherit(parent, child, Proven.NOTHING, List::of, random); }
+    public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) { return inherit(parent, child, List::of, random); }
     /**
-     * {@code proven} is what the parent was of use by. When abilities are lost or drawn anew, those that were of no use go
-     * first, and inside an ability that was of use the parts that were of none ({@link SenseMutation#mutate}). A birth
-     * brings as many changes as ever, shared between abilities and parts as ever, and where all was of use they fall on
-     * that, so nothing is closed to change: an ability of a single part still varies in that part.
      * {@code nearby} are the abilities that were of measured use around the birthplace, asked for only when a whole ability
      * is drawn. The evolved ones among them that the child can use are then in the draw too, each once like everything else
      * in it (the others are in it anyway).
      */
-    public StoredAbilities inherit(Artifact parent, Artifact child, Proven proven, java.util.function.Supplier<List<StoredAbilities.Entry>> nearby, RandomGenerator random) {
+    public StoredAbilities inherit(Artifact parent, Artifact child, java.util.function.Supplier<List<StoredAbilities.Entry>> nearby, RandomGenerator random) {
         var inherited = parent.getAbilities();
         if (inherited == null) return null;
         double rate = rate(parent);
         var change = new SenseMutation(random, rate, experience(parent), inputs(child), skills(child, inherited));
         var entries = new ArrayList<StoredAbilities.Entry>();
-        var altered = altered(inherited.entries(), rate, proven, random);
         for (var entry : inherited.entries()) {
-            if (altered.contains(entry.id()) && random.nextInt(3) == 0) continue;
-            var next = altered.contains(entry.id()) ? draw(child, entries, change, nearby, random) : usable(entry, child, change, proven);
+            boolean altered = random.nextDouble() < rate;
+            if (altered && random.nextInt(3) == 0) continue;
+            var next = altered ? draw(child, entries, change, nearby, random) : usable(entry, child, change);
             if (next != null) add(entries, next);
         }
         if (random.nextDouble() < rate) {
@@ -55,14 +51,6 @@ public final class AbilityInheritance {
         }
         if (entries.isEmpty()) add(entries, draw(child, entries, change, nearby, random));
         return new StoredAbilities(inherited.profileId(), entries);
-    }
-
-    /** The abilities that are lost or drawn anew: as many as if chance struck each by itself, first of those that were of no use. */
-    private static java.util.Set<String> altered(List<StoredAbilities.Entry> held, double rate, Proven proven, RandomGenerator random) {
-        long many = held.stream().filter(entry -> random.nextDouble() < rate).count();
-        var ids = new ArrayList<>(held.stream().map(StoredAbilities.Entry::id).toList());
-        java.util.Collections.shuffle(ids, random);
-        return ids.stream().sorted(java.util.Comparator.comparing(proven::ability)).limit(many).collect(java.util.stream.Collectors.toSet());
     }
 
     /**
@@ -112,8 +100,8 @@ public final class AbilityInheritance {
     }
 
     /** Null when the child cannot use it: a sense then listens to something else, any other ability is lost. */
-    private StoredAbilities.Entry usable(StoredAbilities.Entry entry, Artifact child, SenseMutation change, Proven proven) {
-        if (entry.sense() != null) return sense(change.mutate(entry.sense(), proven.of(entry.id())));
+    private StoredAbilities.Entry usable(StoredAbilities.Entry entry, Artifact child, SenseMutation change) {
+        if (entry.sense() != null) return sense(change.mutate(entry.sense()));
         var template = registry.templateById(entry.id());
         return template == null || registry.templatesFor(child).contains(template) ? entry : null;
     }

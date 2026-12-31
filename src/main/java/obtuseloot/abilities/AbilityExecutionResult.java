@@ -16,11 +16,10 @@ public record AbilityExecutionResult(
         Double observedAmount,
         String observationKey,
         AbilityPerformanceMeasurement performance,
-        java.util.List<String> subjects,
-        obtuseloot.abilities.sense.Parts parts
+        java.util.List<String> subjects
 ) {
     public AbilityExecutionResult {
-        subjects = java.util.List.copyOf(subjects); java.util.Objects.requireNonNull(parts);
+        subjects = java.util.List.copyOf(subjects);
         if (performance != null && (observedAmount == null || Double.compare(performance.benefit(), observedAmount) != 0))
             throw new IllegalArgumentException("Performance measurement must match the observed response");
     }
@@ -29,7 +28,7 @@ public record AbilityExecutionResult(
                                   AbilityOutcomeType outcomeType, boolean meaningfulOutcome,
                                   String suppressionReason, String outputText, Double observedAmount, String observationKey) {
         this(abilityId, mechanic, trigger, artifactStorageKey, holderId, status, outcomeType,
-                meaningfulOutcome, suppressionReason, outputText, observedAmount, observationKey, null, java.util.List.of(), obtuseloot.abilities.sense.Parts.NONE);
+                meaningfulOutcome, suppressionReason, outputText, observedAmount, observationKey, null, java.util.List.of());
     }
     public AbilityExecutionResult(String abilityId, AbilityMechanic mechanic, AbilityTrigger trigger,
                                   String artifactStorageKey, UUID holderId, AbilityExecutionStatus status,
@@ -41,21 +40,16 @@ public record AbilityExecutionResult(
 
     public AbilityExecutionResult withObservationKey(String key) {
         return new AbilityExecutionResult(abilityId, mechanic, trigger, artifactStorageKey, holderId, status,
-                outcomeType, meaningfulOutcome, suppressionReason, outputText, observedAmount, key, performance, subjects, parts);
+                outcomeType, meaningfulOutcome, suppressionReason, outputText, observedAmount, key, performance, subjects);
     }
     public AbilityExecutionResult withPerformance(AbilityPerformanceMeasurement measurement) {
         return new AbilityExecutionResult(abilityId, mechanic, trigger, artifactStorageKey, holderId, status,
-                outcomeType, meaningfulOutcome, suppressionReason, outputText, observedAmount, observationKey, measurement, subjects, parts);
+                outcomeType, meaningfulOutcome, suppressionReason, outputText, observedAmount, observationKey, measurement, subjects);
     }
     /** What the holder was told about; empty when nothing was told. */
     public AbilityExecutionResult withSubjects(java.util.List<String> things) {
         return new AbilityExecutionResult(abilityId, mechanic, trigger, artifactStorageKey, holderId, status,
-                outcomeType, meaningfulOutcome, suppressionReason, outputText, observedAmount, observationKey, performance, things, parts);
-    }
-    /** Which parts of an evolved ability stand behind it. */
-    public AbilityExecutionResult withParts(obtuseloot.abilities.sense.Parts parts) {
-        return new AbilityExecutionResult(abilityId, mechanic, trigger, artifactStorageKey, holderId, status,
-                outcomeType, meaningfulOutcome, suppressionReason, outputText, observedAmount, observationKey, performance, subjects, parts);
+                outcomeType, meaningfulOutcome, suppressionReason, outputText, observedAmount, observationKey, performance, things);
     }
     public static AbilityExecutionResult observed(AbilityDefinition definition, AbilityEventContext context,
                                                   AbilityOutcomeType type, double amount, String reason, String text) {

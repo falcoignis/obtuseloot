@@ -11,9 +11,7 @@ import obtuseloot.artifacts.EquipmentArchetype;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -194,9 +192,6 @@ class FortunesTest {
         var read = LocalInheritancePool.decode(pool.encode());
         assertEquals(pool.trials(), read.trials(), "the trials are saved with the rest");
         assertEquals(1, read.selectionCandidates(HERE, HOLDER, 20, 24000, candidate -> true).size(), "and so is the use");
-        var by = trial(proven, "on_hurt: holder push up");
-        pool.proved(new Fortunes.Trial(by.item(), by.genome(), by.ability(), by.occasion(), by.holder(), by.where(), by.deed(), List.of(2, 0)), "zombie", 0.7, 24000);
-        assertEquals(new obtuseloot.abilities.Proven(Map.of(by.ability().id(), Set.of(0, 2))), pool.proven(proven.getArtifactStorageKey(), by.genome(), 24000), "by the parts that did it");
         assertThrows(IllegalArgumentException.class, () -> pool.proved(trial(proven, "x"), "zombie", 0, 24000));
         assertEquals("", LocalInheritancePool.decode(new LocalInheritancePool().encode()).trials());
     }
