@@ -3433,3 +3433,8 @@ control on a build without it, where it must fail.
   list of what it is watching is read (new request `watched`). Seven seconds after the crouch the first is over and the
   second is not; some seconds later neither is watched any more. Written before its first run; run first as a control
   on the build with the crouch rule alone, where it must fail.
+- R26-3. Whatever strikes the body left behind fetches its owner back and strikes them. That happens in the game, so it
+  counts: the plugin's own list still counts from the full health the player had at the crouch, not from what the blow
+  left. Added after a review found that it was taken for part of the absence; run first as a control on the build
+  before the fix. (Corrected 2026-12-31 after its first runs: it compared the health lost with the player's health
+  some time later, when a blow of one point had healed. The control failed on that reading too.)

@@ -1426,6 +1426,9 @@ public final class Stage implements Listener {
         // What is written on the player stays until they are back where they were, and is made good when they are next seen.
         if (back || !home) player.getPersistentDataContainer().remove(VIEW);
         viewing.eyes.remove(); viewing.likeness.remove();
+        // From here on what happens to them happens in the game, the blow that fetched them back first of all.
+        var main = obtuseloot.ObtuseLoot.get();
+        if (main != null && main.getLocalEcosystem() != null && player.isOnline() && player.getGameMode() != GameMode.SPECTATOR) main.getLocalEcosystem().back(player.getUniqueId());
         // Their tridents may come back now.
         viewing.waits.forEach((trident, bound) -> { if (trident.isValid()) trident.setLoyaltyLevel(bound); });
         if (player.isOnline()) play(audience(player, viewing.home), viewing.home, Sound.BLOCK_BEACON_DEACTIVATE, 1.6f);

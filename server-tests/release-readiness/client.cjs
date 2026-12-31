@@ -3003,6 +3003,11 @@ async function play() {
         await sleep(4500); return { idle, mode, early, late, back, last: (await request('watched')).notes.watched }; };
       const stays = await watch('stayer', 'on_sneak tell holder.do-weight-quarter-3'), looks = await watch('looker', 'on_sneak tell holder/near:poppy[]:8.do-view-4');
       expect('R26-2:the-five-seconds-stand-still-while-the-holder-looks-on-from-elsewhere', stays.idle === 0 && stays.mode === 'SURVIVAL' && stays.early === 1 && stays.late === 0 && looks.idle === 0 && looks.mode === 'SPECTATOR' && looks.early === 1 && looks.back === 'SURVIVAL' && looks.late === 1 && looks.last === 0, { stays, looks });
+      // A blow on the body left behind fetches its owner back and strikes them: in the game, so it counts.
+      await request('case', { role: 'r26-away-struck' }); await place(16.5, 18.5); await poppy(); await feat('struck', 'on_sneak tell holder/near:poppy[]:8.do-view-8'); await sleep(900);
+      await A.sneak(true); await sleep(300); await A.sneak(false); await sleep(1500); const seen = await request('snapshot'), away = seen.players[A.name].mode, whole = seen.players[A.name].health;
+      if (seen.likeness.length) await hit(B, seen.likeness[0]); await sleep(400); const now = await request('snapshot'), stood = (await request('watched')).notes.stood;
+      expect('R26-3:the-blow-that-ends-a-view-is-counted', away === 'SPECTATOR' && now.players[A.name].mode === 'SURVIVAL' && whole === 20 && stood === 20, { away, back: now.players[A.name].mode, whole, stood, health: now.players[A.name].health });
     } finally { await request('trial', { 'one-in': 0 }); await request('clear'); }
   });
   await scenario('before-restart', async () => {

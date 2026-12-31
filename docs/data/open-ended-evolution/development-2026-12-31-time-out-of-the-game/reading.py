@@ -1,6 +1,7 @@
-# What the look says.   python3 reading.py
+# What the look says.   python3 reading.py [first-look]
 import csv,os,statistics as st
-here=os.path.dirname(os.path.abspath(__file__)); W=('changing-doing','living-doing','steady-doing'); S=range(9001,9025); KINDS=('walk','walk_led','view_unasked','view_on_purpose','hang','resting')
+import sys
+here=os.path.join(os.path.dirname(os.path.abspath(__file__)),*sys.argv[1:]); W=('changing-doing','living-doing','steady-doing'); S=range(9001,9025); KINDS=('walk','walk_led','view_unasked','view_on_purpose','hang','resting')
 T={(r['state'],r['world'],int(r['seed'])):r for r in csv.DictReader(open(here+'/player-turns-last-third.csv'))}
 R={(x,r['world'],int(r['seed'])):r for x in ('before','after') for r in csv.DictReader(open(f'{here}/{x}-24000-turns-seeds-from-9001.csv')) if r['third']=='3'}
 share=lambda k:lambda x,w,s:100*int(T[x,w,s][k])/sum(int(T[x,w,s][i]) for i in KINDS)

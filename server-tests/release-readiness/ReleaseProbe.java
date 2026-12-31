@@ -670,7 +670,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "trial" -> { core().getLocalEcosystem().passOneIn(Integer.parseInt(request.getProperty("one-in"))); notes.put("trial", core().getLocalEcosystem().passOneIn()); }
             case "watched" -> { // added 2026-12-31: how many of this player's occasions the plugin is still watching, read from its own list
                 var ecosystem = core().getLocalEcosystem(); var of = ecosystem.getClass().getDeclaredMethod("fortunes"); of.setAccessible(true); var fortunes = of.invoke(ecosystem);
-                var open = fortunes.getClass().getDeclaredField("open"); open.setAccessible(true); var mine = (Collection<?>) ((Map<?, ?>) open.get(fortunes)).get(player.getUniqueId()); notes.put("watched", mine == null ? 0 : mine.size()); }
+                var open = fortunes.getClass().getDeclaredField("open"); open.setAccessible(true); var mine = (Collection<?>) ((Map<?, ?>) open.get(fortunes)).get(player.getUniqueId()); notes.put("watched", mine == null ? 0 : mine.size());
+                // From what health the first of them counts what is lost.
+                if (mine != null && !mine.isEmpty()) { var first = mine.iterator().next(); var before = first.getClass().getDeclaredField("before"); before.setAccessible(true); var stood = before.get(first); var health = stood.getClass().getMethod("health"); health.setAccessible(true);
+                    notes.put("stood", health.invoke(stood)); } }
             case "claim" -> notes.put("claim", claim(world, request));
             case "gp" -> { // one of GriefPrevention's own settings, as its config.yml would set it
                 var gp = Bukkit.getPluginManager().getPlugin("GriefPrevention"); var field = gp.getClass().getField(request.getProperty("field")); boolean was = field.getBoolean(gp);

@@ -154,6 +154,8 @@ public class LocalEcosystem {
     public void refused(Unasked what) {
         if (ActionTarget.valid(what.kind())) pool.refused(what.trial(), what.kind(), what.tick(), RuntimeSettings.get().inheritanceOutcomeWindowTicks());
     }
+    /** A holder who looked on as a spectator is back in the game, before anything else happens to them. */
+    public void back(UUID holder) { if (standings != null) fortunes().back(holder, pool.gameTick(), standings.apply(holder)); }
     /** The holder died: whatever was being watched for them ended there. */
     public void died(UUID holder) { fortunes().died(holder); }
     /** The holder left the server. */

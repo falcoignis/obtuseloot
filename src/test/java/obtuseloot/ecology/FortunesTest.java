@@ -217,39 +217,74 @@ class FortunesTest {
                 tick = over + 1;
             }
             assertTrue(fortunes.tried().stream().anyMatch(one -> one.answered() > 400 && one.passed() > 50), fortunes.tried().toString());
-            assertEquals(away, fortunes.worth("on_hurt: other view") == 0, "counted as time in the game it is shown to help: " + fortunes.tried());
+            if (away) for (var one : fortunes.tried()) assertEquals(0, one.better(), 3 * Math.sqrt(1.0 / one.answered() + 1.0 / one.passed()), one.toString());
+            else assertTrue(fortunes.worth("on_hurt: other view") > 0, "counted as time in the game it is shown to help: " + fortunes.tried());
         }
     }
-    /** An occasion that begins in the middle of an absence has its five seconds from the return, and nothing from before it. */
-    @Test void whatBeginsWhileAHolderIsAwayIsWatchedFromTheirReturn() {
+    /**
+     * The test world does several things in one step, so an occasion can bear a later tick than the absence that follows
+     * from it. The blow it began with was taken in the game and counts; the five seconds run from the return.
+     */
+    @Test void theBlowThatAnOccasionBeganWithCountsWhateverTickItBears() {
         var fortunes = new Fortunes();
         var random = new Random(5);
-        for (int occasion = 0; occasion < 200; occasion++) {
-            long tick = occasion * 400L, due = tick + 120 + Fortunes.WINDOW_TICKS;
-            fortunes.holdsBack(trial(item(), "on_jump: holder hold"), "zombie", tick, WHOLE, 4, random); // so that they are watched when they go
-            fortunes.settle(tick + 1, holder -> WHOLE, holder -> true);
-            fortunes.holdsBack(trial(item(), "on_hurt: holder hold"), "zombie", tick + 60, WHOLE, 4, random);
-            var back = new Fortunes.Standing(12, 20, 0, 0);
-            var later = new Fortunes.Standing(4 + random.nextInt(8), 20, 0, 0);
-            fortunes.settle(tick + 120, holder -> back, holder -> false);
-            fortunes.settle(due - 1, holder -> later, holder -> false);
-            int before = tries(fortunes, "on_hurt: holder hold");
-            fortunes.settle(due, holder -> later, holder -> false);
-            // Both occasions are blows of a zombie, so the scale is known from the fourth on.
-            if (occasion >= 100) assertEquals(before + 1, tries(fortunes, "on_hurt: holder hold"), "Not closed five seconds after the return, occasion " + occasion);
+        for (int occasion = 0; occasion < 600; occasion++) {
+            long tick = occasion * 400L, back = tick + 120, due = back + Fortunes.WINDOW_TICKS;
+            boolean held = fortunes.holdsBack(trial(item(), "on_hurt: other view"), "zombie", tick + 30, WHOLE, 4, random);
+            var struck = new Fortunes.Standing(20 - 6 - random.nextInt(5), 20, 0, 0);
+            fortunes.settle(tick + 1, holder -> struck, holder -> !held);
+            fortunes.settle(back, holder -> struck, holder -> false);
+            if (!held) fortunes.settle(due - 1, holder -> struck, holder -> false);
+            int before = tries(fortunes, "on_hurt: other view");
+            fortunes.settle(due, holder -> struck, holder -> false);
+            if (occasion >= Fortunes.ENOUGH && !held) assertEquals(before + 1, tries(fortunes, "on_hurt: other view"), "Not closed five seconds after the return, occasion " + occasion);
         }
+        showsNothing(fortunes, "on_hurt: other view");
+    }
+    /** A blow that fetches a holder back strikes them in the game: told of the return first, the trial counts it. */
+    @Test void theBlowThatEndsAnAbsenceCounts() {
+        for (boolean told : new boolean[]{false, true}) {
+            var fortunes = new Fortunes();
+            var random = new Random(7);
+            for (int occasion = 0; occasion < 600; occasion++) {
+                long tick = occasion * 400L;
+                boolean held = fortunes.holdsBack(trial(item(), "on_jump: other view"), "zombie", tick, WHOLE, 4, random);
+                var struck = new Fortunes.Standing(20 - 6 - random.nextInt(5), 20, 0, 0);
+                if (!held) {
+                    fortunes.settle(tick + 1, holder -> WHOLE, holder -> true);
+                    if (told) fortunes.back(HOLDER, tick + 40, WHOLE);
+                    fortunes.settle(tick + 41, holder -> struck, holder -> false);
+                }
+                fortunes.settle(tick + 300, holder -> struck, holder -> false);
+            }
+            if (told) showsNothing(fortunes, "on_jump: other view");
+            else assertTrue(fortunes.worth("on_jump: other view") > 0, "taken for part of the absence it seems spared: " + fortunes.tried());
+        }
+    }
+    /** Neither better nor worse in health than chance alone would have it. */
+    private static void showsNothing(Fortunes fortunes, String deed) {
+        var health = fortunes.tried().stream().filter(one -> one.deed().equals(deed) && one.measure() == Fortunes.Measure.HEALTH).findFirst().orElseThrow();
+        assertTrue(health.answered() > 300 && health.passed() > 50, health.toString());
+        assertEquals(0, health.better(), 3 * Math.sqrt(1.0 / health.answered() + 1.0 / health.passed()), health.toString());
     }
     private static int tries(Fortunes fortunes, String deed) {
         return fortunes.tried().stream().filter(one -> one.deed().equals(deed) && one.measure() == Fortunes.Measure.HEALTH).mapToInt(one -> one.answered() + one.passed()).sum();
     }
     @Test void whoeverIsGoneWhenTheyWereAwayTeachesNothing() {
-        var fortunes = new Fortunes();
-        fortunes.holdsBack(trial(item(), "on_hurt: other view"), "zombie", 0, WHOLE, 2, new Random(1));
-        fortunes.settle(1, holder -> WHOLE, holder -> true);
-        fortunes.settle(500, holder -> WHOLE, holder -> true);
-        fortunes.settle(501, holder -> null, holder -> false);
-        fortunes.settle(900, holder -> WHOLE);
-        assertEquals(List.of(), fortunes.tried());
+        for (boolean gone : new boolean[]{true, false}) {
+            var fortunes = new Fortunes();
+            var random = new Random(1);
+            for (int occasion = 0; occasion < 40; occasion++) {
+                long tick = occasion * 1_000L;
+                fortunes.holdsBack(trial(item(), "on_hurt: other view"), "zombie", tick, WHOLE, 4, random);
+                var after = new Fortunes.Standing(10 + random.nextInt(8), 20, 0, 0);
+                // The first twenty stay, so that it is known how such an occasion goes.
+                boolean leaves = gone && occasion >= 20;
+                if (occasion >= 20) { fortunes.settle(tick + 1, holder -> WHOLE, holder -> true); fortunes.settle(tick + 90, holder -> leaves ? null : WHOLE, holder -> false); }
+                fortunes.settle(tick + 900, holder -> after);
+            }
+            assertEquals(gone ? 12 : 32, tries(fortunes, "on_hurt: other view"));
+        }
     }
 
     /** Whoever crouches out of a view that nobody asked for counts it against the ability (owner, 2026-12-31). */

@@ -280,16 +280,9 @@ public final class Fortunes {
                 if (!absent.containsKey(holder.getKey()) && standing != null) absent.put(holder.getKey(), new Absence(tick, standing.apply(holder.getKey())));
                 continue;
             }
-            var absence = absent.remove(holder.getKey());
-            if (absence != null) {
+            if (absent.containsKey(holder.getKey())) {
                 now = standing.apply(holder.getKey()); asked = true;
-                // Gone without a word: nothing is known of how it went.
-                if (now == null || absence.stood == null) { holders.remove(); continue; }
-                for (var entry : watched) {
-                    entry.away += tick - Math.max(absence.tick, entry.tick);
-                    // What began while they were away begins, as far as they are concerned, now.
-                    entry.before = entry.tick < absence.tick ? entry.before.moved(absence.stood, now) : now;
-                }
+                if (!returned(holder.getKey(), watched, tick, now)) { holders.remove(); continue; }
             }
             while (!watched.isEmpty() && watched.peekFirst().tick + watched.peekFirst().away + WINDOW_TICKS <= tick) {
                 if (!asked) { now = standing == null ? null : standing.apply(holder.getKey()); asked = true; }
@@ -297,6 +290,26 @@ public final class Fortunes {
             }
             if (watched.isEmpty()) holders.remove();
         }
+    }
+
+    /**
+     * The holder is back in the game at this moment, and stands as {@code now}. To be told before anything else can
+     * happen to them: a blow that ends an absence belongs to the time after it. Without this the next {@link #settle}
+     * notices, and what happened in between is taken for part of the absence.
+     */
+    public void back(UUID holder, long tick, Standing now) {
+        var watched = open.get(holder);
+        if (watched != null && absent.containsKey(holder) && !returned(holder, watched, tick, now)) open.remove(holder);
+    }
+    /** Leaves the time away out of everything watched. False when nothing is known of how it went: they are gone, or were. */
+    private boolean returned(UUID holder, Deque<Open> watched, long tick, Standing now) {
+        var absence = absent.remove(holder);
+        if (now == null || absence.stood == null) return false;
+        for (var entry : watched) {
+            entry.away += Math.max(0, tick - Math.max(absence.tick, entry.tick));
+            entry.before = entry.before.moved(absence.stood, now);
+        }
+        return true;
     }
 
     /** The holder died: every occasion of theirs that is still watched ended with no health left. */
