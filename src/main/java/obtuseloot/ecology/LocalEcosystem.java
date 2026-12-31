@@ -105,6 +105,7 @@ public class LocalEcosystem {
     }
     public void advanceTick() {
         pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        marks.settled();
         fortunes().settle(pool.gameTick(), standings);
     }
     /** Whether what items do unasked helps their holders, as trials show it ({@link Fortunes}). Read from what was saved. */
@@ -137,7 +138,7 @@ public class LocalEcosystem {
         double worth = fortunes().worth(trial.deed());
         // Of what it does together, only what is itself shown to help is known to have been of use.
         var sense = trial.ability().sense();
-        if (worth > 0) pool.proved(trial.by(sense == null ? java.util.List.of() : trial.parts().stream().filter(part -> fortunes().worth(sense.deed(part)) > 0).toList()),
+        if (worth > 0) pool.proved(trial.by(sense == null ? java.util.List.of() : trial.parts().stream().filter(part -> fortunes().worth(sense.deed(java.util.List.of(part))) > 0).toList()),
                 kind, worth, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
         return false;
     }
@@ -165,8 +166,8 @@ public class LocalEcosystem {
     public void observe(AbilityOutcomeObservation report, String asked) {
         var makers = new java.util.HashMap<String, Marks.Maker>();
         for (String subject : report.result().subjects()) if (subject.startsWith(Thing.MARKED)) {
-            var mark = marks.on(subject.substring(Thing.MARKED.length()));
-            if (mark != null) makers.put(subject, mark.maker());
+            var maker = marks.read(subject.substring(Thing.MARKED.length()));
+            if (maker != null) makers.put(subject, maker);
         }
         followThrough.told(report, asked, pool.gameTick(), makers);
     }

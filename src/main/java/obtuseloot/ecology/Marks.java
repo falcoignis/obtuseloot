@@ -39,12 +39,16 @@ public final class Marks {
     private final LinkedHashMap<String, Mark> all = new LinkedHashMap<>();
     private final Map<String, LinkedHashMap<String, Mark>> byKind = new HashMap<>();
     private boolean changed;
+    /** Who had left the marks that newer ones have taken the place of in this tick. */
+    private final Map<String, Maker> before = new HashMap<>();
 
     /** Creatures walk away and air is nothing to find, so only other blocks can bear a mark. */
     public static boolean canBear(Thing thing) { return thing.id().startsWith("block:") && !thing.kind().endsWith("air"); }
 
     public void leave(UUID world, Thing thing, Maker maker) {
         if (!canBear(thing)) return;
+        var older = all.get(thing.id());
+        if (older != null) before.putIfAbsent(thing.id(), older.maker());
         remove(thing.id());
         var mark = new Mark(world, thing, maker);
         var marks = byKind.computeIfAbsent(thing.kind(), ignored -> new LinkedHashMap<>());
@@ -57,6 +61,16 @@ public final class Marks {
 
     /** The mark on that block, or null. */
     public Mark on(String block) { return all.get(block); }
+    /**
+     * Who left the mark that a sense of this tick has found on that block, or null. An ability that looks for marks and
+     * leaves one on the same thing has put its own in the place of the one it read by the time its report is noted.
+     */
+    Maker read(String block) {
+        var mark = all.get(block);
+        return before.containsKey(block) ? before.get(block) : mark == null ? null : mark.maker();
+    }
+    /** The tick is over: what was found in it is noted. */
+    void settled() { if (!before.isEmpty()) before.clear(); }
     public void remove(String block) {
         var mark = all.remove(block);
         if (mark == null) return;

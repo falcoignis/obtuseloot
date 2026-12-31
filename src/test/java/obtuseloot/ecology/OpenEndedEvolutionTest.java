@@ -534,7 +534,8 @@ class OpenEndedEvolutionTest {
             assertTrue(world.countsAtOnce("on_entity_inspect tell holder.time + target.do-toss-up-3", true));
             var uses = world.usesByParts();
             for (String way : List.of("led modeled", "done modeled", "done proof")) assertTrue(uses.getOrDefault(way + " by parts", 0) > 0, way + " came up: " + uses);
-            for (String none : List.of("led modeled", "done modeled", "led mark")) assertEquals(0, uses.getOrDefault(none + " by nothing known", 0), none + " " + uses);
+            // An ability that did only what is not shown to help was once paid for the helpful act it might have done.
+            for (String none : List.of("led modeled", "done modeled", "done proof")) assertEquals(0, uses.getOrDefault(none + " by nothing known", 0), none + " " + uses);
         }
     }
 

@@ -167,7 +167,7 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                         .withObservationKey("probe:" + i).withPerformance(new AbilityPerformanceMeasurement(2, 40));
                 if (definition.sense() != null) { result = result.withParts(new obtuseloot.abilities.sense.Parts(List.of(definition.sense().tell().size() - 1), Map.of())); parted++; } // added 2026-12-31: the part of an evolved ability that was of use
                 var observation = new AbilityOutcomeObservation(context, result, definition, 1);
-                require(observation.liveMeasured(), "Fixture outcome is not measured"); core().getLocalEcosystem().observe(observation);
+                require(observation.liveMeasured(), "Fixture outcome is not measured"); core().getLocalEcosystem().pool().record(observation, obtuseloot.config.RuntimeSettings.get().inheritanceOutcomeWindowTicks()); // as when the holder has gone on to deal with it
                 item.setAbilityReadyAt(definition.id(), tick + 100_000 + i); measured++;
             }
             core().getArtifactManager().saveItem(item); core().getLineageRegistry().evaluateSpeciation(item);

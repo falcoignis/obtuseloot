@@ -3394,6 +3394,12 @@ A birth now loses and alters first what was of no use to the parent's holder, so
 an evolved ability was of use, and to know it after a restart.
 
 - S3, added: the 40 items' uses of evolved abilities are on record with a part, and those are identical after the restart.
+- S3, corrected before that first run: **since 2026-12-22 the storage runs have compared no local reproductive evidence.**
+  The probe handed its 40 items' outcomes over as reports. From that day on (`c50b818`) a report counts only when its
+  holder goes on to deal with what it named, and these named nothing, so there was nothing on record before the restart
+  and nothing after it (`evidenceLines: 0` in the saved results). "Identical" was true and said nothing. The rest of S3
+  was compared, and the play runs did compare such evidence over their restart (571 lines in the last one on files).
+  The probe now puts the uses on record as the plugin does once they count, and fails when nothing is.
 - R25-1. An ability that tells the time of day and where a poppy is leads its holder to the poppy. Before they pick it the
   ability is known for nothing; afterwards for its second part alone.
 - R25-2. An ability that tells the time of day and tosses what is clicked is known for its second part alone once a cow was

@@ -87,7 +87,7 @@ public final class Fortunes {
 
     /**
      * One ability of one item with the genes it has now, about to answer an occasion of its holder. {@code deed} is what
-     * it would do, apart from numbers, conditions and pace: the occasion, then each thing done, as
+     * it would do this time (a part that finds nothing to do is no part of it), apart from numbers, conditions and pace: the occasion, then each thing done, as
      * "on_hurt: holder push up + other hold", or the id of a hand-made ability, which is one deed. Abilities are tried
      * together in each deed they share. {@code parts} are those that would do it ({@link obtuseloot.abilities.sense.Parts}).
      */

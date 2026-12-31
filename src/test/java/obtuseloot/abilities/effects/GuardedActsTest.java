@@ -245,6 +245,18 @@ class GuardedActsTest {
         }
     }
 
+    /** What is tried, and paid for when it is shown to help, is what is done this time and not all the ability could do (2026-12-31). */
+    @Test void whatFindsNothingToDoIsNotTried() throws Exception {
+        try (var f = new Fixture()) {
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 3, 0, "isInsideVehicle", false, "getHeight", 1.4);
+            for (String more : List.of("", "holder.remember + ")) {
+                var both = evolved(f, "on_strike tell " + more + "holder/near:pig[]:8.do-push-up-3 + target.do-toss-up-3");
+                var report = sense(f, cow, Sense.Reach.MET, 3, 0).prepare(both, context(f, AbilityTrigger.ON_STRIKE, f.item(.5), 100, null), f.holder, 1);
+                assertEquals("on_strike: other toss up", report.deed(), "there is no pig to push");
+            }
+        }
+    }
+
     @Test void putAsksForThePlaceAndCostsNothingWhenTheHolderMayNotArriveThere() throws Exception {
         try (var f = new Fixture()) {
             f.allow = false;

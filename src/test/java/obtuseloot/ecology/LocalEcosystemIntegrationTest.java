@@ -214,10 +214,10 @@ class LocalEcosystemIntegrationTest {
         assertTrue(ecosystem.worth("on_hurt: holder push up") > 0 && ecosystem.worth("on_hurt: other toss up") == 0 && ecosystem.worth(program.deed(any -> false)) > 0, "one helps, one does not, together they do");
         var random = new Random(3);
         for (var parts : List.of(List.of(0), List.of(0, 1))) {
-            var trial = new Fortunes.Trial(item, genome, item.getAbilities().ability(id, catalog), obtuseloot.abilities.AbilityTrigger.ON_HURT, owner, origin, program.deed(any -> false), parts);
+            var trial = new Fortunes.Trial(item, genome, item.getAbilities().ability(id, catalog), obtuseloot.abilities.AbilityTrigger.ON_HURT, owner, origin, program.deed(parts), parts);
             for (int tick = 0; tick <= Fortunes.WINDOW_TICKS; tick++) ecosystem.advanceTick();
             assertFalse(ecosystem.holdsBack(trial, "zombie", pool.gameTick(), random));
-            assertEquals(new obtuseloot.abilities.Proven(java.util.Map.of(id, parts.size() == 1 ? java.util.Set.of() : java.util.Set.of(1))), pool.proven(item.getArtifactStorageKey(), genome, window));
+            assertEquals(parts.size() == 1 ? obtuseloot.abilities.Proven.NOTHING : new obtuseloot.abilities.Proven(java.util.Map.of(id, java.util.Set.of(1))), pool.proven(item.getArtifactStorageKey(), genome, window));
         }
     }
 

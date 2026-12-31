@@ -186,6 +186,22 @@ class MarksTest {
         assertEquals(new Proven(Map.of(ability().id(), Set.of(0, 3))), ecosystem.pool().proven(leaver.getArtifactStorageKey(), GenomeRevision.capture(leaver), 24_000));
     }
 
+    /** An ability that reads a mark and leaves its own on the same block has done the second by the time the first is noted. */
+    @Test void aMarkThatTookThePlaceOfTheOneItsAbilityReadThanksNobodyForIt() {
+        leave(ORE);
+        ecosystem.advanceTick();
+        ecosystem.marks().leave(WORLD, ORE, maker(reader));
+        ecosystem.observe(read(reader), (String) null);
+        ecosystem.advanceTick();
+        assertEquals(List.of(reader, leaver), ecosystem.acted(FINDER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList(), "the mark it read was the other's");
+        // Marked again and a tick later, the mark that is there is the one that is read.
+        ecosystem.marks().leave(WORLD, ORE, maker(leaver)); ecosystem.marks().leave(WORLD, ORE, maker(reader));
+        ecosystem.advanceTick();
+        ecosystem.observe(read(leaver), (String) null);
+        ecosystem.advanceTick();
+        assertEquals(List.of(leaver, reader), ecosystem.acted(MAKER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList());
+    }
+
     @Test void nobodyIsThankedWithoutBeingAsked() {
         leave(ORE);
         ecosystem.advanceTick();

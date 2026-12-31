@@ -32,8 +32,10 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         for (var reading : tell) if (reading.act() != null && !shows.test(reading)) acts.add(done(reading));
         return acts.isEmpty() ? null : input.name().toLowerCase(Locale.ROOT) + ": " + String.join(" + ", acts);
     }
-    /** The one deed in that which the act at this place of {@link #tell} is. */
-    public String deed(int part) { return input.name().toLowerCase(Locale.ROOT) + ": " + done(tell.get(part)); }
+    /** The same of the acts at these places of {@link #tell} alone, as when the others found nothing to do this time. Null for none. */
+    public String deed(java.util.Collection<Integer> parts) {
+        return parts.isEmpty() ? null : input.name().toLowerCase(Locale.ROOT) + ": " + parts.stream().map(part -> done(tell.get(part))).distinct().collect(java.util.stream.Collectors.joining(" + "));
+    }
     private static String done(Reading act) {
         var words = new StringBuilder(act.of().steps().isEmpty() && act.of().origin() == Origin.HOLDER ? "holder " : "other ").append(act.act());
         for (String arg : act.args()) if (arg.matches("[a-z_]+")) words.append(' ').append(arg);

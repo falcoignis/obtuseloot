@@ -208,12 +208,14 @@ and dated validation status; this is not proof of natural niche formation.
   the parent's holder within the evidence window go first (`AbilityInheritance.altered`); inside a sense that was of use,
   the parts that were of none go first (`SenseMutation.idle`, `spot`). When none of those is left, any may go, as before.
   The two are drawn apart: how many changes fall on whole abilities and how many on each sense is as before, so a useful
-  sense of one part still varies in that part. What comes new is drawn as evenly as before. The occasion, conditions and
+  sense of one part still varies in that part. What comes new is drawn as before: half the new parts are drawn afresh and
+  half are turned copies, of the part they replace if they replace one, which is now more often an idle one. The occasion, conditions and
   pace of a sense change as often as ever, and another occasion can turn a useful part into something else.
 - **Which parts were of use** (`Proven`, `LocalInheritancePool.proven`, `parts` in the saved ecology state). A report knows
   which of its parts named each thing (`Sense.Report.named`, `Parts`), so when the holder goes on to deal with it those
   parts were of use; by a click, the parts that did what was asked for; by trial, of the parts that did something those
-  whose own deed is shown to help. A mark that led somebody proves the parts of its maker that leave marks. A part that
+  whose own deed is shown to help (a harmful or idle act that is only ever done together with a helpful one shows the same
+  as that one and is taken for helpful, until it is also done without it: `Fortunes`). A mark that led somebody proves the parts of its maker that leave marks. A part that
   leads back to a remembered place is kept together with the one that remembers it. States saved before say which
   ability it was and no part. Not seen: a mark that led its own holder there through another ability of the same item.
 - What only shows and what is kept up while worn is never proven, and so among the first to go. It comes back by the
