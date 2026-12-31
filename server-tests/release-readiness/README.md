@@ -3419,3 +3419,23 @@ plugin (`22b65cb`) they passed on files and on SQLite, R25-1 on files only after
 poppy and then called for the clean slate, which takes everything off the platform). The rule was taken out again because
 it costs too much variety (`docs/open-ended-evolution.md`, the twenty-second registered run), and with it went what these
 checks looked at.
+
+## Round 26: crouching out of a view nobody asked for (2026-12-31)
+
+The owner decided that this counts against the ability that began the view. Written before its first run; run first as a
+control on a build without it, where it must fail.
+
+- R26-1. At a crouch an item tells where a poppy is and shows it from there for four seconds. The first view is looked
+  through to its end and the poppy is picked: the ability is on record as being in use there. The second view is crouched
+  out of: the holder is back in the game, and the ability, refused as often as it was of use, is no longer on record.
+- R26-2. How an occasion goes is watched for five seconds in the game, and a spectator is not in it. The same crouch is
+  answered twice, by a deed that leaves the holder where they are and by a view of four seconds, and the plugin's own
+  list of what it is watching is read (new request `watched`). Seven seconds after the crouch the first is over and the
+  second is not; some seconds later neither is watched any more. Written before its first run; run first as a control
+  on the build with the crouch rule alone, where it must fail.
+- R26-3. Whatever strikes the body left behind fetches its owner back and strikes them. That happens in the game, so it
+  counts: the plugin's own list still counts from the full health the player had at the crouch, not from what the blow
+  left. Added after a review found that it was taken for part of the absence; run first as a control on the build
+  before the fix. (Corrected 2026-12-31 after its first runs: it compared the health lost with the player's health
+  some time later, when a blow of one point had healed. The control failed on that
+  reading too; on this one it reads 19 of 20, so the blow does cost health.)

@@ -366,6 +366,14 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   occasion and 100 ticks later (`Fortunes.settle` from `LocalEcosystem.advanceTick`), put on one scale per occasion
   and kind, and pooled per deed for as long as the server runs. The pool is saved inside the ecology record as
   `trials` (the record's version is still 6) and halved past 4,096 trials in one measure.
+- Since 2026-12-31 the 100 ticks stand still while the holder is a spectator (`FortuneListener.elsewhere`), and what
+  changes meanwhile is left out. `Stage.end` tells the return at once (`LocalEcosystem.back`), so that a blow which
+  ends a view counts; a holder who dies out there lost all they had.
+- Since 2026-12-31 crouching out of a view nobody asked for counts against it (owner): `Stage` keeps what began the view
+  (`ecology/Unasked`), and `LocalInheritancePool.refused` files a refusal of the weight of one plain use, for as long as a
+  use lasts. It takes back what that answer earned, cuts the item's chance to used / (used + refused), and an ability
+  refused as often as it was of use does not come up in items born near by. A crouch as the eyes are gliding home already
+  is none.
 - `Fortunes.worth(deed)` is what answered occasions went better by, beyond three standard errors, over the four
   measures, less what they are shown to go worse by; 0 until there are eight answered and eight passed. When an
   answer is not held back and its deed's worth is above 0, `LocalInheritancePool.proved` records a measured use

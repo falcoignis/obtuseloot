@@ -2982,6 +2982,34 @@ async function play() {
     expect('R25-3:whoever-left-the-mark-that-was-read-is-thanked', heard.length === 2 && /mark of diamond ore 2 blocks west$/.test(heard[0]) && /diamond ore marked$/.test(heard[1]) && early.length === 0 && late.length === 1, { heard, early, late });
     await request('clear'); await request('case', { role: 'r25-nearby' });
   });
+  await scenario('r26-crouch', async () => {
+    await request('case', { role: 'r26-crouch' }); await place(16.5, 60.5); await poppy(); await feat('minded', 'on_sneak tell holder/near:poppy[]:8.where + holder/near:poppy[]:8.do-view-4'); await sleep(900);
+    const key = (await request('snapshot')).items.minded.key, used = async () => (await request('in-use')).notes.inUse[key] || [], mode = async () => { const s = await request('snapshot'); return s.players[A.name].mode; };
+    const crouch = async () => { await A.sneak(true); await sleep(300); await A.sneak(false); await sleep(1500); return mode(); };
+    // Looked through to its end and followed up: of use once. Then the next one is crouched out of.
+    const first = await crouch(); await sleep(5500); const over = await mode(); await A.dig(19, 64, 3); const kept = await used();
+    await settle('minded'); await poppy(); await sleep(400); const second = await crouch(); await A.sneak(true); await sleep(500); await A.sneak(false); const left = await mode(), refused = await used();
+    expect('R26-1:crouching-out-of-a-view-nobody-asked-for-counts-against-it', first === 'SPECTATOR' && over === 'SURVIVAL' && kept.length === 1 && second === 'SPECTATOR' && left === 'SURVIVAL' && refused.length === 0, { first, over, kept, second, left, refused });
+    await request('clear');
+  });
+  await scenario('r26-away', async () => {
+    await request('trial', { 'one-in': 1000000 });
+    try {
+      // The same occasion twice: once with a view of four seconds, once with a deed that leaves its holder where they are. Seven seconds after, the five are over for one and not for the other.
+      const watch = async (item, program) => {
+        await request('case', { role: 'r26-away-' + item }); await place(16.5, 60.5); await poppy(); await feat(item, program); await sleep(900);
+        const idle = (await request('watched')).notes.watched; await A.sneak(true); await sleep(300); await A.sneak(false); await sleep(1200);
+        const mode = (await request('snapshot')).players[A.name].mode, early = (await request('watched')).notes.watched; await sleep(5500); const late = (await request('watched')).notes.watched, back = (await request('snapshot')).players[A.name].mode;
+        await sleep(4500); return { idle, mode, early, late, back, last: (await request('watched')).notes.watched }; };
+      const stays = await watch('stayer', 'on_sneak tell holder.do-weight-quarter-3'), looks = await watch('looker', 'on_sneak tell holder/near:poppy[]:8.do-view-4');
+      expect('R26-2:the-five-seconds-stand-still-while-the-holder-looks-on-from-elsewhere', stays.idle === 0 && stays.mode === 'SURVIVAL' && stays.early === 1 && stays.late === 0 && looks.idle === 0 && looks.mode === 'SPECTATOR' && looks.early === 1 && looks.back === 'SURVIVAL' && looks.late === 1 && looks.last === 0, { stays, looks });
+      // A blow on the body left behind fetches its owner back and strikes them: in the game, so it counts.
+      await request('case', { role: 'r26-away-struck' }); await place(16.5, 18.5); await poppy(); await feat('struck', 'on_sneak tell holder/near:poppy[]:8.do-view-8'); await sleep(900);
+      await A.sneak(true); await sleep(300); await A.sneak(false); await sleep(1500); const seen = await request('snapshot'), away = seen.players[A.name].mode, whole = seen.players[A.name].health;
+      if (seen.likeness.length) await hit(B, seen.likeness[0]); await sleep(400); const now = await request('snapshot'), stood = (await request('watched')).notes.stood;
+      expect('R26-3:the-blow-that-ends-a-view-is-counted', away === 'SPECTATOR' && now.players[A.name].mode === 'SURVIVAL' && whole === 20 && stood === 20, { away, back: now.players[A.name].mode, whole, stood, health: now.players[A.name].health });
+    } finally { await request('trial', { 'one-in': 0 }); await request('clear'); }
+  });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
     await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);

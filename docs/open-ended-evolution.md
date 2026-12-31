@@ -5447,3 +5447,63 @@ account.
 views. The players of the test world never sneak out of a view, as real ones can, so on a server it should be less; how much
 less nobody has measured. What I had expected held for the time spent; the loss that goes is three quarters in the living
 world and not half, and health lost goes up more than a little.
+
+### Time out of the game counts for nothing: a development look, written down before it is made (2026-12-31)
+
+**What was changed** (`4460ae2`). Trials compare how the five seconds after an occasion go with an answer and without one. Whoever
+looks on from elsewhere is a spectator, whom nothing strikes, so a view was shown to spare health for as long as it lasted.
+Now the clock of a trial stands still while its holder is a spectator, and what changes meanwhile (health that comes back)
+counts neither for the deed nor against it. No deed is given a worth by hand and none is named: a view may still earn by
+what is different once its holder is back, and a hang, a leap or a push are tried as before.
+
+In the same commit crouching out of an unasked view counts against the ability, as the owner decided. **The players of the test
+world never crouch out of one, so nothing below says anything of that rule.** How often real players would is not known, and
+no number is made up for it.
+
+**The look.** Development seeds 9001 to 9024, which are in no registered run; three worlds; the plugin with its aids; before
+(`963b322`) and after; with the counter of 2026-12-30. It decides whether a registered run is made, and nothing else.
+
+**I expect** unasked views to take clearly less of the time (from about 11 percent to under 5), more wants come upon alone and met, and
+health lost to go up, by no more than the 11 percent it does where such views never begin. If the time in unasked views does
+not fall, the change does not do what it is for and is looked at again. If health lost goes up by more than that, or trips led
+fall, it takes something else along, and that is looked for before anything is registered.
+
+**The first look and why it is made again.** It was made on `4460ae2` (run 52942826166; `first-look/`). Unasked views went from
+7.1 to 6.5 percent of the time (-0.60 ± 0.53): not shown to fall, so the expectation above failed. Afterwards a review found two
+faults in how the time away was left out. One was mine from after the look and never ran in it; the other is on the server only.
+A third was in the look itself: an occasion that bears a later tick than the view that follows from it was watched up to 30 ticks
+too long. All are mended in `2497ddd`, and the look is made again on that, on the same development seeds, with nothing else changed.
+The expectation stays as written, and I now expect it to fail again, for the reason given with the result.
+
+**Result of the second look** (run 52948735604, commit `eb9c2d7`, 144 jobs, all ended cleanly; the 72 jobs of the state before gave the
+same rows as in the first look). Third 3, 24 seeds; the error is over seeds.
+
+| After less before | changing | living | steady | all three |
+|---|---|---|---|---|
+| % of time in unasked views | -1.64 ± 0.81 | -1.28 ± 0.92 | +0.70 ± 1.28 | -0.74 ± 0.52, from 7.1 to 6.4 |
+| come upon alone | -0.03 ± 0.19 | +0.00 ± 0.06 | -0.09 ± 0.24 | -0.04 ± 0.10 |
+| trips led | +0.85 ± 0.26 | -0.05 ± 0.12 | -0.18 ± 0.45 | +0.21 ± 0.21 |
+| wants met | +0.82 ± 0.25 | -0.05 ± 0.11 | -0.27 ± 0.49 | +0.17 ± 0.21 |
+| health lost | +2.73 ± 1.99 | -2.26 ± 3.26 | +0.28 ± 3.55 | +0.25 ± 1.69 |
+| ways of doing among 100 | -1.26 ± 1.15 | -0.46 ± 0.81 | -0.21 ± 1.24 | -0.64 ± 0.60 |
+
+**The credit is gone.** At the end of the 72 runs before, 63 of 415 deeds that look from elsewhere were shown to help their holder's
+health. After, none of 370; four are shown to harm it (`deeds-that-look-from-elsewhere.txt`).
+
+**The time is not shown to go, so what I expected did not come true.** Not under 5 percent, no more come upon alone, no more health
+lost. That credit was wrong, but it is not what the views live on. Over all worlds nothing is shown to be better or worse. In the
+changing world trips led and wants met stand 3.3 errors higher; that is one world of three on used seeds, among dozens of
+comparisons, and nothing is claimed from it.
+
+**What they do live on is not settled.** Four seeds, two worlds, counted on the classes of the first look
+(`what-items-with-views-live-on.txt`, with its patch): most abilities with an unasked view also tell of something, and are
+paid when their holder deals with that thing, at about the rate of abilities that only tell (in the living world 0.9 against 1.4
+trips led and 24.5 against 16.2 credits in passing, for each 1,000 times one was counted as worn). The view comes along with the
+telling. Items with a view are 12 and 14 percent of those worn, with random parents 18 and 14; time in views is 4.3 and 2.6
+percent against 4.8 and 2.5, and differs up to eightfold from seed to seed. Four seeds do not overturn what eighteen runs
+showed on 2026-12-30, that the plugin's holders spend 3.6 points more of their time in views than those of random parents.
+
+**No registered run is made of this, and row 4 stays failed.** The plan was to ask row 4 in the living world anew once views earn less.
+Wants met there did not move (-0.05 ± 0.11), so a new run would only draw the same lot again. The change stays because the credit
+was wrong, not because anything got better by it. What an unasked view takes from its holder, time, is still measured by
+nothing in the trials; what now speaks against one is its holder crouching out, which only real players do.

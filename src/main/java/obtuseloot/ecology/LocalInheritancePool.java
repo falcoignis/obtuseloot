@@ -66,6 +66,29 @@ public final class LocalInheritancePool {
         current.samples.addLast(new Sample(gameTick, trial.where(), outcome, trial.holder(), kind));
         prune(windowTicks);
     }
+    /** The source of an outcome that the holder put an end to themselves. */
+    static final String BY_REFUSAL = "refused";
+    /**
+     * The holder ended, of their own will, what an item had begun unasked at {@code began}. What doing it had earned is
+     * taken back, and it is kept as a refusal, which lasts as long as a use does. A refusal weighs what one plain use
+     * weighs: an item's chance to be a parent is multiplied by the share that its uses have among its uses and refusals
+     * together, whatever it was used for. Ten plain uses and one refusal leave ten elevenths of its chance beside the
+     * other items; a use by trial is worth less than a plain one, so against those a refusal weighs more. It is a chance
+     * beside others: where no other item is of use, that item is the parent still. Nothing is ever below zero. An
+     * ability refused as much as it was of use is not in use there ({@link #inUse}).
+     */
+    public void refused(Fortunes.Trial trial, String kind, long began, long windowTicks) {
+        if (!ActionTarget.valid(kind)) throw new IllegalArgumentException("Invalid action target");
+        var artifact = trial.item();
+        if (trial.where() == null || trial.genome() == null || !ArtifactStorageKeys.isItem(artifact.getArtifactStorageKey())) return;
+        var identity = new Identity(artifact.getArtifactStorageKey(), trial.genome());
+        Evidence current = evidence.computeIfAbsent(identity, ignored -> new Evidence(identity, artifact.getLatentLineage()));
+        current.samples.removeIf(sample -> sample.tick == began && BY_PROOF.equals(sample.outcome.source()) && sample.outcome.abilityId().equals(trial.ability().id()));
+        current.samples.addLast(new Sample(gameTick, trial.where(), new UtilityOutcomeRecord(trial.ability().id(), trial.ability().mechanic(), trial.occasion(),
+                AbilityExecutionStatus.NO_OP, AbilityOutcomeType.WORLD_INTERACTION, false, false, 1.0, 0, BY_REFUSAL, gameTick, null, null, trial.genome()), trial.holder(), kind));
+        prune(windowTicks);
+    }
+    private static boolean refusal(Sample sample) { return BY_REFUSAL.equals(sample.outcome.source()); }
     /** What trials have shown of every deed, kept here only so that it is saved and read with the rest. */
     private String trials = "";
     public String trials() { return trials; }
@@ -107,6 +130,8 @@ public final class LocalInheritancePool {
                 double fitness = local.targetFitness().getOrDefault(kind, 0.0);
                 if (Double.isFinite(fitness)) chance += fitness / used.get(kind) / kinds.size();
             }
+            // After the shares are taken, or the only item of use for a kind would lose nothing by being refused.
+            chance *= local.stands();
             if (chance > 0) result.add(new ParentCandidate(individual.storageKey(), individual.seed(), individual.genomeRevision(),
                     individual.lineageId(), chance, individual.attempts()));
         }
@@ -116,10 +141,11 @@ public final class LocalInheritancePool {
     /**
      * The abilities that were of measured use around there within the window, by the item that has them. It goes by reach,
      * window, present genes and the nearest kind of place, as {@link #competitiveEvidence} does for parents, and not by
-     * what the holder deals with, which decides among those who the parent is.
+     * what the holder deals with, which decides among those who the parent is. One that its holders there refused as much
+     * as it was of use to them is not among them ({@link #refused}).
      */
     public Map<ParentCandidate, Set<String>> inUse(WorldPosition origin, int radiusChunks, long windowTicks, java.util.function.Predicate<ParentCandidate> currentGenome) {
-        var found = new LinkedHashMap<ParentCandidate, Set<String>>();
+        var found = new LinkedHashMap<ParentCandidate, Map<String, Double>>();
         double nearest = Double.POSITIVE_INFINITY;
         for (Evidence parent : evidence.values()) {
             var candidate = new ParentCandidate(parent.identity.key(), parent.identity.genome().seed(), parent.identity.genome().revision(), parent.lineage, 0, 0);
@@ -131,10 +157,19 @@ public final class LocalInheritancePool {
                 if (current == null) current = currentGenome.test(candidate);
                 if (!current) break;
                 if (distance < nearest) { nearest = distance; found.clear(); }
-                found.computeIfAbsent(candidate, ignored -> new TreeSet<>()).add(sample.outcome.abilityId());
+                found.computeIfAbsent(candidate, ignored -> new TreeMap<>()).merge(sample.outcome.abilityId(), use(sample.outcome), Double::sum);
             }
         }
-        return found;
+        // Only now is it known which kind of place is the nearest one with a use in it: what was refused there is taken off.
+        for (Evidence parent : evidence.values()) {
+            var uses = found.get(new ParentCandidate(parent.identity.key(), parent.identity.genome().seed(), parent.identity.genome().revision(), parent.lineage, 0, 0));
+            if (uses != null) for (Sample sample : parent.samples)
+                if (refusal(sample) && sample.tick > gameTick - windowTicks && sample.position.within(origin, radiusChunks)
+                        && habitatDistance(origin.habitat(), sample.position.habitat()) == nearest) uses.computeIfPresent(sample.outcome.abilityId(), (ability, use) -> use - 1);
+        }
+        var inUse = new LinkedHashMap<ParentCandidate, Set<String>>();
+        found.forEach((item, uses) -> { uses.values().removeIf(use -> !(use > 0)); if (!uses.isEmpty()) inUse.put(item, new TreeSet<>(uses.keySet())); });
+        return inUse;
     }
 
     /** The holder acted on this kind of thing. Forgotten after the evidence window and when the server stops. */
@@ -146,7 +181,7 @@ public final class LocalInheritancePool {
         long cutoff = gameTick - windowTicks;
         doings.getOrDefault(holder, Map.of()).forEach((kind, tick) -> { if (tick > cutoff) kinds.add(kind); });
         for (Evidence parent : evidence.values()) for (Sample sample : parent.samples)
-            if (sample.tick > cutoff && holder.equals(sample.holder) && !FollowThrough.BY_MARK.equals(sample.outcome.source())) kinds.add(sample.target);
+            if (sample.tick > cutoff && holder.equals(sample.holder) && !FollowThrough.BY_MARK.equals(sample.outcome.source()) && !refusal(sample)) kinds.add(sample.target);
         return kinds;
     }
     /** A read-only census, including failures; it never advances time or prunes persisted evidence. */
@@ -168,7 +203,8 @@ public final class LocalInheritancePool {
         for (Evidence parent : evidence.values()) {
             if (!current.contains(parent.identity)) continue;
             for (Sample sample : parent.samples) {
-                if (sample.tick <= cutoff || !sample.position.within(origin, radiusChunks)) continue;
+                // Where something was refused is no place that anything was tried for: it shuts out nobody else's uses.
+                if (sample.tick <= cutoff || !sample.position.within(origin, radiusChunks) || refusal(sample)) continue;
                 nearest = Math.min(nearest, habitatDistance(origin.habitat(), sample.position.habitat()));
             }
         }
@@ -193,7 +229,7 @@ public final class LocalInheritancePool {
             var performance = new LinkedHashMap<String, PerformanceAccumulator>();
             var targetFitness = new TreeMap<String, Double>();
             var counted = new HashSet<String>();
-            int attempts = 0;
+            int attempts = 0, refused = 0;
             for (Sample sample : parent.samples) {
                 if (sample.tick <= cutoff || !sample.position.within(origin, radiusChunks) || !relevant.test(sample)) continue;
                 String key = sample.outcome.mechanic() + "@" + sample.outcome.trigger();
@@ -205,23 +241,26 @@ public final class LocalInheritancePool {
                 if (sample.outcome.performance() != null)
                     performance.computeIfAbsent(key, ignored -> new PerformanceAccumulator()).add(sample.outcome.performance());
                 attempts++;
+                if (refusal(sample)) refused++;
             }
             if (attempts == 0) continue;
             var activities = new LinkedHashMap<String, MechanicUtilitySignal>();
             profiles.forEach((key, profile) -> activities.put(key, profile.snapshot()));
             // Fitness is all measured use in the window; an attempt divisor would turn recovery into a benefit.
-            double fitness = targetFitness.values().stream().mapToDouble(Double::doubleValue).sum();
+            double used = targetFitness.values().stream().mapToDouble(Double::doubleValue).sum();
+            double stands = refused > 0 && used > 0 ? used / (used + refused) : 1, fitness = used * stands;
             var measured = new LinkedHashMap<String, PerformanceSummary>();
             performance.forEach((key, value) -> measured.put(key, value.snapshot()));
             result.add(new LocalEvidence(new ParentCandidate(parent.identity.key(), parent.identity.genome().seed(),
-                    parent.identity.genome().revision(), parent.lineage, fitness, attempts), activities, measured, targetFitness));
+                    parent.identity.genome().revision(), parent.lineage, fitness, attempts), activities, measured, targetFitness, stands));
         }
         return List.copyOf(result);
     }
 
     /**
      * What one outcome was worth: the benefit measured in the game, one if it has no size, nothing if it did not work.
-     * No weight for the type of ability or for how it was started, and no bonus or penalty of any kind.
+     * No weight for the type of ability or for how it was started, and no bonus or penalty; what a holder's own refusal
+     * takes off is taken off the item's uses together ({@link #refused}).
      */
     private static double use(UtilityOutcomeRecord outcome) {
         if (!outcome.meaningfulOutcome()) return 0;
@@ -379,9 +418,12 @@ public final class LocalInheritancePool {
     }
     public record ParentCandidate(String storageKey, long seed, long genomeRevision, String lineageId, double fitness, int attempts) { }
     public record PerformanceSummary(long samples, double meanBenefit, double meanRecoveryTicks) { }
-    /** Target fitness uses the pooled formula restricted to samples measured on each action target. */
+    /**
+     * Target fitness uses the pooled formula restricted to samples measured on each action target, before what was
+     * refused is taken off: {@code stands} is the share that is left, 1 when nothing was refused.
+     */
     public record LocalEvidence(ParentCandidate individual, Map<String, MechanicUtilitySignal> activities,
-                                Map<String, PerformanceSummary> performance, Map<String, Double> targetFitness) {
+                                Map<String, PerformanceSummary> performance, Map<String, Double> targetFitness, double stands) {
         public LocalEvidence {
             activities = Collections.unmodifiableMap(new LinkedHashMap<>(activities));
             performance = Collections.unmodifiableMap(new LinkedHashMap<>(performance));

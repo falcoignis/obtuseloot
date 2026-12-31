@@ -1108,6 +1108,8 @@ public final class Stage implements Listener {
         boolean crouched;
         /** How long a fall they had spared when it began: they are put back into that fall, and it is spared them still. */
         double spared;
+        /** What began it, where nobody had asked for it: whoever crouches out of it counts that against the ability. Null once told. */
+        obtuseloot.ecology.Unasked unasked;
         Viewing(Player player, GameMode mode, Location home, Location place, Entity led, Entity eyes, Entity likeness, boolean mayFly, boolean flew, long began, long until) {
             this.player = player; this.mode = mode; this.home = home; this.place = place; this.led = led; this.eyes = eyes; this.likeness = likeness;
             this.mayFly = mayFly; this.flew = flew; this.began = began; this.until = until;
@@ -1347,6 +1349,7 @@ public final class Stage implements Listener {
         var viewing = new Viewing(player, mode, home, place, led, eyes, likeness, mayFly, flew, now, now + ticks + 2 * GLIDE);
         // As for a ride. Read here, a view asked for with a crouch was over a tick later, by that very crouch.
         viewing.crouched = true;
+        viewing.unasked = obtuseloot.ecology.Unasked.doing();
         var landing = soft.get(player.getUniqueId());
         if (landing != null) viewing.spared = landing.fall;
         views.put(player.getUniqueId(), viewing);
@@ -1423,6 +1426,10 @@ public final class Stage implements Listener {
         // What is written on the player stays until they are back where they were, and is made good when they are next seen.
         if (back || !home) player.getPersistentDataContainer().remove(VIEW);
         viewing.eyes.remove(); viewing.likeness.remove();
+        // From here on what happens to them happens in the game, the blow that fetched them back first of all. Whoever
+        // died out there did not come back: their death is told on its own, and takes all the health they had.
+        var main = obtuseloot.ObtuseLoot.get();
+        if (main != null && main.getLocalEcosystem() != null && player.isOnline() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR) main.getLocalEcosystem().back(player.getUniqueId());
         // Their tridents may come back now.
         viewing.waits.forEach((trident, bound) -> { if (trident.isValid()) trident.setLoyaltyLevel(bound); });
         if (player.isOnline()) play(audience(player, viewing.home), viewing.home, Sound.BLOCK_BEACON_DEACTIVATE, 1.6f);
@@ -1642,6 +1649,12 @@ public final class Stage implements Listener {
         if (viewing == null || ours) return;
         event.setCancelled(true);
         if (viewing.crouched && event.getPlayer().isSneaking()) return;
+        // Out of one that nobody asked for, of their own will, and while it was still away from them: that counts against it.
+        if (viewing.unasked != null && event.getPlayer().isSneaking() && viewing.until - now > GLIDE) {
+            var ecosystem = obtuseloot.ObtuseLoot.get() == null ? null : obtuseloot.ObtuseLoot.get().getLocalEcosystem();
+            if (ecosystem != null) ecosystem.refused(viewing.unasked);
+            viewing.unasked = null;
+        }
         Bukkit.getScheduler().runTask(plugin, () -> end(viewing, true));
     }
     @EventHandler(priority = EventPriority.LOWEST)

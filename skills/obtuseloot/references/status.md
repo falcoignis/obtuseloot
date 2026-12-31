@@ -1,5 +1,26 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-31: round 26: crouching out of a view nobody asked for counts against it, and time out of the game earns nothing
+
+No tag. No act is added; the condition of the twenty-first run is still not met. No registered run was made.
+
+- **Crouching out counts against the ability** (owner). One crouch weighs as much as one plain use, which is Claude's choice and
+  the owner's to change. Uses proven by trial can weigh less than a plain one, so against those a crouch weighs more. The players
+  of the test world never crouch out, so what this does to evolution is not known; server check R26-1 shows that it works.
+- **Time as a spectator counts for nothing in the trials.** Before, 63 of 415 deeds that look from elsewhere were shown to spare
+  health; after, none of 370. **But the time in such views is not shown to go** (7.1 to 6.4 percent, -0.74 ± 0.52, 24
+  development seeds), and nothing else is shown to change over the three worlds. It was expected to fall under 5. The change stays
+  because the credit was wrong.
+- **Still open:** what unasked views live on (most of them come along with an ability that also tells of something and is
+  paid for that), row 4 in the living world, and what makes an even draw dearer with every act added.
+- **Found by review and mended before the merge:** a blow that ends a view was taken for part of the absence, a death as a
+  spectator for no loss, and, in the test world only, the blow that starts a view was taken out.
+- **State:** the plugin code is that of `b6bbae1`: quick tier 1,363 tests, 5 skipped as before, no failure; slow tier 56 tests, 8
+  skipped as before, no failure. The whole server kit on it: 528 checks in play and 9 after a restart on files, SQLite and
+  MySQL each, storage on all three, and the guards beside WorldGuard (72 and 8) and GriefPrevention (69 and 8), no failure. The
+  first go was cut off by its two-hour limit in the MySQL part, at 218 checks without a failure; that part was begun again.
+
+
 ## 2026-12-31: round 25: why the idle acts cost evolution something, one new rule of inheritance that goes by use, and the twenty-second and twenty-third registered runs
 
 No tag. No act is added. The question about views is answered: crouching out of one that nobody asked for counts against the

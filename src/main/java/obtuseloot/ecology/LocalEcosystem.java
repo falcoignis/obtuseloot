@@ -111,7 +111,7 @@ public class LocalEcosystem {
     public void advanceTick() {
         pool.advanceTick(RuntimeSettings.get().inheritanceOutcomeWindowTicks());
         marks.settled();
-        fortunes().settle(pool.gameTick(), standings);
+        fortunes().settle(pool.gameTick(), standings, elsewhere);
     }
     /** Whether what items do unasked helps their holders, as trials show it ({@link Fortunes}). Read from what was saved. */
     private Fortunes fortunes;
@@ -119,6 +119,9 @@ public class LocalEcosystem {
     /** How a holder stands right now, or null when they are not there. Without it nothing is tried. */
     private java.util.function.Function<UUID, Fortunes.Standing> standings;
     public void standings(java.util.function.Function<UUID, Fortunes.Standing> standings) { this.standings = standings; }
+    /** Whether a holder is a spectator right now: that time is no part of how anything went for them. */
+    private java.util.function.Predicate<UUID> elsewhere = holder -> false;
+    public void elsewhere(java.util.function.Predicate<UUID> elsewhere) { this.elsewhere = elsewhere; }
     /**
      * One occasion in so many that an ability would answer unasked passes unanswered, at random, so that the answered
      * ones can be compared with them. Nothing else shows whether such an ability does its holder any good. Below 2
@@ -144,6 +147,15 @@ public class LocalEcosystem {
         if (worth > 0) pool.proved(trial, kind, worth, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
         return false;
     }
+    /**
+     * The holder put an end to something an item had begun unasked, of their own will: they crouched out of a view (owner,
+     * 2026-12-31). What it earned for that is taken back, and it counts against the ability ({@link LocalInheritancePool#refused}).
+     */
+    public void refused(Unasked what) {
+        if (ActionTarget.valid(what.kind())) pool.refused(what.trial(), what.kind(), what.tick(), RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+    }
+    /** A holder who looked on as a spectator is back in the game, before anything else happens to them. */
+    public void back(UUID holder) { if (standings != null) fortunes().back(holder, pool.gameTick(), standings.apply(holder)); }
     /** The holder died: whatever was being watched for them ended there. */
     public void died(UUID holder) { fortunes().died(holder); }
     /** The holder left the server. */

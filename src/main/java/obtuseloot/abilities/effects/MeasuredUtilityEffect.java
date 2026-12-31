@@ -142,7 +142,10 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             // Nobody asked for what an item does by itself. So that it can be told whether it does its holder any good,
             // now and then an occasion passes unanswered, at random, and how the two kinds of occasion go is compared.
             // It costs the item nothing, and nothing is said.
-            if (report.deed() != null && report.benefit() > 0 && !context.trigger().asked() && heldBack(definition, context, player, report.deed()))
+            // A click that opened a door asked for that; what an ability did elsewhere on it came unasked, though it is not tried.
+            boolean elsewhere = context.runtimeContext() != null && context.runtimeContext().taken() && report.type() != AbilityOutcomeType.WORLD_INTERACTION;
+            var unasked = context.trigger().asked() && !elsewhere ? null : unasked(definition, context, player, report.deed());
+            if (report.deed() != null && report.benefit() > 0 && !context.trigger().asked() && unasked != null && heldBack(unasked))
                 return suppressed(definition, context, "passed-for-comparison");
             recovery = Math.addExact(Math.multiplyExact(report.parts(), recovery), report.extra());
             long previous = artifact.abilityReadyAt(definition.id());
@@ -151,7 +154,7 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
                     .withObservationKey(report.key()).withPerformance(new AbilityPerformanceMeasurement(report.benefit(), recovery));
             if (!report.apart()) artifact.setAbilityReadyAt(definition.id(), readyAt);
             try {
-                report.commit().run();
+                obtuseloot.ecology.Unasked.during(unasked, report.commit());
                 // Kept per holder: whoever takes the item over has not heard any of it yet.
                 var listener = new Listener(artifact.getArtifactStorageKey(), player.getUniqueId(), definition.id());
                 long quiet = repeatQuietTicks(context);
@@ -172,12 +175,18 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             return result;
         } finally { artifact.endAbilityExecution(definition.id()); }
     }
-    private static boolean heldBack(AbilityDefinition definition, AbilityEventContext context, Player player, String deed) {
+    private static obtuseloot.ecology.LocalEcosystem ecosystem() {
         var plugin = obtuseloot.ObtuseLoot.get();
-        var ecosystem = plugin == null ? null : plugin.getLocalEcosystem();
-        return ecosystem != null && context.position() != null && ecosystem.holdsBack(new obtuseloot.ecology.Fortunes.Trial(context.artifact(),
+        return plugin == null ? null : plugin.getLocalEcosystem();
+    }
+    /** What is about to be done, as something nobody asked for; null where nobody keeps count of that. */
+    private static obtuseloot.ecology.Unasked unasked(AbilityDefinition definition, AbilityEventContext context, Player player, String deed) {
+        return context.position() == null || ecosystem() == null ? null : new obtuseloot.ecology.Unasked(new obtuseloot.ecology.Fortunes.Trial(context.artifact(),
                 context.genomeRevision(), definition, context.trigger(), player.getUniqueId(), context.position(), deed),
-                obtuseloot.ecology.ActionTarget.of(context.trigger(), context.liveEvent()));
+                obtuseloot.ecology.ActionTarget.of(context.trigger(), context.liveEvent()), context.gameTick());
+    }
+    private static boolean heldBack(obtuseloot.ecology.Unasked what) {
+        return ecosystem().holdsBack(what.trial(), what.kind());
     }
     private AbilityExecutionResult suppressed(AbilityDefinition definition, AbilityEventContext context, String reason) {
         return new AbilityExecutionResult(definition.id(), definition.mechanic(), context.trigger(),
