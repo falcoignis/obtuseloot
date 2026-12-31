@@ -37,8 +37,11 @@ out again; its price is told below.
   block in one tick the wrong maker could be thanked, or none; a click the game had a use for counted as asked for; the
   test world did on such clicks what no server does; random parents had fewer copies to draw from than the plugin. The
   storage checks had compared no reproductive evidence over a restart since 2026-12-22, and now do.
-- **State:** the plugin code is that of `a2c9609`: quick tier 1,356 tests, 5 skipped as before, no failure. The slow tier and the
-  whole server kit on it are still to be entered here before this is merged.
+- **State:** the plugin code is that of `a2c9609`: quick tier 1,356 tests, 5 skipped as before, no failure; slow tier
+  56 tests, 8 skipped as before, no failure. The whole server kit on the same classes: play 525 of 525 and after a restart
+  9 of 9, on files, on SQLite and on MySQL each (three of the 525 are measurements of cost, two of them without a limit to
+  fail at); storage passes on all three; beside WorldGuard 72 of 72 and 8 of 8, beside GriefPrevention 69 of 69 and 8 of 8.
+  The workflow of the registered runs is taken out of the branch again; it stands in the commits the records name.
 - **Next:** that a view earns nothing for keeping its holder out of the game, and what it takes from them, has to enter what
   is selected for. Crouching out of one is to count against it (decided by the owner). What makes an even draw dearer with
   every act added is still open too.
