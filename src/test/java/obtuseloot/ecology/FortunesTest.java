@@ -220,6 +220,28 @@ class FortunesTest {
             assertEquals(away, fortunes.worth("on_hurt: other view") == 0, "counted as time in the game it is shown to help: " + fortunes.tried());
         }
     }
+    /** An occasion that begins in the middle of an absence has its five seconds from the return, and nothing from before it. */
+    @Test void whatBeginsWhileAHolderIsAwayIsWatchedFromTheirReturn() {
+        var fortunes = new Fortunes();
+        var random = new Random(5);
+        for (int occasion = 0; occasion < 200; occasion++) {
+            long tick = occasion * 400L, due = tick + 120 + Fortunes.WINDOW_TICKS;
+            fortunes.holdsBack(trial(item(), "on_jump: holder hold"), "zombie", tick, WHOLE, 4, random); // so that they are watched when they go
+            fortunes.settle(tick + 1, holder -> WHOLE, holder -> true);
+            fortunes.holdsBack(trial(item(), "on_hurt: holder hold"), "zombie", tick + 60, WHOLE, 4, random);
+            var back = new Fortunes.Standing(12, 20, 0, 0);
+            var later = new Fortunes.Standing(4 + random.nextInt(8), 20, 0, 0);
+            fortunes.settle(tick + 120, holder -> back, holder -> false);
+            fortunes.settle(due - 1, holder -> later, holder -> false);
+            int before = tries(fortunes, "on_hurt: holder hold");
+            fortunes.settle(due, holder -> later, holder -> false);
+            // Both occasions are blows of a zombie, so the scale is known from the fourth on.
+            if (occasion >= 100) assertEquals(before + 1, tries(fortunes, "on_hurt: holder hold"), "Not closed five seconds after the return, occasion " + occasion);
+        }
+    }
+    private static int tries(Fortunes fortunes, String deed) {
+        return fortunes.tried().stream().filter(one -> one.deed().equals(deed) && one.measure() == Fortunes.Measure.HEALTH).mapToInt(one -> one.answered() + one.passed()).sum();
+    }
     @Test void whoeverIsGoneWhenTheyWereAwayTeachesNothing() {
         var fortunes = new Fortunes();
         fortunes.holdsBack(trial(item(), "on_hurt: other view"), "zombie", 0, WHOLE, 2, new Random(1));

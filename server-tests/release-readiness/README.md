@@ -3428,3 +3428,8 @@ control on a build without it, where it must fail.
 - R26-1. At a crouch an item tells where a poppy is and shows it from there for four seconds. The first view is looked
   through to its end and the poppy is picked: the ability is on record as being in use there. The second view is crouched
   out of: the holder is back in the game, and the ability, refused as often as it was of use, is no longer on record.
+- R26-2. How an occasion goes is watched for five seconds in the game, and a spectator is not in it. The same crouch is
+  answered twice, by a deed that leaves the holder where they are and by a view of four seconds, and the plugin's own
+  list of what it is watching is read (new request `watched`). Seven seconds after the crouch the first is over and the
+  second is not; some seconds later neither is watched any more. Written before its first run; run first as a control
+  on the build with the crouch rule alone, where it must fail.

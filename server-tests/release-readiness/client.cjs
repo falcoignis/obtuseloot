@@ -2992,6 +2992,19 @@ async function play() {
     expect('R26-1:crouching-out-of-a-view-nobody-asked-for-counts-against-it', first === 'SPECTATOR' && over === 'SURVIVAL' && kept.length === 1 && second === 'SPECTATOR' && left === 'SURVIVAL' && refused.length === 0, { first, over, kept, second, left, refused });
     await request('clear');
   });
+  await scenario('r26-away', async () => {
+    await request('trial', { 'one-in': 1000000 });
+    try {
+      // The same occasion twice: once with a view of four seconds, once with a deed that leaves its holder where they are. Seven seconds after, the five are over for one and not for the other.
+      const watch = async (item, program) => {
+        await request('case', { role: 'r26-away-' + item }); await place(16.5, 60.5); await poppy(); await feat(item, program); await sleep(900);
+        const idle = (await request('watched')).notes.watched; await A.sneak(true); await sleep(300); await A.sneak(false); await sleep(1200);
+        const mode = (await request('snapshot')).players[A.name].mode, early = (await request('watched')).notes.watched; await sleep(5500); const late = (await request('watched')).notes.watched, back = (await request('snapshot')).players[A.name].mode;
+        await sleep(4500); return { idle, mode, early, late, back, last: (await request('watched')).notes.watched }; };
+      const stays = await watch('stayer', 'on_sneak tell holder.do-weight-quarter-3'), looks = await watch('looker', 'on_sneak tell holder/near:poppy[]:8.do-view-4');
+      expect('R26-2:the-five-seconds-stand-still-while-the-holder-looks-on-from-elsewhere', stays.idle === 0 && stays.mode === 'SURVIVAL' && stays.early === 1 && stays.late === 0 && looks.idle === 0 && looks.mode === 'SPECTATOR' && looks.early === 1 && looks.back === 'SURVIVAL' && looks.late === 1 && looks.last === 0, { stays, looks });
+    } finally { await request('trial', { 'one-in': 0 }); await request('clear'); }
+  });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
     await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);

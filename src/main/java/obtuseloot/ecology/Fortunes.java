@@ -285,7 +285,11 @@ public final class Fortunes {
                 now = standing.apply(holder.getKey()); asked = true;
                 // Gone without a word: nothing is known of how it went.
                 if (now == null || absence.stood == null) { holders.remove(); continue; }
-                for (var entry : watched) { entry.away += tick - absence.tick; entry.before = entry.before.moved(absence.stood, now); }
+                for (var entry : watched) {
+                    entry.away += tick - Math.max(absence.tick, entry.tick);
+                    // What began while they were away begins, as far as they are concerned, now.
+                    entry.before = entry.tick < absence.tick ? entry.before.moved(absence.stood, now) : now;
+                }
             }
             while (!watched.isEmpty() && watched.peekFirst().tick + watched.peekFirst().away + WINDOW_TICKS <= tick) {
                 if (!asked) { now = standing == null ? null : standing.apply(holder.getKey()); asked = true; }

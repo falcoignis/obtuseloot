@@ -668,6 +668,9 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
                 for (int x = Integer.parseInt(request.getProperty("from")); x <= Integer.parseInt(request.getProperty("to")); x++) for (int y = 64; y <= 66; y++) for (int z = -1; z <= 1; z++) world.getBlockAt(x, y, z).setBlockData(data, false); }
             case "nofall" -> { if (Boolean.parseBoolean(request.getProperty("value"))) unhurtByFalls.add(player.getName()); else unhurtByFalls.remove(player.getName()); }
             case "trial" -> { core().getLocalEcosystem().passOneIn(Integer.parseInt(request.getProperty("one-in"))); notes.put("trial", core().getLocalEcosystem().passOneIn()); }
+            case "watched" -> { // added 2026-12-31: how many of this player's occasions the plugin is still watching, read from its own list
+                var ecosystem = core().getLocalEcosystem(); var of = ecosystem.getClass().getDeclaredMethod("fortunes"); of.setAccessible(true); var fortunes = of.invoke(ecosystem);
+                var open = fortunes.getClass().getDeclaredField("open"); open.setAccessible(true); var mine = (Collection<?>) ((Map<?, ?>) open.get(fortunes)).get(player.getUniqueId()); notes.put("watched", mine == null ? 0 : mine.size()); }
             case "claim" -> notes.put("claim", claim(world, request));
             case "gp" -> { // one of GriefPrevention's own settings, as its config.yml would set it
                 var gp = Bukkit.getPluginManager().getPlugin("GriefPrevention"); var field = gp.getClass().getField(request.getProperty("field")); boolean was = field.getBoolean(gp);
