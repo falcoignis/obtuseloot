@@ -671,6 +671,12 @@ final class ModeledWorld implements AutoCloseable {
         var tell = parent == null ? new ArrayList<String>() : new ArrayList<>(List.of(parent.getAbilities().entries().getFirst().sense().encode().split(" tell ")[1].split(" \\+ ")));
         String fresh = way(parent == null ? item : parent);
         int at = tell.isEmpty() ? 0 : random.nextInt(tell.size());
+        // As in the plugin since 2026-12-31: ways that were of no use to the parent's holder go first, while there are any.
+        if (parent != null) {
+            var used = proven(parent).parts().getOrDefault(parent.getAbilities().entries().getFirst().id(), Set.of());
+            var idle = java.util.stream.IntStream.range(0, tell.size()).filter(way -> !used.contains(way)).boxed().toList();
+            if (!used.isEmpty() && !idle.isEmpty()) at = idle.get(random.nextInt(idle.size()));
+        }
         if (tell.isEmpty()) tell.add(fresh);
         else switch (random.nextInt(3)) {
             case 0 -> { if (tell.size() < KIT_WAYS && !tell.contains(fresh)) tell.add(fresh); }
@@ -1298,6 +1304,31 @@ final class ModeledWorld implements AutoCloseable {
         use(player, spot);
         return Math.max(0, player.worn[0].item.abilitiesReadyAt() - ecosystem.pool().gameTick());
     }
+    /** For tests: as if trials had shown long ago that everything a starting ability does helps. */
+    void everyStarterHelps() {
+        var deeds = new TreeSet<String>();
+        for (var starter : catalog.starters()) for (int part = 0; part < starter.sense().tell().size(); part++) {
+            var reading = starter.sense().tell().get(part);
+            if (reading.act() != null && !catalog.acts().show(reading)) deeds.add(starter.sense().deed(part));
+        }
+        ecosystem.pool().trials(deeds.stream().map(deed -> deed + "\tHEALTH\t60.0\t60.0\t-60.0\t60.0\n").collect(java.util.stream.Collectors.joining()));
+    }
+    /** For tests: every use of an evolved ability on record, as "type source parts", and whether each part is one the ability has. */
+    Map<String, Integer> usesByParts() {
+        var uses = new TreeMap<String, Integer>();
+        var kept = new org.bukkit.configuration.file.YamlConfiguration();
+        try { kept.loadFromString(ecosystem.pool().encode()); } catch (org.bukkit.configuration.InvalidConfigurationException impossible) { throw new IllegalStateException(impossible); }
+        for (String key : kept.getKeys(true)) {
+            if (!key.endsWith(".ability") || !kept.getString(key).contains("#")) continue;
+            String at = key.substring(0, key.length() - "ability".length());
+            var sense = Sense.parse(programs.get(kept.getString(key)));
+            var parts = kept.getIntegerList(at + "parts");
+            boolean did = AbilityOutcomeType.WORLD_INTERACTION.name().equals(kept.getString(at + "type"));
+            for (int part : parts) if (did && (sense.tell().get(part).act() == null || catalog.acts().show(sense.tell().get(part)))) throw new IllegalStateException("part " + part + " of " + sense + " did nothing");
+            uses.merge((did ? "done" : "led") + " " + kept.getString(at + "source") + (parts.isEmpty() ? " by nothing known" : " by parts"), 1, Integer::sum);
+        }
+        return uses;
+    }
     /** For tests: what a birth from an evenly drawn parent would know of that parent's use, over so many draws. */
     boolean evenDrawsKnowNothingOfUse(int draws) {
         int drawn = 0;
@@ -1318,6 +1349,7 @@ final class ModeledWorld implements AutoCloseable {
     boolean countsAtOnce(String program, boolean creature) {
         restsAfterUse(program, creature);
         String id = players.getFirst().worn[0].abilities.getFirst().id();
+        programs.put(id, players.getFirst().worn[0].abilities.getFirst().effectPattern());
         var kept = new org.bukkit.configuration.file.YamlConfiguration();
         try { kept.loadFromString(ecosystem.pool().encode()); } catch (org.bukkit.configuration.InvalidConfigurationException impossible) { throw new IllegalStateException(impossible); }
         return kept.getKeys(true).stream().filter(key -> key.endsWith(".ability") && id.equals(kept.getString(key)))

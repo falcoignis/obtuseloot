@@ -204,15 +204,20 @@ and dated validation status; this is not proof of natural niche formation.
   for everything the item holds together: whole abilities (lost, drawn anew, added) and the parts of its senses alike
   (`AbilityInheritance.rate`), more or less by the parent's `GenomeMutationEngine.amplitude`. The generator
   above only serves items without a parent, so its diversity aids act on founders alone.
-- **Use it or lose it (since 2026-12-31).** What is lost or altered at a birth is drawn first from what was of no use to
-  the parent's holder within the evidence window, whole abilities and single parts of a sense alike; what was of use only
-  when nothing else is left for a change to fall on (`Proven`, `AbilityInheritance.altered`, `SenseMutation.open`). As many
-  changes as before, nothing barred from changing, and what comes new is drawn as evenly as before. Which parts were of
-  use is measured, not guessed: a report says which of its parts named each thing (`Sense.Report.named`, `Parts`), a use
-  is noted with the parts behind it (`parts` in the saved ecology state) and `LocalInheritancePool.proven` tells a birth.
-  A mark that led somebody proves the part that leaves marks. Conditions, the occasion and the pace of an ability change
-  as before, whatever it was of use for. What only shows, what is worn, and what nobody deals with is never proven and so
-  the first to go; it comes back by the same even draws as before.
+- **Use it or lose it (since 2026-12-31).** Where a birth loses or replaces whole abilities, those that were of no use to
+  the parent's holder within the evidence window go first (`AbilityInheritance.altered`); inside a sense that was of use,
+  the parts that were of none go first (`SenseMutation.idle`, `spot`). When none of those is left, any may go, as before.
+  The two are drawn apart: how many changes fall on whole abilities and how many on each sense is as before, so a useful
+  sense of one part still varies in that part. What comes new is drawn as evenly as before. The occasion, conditions and
+  pace of a sense change as often as ever, and another occasion can turn a useful part into something else.
+- **Which parts were of use** (`Proven`, `LocalInheritancePool.proven`, `parts` in the saved ecology state). A report knows
+  which of its parts named each thing (`Sense.Report.named`, `Parts`), so when the holder goes on to deal with it those
+  parts were of use; by a click, the parts that did what was asked for; by trial, of the parts that did something those
+  whose own deed is shown to help. A mark that led somebody proves the parts of its maker that leave marks. A part that
+  leads back to a remembered place is kept together with the one that remembers it. States saved before say which
+  ability it was and no part. Not seen: a mark that led its own holder there through another ability of the same item.
+- What only shows and what is kept up while worn is never proven, and so among the first to go. It comes back by the
+  same even draws as before.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
   input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by
   another, at any place; one that comes or takes another's place is as often fresh as it is a copy turned to something else

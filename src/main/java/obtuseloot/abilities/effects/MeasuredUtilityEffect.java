@@ -177,9 +177,12 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
     private static boolean heldBack(AbilityDefinition definition, AbilityEventContext context, Player player, Report report) {
         var plugin = obtuseloot.ObtuseLoot.get();
         var ecosystem = plugin == null ? null : plugin.getLocalEcosystem();
-        return ecosystem != null && context.position() != null && ecosystem.holdsBack(new obtuseloot.ecology.Fortunes.Trial(context.artifact(),
-                context.genomeRevision(), definition, context.trigger(), player.getUniqueId(), context.position(), report.deed(), report.by().did()),
+        return ecosystem != null && context.position() != null && ecosystem.holdsBack(trial(definition, context, player, report),
                 obtuseloot.ecology.ActionTarget.of(context.trigger(), context.liveEvent()));
+    }
+    static obtuseloot.ecology.Fortunes.Trial trial(AbilityDefinition definition, AbilityEventContext context, Player player, Report report) {
+        return new obtuseloot.ecology.Fortunes.Trial(context.artifact(), context.genomeRevision(), definition, context.trigger(), player.getUniqueId(),
+                context.position(), report.deed(), report.by().did());
     }
     private AbilityExecutionResult suppressed(AbilityDefinition definition, AbilityEventContext context, String reason) {
         return new AbilityExecutionResult(definition.id(), definition.mechanic(), context.trigger(),

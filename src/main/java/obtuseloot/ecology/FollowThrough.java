@@ -66,7 +66,11 @@ public final class FollowThrough {
             var report = entry.report();
             if (!holder.equals(report.context().artifact().getOwnerId())) continue; // handed over since
             if (credited.add(report.context().artifact().getArtifactStorageKey() + "|" + report.definition().id())) {
-                var outcome = outcome(report, subject, where);
+                // An ability that read a mark of its own was of use by leaving it as well.
+                var maker = entry.makers().get(subject);
+                boolean own = maker != null && maker.item().equals(report.context().artifact().getArtifactStorageKey()) && maker.ability().equals(report.definition().id());
+                var parts = report.result().parts().to(subject);
+                var outcome = outcome(report, subject, where, own && report.definition().sense() != null ? parts.and(report.definition().sense().marking()) : parts);
                 if (outcome.liveMeasured()) earned.add(outcome);
             }
         }
@@ -103,10 +107,10 @@ public final class FollowThrough {
     }
 
     /** Credit belongs to the genes and the trigger that told it, at the place and on the thing acted on. */
-    private static AbilityOutcomeObservation outcome(AbilityOutcomeObservation report, String subject, WorldPosition where) {
+    private static AbilityOutcomeObservation outcome(AbilityOutcomeObservation report, String subject, WorldPosition where, Parts parts) {
         var told = report.result();
         return outcome(report.context(), report.definition(), told.performance() == null ? 0 : told.performance().recoveryTicks(),
-                Objects.toString(told.outputText(), ""), "acted:" + subject, where, told.parts().to(subject));
+                Objects.toString(told.outputText(), ""), "acted:" + subject, where, parts);
     }
     /** The source of an outcome that somebody else reached by an item's mark. */
     static final String BY_MARK = "mark";

@@ -29,13 +29,15 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
      */
     public String deed(java.util.function.Predicate<Reading> shows) {
         var acts = new java.util.TreeSet<String>();
-        for (var reading : tell) {
-            if (reading.act() == null || shows.test(reading)) continue;
-            var words = new StringBuilder(reading.of().steps().isEmpty() && reading.of().origin() == Origin.HOLDER ? "holder " : "other ").append(reading.act());
-            for (String arg : reading.args()) if (arg.matches("[a-z_]+")) words.append(' ').append(arg);
-            acts.add(words.toString());
-        }
+        for (var reading : tell) if (reading.act() != null && !shows.test(reading)) acts.add(done(reading));
         return acts.isEmpty() ? null : input.name().toLowerCase(Locale.ROOT) + ": " + String.join(" + ", acts);
+    }
+    /** The one deed in that which the act at this place of {@link #tell} is. */
+    public String deed(int part) { return input.name().toLowerCase(Locale.ROOT) + ": " + done(tell.get(part)); }
+    private static String done(Reading act) {
+        var words = new StringBuilder(act.of().steps().isEmpty() && act.of().origin() == Origin.HOLDER ? "holder " : "other ").append(act.act());
+        for (String arg : act.args()) if (arg.matches("[a-z_]+")) words.append(' ').append(arg);
+        return words.toString();
     }
     public static final int TICKS_PER_PART = 20;
     /** Remembers the place instead of telling something about it. */

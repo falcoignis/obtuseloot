@@ -159,6 +159,31 @@ class LocalEcosystemIntegrationTest {
         assertEquals(ecosystem.tried(), reopened.tried(), "what the periodic save wrote is what had been tried");
     }
 
+    /** What an ability does together is tried together, but only the part whose own deed is shown to help was of use (2026-12-31). */
+    @Test void ofWhatWasDoneTogetherOnlyWhatIsShownToHelpWasOfUse() throws Exception {
+        var store = store();
+        var pool = new LocalInheritancePool();
+        pool.trials("on_hurt: holder push up\tHEALTH\t60.0\t60.0\t-60.0\t60.0\non_hurt: other toss up\tHEALTH\t-12.0\t60.0\t0.0\t60.0\n");
+        var ecosystem = new LocalEcosystem(store, new ArtifactManager(store), pool);
+        ecosystem.standings(holder -> new Fortunes.Standing(20, 20, 0, 0));
+        ecosystem.passOneIn(0);
+        var catalog = new obtuseloot.abilities.AbilityRegistry();
+        var program = obtuseloot.abilities.sense.Sense.parse("on_hurt tell target.do-toss-up-3 + holder.do-push-up-3");
+        var item = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_BOOTS, origin, new Random(1));
+        item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.sense(catalog, program));
+        String id = item.getAbilities().entries().getFirst().id();
+        var genome = GenomeRevision.capture(item);
+        long window = RuntimeSettings.get().inheritanceOutcomeWindowTicks();
+        assertTrue(ecosystem.worth("on_hurt: holder push up") > 0 && ecosystem.worth("on_hurt: other toss up") == 0 && ecosystem.worth(program.deed(any -> false)) > 0, "one helps, one does not, together they do");
+        var random = new Random(3);
+        for (var parts : List.of(List.of(0), List.of(0, 1))) {
+            var trial = new Fortunes.Trial(item, genome, item.getAbilities().ability(id, catalog), obtuseloot.abilities.AbilityTrigger.ON_HURT, owner, origin, program.deed(any -> false), parts);
+            for (int tick = 0; tick <= Fortunes.WINDOW_TICKS; tick++) ecosystem.advanceTick();
+            assertFalse(ecosystem.holdsBack(trial, "zombie", pool.gameTick(), random));
+            assertEquals(new obtuseloot.abilities.Proven(java.util.Map.of(id, parts.size() == 1 ? java.util.Set.of() : java.util.Set.of(1))), pool.proven(item.getArtifactStorageKey(), genome, window));
+        }
+    }
+
     /** One damaged record used to fail every chest, vault and enchantment near where that item was last used. */
     @Test void anUnreadableParentIsLeftOutAndNeverStopsOtherBirths() throws Exception {
         var store = store();

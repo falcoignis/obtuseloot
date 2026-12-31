@@ -95,6 +95,7 @@ public final class Fortunes {
         public Trial(Artifact item, GenomeRevision genome, AbilityDefinition ability, AbilityTrigger occasion, UUID holder, WorldPosition where, String deed) {
             this(item, genome, ability, occasion, holder, where, deed, List.of());
         }
+        Trial by(List<Integer> parts) { return new Trial(item, genome, ability, occasion, holder, where, deed, parts); }
         boolean counts() {
             return deed != null && !deed.isBlank() && deed.indexOf('\t') < 0 && deed.indexOf('\n') < 0 && genome != null && where != null && holder != null
                     && ArtifactStorageKeys.isItem(item.getArtifactStorageKey());

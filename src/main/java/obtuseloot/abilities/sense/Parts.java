@@ -13,6 +13,8 @@ public record Parts(List<Integer> did, Map<String, List<Integer>> named) {
     public static final Parts NONE = new Parts(List.of(), Map.of());
     public Parts { did = List.copyOf(did); named = Map.copyOf(named); }
     public static Parts of(List<Integer> did) { return did.isEmpty() ? NONE : new Parts(did, Map.of()); }
+    /** These and those. */
+    public Parts and(Parts other) { return of(java.util.stream.Stream.concat(did.stream(), other.did.stream()).distinct().toList()); }
     /** The parts that led to {@code thing}. */
     public Parts to(String thing) { return of(named.getOrDefault(thing, List.of())); }
 }

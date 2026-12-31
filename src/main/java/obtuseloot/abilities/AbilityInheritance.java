@@ -25,9 +25,10 @@ public final class AbilityInheritance {
     /** The child's abilities, or null when the parent never had any. The child's genes must already be set. */
     public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) { return inherit(parent, child, Proven.NOTHING, random); }
     /**
-     * What the parent was of use by, {@code proven}, goes on as it was while there is anything else for the birth's
-     * changes to fall on: what nobody had any use of is lost and altered first. A birth brings as many changes as ever,
-     * and where all of it was of use they fall on that, so nothing is ever closed to change.
+     * {@code proven} is what the parent was of use by. When abilities are lost or drawn anew, those that were of no use go
+     * first, and inside an ability that was of use the parts that were of none ({@link SenseMutation#mutate}). A birth
+     * brings as many changes as ever, shared between abilities and parts as ever, and where all was of use they fall on
+     * that, so nothing is closed to change: an ability of a single part still varies in that part.
      */
     public StoredAbilities inherit(Artifact parent, Artifact child, Proven proven, RandomGenerator random) {
         var inherited = parent.getAbilities();

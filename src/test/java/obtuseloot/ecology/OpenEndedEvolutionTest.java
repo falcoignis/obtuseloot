@@ -526,6 +526,18 @@ class OpenEndedEvolutionTest {
         }
     }
 
+    /** The test world notes the parts behind each use as the plugin does: what led by the parts that told of it, what was done by the parts that did it. */
+    @Test void theTestWorldKnowsThePartsBehindEveryUse() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.living(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+            world.everyStarterHelps();
+            world.run(800);
+            assertTrue(world.countsAtOnce("on_entity_inspect tell holder.time + target.do-toss-up-3", true));
+            var uses = world.usesByParts();
+            for (String way : List.of("led modeled", "done modeled", "done proof")) assertTrue(uses.getOrDefault(way + " by parts", 0) > 0, way + " came up: " + uses);
+            for (String none : List.of("led modeled", "done modeled", "led mark")) assertEquals(0, uses.getOrDefault(none + " by nothing known", 0), none + " " + uses);
+        }
+    }
+
     /**
      * The control with random parents must not learn from use by the back door: what is of use is passed on unchanged
      * since 2026-12-31, and a parent is drawn evenly by noting a use of it.

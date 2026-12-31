@@ -71,15 +71,34 @@ class AbilityInheritanceTest {
         assertTrue(known.get("omen") < unknown.get("omen") / 5 && known.get("cow") < unknown.get("cow") / 5, known + " against " + unknown);
         assertTrue(known.get("insight") > unknown.get("insight") * 2, "it falls on what nobody had any use of: " + known + " against " + unknown);
         assertEquals(unknown.get("changed"), known.get("changed"), 200, "births with a change");
-        var all = births(parent, new Proven(Map.of("survival.weather_omen", Set.of(), "precision.material_insight", Set.of(), sense.id(), Set.of(0, 1, 2))), cow);
-        assertEquals(unknown.get("omen"), all.get("omen"), 60, "with everything of use, everything is open to change as before");
-        assertEquals(unknown.get("cow"), all.get("cow"), 150);
-        assertEquals(unknown.get("changed"), all.get("changed"), 200);
+        var all = new Proven(Map.of("survival.weather_omen", Set.of(), "precision.material_insight", Set.of(), sense.id(), Set.of(0, 1, 2)));
+        for (int seed = 0; seed < 4000; seed++) assertEquals(inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), new Random(seed)),
+                inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), all, new Random(seed)), "with everything of use, everything is open to change just as before");
         // Saved before parts were kept: the ability was of use, by which part is not known.
         var older = births(parent, new Proven(Map.of(sense.id(), Set.of())), cow);
         assertTrue(older.get("cow") > 200, "any part may go: " + older);
         assertDoesNotThrow(() -> births(parent, new Proven(Map.of(sense.id(), Set.of(7))), cow), "a part it has not got");
     }
+    /** A part that leads back to a place is of use only with the one that remembers it, and an occasion or a condition changes as ever. */
+    @Test void whatALeadBackNeedsIsKeptWithIt() {
+        for (String program : List.of("on_world_scan tell holder.remember + mark.where + holder/near:cow[]:8.where + holder/near:stone[]:8.where",
+                "on_world_scan when mark.light above 3 tell holder.remember + holder.time + holder/near:cow[]:8.where + holder/near:stone[]:8.where")) {
+            var parent = item(EquipmentArchetype.IRON_PICKAXE);
+            var sense = StoredAbilities.entry(catalog.templateById(SenseEffect.ID), Sense.parse(program));
+            parent.setAbilities(new StoredAbilities("test", List.of(sense)));
+            parent.addExperience("cow[baby=true]"); parent.addExperience("stone[]");
+            var remember = sense.sense().tell().getFirst();
+            int unknown = births(parent, Proven.NOTHING, remember).get("cow"), known = births(parent, new Proven(Map.of(sense.id(), Set.of(1))), remember).get("cow");
+            assertTrue(unknown > 300 && known < unknown / 4, program + ": the place is no longer remembered " + known + " times, and with nothing known " + unknown);
+        }
+        // Several changes in one birth: what comes in the first is as open to the second as what was of use.
+        var three = Sense.parse("on_world_scan tell holder/near:cow[]:8.where + holder/near:stone[]:8.where + holder/near:wheat[]:8.where");
+        var seen = List.of(obtuseloot.abilities.sense.Thing.parse("cow[baby=true]"), obtuseloot.abilities.sense.Thing.parse("stone[]"), obtuseloot.abilities.sense.Thing.parse("wheat[age=7]"));
+        for (int seed = 0; seed < 2000; seed++) assertEquals(
+                new obtuseloot.abilities.sense.SenseMutation(new Random(seed), .3, seen, obtuseloot.abilities.sense.SenseMutation.INPUTS).mutate(three),
+                new obtuseloot.abilities.sense.SenseMutation(new Random(seed), .3, seen, obtuseloot.abilities.sense.SenseMutation.INPUTS).mutate(three, Set.of(0, 1, 2)));
+    }
+
     /** Out of 4,000 births: how many lost the omen, the insight, the part about the cow, and how many are not what their parent was. */
     private Map<String, Integer> births(Artifact parent, Proven proven, Sense.Reading cow) {
         var lost = new TreeMap<String, Integer>(Map.of("omen", 0, "insight", 0, "cow", 0, "changed", 0));

@@ -125,7 +125,10 @@ public final class LocalEcosystem {
         // Asked a second time in one tick it has its answer, and what it did is counted once.
         if (told == Fortunes.Answer.ANSWERED_BEFORE) return false;
         double worth = fortunes().worth(trial.deed());
-        if (worth > 0) pool.proved(trial, kind, worth, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
+        // Of what it does together, only what is itself shown to help is known to have been of use.
+        var sense = trial.ability().sense();
+        if (worth > 0) pool.proved(trial.by(sense == null ? java.util.List.of() : trial.parts().stream().filter(part -> fortunes().worth(sense.deed(part)) > 0).toList()),
+                kind, worth, RuntimeSettings.get().inheritanceOutcomeWindowTicks());
         return false;
     }
     /** The holder died: whatever was being watched for them ended there. */
