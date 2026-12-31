@@ -5068,3 +5068,79 @@ fifth shown, a lead of 0.2 to 0.5.
     # the four states: OpenEndedEvolutionTest.main(world, 24000, seed, "SELECTION") for seeds 2601 to 2672 in three worlds;
     # with 54 acts and the rules only from 2613 on, and in living-doing "SELECTION,NEUTRAL" there
     ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for the short run and once for the long
+
+### The twenty-second registered run (2026-12-31)
+
+**In short.** The two rules make the plugin better in all four named measures, over all worlds, by far more than error: a third
+more trips led, a fifth more newcomers served, 6 percent more wants met, 5 percent less health lost. **And they come out,**
+by the line fixed beforehand: among 100 abilities that do something there are 12.2 percent fewer different ways of doing,
+and the line was a tenth. They do not make the 37 acts cheaper either, so no act is added. The lead over random parents is
+there. Every row passed.
+
+**The run.** Made once, as fixed (`885d661`; started by `a2123c8`): 882 jobs on twenty of GitHub's machines (run 52907558474),
+all ended cleanly, none started again, 936 of 936 rows needed. Nothing was tuned. Beforehand the four sets of classes had
+been tried there on seed 221: each ran, had the acts and the rules it should, and gave the rows this machine gives. The
+figures are printed by `reading.py` as committed before the run (`reading.txt`), and were counted again from the raw
+output by separate code, which gives the same. Everything is in
+`docs/data/open-ended-evolution/registered-2026-12-31-twenty-second/`.
+
+**First: rows 1 to 7 and the kit.** For the plugin with the two rules rows 1 to 6 passed in all three worlds, with the aids and
+without, and row 7 in the long run in all three (`verdict.md`, `verdict-long.md`). Against the hand-made kit, with the
+aids: changing **ahead** (finding 23 percent ahead, health lost 29 percent less), living **not behind** (finding 31 percent
+behind, health lost 46 percent less), steady **ahead** (67 percent ahead, 36 percent less). This is the plugin that is not
+kept, so by the text above it has to be asked again of the one that is.
+
+**Second: what the rules do.** 54 acts with them less 54 without, last third, 72 seeds:
+
+| | without | with | difference | errors | |
+|---|---|---|---|---|---|
+| health lost | 82.9 | 78.7 | -4.2 ± 1.5 | 2.8 | **shown**, 5 percent less |
+| trips led | 5.72 | 7.72 | +2.00 ± 0.14 | 13.8 | **shown**, 35 percent more |
+| wants met | 20.34 | 21.53 | +1.19 ± 0.15 | 8.1 | **shown**, 6 percent more |
+| newcomers served | 1.34 | 1.62 | +0.28 ± 0.05 | 5.5 | **shown**, 21 percent more |
+
+In one world by itself trips led are shown in all three, wants met in the changing and the steady world, newcomers in the
+changing one. Health lost is lower in each and shown in none. Nothing is shown for the worse.
+
+**Third: what they cost in variety.**
+
+| | without | with | difference | errors | |
+|---|---|---|---|---|---|
+| different ways of doing among 100 abilities | 28.9 | 25.4 | -3.5 ± 0.4 | 8.4 | **shown, 12.2 percent lower** |
+| new ways of doing | 9.78 | 9.81 | +0.04 ± 0.14 | 0.3 | not shown |
+| new working shapes | 90.9 | 100.8 | +9.9 ± 1.7 | 5.7 | **shown**, 11 percent more |
+
+The first is lower in every world: by 13 percent in the changing, 17 in the living and 7 in the steady one.
+
+**So the two rules come out as they stand.** One of the three conditions does not hold. The tenth was set by hand, and the
+result lies 2.2 points past it with an error of about 1.4, so on other seeds it could have fallen on the other side. That is
+no reason to move it now.
+
+**Fourth: the 37 acts are not cheaper.** The mean of the four losses is 14.5 ± 1.1 percent without the rules and 14.8 ± 1.3
+with them, +0.3 ± 1.5: not shown, and here with an error small enough to say that the price did not fall by more than about
+a fifth. **The condition of the twenty-first run is not met.** Without the rules its price is found again on these seeds:
+11.4 more health lost, 1.34 fewer trips led, 0.46 fewer wants met, 0.35 fewer newcomers served.
+
+**Fifth: the lead over random parents is shown.** In the living world the plugin serves 0.53 newcomers and random parents
+0.22, +0.31 ± 0.03, 9.7 errors. That is with random parents copying what is worn near by as often as the plugin does.
+
+**Looked at afterwards, deciding nothing: is there less, or is it spread otherwise?** In the raw output stands how many
+different ways of doing are at work in the whole world at a time. **There are more of them with the rules,** 154 against 142
+(+11.4 ± 1.6), and more different shapes (374 against 313). Of the acts that are worn at all often only `give` is worn
+clearly less (9 for each run against 12; `after-the-run.txt`). What is only for show or gives
+nobody anything is worn more often than without the rules (928 for each run against 748), and what gives somebody something
+far more often (1,167 against 749), because half as many evolved abilities again are worn (854 against 588). So there is
+more to be found in the world as a whole, and what one meets is more often one of the common ones. The line was drawn for
+what one meets. Whether that or the whole is the variety the owner wants is the owner's to say.
+
+**What I had expected, and got wrong.** I gave three chances in ten that variety would fall by a tenth or more, and it did.
+I expected health lost not shown, and it is, for the better. Row 3 in the living world, which I gave one chance in five to
+fail, passed. The rest came as written; trips led gained more than the range I gave (+0.5 to +1.3; it is +2.0), because the
+looks had left the steady world out, where the gain is largest.
+
+**What is done next, fixed before it is done.** The two rules were asked about together. Each is now looked at alone, on these
+same 72 seeds, against the 54 acts without either: a look, since the seeds are used, that decides only which is asked about
+on new ones. *The candidate is the rule that loses less in ways of doing among 100, if by itself it brings at least half of
+the gain in trips led; else the other, if that one does; else none.* It then has to pass the same three conditions, with
+the same tenth, on seeds nobody has used, beside the state with neither rule, and with rows and kit for what is kept.
+Nothing of this round goes to `main` before that.

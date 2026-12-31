@@ -1,0 +1,115 @@
+rows of the last third that are needed: 936 of 936
+
+LEVELS, last third: 17 acts without and with the rules, 54 acts without and with them
+  health_lost          71.46, 65.97, 82.86, 78.66
+  trips_led            7.06, 9.41, 5.72, 7.72
+  wants_met            20.80, 22.06, 20.34, 21.53
+  newcomers            1.69, 1.87, 1.34, 1.62
+  ways_of_doing_in_100 27.62, 25.49, 28.88, 25.36
+  new_ways_of_doing    6.82, 6.59, 9.78, 9.81
+  new_shapes           54.51, 55.95, 90.90, 100.83
+  kinds_served         37.25, 40.87, 29.69, 33.64
+  deaths               0.08, 0.07, 0.08, 0.08
+
+SECOND QUESTION: 54 acts, with the rules less without them
+  over all worlds, the worlds of a seed averaged first (2.5 errors asked)
+   all worlds      health_lost    -4.197 ± 1.512 (-2.8 errors) SHOWN, for the better
+   all worlds      trips_led      +1.997 ± 0.144 (+13.8 errors) SHOWN, for the better
+   all worlds      wants_met      +1.190 ± 0.148 (+8.1 errors) SHOWN, for the better
+   all worlds      newcomers      +0.281 ± 0.051 (+5.5 errors) SHOWN, for the better
+  in one world by itself (3 errors asked)
+   changing-doing  health_lost    -5.513 ± 3.274 (-1.7 errors) not shown
+   changing-doing  trips_led      +1.670 ± 0.229 (+7.3 errors) SHOWN, for the better
+   changing-doing  wants_met      +0.984 ± 0.258 (+3.8 errors) SHOWN, for the better
+   changing-doing  newcomers      +0.479 ± 0.095 (+5.0 errors) SHOWN, for the better
+   living-doing    health_lost    -2.836 ± 2.203 (-1.3 errors) not shown
+   living-doing    trips_led      +0.386 ± 0.073 (+5.3 errors) SHOWN, for the better
+   living-doing    wants_met      +0.269 ± 0.094 (+2.9 errors) not shown
+   living-doing    newcomers      +0.083 ± 0.034 (+2.5 errors) not shown
+   steady-doing    health_lost    -4.242 ± 1.830 (-2.3 errors) not shown
+   steady-doing    trips_led      +3.935 ± 0.331 (+11.9 errors) SHOWN, for the better
+   steady-doing    wants_met      +2.318 ± 0.338 (+6.9 errors) SHOWN, for the better
+
+THIRD QUESTION: variety with 54 acts, with the rules less without them (2.5 errors asked)
+   ways_of_doing_in_100     -3.513 ± 0.416 (-8.4 errors) -12.2% SHOWN, lower
+   new_ways_of_doing        +0.035 ± 0.138 (+0.3 errors) +0.4% not shown
+   new_shapes               +9.936 ± 1.734 (+5.7 errors) +10.9% SHOWN, higher
+
+  one of the four better over all worlds: True; one worse, over all or in one: False; variety lower by a tenth or more: True
+  SO: the two rules COME OUT, and the first and fifth question have to be asked again of what is kept
+
+FOURTH QUESTION: what the 37 acts cost, with the rules less without them
+   the mean of the four losses, without the rules, percent  +14.541 ± 1.094 (+13.3 errors)
+   the mean of the four losses, with    the rules, percent  +14.795 ± 1.267 (+11.7 errors)
+   with less without                                    +0.254 ± 1.458 (+0.2 errors) not shown (2 errors asked)
+  each by itself (better = the acts cost less)
+  over all worlds, the worlds of a seed averaged first (2.5 errors asked)
+   all worlds      health_lost    +1.289 ± 1.895 (+0.7 errors) not shown
+   all worlds      trips_led      -0.348 ± 0.190 (-1.8 errors) not shown
+   all worlds      wants_met      -0.073 ± 0.213 (-0.3 errors) not shown
+   all worlds      newcomers      +0.102 ± 0.062 (+1.6 errors) not shown
+  in one world by itself (3 errors asked)
+   changing-doing  health_lost    +0.785 ± 3.646 (+0.2 errors) not shown
+   changing-doing  trips_led      -0.507 ± 0.291 (-1.7 errors) not shown
+   changing-doing  wants_met      -0.154 ± 0.403 (-0.4 errors) not shown
+   changing-doing  newcomers      +0.227 ± 0.117 (+1.9 errors) not shown
+   living-doing    health_lost    +1.175 ± 3.623 (+0.3 errors) not shown
+   living-doing    trips_led      -0.188 ± 0.103 (-1.8 errors) not shown
+   living-doing    wants_met      -0.086 ± 0.126 (-0.7 errors) not shown
+   living-doing    newcomers      -0.023 ± 0.061 (-0.4 errors) not shown
+   steady-doing    health_lost    +1.906 ± 2.458 (+0.8 errors) not shown
+   steady-doing    trips_led      -0.348 ± 0.444 (-0.8 errors) not shown
+   steady-doing    wants_met      +0.021 ± 0.456 (+0.0 errors) not shown
+  SO: the condition of the twenty-first run is NOT met
+
+FIFTH QUESTION: newcomers served, living world, the plugin less random parents (2 errors asked)
+     +0.314 ± 0.032 (+9.7 errors) SHOWN (the plugin 0.53, random parents 0.22)
+
+PRINTED AND DECIDING NOTHING
+  variety, the rules with 54 acts, changing-doing  ways_of_doing_in_100     -3.879 ± 0.746 (-5.2 errors) -12.9%
+  variety, the rules with 54 acts, changing-doing  new_ways_of_doing        -0.231 ± 0.261 (-0.9 errors) -2.3%
+  variety, the rules with 54 acts, changing-doing  new_shapes               +5.847 ± 2.702 (+2.2 errors) +6.1%
+  variety, the rules with 54 acts, living-doing    ways_of_doing_in_100     -4.585 ± 0.801 (-5.7 errors) -16.6%
+  variety, the rules with 54 acts, living-doing    new_ways_of_doing        +0.130 ± 0.265 (+0.5 errors) +1.4%
+  variety, the rules with 54 acts, living-doing    new_shapes               +8.267 ± 3.267 (+2.5 errors) +10.9%
+  variety, the rules with 54 acts, steady-doing    ways_of_doing_in_100     -2.076 ± 0.711 (-2.9 errors) -7.2%
+  variety, the rules with 54 acts, steady-doing    new_ways_of_doing        +0.207 ± 0.257 (+0.8 errors) +2.1%
+  variety, the rules with 54 acts, steady-doing    new_shapes              +15.693 ± 2.750 (+5.7 errors) +15.6%
+  what the 37 cost, without  the rules  health_lost   +11.403 ± 1.554 (+7.3 errors)
+  what the 37 cost, without  the rules  trips_led      -1.344 ± 0.138 (-9.8 errors)
+  what the 37 cost, without  the rules  wants_met      -0.461 ± 0.148 (-3.1 errors)
+  what the 37 cost, without  the rules  newcomers      -0.354 ± 0.051 (-7.0 errors)
+  what the 37 cost, without  the rules  new_shapes    +36.387 ± 1.596 (+22.8 errors)
+  what the 37 cost, with     the rules  health_lost   +12.692 ± 1.177 (+10.8 errors)
+  what the 37 cost, with     the rules  trips_led      -1.692 ± 0.154 (-11.0 errors)
+  what the 37 cost, with     the rules  wants_met      -0.534 ± 0.180 (-3.0 errors)
+  what the 37 cost, with     the rules  newcomers      -0.252 ± 0.057 (-4.4 errors)
+  what the 37 cost, with     the rules  new_shapes    +44.885 ± 1.599 (+28.1 errors)
+  the rules with 17 acts                 health_lost              -5.486 ± 1.142 (-4.8 errors)
+  the rules with 17 acts                 trips_led                +2.345 ± 0.130 (+18.0 errors)
+  the rules with 17 acts                 wants_met                +1.263 ± 0.150 (+8.4 errors)
+  the rules with 17 acts                 newcomers                +0.179 ± 0.038 (+4.7 errors)
+  the rules with 17 acts                 ways_of_doing_in_100     -2.133 ± 0.378 (-5.6 errors)
+  the rules with 17 acts                 new_ways_of_doing        -0.230 ± 0.121 (-1.9 errors)
+  the rules with 17 acts                 new_shapes               +1.437 ± 0.992 (+1.4 errors)
+  54 acts with less 17 without           health_lost              +7.206 ± 1.252 (+5.8 errors)
+  54 acts with less 17 without           trips_led                +0.653 ± 0.150 (+4.3 errors)
+  54 acts with less 17 without           wants_met                +0.730 ± 0.162 (+4.5 errors)
+  54 acts with less 17 without           newcomers                -0.073 ± 0.053 (-1.4 errors)
+  54 acts with less 17 without           ways_of_doing_in_100     -2.257 ± 0.439 (-5.1 errors)
+  54 acts with less 17 without           new_ways_of_doing        +2.992 ± 0.107 (+27.9 errors)
+  54 acts with less 17 without           new_shapes              +46.322 ± 1.528 (+30.3 errors)
+  the rules with 54 acts, third 1        health_lost    -1.664 ± 0.676 (-2.5 errors)
+  the rules with 54 acts, third 1        trips_led      +0.218 ± 0.082 (+2.7 errors)
+  the rules with 54 acts, third 1        wants_met      +0.165 ± 0.088 (+1.9 errors)
+  the rules with 54 acts, third 1        newcomers      +0.016 ± 0.042 (+0.4 errors)
+  the rules with 54 acts, third 2        health_lost    -2.668 ± 1.153 (-2.3 errors)
+  the rules with 54 acts, third 2        trips_led      +1.243 ± 0.133 (+9.4 errors)
+  the rules with 54 acts, third 2        wants_met      +0.637 ± 0.138 (+4.6 errors)
+  the rules with 54 acts, third 2        newcomers      +0.096 ± 0.045 (+2.1 errors)
+  the rules with 54 acts                 deaths                     -0.004 ± 0.006 (-0.7 errors)
+  the rules with 54 acts                 kinds_served               +3.954 ± 0.479 (+8.3 errors)
+  the rules with 54 acts                 items_with_proven_deed     -0.015 ± 0.013 (-1.1 errors)
+  the rules with 54 acts                 abilities_that_do          +7.335 ± 0.269 (+27.3 errors)
+  the rules with 54 acts                 abilities_in_100           +1.689 ± 0.764 (+2.2 errors)
+  the rules with 54 acts                 working_parts              +0.037 ± 0.027 (+1.4 errors)

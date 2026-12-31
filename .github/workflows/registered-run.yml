@@ -1,18 +1,18 @@
-name: Twenty-second registered run
+name: A look at each rule alone
 
-# For this one run, and taken off the branch again before review. Starts when the file "stage" of the run is pushed: "beforehand" tries the four
-# sets of classes on the development seed, "run" makes the run. What it is and what is read from it: docs/open-ended-evolution.md.
+# For these runs only, and taken off the branch again before review. Starts when the file "stage" of the run is pushed. The twenty-second registered
+# run was made by it as it stood in a2123c8. What is run and what is read from it: docs/open-ended-evolution.md.
 on:
   push:
     branches: [claude/phase-8-3-release-readiness-snXk4]
-    paths: [docs/data/open-ended-evolution/registered-2026-12-31-twenty-second/stage]
+    paths: [docs/data/open-ended-evolution/look-2026-12-31-each-rule-alone/stage]
 
 permissions:
   contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  RUN: docs/data/open-ended-evolution/registered-2026-12-31-twenty-second
+  RUN: docs/data/open-ended-evolution/look-2026-12-31-each-rule-alone
   COMMIT: 22b65cb18d7c26182101344f98abf45b915cc782
 
 jobs:
@@ -36,7 +36,7 @@ jobs:
           stage=$(cat "$RUN/stage"); echo "stage=$stage" >> "$GITHUB_OUTPUT"
           if [ "$stage" = run ]; then of=20; else of=1; fi
           echo "of=$of" >> "$GITHUB_OUTPUT"; echo "parts=[$(seq -s, 1 $of)]" >> "$GITHUB_OUTPUT"
-      - name: Build the four sets of classes
+      - name: Build the sets of classes
         run: bash "$RUN/build.sh" "$COMMIT" classes && tar czf classes.tgz classes
       - uses: actions/upload-artifact@v6
         with:
