@@ -1,5 +1,28 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-31: round 27: the crouch rule is measured, and row 4 holds in the living world (twenty-fourth registered run)
+
+No tag. No act is added; the condition of the twenty-first run is not met and was not asked. **No plugin code is changed:** documents and data only. The code is
+that of round 26.
+
+- **Row 4 in the living world holds,** on 72 new seeds (2801 to 2872; 546 jobs in all): wants met +0.70 ± 0.06 over random parents and
+  +0.60 ± 0.06 over redrawn abilities, trips led far more. It had failed on twelve seeds in the twenty-third run, which stays failed
+  as it was. Whether the plugin got better since or those twelve were unlucky is not known.
+- **With the aids rows 1 to 7 pass in all three worlds,** and by the rule the plugin is ahead of the kit in all three. **In the living world
+  that is likely luck:** the kit's twelve seeds are the plugin's best dozen of six; over all 72 it leads 17 percent fewer trips than the kit and is
+  not behind only for its safety. Without the aids row 6 failed in the changing world (1.9 errors where two are asked), and in the living
+  world 31 percent fewer trips are led than by the kit.
+- **The crouch rule works.** Where one unasked view in ten is crouched out of, 55 percent fewer begin than if that is ignored, and 2.5 percent more wants are met.
+  Health lost goes up by some 4 percent (2.47 errors; the line was 2.5), likely because players are in the game for more of the time. Variety is not shown
+  to change. One crouch weighing as much as one plain use is not too little.
+- **Evolution does favour views nobody asked for** where nobody leaves them (+3.3 ± 0.6 points of the time over random parents, living
+  world). Where one in ten is left that is not shown any more.
+- **Not known:** how often real players crouch out. In the test world everybody leaves the same share, which is assumed.
+- **Still open:** finding in the living world, where the kit still leads more trips; what makes an even draw dearer with every act added, which
+  is what holds up new acts.
+- **State:** quick tier on this tree 1,363 tests, 5 skipped as before, no failure. The slow tier and the server kit were run on the same plugin
+  code in round 26 and not again.
+
 ## 2026-12-31: round 26: crouching out of a view nobody asked for counts against it, and time out of the game earns nothing
 
 No tag. No act is added; the condition of the twenty-first run is still not met. No registered run was made.
@@ -12,7 +35,8 @@ No tag. No act is added; the condition of the twenty-first run is still not met.
   development seeds), and nothing else is shown to change over the three worlds. It was expected to fall under 5. The change stays
   because the credit was wrong.
 - **Still open:** what unasked views live on (most of them come along with an ability that also tells of something and is
-  paid for that), row 4 in the living world, and what makes an even draw dearer with every act added.
+  paid for that), row 4 in the living world (it holds since the twenty-fourth run, above), and what makes an even draw dearer with
+  every act added.
 - **Found by review and mended before the merge:** a blow that ends a view was taken for part of the absence, a death as a
   spectator for no loss, and, in the test world only, the blow that starts a view was taken out.
 - **State:** the plugin code is that of `b6bbae1`: quick tier 1,363 tests, 5 skipped as before, no failure; slow tier 56 tests, 8

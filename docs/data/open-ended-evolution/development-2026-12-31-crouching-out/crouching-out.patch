@@ -1,0 +1,100 @@
+diff --git a/src/test/java/obtuseloot/ecology/ModeledWorld.java b/src/test/java/obtuseloot/ecology/ModeledWorld.java
+index 542deaa..9eaca46 100644
+--- a/src/test/java/obtuseloot/ecology/ModeledWorld.java
++++ b/src/test/java/obtuseloot/ecology/ModeledWorld.java
+@@ -257,7 +257,9 @@ final class ModeledWorld implements AutoCloseable {
+         /** The creature they are fighting and how many blows it still takes. */
+         Thing foe; int exchanges;
+         /** Until which tick they hang in the air and look from somewhere else, and how long each effect on them lasts. */
+-        long heldUntil, viewUntil; final Map<String, Long> effects = new HashMap<>();
++        /** What began the view they are in, if nobody asked for it, and whether they mean to crouch out of it. */
++        Unasked unasked; boolean leaves;
++        boolean viewAsked; long heldUntil, viewUntil; final Map<String, Long> effects = new HashMap<>();
+         /** Health, how many turns they are still away after losing all of it, and whether they are resting. */
+         double health = 20; int away; boolean resting;
+         /** Until which tick the creature they fight cannot reach them, and until which it is held where it is. */
+@@ -298,10 +300,43 @@ final class ModeledWorld implements AutoCloseable {
+      * A turn's going after things. Where they stand is remembered first, for the way back. Whoever hangs in the air or
+      * looks from elsewhere goes nowhere, and whoever walks on has got up from their seat.
+      */
++    final Map<String, Integer> counted = new TreeMap<>();
++    /** The share of the views nobody asked for that a player crouches out of, and whether that counts against the ability as it does on a server. */
++    private static final double CROUCHING = Double.parseDouble(System.getProperty("obtuseloot.crouching", "0"));
++    private static final boolean CROUCH_COUNTS = !Boolean.getBoolean("obtuseloot.crouchDoesNotCount");
++    /** Draws for who crouches out of what, apart from every other draw. */
++    private final Random crouches = new Random(0x0C0C);
++    /**
++     * As {@code Stage.onLeaveEyes} and {@code Stage.end} have it, and not once the eyes are on their way home. It costs them two
++     * seconds: what was left of the turn it began in, and the way they would have gone in this one. True when they left.
++     */
++    private boolean crouchesOut(Player player) {
++        long left = player.viewUntil - now();
++        if (player.unasked == null || left <= 0) { player.unasked = null; return false; }
++        if (!player.leaves || left <= 15) return false;
++        if (CROUCH_COUNTS) ecosystem.refused(player.unasked);
++        counted.merge((turn / 1000) + "|left", 1, Integer::sum);
++        if (player.springUntil > now()) player.springUntil -= left;
++        player.viewUntil = now(); player.following = null; player.unasked = null; ended(player, "view", now());
++        // Whoever was hung in the air under the view is let down with it.
++        if (player.heldUntil > now()) { player.heldUntil = now(); ended(player, "hang", now()); }
++        ecosystem.back(player.id);
++        return true;
++    }
+     private void goes(Player player) {
+         remember(player);
++        if (crouchesOut(player)) return;
++        String why = player.resting ? "resting" : elsewhere(player) ? player.viewAsked ? "view on purpose" : "view unasked" : hangs(player) ? "hang" : player.leader != null ? "walk led" : "walk";
++        counted.merge((turn / 1000) + "|" + why, 1, Integer::sum);
+         if (!player.resting && !hangs(player) && !elsewhere(player)) { getsUp(player); act(player); }
+     }
++    /** The deeds that look from elsewhere, as trials have them at the end, in health. */
++    String views() {
++        var out = new ArrayList<String>();
++        for (var one : ecosystem.tried()) if (one.measure() == Fortunes.Measure.HEALTH && (one.deed().contains(" view") || one.deed().contains(" follow")) && one.answered() + one.passed() >= 100)
++            out.add(one.deed() + " better " + String.format(Locale.ROOT, "%.2f", one.better()) + " of " + one.answered() + "/" + one.passed() + " worth " + String.format(Locale.ROOT, "%.2f", one.worth()));
++        return String.join("; ", out);
++    }
+     /** One player's turn: going after things, and then what players do besides. */
+     private void turn(Player player) {
+         later = 0;
+@@ -1575,7 +1610,7 @@ final class ModeledWorld implements AutoCloseable {
+                 long until = along && shot(at) ? Math.min(whole, Math.max(ecosystem.pool().gameTick() + 20, tick + 2) + 30) : whole;
+                 // Whoever hangs in the air is let down first.
+                 commit = () -> {
+-                    player.viewUntil = until; player.following = along ? whom : null; player.heldUntil = 0;
++                    player.viewAsked = on.asked(); player.viewUntil = until; player.following = along ? whom : null; player.heldUntil = 0;
+                     ended(player, "hang", tick); still(player, "view", tick, until);
+                     if (tick <= player.springUntil) player.springUntil += until - tick;
+                 };
+@@ -1944,10 +1979,18 @@ final class ModeledWorld implements AutoCloseable {
+             }
+             if (remembered != null) item.setAbilityWaypoint("perception.sense", new obtuseloot.artifacts.ArtifactWaypoint(WORLD, remembered.x(), 64, remembered.z()));
+             // Done last: how the sense led here is read from the world as the sense saw it, and a fire that burns is no longer found as unlit.
++            long looked = player.viewUntil;
+             if (sense != null) for (var act : acted) {
+                 act.commit().run(); borrowed.add(new Credit(turn, worn.number, ability.id(), act.at().kind(), null));
+                 if (terms.doing != null && !act.show()) done.add(new Done(turn, worn.number, ability.id(), filing != null ? filing : target == null ? ActionTarget.NONE : target.kind(), trigger + " " + where(act.at()) + " " + act.name()));
+             }
++            if (player.viewUntil != looked) {
++                player.unasked = trigger.asked() ? null : new Unasked(new Fortunes.Trial(item, GenomeRevision.capture(item), ability, trigger, player.id, here, null),
++                        filing != null ? filing : target == null ? ActionTarget.NONE : target.kind(), ecosystem.pool().gameTick());
++                player.leaves = player.unasked != null && CROUCHING > 0 && crouches.nextDouble() < CROUCHING;
++                // Once for a view, however many of the ability's acts look from elsewhere: a server begins the first alone.
++                if (player.unasked != null) { counted.merge((turn / 1000) + "|begun " + trigger.name(), 1, Integer::sum); counted.merge((turn / 1000) + "|ticks " + trigger.name(), (int) (player.viewUntil - now()), Integer::sum); }
++            }
+             if (charge != null) item.setAbilityCharge(ability.id(), charge.spent());
+             else item.setAbilityReadyAt(ability.id(), tick + recovery);
+             // As in the plugin: what was done in answer to the holder counts at once, anything else when the holder deals with it.
+diff --git a/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java b/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
+index 66fdda2..0858d96 100644
+--- a/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
++++ b/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
+@@ -74,6 +74,8 @@ class OpenEndedEvolutionTest {
+             if (deeds) System.err.println("doing " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + ": " + world.doingNow(turns));
+             if (deeds) System.err.println("ways " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + " in twelfths, ways new to the run / not in the twelfth before / working, then shapes new to the run / working: "
+                     + OpenEndedness.freshByPeriod(world, turns, 12).stream().map(one -> one[0] + "/" + one[1] + "/" + one[2] + " " + one[3] + "/" + one[4]).collect(java.util.stream.Collectors.joining(", ")));
++            { var sums = new java.util.TreeMap<String, Integer>(); world.counted.forEach((key, n) -> { if (Integer.parseInt(key.substring(0, key.indexOf('|'))) >= turns * 2 / 3000) sums.merge(key.substring(key.indexOf('|') + 1), n, Integer::sum); });
++              System.out.println("count," + name + "," + arm.name().toLowerCase(Locale.ROOT) + "," + seed + "," + world.players() + "," + sums); System.out.println("deeds," + name + "," + arm.name().toLowerCase(Locale.ROOT) + "," + seed + "," + world.views()); }
+             for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, turns, arm, seed, i + 1, thirds.get(i)));
+             // Beside the criteria, to see what the abilities that act are doing: none of this is judged.
+             var late = world.births.subList(Math.max(0, world.births.size() - 500), world.births.size());

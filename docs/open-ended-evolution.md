@@ -5507,3 +5507,202 @@ showed on 2026-12-30, that the plugin's holders spend 3.6 points more of their t
 Wants met there did not move (-0.05 ± 0.11), so a new run would only draw the same lot again. The change stays because the credit
 was wrong, not because anything got better by it. What an unasked view takes from its holder, time, is still measured by
 nothing in the trials; what now speaks against one is its holder crouching out, which only real players do.
+
+### How often would players have to crouch out of a view? A development look, written down before it is made (2026-12-31)
+
+**Why.** Crouching out of a view nobody asked for counts against the ability (owner). It is the only thing that speaks against such a view,
+and the players of the test world never do it. How often real players will is not known, and no number is claimed for it here. What can be
+found out is what the rule does if they do it seldom, now and then, or always.
+
+**What is run.** Development seeds 9001 to 9024, three worlds, 24,000 turns, the plugin with its aids as it is on `main`, and a test world in
+which a player crouches out of a share of the views nobody asked for: none, 0.1, 0.3 or all of them, drawn for each view by itself. They do it at
+their next turn, unless the eyes are on their way home by then, and it costs them two seconds: the rest of the turn the view began in, and
+the way they would have gone in the next. Each share is run twice: with the crouch
+counting as on a server, and with it ignored. **The rule's effect is the difference between those two;** against a world where nobody
+crouches, the time that is saved by leaving early would be taken for it. 504 jobs. The crouching and the counter are a patch
+(`docs/data/open-ended-evolution/development-2026-12-31-crouching-out/crouching-out.patch`) and not in the test world on `main`.
+
+**What it can decide.** Nothing in the plugin is changed by it and no number is tuned to it. One crouch weighs as much as one plain use, which was
+Claude's choice; if the rule is not shown to make such views fewer even at 0.3, the owner is told so together with what the choice is.
+
+**Seen before this was written:** one seed (9001, living world). With nobody crouching it gives the stored row to the last digit. With all views
+crouched out of, 554 began in the last third where it counts and 2,070 where it is ignored; so much is known of the direction.
+
+**Begun a second time.** It was started once before (`93f87a6`, run 52976550457). While it ran, a review found that a view of an ability with two
+acts that look from elsewhere was counted twice, that the time taken by a view somebody leaves was not counted, and that leaving cost no
+way at all. That is mended above and in the patch, and **nothing of that run was read.** The expectations below stand as they were written before
+it; only the one seed was run again (as first counted it
+had shown 885 against some 26,600, so one seed says little about the size).
+
+**I expect,** the rule against the same crouching ignored, over all worlds: at 1, views begun fewer by more than half; at 0.3, fewer, shown; at 0.1, not
+shown. Wants met more at 1, by less than half a want, and not shown at 0.3 and 0.1. Health lost not shown to change, as those who leave a view are
+in the game either way. Ways of doing not shown to change.
+
+**Result** (run 52977437972, commit `fa3d29b`; 504 jobs, all ended cleanly; with nobody crouching all 216 rows are the stored ones to the last digit;
+the main figures counted again from the raw output by separate code, with the same result; `reading.txt`). Third 3, 24 seeds, all three worlds, the
+rule against the same crouching ignored:
+
+| Share of the views crouched out of | 0.1 | 0.3 | all |
+|---|---|---|---|
+| views begun unasked, for each player in 1,000 turns | 13.3 to 6.1, **-54%** (4.8 errors) | 14.6 to 4.1, **-72%** (9.5) | 31.0 to 2.5, **-92%** (10.7) |
+| percent of the time they took | 6.4 to 3.4 (5.0) | 5.9 to 2.1 (8.1) | 3.1 to 0.3 (10.7) |
+| wants met | +0.43 ± 0.13 (3.2) | +0.72 ± 0.14 (5.2) | +0.65 ± 0.18 (3.7) |
+| trips led | +0.19 ± 0.14 | +0.23 ± 0.19 | +0.44 ± 0.24 |
+| health lost | +4.8 ± 2.6 (1.9) | +4.4 ± 3.2 (1.4) | +2.8 ± 2.3 (1.2) |
+| ways of doing among 100 | +0.5 ± 0.8 | -1.0 ± 0.6 | -0.3 ± 0.7 |
+
+**The rule works, and it takes little crouching.** Where players leave one such view in ten, half as many begin, and players meet 2 percent more of what they
+want; at three in ten 72 percent fewer begin and 3 percent more is met. So one crouch weighing as much as one plain use is not too little.
+
+**It very likely costs some safety.** Against the same crouching ignored, health lost is at no share by itself shown to go up. Against a world where nobody crouches it is: +5.7 ± 1.9 at 0.1 (3.1 errors), +7.5 ± 3.4 at 0.3 (2.2),
++9.0 ± 2.1 where all are left (4.3, 11 percent), but that holds what leaving early does as well. The rule by itself, taken over the three shares together, which was not written down
+beforehand, it is +4.0 ± 1.5, 2.7 errors, some 5 percent. That is what one would expect: nothing strikes somebody who looks on from elsewhere, and
+without such views at all it was 11 percent more.
+
+**What I had expected, and got wrong.** At 0.1 I expected nothing to be shown: views are halved. Wants met I expected to be shown only where all views are
+left, and by less than half a want: they are shown at every share, and by more than half at two of them. The rest came as written.
+
+**What this does not say.** Used seeds, and many comparisons. How often real players crouch out is still not known. Here every player leaves the same share of
+them, drawn anew for each view. Should a few players leave every one and the others none, the abilities would live on with those who stay, which may be as it
+should, and the figures would be others. In the living world by itself wants met go up by 0.34 ± 0.13 at 0.1, 0.27 ± 0.15 at 0.3 and
+0.08 ± 0.12 where all are left, all short of the three errors asked of one world.
+
+### The twenty-fourth registered run: fixed before it starts (2026-12-31)
+
+**Why.** Row 4 failed in the living world in the twenty-third run, on twelve seeds that could not tell a small lead from none. Since then the plugin was
+changed twice: time out of the game earns nothing, and crouching out of a view nobody asked for counts against the ability. On development seeds the second
+makes such views rarer and lets players meet more of what they want. Both are asked about here on seeds nobody has used, and the rows and the kit are asked
+again, since the plugin is another one.
+
+**The plugin** is that of `9d8fcc9`, for all of it. What differs is what the players of the test world do (the patch of the look before; with nobody
+crouching it changes no row):
+
+- *Nobody:* nobody crouches out of a view, as in every run so far.
+- *Counts:* they crouch out of one unasked view in ten, drawn for each view by itself, and it counts as on a server.
+- *Ignored:* the same, and it is not counted.
+
+**That it is one in ten is an assumption, not a measurement.** It is the lowest share looked at, and not chosen for doing best: three in ten did better. How
+often real players would is not known. Whatever holds only where they crouch is said to hold only there.
+
+**The run.** Each seed once for each of the three, nothing tuned, 546 jobs on GitHub's machines by the same workflow, which is taken off the branch before
+review; seeds 2801 to 2872, 24,000 turns.
+
+1. *The run as before:* nobody; seeds 2801 to 2812, three worlds, all eight arms. *The long run, for row 7:* 72,000 turns, seeds 2801 to 2806, the plugin and
+   random parents.
+2. *The living world,* seeds 2801 to 2872: the plugin with its aids, random parents and redrawn abilities, with nobody and with counts.
+3. *The rule:* the plugin with its aids, counts and ignored, three worlds, seeds 2801 to 2872.
+
+A job whose machine fails is started again from its beginning; one that ends in an error of the program is not, and is reported. Its seed is then left out
+everywhere. If that takes more than two seeds, nothing is shown.
+
+**First: does row 4 hold in the living world, on enough seeds?** The plugin as it is, nobody crouching, last third, 72 seeds: trips led and wants met, each more
+than with random parents and each more than with redrawn abilities, **all four past two errors.** That is row 4 word for word, on six times the seeds. If it
+holds, the row that failed in the twenty-third run is answered for the plugin as it is now; that run stays failed as it was. If it does not, evolution is not
+shown to bring players more of what they want in the living world, and that is said wherever the plugin is described.
+
+**Second: the same where one view in ten is crouched out of** and it counts, all three arms in that world.
+
+**Third: what the rule does,** counts less ignored, last third, 72 differences: **views begun unasked, wants met, health lost, trips led,** and **newcomers
+served** (changing and living world only). **Shown** past two and a half errors over all worlds, the worlds of a seed averaged first; in one world by itself
+past three.
+
+**Fourth: what it costs in variety,** the same for ways of doing among 100, new ways of doing and new shapes.
+
+**Rows 1 to 7 and the rule against the kit,** word for word as before and by the same code, on seeds 2801 to 2812 with nobody crouching, row 7 in the long run.
+With the aids they decide, without them they are reported just so. A failed row or a "behind" is reported as it is and stays failed. Row 4 in the living world
+is among them, on twelve seeds; what it says there is reported beside the first question, and the first question, on 72 seeds, is the one to go by.
+
+**What follows.** Nothing in the plugin comes in or goes out by this run. That crouching out counts is the owner's decision. What it costs, health or variety, is told
+to the owner, and so is the strength of one crouch if views are not shown to become fewer. No act is added, whatever comes out: the condition of the twenty-first
+run is not asked here.
+
+**Printed and deciding nothing:** the time views take, wants come upon alone, deaths, kinds served, abilities that do something; health lost for the time a
+player is in the game at all, since nothing strikes somebody who looks on from elsewhere; the plugin against the kit in wants met and by that measure, and where one view in
+ten is crouched out of.
+
+**I expect** the first to hold, nine times in ten: wants met 0.3 to 0.6 more than random parents and 0.15 to 0.5 more than redrawn abilities. The second to hold,
+with 0.1 to 0.4 more than in the first. The rule: views begun fewer by a third to two thirds, shown; wants met 0.2 to 0.6 more, shown; health lost 1 to 7 more, as
+likely shown as not; trips led and newcomers not shown; variety not shown to fall. Rows 1 to 6 to pass in the changing and the steady world; in the living one row 3 or 4 may
+fail on twelve seeds, one time in three; row 7 to pass. Against the kit nowhere "behind", with a lead in safety that is partly time out of the game.
+
+*Beforehand* the scripts were tried on the development seed 221 (3,000 turns), and the reading on the look's own output under other names, whose answer was known.
+
+### The twenty-fourth registered run (2026-12-31)
+
+(An independent reader recounted all of this and the look before it from the data. The figures held. The first version said the plugin is ahead of the kit in the living world without the warning below, and left out some of what speaks against it.)
+
+**In short.** **Row 4 holds in the living world,** on 72 seeds nobody had used: with the plugin's items players lead themselves to more and meet more of what they
+want than with those of random parents and with redrawn abilities, wants met by more than nine errors. With the aids rows 1 to 7 pass in all three worlds. By the rule the plugin is ahead of the
+kit in all three, **but in the living world that is likely luck:** the twelve seeds the kit ran on are the plugin's best dozen of six, and over all 72 it finds less than the kit and is not behind only for its safety.
+**The crouch rule works** where players leave one unasked view in ten: 55 percent fewer begin than if the same crouching is ignored, and 2.5 percent more wants are met. Its cost in health
+missed the line by a hair and is best taken for real. **One row failed without the aids:** row 6 in the changing world.
+
+**The run.** Made once, as fixed (`98ef486`; run 52983331319): 546 jobs on twenty of GitHub's machines, all ended cleanly, none started again, 792 of 792 rows needed.
+Nothing was tuned. The main figures were counted again from the raw output by separate code, with the same result. Everything is in
+`docs/data/open-ended-evolution/registered-2026-12-31-twenty-fourth/` (`reading.txt`, `verdict.md`, `verdict-long.md`).
+
+**First and second question: row 4 in the living world.** Last third, 72 seeds, for each player in 1,000 turns:
+
+| | the plugin | random parents | redrawn abilities | less random parents | less redrawn |
+|---|---|---|---|---|---|
+| nobody crouches: trips led | 1.13 | 0.08 | 0.01 | +1.05 ± 0.06 (18 errors) | +1.13 ± 0.06 (19) |
+| nobody crouches: **wants met** | 5.87 | 5.17 | 5.27 | **+0.70 ± 0.06 (11)** | **+0.60 ± 0.06 (10)** |
+| one view in ten left: trips led | 1.17 | 0.08 | 0.00 | +1.09 ± 0.06 (18) | +1.16 ± 0.06 (19) |
+| one view in ten left: **wants met** | 6.05 | 5.19 | 5.27 | **+0.86 ± 0.05 (16)** | **+0.78 ± 0.05 (15)** |
+
+All eight are shown, so it holds in both. It does not hang on the crouching. Cut into six dozens of seeds, wants met with nobody crouching are more than two errors above redrawn abilities in each
+(+0.40 to +0.98). In the twenty-third run one dozen gave +0.13 ± 0.21. **Whether that was bad luck or the plugin has got better since is not known:** the two runs
+are on different seeds, and the plugin before was not run on these. The twenty-third run's row stays failed as it was.
+
+The lead is 11 to 14 percent of the wants met. It is that small because most of what players want they still come upon by themselves (4.74 of 5.87), and the plugin's holders come upon 0.53 ± 0.04
+fewer alone than those with redrawn abilities, 10 percent.
+
+**Third question: what the rule does,** where one unasked view in ten is crouched out of, counted less ignored, all worlds, 72 seeds:
+
+| | ignored | counted | difference | errors | |
+|---|---|---|---|---|---|
+| views begun unasked | 13.3 | 6.0 | -7.3 ± 0.7 | 10.1 | **shown**, 55 percent fewer |
+| wants met | 21.5 | 22.0 | +0.53 ± 0.11 | 5.0 | **shown**, 2.5 percent more |
+| health lost | 80.9 | 84.1 | +3.3 ± 1.3 | 2.47 | not shown; the line was 2.5 |
+| trips led | 7.27 | 7.38 | +0.11 ± 0.14 | 0.8 | not shown |
+| newcomers served | 1.65 | 1.61 | -0.04 ± 0.04 | 0.9 | not shown |
+
+In one world by itself fewer views are shown in all three, wants met in the steady one. Against a world where nobody crouches, which ran on all seeds in the living world only, 47 percent fewer
+views begin (10.3 to 5.5) and 0.18 ± 0.07 more wants are met; that holds what leaving early saves as well.
+
+**The health it costs is best taken for real,** some 4 percent, though by the rule fixed beforehand it is not shown: the look before, on other seeds, found the same (+4.8 ± 2.6 at one
+in ten). For the time a player is in the game at all it is +0.7 ± 1.3, not shown (in the changing world by itself +3.2 ± 2.2). That fits with players simply being in the game for more of the time; a small rise beyond that is not excluded.
+
+**Fourth question: variety** is not shown to change in any of the three measures (-0.9, -0.1 and -1.5 percent).
+
+**Rows 1 to 7 and the kit** (seeds 2801 to 2812, nobody crouching; row 7 in the long run too):
+
+| | changing | living | steady |
+|---|---|---|---|
+| rows 1 to 7, with the aids | all passed | all passed | all passed |
+| rows 1 to 7, without the aids | **row 6 failed,** the others passed | all passed | all passed |
+| row 7, the long run | passed | passed | passed |
+| against the kit, with the aids | **ahead** (trips led +9 percent, level; health lost -30) | **ahead** (-1, level; -28) | **ahead** (+55; -31) |
+| against the kit, without the aids | ahead (+22; -24) | not behind (-31; -30) | ahead (+55; -28) |
+
+**The kit in the living world is not beaten as the table has it.** The kit ran on twelve seeds only, and they are the plugin's best dozen there: trips led are 1.34 on them and 0.95 to 1.19 on the other five
+dozens, wants met 6.23 and 5.65 to 5.92. Random parents and redrawn abilities do no better on them than elsewhere, so it is not that the seeds are easy. All 72 of the plugin's seeds against the kit's twelve, which is not the rule and was not
+planned: trips led 17 percent fewer (-0.23 ± 0.10), wants met 7 percent fewer (-0.45 ± 0.08), health lost 30 percent less. That would be "not behind" and not "ahead", as in the twenty-third run. The verdict by the rule stays as
+printed; what to go by is this. In the other two worlds the first dozen is no better than the rest, as far as the arms with crouching can tell.
+
+Row 6 asks that more of the worn items do something unasked that is shown to help than with random parents, and that less health is lost. Without the aids the first is +6.8 ± 3.6 points, 1.9 errors where two are asked.
+*Growth,* not judged, would have failed in all three.
+
+**What speaks against the plugin.** *Wants met against the kit* do not count in the rule: with the aids they are fewer in the changing world (-0.70 ± 0.29), level in the living on those twelve seeds, more in the steady one (+1.8 ± 0.8). Without the aids the living world is worse: trips led 31 percent fewer (3.1 errors), wants met 10 percent fewer
+(-0.62 ± 0.17), and only its safety keeps it from being behind. Where one view in ten is left, against the kit's twelve: in the changing world wants met turn to +0.8 ± 0.2, in the living one trips led are -0.19 ± 0.15 and wants met -0.23 ± 0.13.
+*A part of the lead in safety is time out of the game,* though a small one: for the time players are in the game it is 24 to 26 percent and not 28 to 31, still 5.7 errors and more. *And evolution
+does favour views nobody asked for* where nobody leaves them: in the living world the plugin's holders spend 6.1 percent of their time in them, 3.3 ± 0.6 points more than those of random parents, 5.2 errors. That was open
+since the four seeds of the look at time out of the game and is what the eighteen runs of 2026-12-30 had said. Where one in ten is crouched out of it is 2.9 percent, and more than with random parents by 0.3 ± 0.3 only,
+which is not shown any more. All of this was printed and decides nothing.
+
+**What I had expected.** The first and second to hold: they do, the first by more than I gave (I had 0.3 to 0.6 and 0.15 to 0.5), the second by 0.17 and 0.18 above it, as written. The rule's figures are all within what I wrote. That a row without the aids fails in
+the changing world I had not expected.
+
+**What it does not say.** That one view in ten is crouched out of is assumed, and that everybody does it alike. Players are modelled, and so are their wants. How often real players crouch out, nobody has measured.
+
+**What follows.** Nothing in the plugin is changed. One crouch goes on weighing as much as one plain use. No act is added: the condition of the twenty-first run was not asked here and stays not met.
