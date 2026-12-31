@@ -214,7 +214,8 @@ and dated validation status; this is not proof of natural niche formation.
   plugin had at that time, taken by lot from what is worn there; the hand-made kit has one ability and never draws a whole
   one, so this gives it nothing. A second rule was tried beside it and taken out again: that a birth loses and alters
   first what was of no use to the parent's holder, down to the parts of a sense. The two together cost more variety than
-  had been allowed beforehand (twenty-second registered run, `docs/open-ended-evolution.md`).
+  had been allowed beforehand (twenty-second registered run, `docs/open-ended-evolution.md`). This one by itself was asked
+  again on new seeds and stayed (twenty-third run); it costs 8.4 percent of the different ways of doing among 100 abilities.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
   input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by
   another, at any place; one that comes or takes another's place is as often fresh as it is a copy turned to something else

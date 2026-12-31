@@ -1,5 +1,37 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2026-12-31: round 25: why the idle acts cost evolution something, one new rule of inheritance that goes by use, and the twenty-second and twenty-third registered runs
+
+No tag. No act is added. Waiting on the owner: the question about views (the seventeenth run's entry). The owner may also
+have the new rule taken out again; its price is told below.
+
+- **By what way the idle acts cost something** (development seeds, nothing shown): nearly all of what the 37 acts cost that
+  nobody gains by in the test world comes from the draw of new parts. There are more things a new part may be, and so
+  fewer that lead anywhere. What idle acts earn their item, and that they make it rest, is little or nothing.
+- **Two rules were tried, both going by measured use and naming no act.** *Use it or lose it:* at a birth, what was of no use
+  to the parent's holder is lost and changed first. *What serves near by may be the new ability:* a birth that draws a whole
+  new ability may draw an evolved one that was of use around there.
+- **The twenty-second registered run** (seeds 2601 to 2672, 882 jobs): both together make all four named measures better,
+  trips led by 35 percent, and cost 12.2 percent of the different ways of doing among 100 abilities, where a tenth was the
+  line fixed beforehand. **Both came out.** A look at each by itself on the same seeds chose the second as the candidate.
+- **The twenty-third registered run** (seeds 2701 to 2772, 468 jobs): the second by itself leads 19 percent more trips, serves
+  10 percent more newcomers and spares 5 percent of the health lost, all shown; wants met not shown. **Its price: 8.4 ± 1.3
+  percent fewer different ways of doing among 100 abilities.** In the whole world at a time there are 5 percent more. By the
+  rule fixed beforehand **it stays.** The first is not in the code.
+- **A failed row:** row 4 in the living world, with the aids: on twelve seeds wants met are not shown to be more than with
+  random parents or redrawn abilities. The same without the rule. Over all 72 seeds they are more than with random parents
+  (+0.50 ± 0.07); redrawn abilities ran on the twelve only. It has to be asked on enough seeds in the next run.
+- **Against the kit** ahead, not behind, ahead (changing, living, steady). The lead over random parents in the living world is
+  shown in both runs (+0.31 and +0.35 newcomers served, each about ten errors).
+- **The idle acts are not made cheaper.** The condition of the twenty-first run is not met, so no act is added until something
+  that makes them cost less is shown, or the owner, told the price, wants more all the same.
+- **Put right on the way:** an ability was paid by trial for things it could have done and did not do; of two marks left on a
+  block in one tick the wrong maker could be thanked, or none; a click the game had a use for counted as asked for; the
+  test world did on such clicks what no server does; random parents had fewer copies to draw from than the plugin. The
+  storage checks had compared no reproductive evidence over a restart since 2026-12-22, and now do.
+- **State:** TESTRESULT KITRESULT
+- **Next:** what makes an even draw dearer with every act added is still open, and so is row 4 in the living world.
+
 ## 2026-12-30: the twenty-first registered evolution run: the lead over random parents is there, but the acts nobody gains by cost evolution something in all four named measures; no act is added
 
 - **The run:** 72 new seeds, three worlds, 432 jobs, all ended cleanly. All 54 acts against the 17 by which a holder can

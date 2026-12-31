@@ -1,0 +1,74 @@
+rows of the last third that are needed: 576 of 576
+
+LEVELS, last third, without the rule and with it
+  health_lost               82.17    77.93
+  trips_led                  5.76     6.88
+  wants_met                 20.44    20.81
+  newcomers                  1.38     1.52
+  ways_of_doing_in_100      29.47    26.98
+  new_ways_of_doing         10.03     9.80
+  new_shapes                92.92    98.46
+  kinds_served              30.01    31.55
+  deaths                     0.09     0.08
+
+SECOND QUESTION: what the rule does, with it less without it
+  over all worlds, the worlds of a seed averaged first (2.5 errors asked)
+   all worlds      health_lost    -4.238 ± 1.507 (-2.8 errors) -5.2% SHOWN, for the better
+   all worlds      trips_led      +1.122 ± 0.141 (+8.0 errors) +19.5% SHOWN, for the better
+   all worlds      wants_met      +0.370 ± 0.158 (+2.3 errors) +1.8% not shown
+   all worlds      newcomers      +0.141 ± 0.053 (+2.6 errors) +10.2% SHOWN, for the better
+  in one world by itself (3 errors asked)
+   changing-doing  health_lost    -4.318 ± 2.220 (-1.9 errors) -5.1% not shown
+   changing-doing  trips_led      +0.712 ± 0.209 (+3.4 errors) +11.6% SHOWN, for the better
+   changing-doing  wants_met      -0.311 ± 0.267 (-1.2 errors) -1.2% not shown
+   changing-doing  newcomers      +0.179 ± 0.092 (+1.9 errors) +7.8% not shown
+   living-doing    health_lost    -3.681 ± 2.452 (-1.5 errors) -4.8% not shown
+   living-doing    trips_led      +0.204 ± 0.069 (+2.9 errors) +23.7% not shown
+   living-doing    wants_met      +0.064 ± 0.080 (+0.8 errors) +1.2% not shown
+   living-doing    newcomers      +0.102 ± 0.046 (+2.2 errors) +22.3% not shown
+   steady-doing    health_lost    -4.715 ± 2.345 (-2.0 errors) -5.6% not shown
+   steady-doing    trips_led      +2.451 ± 0.333 (+7.4 errors) +23.9% SHOWN, for the better
+   steady-doing    wants_met      +1.357 ± 0.331 (+4.1 errors) +4.7% SHOWN, for the better
+
+THIRD QUESTION: variety, with it less without it (2.5 errors asked)
+   ways_of_doing_in_100     -2.485 ± 0.388 (-6.4 errors) -8.4% SHOWN, lower
+   new_ways_of_doing        -0.226 ± 0.150 (-1.5 errors) -2.3% not shown
+   new_shapes               +5.541 ± 1.582 (+3.5 errors) +6.0% SHOWN, higher
+
+  one of the four better over all worlds: True; one worse, over all or in one: False; variety lower by a tenth or more: False
+  SO: the rule STAYS; the price in variety is told to the owner and the plugin that is kept is the one with it
+
+FOURTH QUESTION: newcomers served, living world, the plugin less random parents (2 errors asked)
+   with       +0.354 ± 0.037 (+9.7 errors) SHOWN (the plugin 0.56, random parents 0.21) THIS ONE IS KEPT
+   without    +0.280 ± 0.034 (+8.2 errors) SHOWN (the plugin 0.46, random parents 0.18) printed, deciding nothing
+
+PRINTED AND DECIDING NOTHING
+  variety, changing-doing  ways_of_doing_in_100     -2.411 ± 0.727 (-3.3 errors) -8.0%
+  variety, changing-doing  new_ways_of_doing        +0.007 ± 0.265 (+0.0 errors) +0.1%
+  variety, changing-doing  new_shapes               +6.073 ± 3.009 (+2.0 errors) +6.4%
+  variety, living-doing    ways_of_doing_in_100     -2.294 ± 0.745 (-3.1 errors) -8.3%
+  variety, living-doing    new_ways_of_doing        -0.146 ± 0.288 (-0.5 errors) -1.5%
+  variety, living-doing    new_shapes               +7.399 ± 2.354 (+3.1 errors) +9.9%
+  variety, steady-doing    ways_of_doing_in_100     -2.750 ± 0.659 (-4.2 errors) -9.0%
+  variety, steady-doing    new_ways_of_doing        -0.538 ± 0.255 (-2.1 errors) -5.3%
+  variety, steady-doing    new_shapes               +3.151 ± 3.369 (+0.9 errors) +2.9%
+  third 1 health_lost              -1.298 ± 0.678 (-1.9 errors)
+  third 1 trips_led                +0.084 ± 0.069 (+1.2 errors)
+  third 1 wants_met                -0.037 ± 0.075 (-0.5 errors)
+  third 1 newcomers                +0.106 ± 0.038 (+2.8 errors)
+  third 1 ways_of_doing_in_100     -1.168 ± 0.517 (-2.3 errors)
+  third 1 new_ways_of_doing        +0.091 ± 0.299 (+0.3 errors)
+  third 1 new_shapes               +0.954 ± 0.822 (+1.2 errors)
+  third 2 health_lost              -2.923 ± 1.164 (-2.5 errors)
+  third 2 trips_led                +0.620 ± 0.094 (+6.6 errors)
+  third 2 wants_met                +0.176 ± 0.102 (+1.7 errors)
+  third 2 newcomers                +0.099 ± 0.046 (+2.2 errors)
+  third 2 ways_of_doing_in_100     -2.010 ± 0.483 (-4.2 errors)
+  third 2 new_ways_of_doing        -0.047 ± 0.172 (-0.3 errors)
+  third 2 new_shapes               +3.998 ± 1.374 (+2.9 errors)
+  deaths                     -0.009 ± 0.006 (-1.5 errors)
+  kinds_served               +1.537 ± 0.434 (+3.5 errors)
+  items_with_proven_deed     -0.007 ± 0.012 (-0.6 errors)
+  abilities_that_do          +5.831 ± 0.255 (+22.9 errors)
+  abilities_in_100           -2.076 ± 0.826 (-2.5 errors)
+  working_parts              -0.025 ± 0.030 (-0.8 errors)
