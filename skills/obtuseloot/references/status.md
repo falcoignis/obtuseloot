@@ -2,8 +2,9 @@
 
 ## 2026-12-31: round 25: why the idle acts cost evolution something, one new rule of inheritance that goes by use, and the twenty-second and twenty-third registered runs
 
-No tag. No act is added. Waiting on the owner: the question about views (the seventeenth run's entry). The owner may also
-have the new rule taken out again; its price is told below.
+No tag. No act is added. The question about views is answered: crouching out of one that nobody asked for counts against the
+ability (owner, 2026-12-31, in the decision ledger); it is built in the next round. The owner may also have the new rule taken
+out again; its price is told below.
 
 - **By what way the idle acts cost something** (development seeds, nothing shown): nearly all of what the 37 acts cost that
   nobody gains by in the test world comes from the draw of new parts. There are more things a new part may be, and so
@@ -39,7 +40,7 @@ have the new rule taken out again; its price is told below.
 - **State:** the plugin code is that of `a2c9609`: quick tier 1,356 tests, 5 skipped as before, no failure. The slow tier and the
   whole server kit on it are still to be entered here before this is merged.
 - **Next:** that a view earns nothing for keeping its holder out of the game, and what it takes from them, has to enter what
-  is selected for. Whether sneaking out of one counts against it is asked of the owner. What makes an even draw dearer with
+  is selected for. Crouching out of one is to count against it (decided by the owner). What makes an even draw dearer with
   every act added is still open too.
 
 ## 2026-12-30: the twenty-first registered evolution run: the lead over random parents is there, but the acts nobody gains by cost evolution something in all four named measures; no act is added

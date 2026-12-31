@@ -476,6 +476,12 @@ choices for review, not a new owner-confirmed balance policy. Read
   should be called an alpha and tagged, the owner answered with those words. So: no tag, the question of an alpha is
   not to be raised again until the owner does, and work goes on from the roadmap. My reading, the owner's to correct:
   it is neither a yes nor a no to the alpha.
+- **2026-12-31, decided by the owner: crouching out of a view that nobody asked for counts against the ability.** Asked
+  "If the player crouches to get out of that view, should it count against the ability, so it gets passed on less? I
+  recommend yes. The alternatives are to leave these views as they are, or to only start them when the player asks, which
+  would end the bow that shows the view from its paused arrow", the owner answered: "yes, crouching out should count
+  against it". So views that begin unasked stay, the bow's among them. How much one crouch counts was not said; what is
+  built for it is Claude's choice and the owner's to change.
 - **2026-12-26, decided by the owner: against the kit, finding and safety both count.** The seventh registered run:
   all seven rows pass in all three worlds, and by trips led the plugin with its aids is behind the hand-made kit in
   the changing and the living world, while its players lose a third less health than the kit's. The cause is this
