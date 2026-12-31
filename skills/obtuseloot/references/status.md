@@ -19,8 +19,10 @@ have the new rule taken out again; its price is told below.
   percent fewer different ways of doing among 100 abilities.** In the whole world at a time there are 5 percent more. By the
   rule fixed beforehand **it stays.** The first is not in the code.
 - **A failed row:** row 4 in the living world, with the aids: on twelve seeds wants met are not shown to be more than with
-  random parents or redrawn abilities. The same without the rule. Over all 72 seeds they are more than with random parents
-  (+0.50 ± 0.07); redrawn abilities ran on the twelve only. It has to be asked on enough seeds in the next run.
+  random parents or redrawn abilities. The same without the rule. Items lead to 0.97 more wants than redrawn abilities, and
+  their holders come upon 0.85 fewer alone, 16 percent. **That loss has grown from run to run** (2 to 4 percent up to the
+  fifteenth, 7 to 8 up to the twentieth, 12 in the twenty-second), and the new rule adds to it. Unasked views are the likely
+  cause, not measured for this state. Over all 72 seeds more wants are met than with random parents (+0.50 ± 0.07).
 - **Against the kit** ahead, not behind, ahead (changing, living, steady). The lead over random parents in the living world is
   shown in both runs (+0.31 and +0.35 newcomers served, each about ten errors).
 - **The idle acts are not made cheaper.** The condition of the twenty-first run is not met, so no act is added until something
@@ -29,8 +31,10 @@ have the new rule taken out again; its price is told below.
   block in one tick the wrong maker could be thanked, or none; a click the game had a use for counted as asked for; the
   test world did on such clicks what no server does; random parents had fewer copies to draw from than the plugin. The
   storage checks had compared no reproductive evidence over a restart since 2026-12-22, and now do.
-- **State:** TESTRESULT KITRESULT
-- **Next:** what makes an even draw dearer with every act added is still open, and so is row 4 in the living world.
+- **State:** the plugin code is that of `a2c9609`: quick tier 1,356 tests, 5 skipped as before, no failure. The slow tier and the
+  whole server kit on it are still to be entered here before this is merged.
+- **Next:** what keeps holders from coming upon things alone, measured on development seeds. What makes an even draw dearer
+  with every act added is still open too.
 
 ## 2026-12-30: the twenty-first registered evolution run: the lead over random parents is there, but the acts nobody gains by cost evolution something in all four named measures; no act is added
 
