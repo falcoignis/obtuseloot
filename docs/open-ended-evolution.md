@@ -4796,3 +4796,25 @@ wrote not shown. Wants met lie within what I wrote, at its very end (-0.60; 0 to
 development seeds, by what way the cost comes about, and whether something real that the plugin leaves out of account
 can lessen it, without a cap, a quota or a favoured act. What is found then has to show itself on new seeds (from 2601
 on).
+
+### The test world is corrected: a click the game had a use for asks nothing of the item (2026-12-31)
+
+**What was wrong.** On a server a click that fed an animal, sheared it, opened a door or lit something was meant for that.
+What an ability does only when asked for (a bench, a camp, a seat, the ender chest, the land as a model, a pose) is not done
+on such a click and costs nothing (`ServerSurroundings.own`, since round 17). The test world asked the same function and
+always told it that the click was a free one. Most clicks there are no free ones: players click on an animal or a thing with
+a switch exactly when it is what they want, and use it by that click. So since round 17 the test world has done, on those
+clicks, acts that no server would have done, and has paid for them as asked for.
+
+**What is changed.** The test world now says of such a click that the game had a use for it (`ModeledWorld.use`). Free ones
+are left: a click on something that is not ready yet, by a player whose item brings it on. Nothing else about it is changed.
+
+**The plugin had the same slip in what it counts.** What was asked for by a click counts at once. On a click that fed a cow
+an ability that lifts its holder lifted them, which is right, since that may be done on any occasion, and counted as asked
+for, which is wrong. From now on a click the game had a use for has asked only for what is done to the clicked thing itself;
+what happens to the holder on it, or anywhere else, counts like all else an item does by itself (`Sense.Report.asked`, which
+the plugin and the test world share).
+
+**It was corrected because it was wrong,** and before it was known what it does to any figure. What it does is told with
+the looks of this round. The registered runs from the twelfth (round 17 brought the first such act) to the twenty-first were
+made with the fault and stay as they are.

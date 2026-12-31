@@ -58,6 +58,9 @@ right-click a block: the nearest campfire with not lit within 6 blocks of you (w
   do costs nothing, like every other part.
 - **Credit:** what the holder asked for with a click counts at once. What an item does to its
   holder by itself is told like anything else a sense tells and earns nothing by itself.
+  Since 2026-12-31 that is also so for what it does to its holder on a click the game had a use of its own for (it fed a
+  cow, opened a door): that click asked for the cow to be fed. What is done to the clicked thing itself still counts at
+  once (`Sense.Report.asked`).
   Since 2026-12-25 the base abilities are counted the same way: one that answers a happening by itself (a blow, a
   harvest, a fall) earns nothing unless it names something its holder then goes on with. See "What counts, measured"
   in `docs/open-ended-evolution.md`.

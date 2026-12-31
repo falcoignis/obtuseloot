@@ -762,6 +762,13 @@ final class ModeledWorld implements AutoCloseable {
         var state = holder(player).state();
         return sort.when.equals("food<15") ? Integer.parseInt(state.get("food")) < 15 : sort.when.equals("time=" + state.get("time")) || sort.when.equals("weather=" + state.get("weather"));
     }
+    /**
+     * Whether the click that items hear of just now is one the game had a use of its own for (2026-12-31). Until then
+     * every click here passed for a free one, also the ones that feed, shear or turn what a player wants; on a server
+     * such a click asks nothing of the item in hand ({@code ServerSurroundings.own}). A click on a thing that is not
+     * ready yet is a free one: nothing happens to it.
+     */
+    private boolean taken;
     private void use(Player player, Spot spot) {
         var before = thing(spot);
         String circumstances = holder(player).words(), words = new Thing("", before.kind(), own(spot), 0, 0, 0).words();
@@ -781,7 +788,10 @@ final class ModeledWorld implements AutoCloseable {
         spot.since = turn; spot.by = player.id;
         // They know what comes next while they are still at it, so what an item says about the thing in hand can help.
         if (terms.living && spot.sort == player.need) want(player);
+        // The game itself had a use for that click: it fed the animal or turned the switch.
+        taken = click;
         if (click) input(player, spot.sort.creature ? AbilityTrigger.ON_ENTITY_INSPECT : AbilityTrigger.ON_BLOCK_INSPECT, before);
+        taken = false;
         if (spot.sort.crop) input(player, AbilityTrigger.ON_BLOCK_HARVEST, before);
         if (terms.doing == null) return;
         // What is broken drops something, and an animal that was fed may have young.
@@ -1259,6 +1269,19 @@ final class ModeledWorld implements AutoCloseable {
         boolean led = player.goal != null;
         player.goal = null; player.leader = null; player.form = null; player.need = null;
         return led;
+    }
+    /**
+     * For tests: for how long the first player's pickaxe rests, with exactly this ability, after they used something
+     * they click on: an animal or a thing with a switch.
+     */
+    long restsAfterUse(String program, boolean creature) {
+        var player = players.getFirst();
+        wears(0, program);
+        for (var worn : player.worn) for (String rested : List.copyOf(worn.item.abilityRecoverySnapshot().keySet())) worn.item.setAbilityReadyAt(rested, 0);
+        later = 0;
+        var spot = sites.stream().flatMap(site -> site.spots.stream()).filter(each -> creature ? each.sort.creature : !each.sort.creature && !each.sort.crop && !each.sort.property.isEmpty()).findFirst().orElseThrow();
+        use(player, spot);
+        return Math.max(0, player.worn[0].item.abilitiesReadyAt() - ecosystem.pool().gameTick());
     }
     /** For tests: for how long the first player's pickaxe rests after one click on a block with exactly this ability. */
     long restsAfterClick(String program) {
@@ -1812,7 +1835,7 @@ final class ModeledWorld implements AutoCloseable {
                 remembered = report.remember();
                 acted = report.acts();
                 // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with what it concerned.
-                did = terms.doing != null ? report.did() && (CLICK_COUNTS && Sense.click(trigger) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
+                did = terms.doing != null ? report.did() && (CLICK_COUNTS && report.asked(trigger, taken, target) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
                         : !report.acts().isEmpty() && Sense.click(trigger);
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
                 // Whatever did something is said each time.
@@ -2028,8 +2051,7 @@ final class ModeledWorld implements AutoCloseable {
             boolean self = at.id().equals(Thing.HOLDER), about = !self && target != null && target.id().equals(at.id());
             if (!self && nowhere(at)) return null;
             var reaches = verb.skill().reaches();
-            // A click here is always one the world had no other use for: nothing in it opens or is placed by a click.
-            Sense.Reach reach = self ? obtuseloot.abilities.effects.ServerSurroundings.own(reaches, on, false)
+            Sense.Reach reach = self ? obtuseloot.abilities.effects.ServerSurroundings.own(reaches, on, taken)
                     : about && shot(at) && reaches.contains(Sense.Reach.OWN) && Sense.Reach.OWN.on(on) ? Sense.Reach.OWN
                     : about && (foe(at) || creature(player, at)) && reaches.contains(Sense.Reach.MET) && Sense.Reach.MET.on(on) ? Sense.Reach.MET : Sense.Reach.TOWARD;
             return reaches.contains(reach) ? verb(player, verb, verb.skill().settled(args), reach, at, on) : null;

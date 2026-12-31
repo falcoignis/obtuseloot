@@ -601,6 +601,27 @@ class SenseTest {
         assertEquals("cow hold 3", Sense.parse("on_strike tell target.do-toss-up-2 + target.do-hold-3").sense(world).text());
     }
 
+    /** Asked for by a click is what the click was free for, and what was done to the clicked thing itself (2026-12-31). */
+    @Test void aClickTheGameTookAskedOnlyForWhatIsDoneToTheClickedThing() {
+        var cow = new Thing("cow", "cow", new TreeMap<>(), 3, 64, 0);
+        var self = new Thing(Thing.HOLDER, Thing.HOLDER, new TreeMap<>(), 0, 64, 0);
+        var other = new Thing("sheep", "sheep", new TreeMap<>(), 5, 64, 0);
+        Sense.Act toCow = new Sense.Act("toss", cow, "", 20, () -> { }), toSelf = new Sense.Act("push", self, "", 20, () -> { }),
+                toOther = new Sense.Act("toss", other, "", 20, () -> { }), show = new Sense.Act("show", cow, "", 0, () -> { }, false, true);
+        for (var click : List.of(AbilityTrigger.ON_ENTITY_INSPECT, AbilityTrigger.ON_BLOCK_INSPECT)) {
+            for (var act : List.of(toCow, toSelf, toOther)) assertTrue(report(act).asked(click, false, cow), "a free click asks for anything the item does");
+            assertFalse(report(show).asked(click, false, cow), "a show counts for nothing");
+            assertTrue(report(toCow).asked(click, true, cow));
+            assertTrue(report(toSelf, toCow).asked(click, true, cow));
+            assertFalse(report(toSelf).asked(click, true, cow));
+            assertFalse(report(toOther).asked(click, true, cow));
+            assertFalse(report(toSelf, show).asked(click, true, cow), "a show at the cow is not done to it");
+            assertFalse(report(toSelf).asked(click, true, null));
+        }
+        for (var unasked : List.of(AbilityTrigger.ON_JUMP, AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_WORLD_SCAN)) assertFalse(report(toCow).asked(unasked, false, cow));
+    }
+    private static Sense.Report report(Sense.Act... acts) { return new Sense.Report("", List.of(), null, 1, List.of(acts)); }
+
     /**
      * A review of round 17 found that an ability which names a bench twice paid for two and opened one: each act is
      * weighed before any is done, so the second looked as if it could be. Of what one body has one of at a time, the

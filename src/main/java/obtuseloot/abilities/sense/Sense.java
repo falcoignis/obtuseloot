@@ -244,6 +244,15 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         public boolean did() { return acts.stream().anyMatch(act -> !act.show()); }
         /** Nothing but show: it told nothing, marked nothing and changed nothing. */
         public boolean showOnly() { return !acts.isEmpty() && !did() && text.isEmpty() && remember == null; }
+        /**
+         * Whether the holder asked for what was done, which is what counts at once. They ask by a click. One that the
+         * game had a use of its own for ({@code taken}: it opened a door, fed a cow) asked for that; it still says what
+         * the item is to deal with, so what was done to the clicked thing was asked for all the same, and what happened
+         * to the holder or anywhere else was not.
+         */
+        public boolean asked(AbilityTrigger on, boolean taken, Thing clicked) {
+            return click(on) && did() && (!taken || clicked != null && acts.stream().anyMatch(act -> !act.show() && act.at().id().equals(clicked.id())));
+        }
     }
 
     public Sense {

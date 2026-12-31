@@ -108,7 +108,8 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         var charge = pace.charges() == 0 ? null : charge(definition, item, player);
         if (charge != null && charge.left(pace) < 1) return null;
         var line = deliberate(context) ? null : lines.get(player);
-        var report = sense.sense(around.of(player, context, item.abilityWaypoint(ID), line != null && line.tick() == context.gameTick() ? line.length() : 0));
+        var surroundings = around.of(player, context, item.abilityWaypoint(ID), line != null && line.tick() == context.gameTick() ? line.length() : 0);
+        var report = sense.sense(surroundings);
         if (report == null) return null;
         // An ability that was to do something and was not allowed to has not been used: it tells nothing either, spends
         // no charge and costs no recovery. Had it done any of what it does, the rest that was refused is simply left out.
@@ -126,11 +127,12 @@ public final class SenseEffect extends MeasuredUtilityEffect {
             obtuseloot.integrations.StateLine.send(player, charges(definition, spent.left(pace), pace.charges()));
         };
         // What was asked for by a click counts at once. What an item does by itself, in answer to a jump or a blow or
-        // while its holder travels, counts like anything it tells: when the holder goes on to deal with what it was done
-        // to. Whatever did something is said each time.
+        // while its holder travels, or to its holder on a click that fed a cow, counts like anything it tells: when the
+        // holder goes on to deal with what it was done to. Whatever did something is said each time.
         boolean did = report.did();
         String key = did ? text + ":" + context.gameTick() : text;
-        var kind = did && Sense.click(context.trigger()) ? AbilityOutcomeType.WORLD_INTERACTION : null;
+        boolean asked = report.asked(context.trigger(), context.runtimeContext() != null && context.runtimeContext().taken(), surroundings.target());
+        var kind = asked ? AbilityOutcomeType.WORLD_INTERACTION : null;
         if (report.remember() == null) return new Report(text, key, 1, kind == null ? AbilityOutcomeType.INFORMATION : kind, acts, () -> { })
                 .about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(did ? sense.deed(this.acts::show) : null);
         var previous = item.abilityWaypoint(ID);

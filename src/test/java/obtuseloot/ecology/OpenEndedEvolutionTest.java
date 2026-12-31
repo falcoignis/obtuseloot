@@ -527,6 +527,22 @@ class OpenEndedEvolutionTest {
     }
 
     /**
+     * A click that fed an animal or turned a switch asked for that, here as on a server (2026-12-31): what is done only
+     * when asked for is not done on it and costs nothing. What may be done on any occasion is done on that one too.
+     */
+    @Test void aClickTheGameHadAUseForAsksNothingOfTheItemInTheTestWorldToo() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.living(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+            world.run(1);
+            for (boolean creature : new boolean[] {false, true}) {
+                String on = creature ? "on_entity_inspect" : "on_block_inspect";
+                assertEquals(0, world.restsAfterUse(on + " tell holder.do-bench-loom", creature), "the click was for the " + (creature ? "animal" : "switch"));
+                assertTrue(world.restsAfterUse(on + " tell holder.do-push-up-3", creature) > 0, "and this needs no asking");
+            }
+            assertTrue(world.restsAfterClick("on_block_inspect tell holder.do-bench-loom") > 0, "the click after it is a free one again");
+        }
+    }
+
+    /**
      * A dot on the holder's own locator bar shows the way as words do (2026-12-28): the holder sets out for what they
      * want when their item puts it on the bar, as when it says where the thing is, and not when it only strews flowers
      * about it or lets them see through what is behind it.
