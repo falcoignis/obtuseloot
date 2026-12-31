@@ -199,13 +199,13 @@ class FortunesTest {
     /** What is tried together: the occasion and what is done to whom in which way, and nothing of how much, when or how often. */
     @Test void aDeedIsNamedApartFromNumbersConditionsAndPace() {
         var leap = Sense.parse("on_hurt tell holder.do-push-up-3");
-        assertEquals("on_hurt: holder push up", leap.deed(act -> false));
-        assertEquals(leap.deed(act -> false), Sense.parse("on_hurt when holder.health below 8 tell holder.do-push-up-1").deed(act -> false));
-        assertNotEquals(leap.deed(act -> false), Sense.parse("on_hurt tell holder.do-push-from-3").deed(act -> false));
-        assertNotEquals(leap.deed(act -> false), Sense.parse("on_jump tell holder.do-push-up-3").deed(act -> false));
-        assertNotEquals(leap.deed(act -> false), Sense.parse("on_hurt tell target.do-push-up-3").deed(act -> false));
-        assertNull(Sense.parse("on_hurt tell holder.light").deed(act -> false), "it only tells");
-        assertNull(leap.deed(act -> true), "it only shows");
+        assertEquals("on_hurt: holder push up", OpenEndedness.deed(leap, act -> false));
+        assertEquals(OpenEndedness.deed(leap, act -> false), OpenEndedness.deed(Sense.parse("on_hurt when holder.health below 8 tell holder.do-push-up-1"), act -> false));
+        assertNotEquals(OpenEndedness.deed(leap, act -> false), OpenEndedness.deed(Sense.parse("on_hurt tell holder.do-push-from-3"), act -> false));
+        assertNotEquals(OpenEndedness.deed(leap, act -> false), OpenEndedness.deed(Sense.parse("on_jump tell holder.do-push-up-3"), act -> false));
+        assertNotEquals(OpenEndedness.deed(leap, act -> false), OpenEndedness.deed(Sense.parse("on_hurt tell target.do-push-up-3"), act -> false));
+        assertNull(OpenEndedness.deed(Sense.parse("on_hurt tell holder.light"), act -> false), "it only tells");
+        assertNull(OpenEndedness.deed(leap, act -> true), "it only shows");
     }
 
     private static Fortunes.Trial trial(Artifact item, String deed) {

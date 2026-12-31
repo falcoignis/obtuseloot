@@ -185,11 +185,21 @@ final class OpenEndedness {
     static String shape(String program) {
         if (program == null) return null;
         var sense = obtuseloot.abilities.sense.Sense.parse(program);
-        String deed = sense.deed(act -> false);
+        String deed = deed(sense, act -> false);
         if (deed == null) return null;
         var conditions = new TreeSet<String>();
         for (var condition : sense.when()) conditions.add((condition.of().of().steps().isEmpty() ? "" : "near ") + condition.of().property() + " " + condition.test());
         return deed + (conditions.isEmpty() ? "" : " if " + String.join(" & ", conditions));
+    }
+    /** All that an ability could do, in one order whatever the order of its parts. Null for one that only tells or shows. */
+    static String deed(obtuseloot.abilities.sense.Sense sense, java.util.function.Predicate<obtuseloot.abilities.sense.Sense.Reading> shows) {
+        var acts = new TreeSet<String>();
+        String on = null;
+        for (int part = 0; part < sense.tell().size(); part++) if (sense.tell().get(part).act() != null && !shows.test(sense.tell().get(part))) {
+            var one = sense.deed(List.of(part)).split(": ", 2);
+            on = one[0]; acts.add(one[1]);
+        }
+        return on == null ? null : on + ": " + String.join(" + ", acts);
     }
     /** The mean over random samples, always the same ones for the same trips. */
     static <T> double effective(List<T> trips, java.util.function.Function<T, String> of) {

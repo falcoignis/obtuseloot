@@ -3388,7 +3388,7 @@ only in the last one on MySQL.
 - From this round on the kit writes which blocks far off the lane the first player's game was told of
   (`elsewhere-play.json`). No check reads it.
 
-## Round 25 (R25-1, R25-2 and an addition to S3; added 2026-12-31)
+## Round 25 (R25-1 to R25-3 and an addition to S3; added 2026-12-31)
 
 An item born to a parent may now get, as a new ability, one that was of use to somebody around there. So the plugin has to
 know what is in use around a place, and to know it after a restart.
@@ -3400,9 +3400,15 @@ know what is in use around a place, and to know it after a restart.
   and nothing after it (`evidenceLines: 0` in the saved results). "Identical" was true and said nothing. The rest of S3
   was compared, and the play runs did compare such evidence over their restart (571 lines in the last one on files).
   The probe now puts the uses on record as the plugin does once they count, and fails when nothing is.
-- R25-1. An ability that tells where a poppy is leads its holder to the poppy. Before they pick it the ability is not among
-  those that may come up in an item born there; afterwards it is.
+- R25-1. An ability that tells where a poppy is leads its holder to the poppy. Before they pick it the ability is not on
+  record as being in use there; afterwards it is.
 - R25-2. After the restart it still is. (Only where R25-1 was run.)
+- What these two show is the record that a birth draws from. That a birth does draw from it is too rare to wait for here
+  and is left to the unit test `whatServedOneItemMayComeUpInTheOffspringOfAnother`.
+- R25-3, added after a review of the plugin (`6115c0a`) and first run on it as a control, where it must fail. One item
+  marks an ore. An item of the second player has two abilities that answer the same click: the first tells where the mark
+  is, the second marks the ore anew. When its holder then mines the ore, the item that had left the mark they were told of
+  is on record as having been of use.
 
 **Other checks stood here first and were replaced the same day,** before the plugin they belonged to was ever merged. A
 birth was also to lose and alter first what had been of no use to the parent's holder, for which the plugin noted which

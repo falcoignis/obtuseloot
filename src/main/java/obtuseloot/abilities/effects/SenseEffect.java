@@ -120,6 +120,8 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         // With no room left on the line it marked or did something without a word.
         String text = report.text().isEmpty() ? "" : definition.name() + ": " + report.text();
         var subjects = report.about().stream().map(Thing::id).toList();
+        var marks = ObtuseLoot.get() == null || ObtuseLoot.get().getLocalEcosystem() == null ? null : ObtuseLoot.get().getLocalEcosystem().marks();
+        if (marks != null) marks.found(item.getArtifactStorageKey(), definition.id(), report.about());
         Runnable acts = () -> {
             report.acts().forEach(act -> act.commit().run());
             if (charge == null) return;
@@ -138,7 +140,6 @@ public final class SenseEffect extends MeasuredUtilityEffect {
                 .about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(sense.deed(report.done()));
         var previous = item.abilityWaypoint(ID);
         var point = new ArtifactWaypoint(player.getWorld().getUID(), report.remember().x(), report.remember().y(), report.remember().z());
-        var marks = ObtuseLoot.get() == null || ObtuseLoot.get().getLocalEcosystem() == null ? null : ObtuseLoot.get().getLocalEcosystem().marks();
         return new Report(text, key, 1, kind != null ? kind : subjects.isEmpty() ? AbilityOutcomeType.MEMORY_MARK : AbilityOutcomeType.INFORMATION,
                 () -> {
                     acts.run();

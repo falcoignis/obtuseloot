@@ -23,16 +23,10 @@ import java.util.stream.Collectors;
 public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<Reading> tell) {
     public Sense(AbilityTrigger input, List<Condition> when, List<Reading> tell) { this(input, Pace.SHARED, when, tell); }
     /**
-     * What it does, apart from how strongly, under what condition and how often: the occasion, and each act with whom
-     * it is done to and the way it is done ("on_hurt: holder push up"). Null for an ability that only tells or shows.
-     * Abilities with the same deed differ in numbers, conditions and pace only.
+     * What the acts at these places of {@link #tell} do, apart from how strongly, under what condition and how often: the
+     * occasion, and each act with whom it is done to and the way it is done ("on_hurt: holder push up"). Null for none.
+     * What has the same deed differs in numbers, conditions and pace only.
      */
-    public String deed(java.util.function.Predicate<Reading> shows) {
-        var acts = new java.util.TreeSet<String>();
-        for (var reading : tell) if (reading.act() != null && !shows.test(reading)) acts.add(done(reading));
-        return acts.isEmpty() ? null : input.name().toLowerCase(Locale.ROOT) + ": " + String.join(" + ", acts);
-    }
-    /** The same of the acts at these places of {@link #tell} alone, as when the others found nothing to do this time. Null for none. */
     public String deed(java.util.Collection<Integer> parts) {
         return parts.isEmpty() ? null : input.name().toLowerCase(Locale.ROOT) + ": " + parts.stream().map(part -> done(tell.get(part))).distinct().collect(java.util.stream.Collectors.joining(" + "));
     }

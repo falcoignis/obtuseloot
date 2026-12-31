@@ -184,7 +184,7 @@ final class ModeledWorld implements AutoCloseable {
             items++;
             boolean any = false;
             for (var ability : worn.abilities) {
-                String deed = ability.sense() == null ? ability.id() : ability.sense().deed(catalog.acts()::show);
+                String deed = ability.sense() == null ? ability.id() : OpenEndedness.deed(ability.sense(), catalog.acts()::show);
                 if (deed != null && worth.computeIfAbsent(deed, one -> ecosystem.worth(one) > 0)) { any = true; break; }
             }
             if (any) carrying++;
@@ -1909,6 +1909,7 @@ final class ModeledWorld implements AutoCloseable {
                         && ecosystem.holdsBack(new Fortunes.Trial(item, GenomeRevision.capture(item), ability, trigger, player.id, here, sense.deed(report.done())), filing, tick, trials)) continue;
                 // What is only for show costs nothing, earns nothing and is not told.
                 if (terms.doing != null && report.showOnly()) { report.acts().forEach(act -> act.commit().run()); continue; }
+                ecosystem.marks().found(item.getArtifactStorageKey(), ability.id(), report.about());
                 recovery = (long) report.parts() * Sense.TICKS_PER_PART + report.extraTicks();
                 remembered = report.remember();
                 acted = report.acts();

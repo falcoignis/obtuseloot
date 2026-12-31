@@ -185,7 +185,7 @@ class LocalEcosystemIntegrationTest {
         String id = item.getAbilities().entries().getFirst().id();
         var genome = GenomeRevision.capture(item);
         long window = RuntimeSettings.get().inheritanceOutcomeWindowTicks();
-        assertTrue(ecosystem.worth("on_hurt: holder push up") > 0 && ecosystem.worth("on_hurt: other toss up") == 0 && ecosystem.worth(program.deed(any -> false)) > 0, "one helps, one does not, together they do");
+        assertTrue(ecosystem.worth("on_hurt: holder push up") > 0 && ecosystem.worth("on_hurt: other toss up") == 0 && ecosystem.worth(OpenEndedness.deed(program, any -> false)) > 0, "one helps, one does not, together they do");
         var random = new Random(3);
         for (var parts : List.of(List.of(0), List.of(0, 1))) {
             var trial = new Fortunes.Trial(item, genome, item.getAbilities().ability(id, catalog), obtuseloot.abilities.AbilityTrigger.ON_HURT, owner, origin, program.deed(parts));
