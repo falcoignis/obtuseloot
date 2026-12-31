@@ -1,0 +1,90 @@
+WHERE THE TURNS GO, last third, percent of all turns, mean of seeds 2701 to 2712 (lowest to highest seed for unasked views)
+  with    changing-doing selection walk  83.9  walk_led   2.3  view_unasked  12.2  view_on_purpose   0.1  hang   0.1  resting   1.5   (3.7 to 37.3)
+  with    changing-doing unaided   walk  86.8  walk_led   2.5  view_unasked   9.0  view_on_purpose   0.1  hang   0.1  resting   1.6   (2.1 to 23.3)
+  with    changing-doing neutral   walk  93.1  walk_led   0.2  view_unasked   4.2  view_on_purpose   0.0  hang   0.4  resting   2.2   (0.7 to 6.9)
+  with    changing-doing redrawn   walk  97.4  walk_led   0.0  view_unasked   0.2  view_on_purpose   0.0  hang   0.0  resting   2.4   (0.0 to 0.5)
+  with    living-doing   selection walk  85.2  walk_led   0.3  view_unasked  13.1  view_on_purpose   0.0  hang   0.2  resting   1.1   (1.7 to 36.7)
+  with    living-doing   unaided   walk  92.2  walk_led   0.2  view_unasked   5.9  view_on_purpose   0.0  hang   0.3  resting   1.3   (1.6 to 24.2)
+  with    living-doing   neutral   walk  94.8  walk_led   0.0  view_unasked   2.5  view_on_purpose   0.0  hang   0.4  resting   2.3   (0.9 to 6.3)
+  with    living-doing   redrawn   walk  97.5  walk_led   0.0  view_unasked   0.1  view_on_purpose   0.0  hang   0.0  resting   2.4   (0.0 to 0.3)
+  with    steady-doing   selection walk  86.9  walk_led   4.0  view_unasked   7.5  view_on_purpose   0.0  hang   0.2  resting   1.4   (2.9 to 19.8)
+  with    steady-doing   unaided   walk  86.1  walk_led   3.7  view_unasked   8.5  view_on_purpose   0.1  hang   0.2  resting   1.5   (2.0 to 16.8)
+  with    steady-doing   neutral   walk  92.0  walk_led   0.2  view_unasked   5.4  view_on_purpose   0.0  hang   0.2  resting   2.1   (2.2 to 11.2)
+  with    steady-doing   redrawn   walk  97.4  walk_led   0.0  view_unasked   0.2  view_on_purpose   0.0  hang   0.0  resting   2.4   (0.0 to 0.5)
+  without changing-doing selection walk  89.3  walk_led   1.8  view_unasked   7.1  view_on_purpose   0.0  hang   0.2  resting   1.6   (2.3 to 12.9)
+  without changing-doing unaided   walk  90.1  walk_led   1.9  view_unasked   6.2  view_on_purpose   0.0  hang   0.1  resting   1.5   (2.5 to 17.5)
+  without changing-doing neutral   walk  94.2  walk_led   0.1  view_unasked   3.1  view_on_purpose   0.0  hang   0.4  resting   2.2   (1.1 to 7.3)
+  without changing-doing redrawn   walk  97.3  walk_led   0.0  view_unasked   0.3  view_on_purpose   0.0  hang   0.0  resting   2.4   (0.1 to 0.6)
+  without living-doing   selection walk  89.7  walk_led   0.2  view_unasked   8.5  view_on_purpose   0.0  hang   0.2  resting   1.3   (1.5 to 25.5)
+  without living-doing   unaided   walk  90.6  walk_led   0.2  view_unasked   7.6  view_on_purpose   0.0  hang   0.1  resting   1.4   (1.2 to 21.8)
+  without living-doing   neutral   walk  95.4  walk_led   0.0  view_unasked   2.2  view_on_purpose   0.0  hang   0.1  resting   2.3   (0.5 to 5.3)
+  without living-doing   redrawn   walk  97.4  walk_led   0.0  view_unasked   0.2  view_on_purpose   0.0  hang   0.0  resting   2.4   (0.1 to 0.5)
+  without steady-doing   selection walk  85.6  walk_led   2.9  view_unasked   9.6  view_on_purpose   0.1  hang   0.2  resting   1.5   (2.0 to 22.3)
+  without steady-doing   unaided   walk  89.1  walk_led   3.2  view_unasked   5.6  view_on_purpose   0.0  hang   0.2  resting   1.7   (2.0 to 10.8)
+  without steady-doing   neutral   walk  94.3  walk_led   0.2  view_unasked   3.2  view_on_purpose   0.0  hang   0.2  resting   2.2   (1.2 to 6.1)
+  without steady-doing   redrawn   walk  97.3  walk_led   0.0  view_unasked   0.2  view_on_purpose   0.0  hang   0.0  resting   2.5   (0.1 to 0.4)
+unasked views, with the rule less without it, points:
+   changing-doing   +5.16 ± 3.46 (+1.5)
+   living-doing   +4.60 ± 1.97 (+2.3)
+   steady-doing   -2.15 ± 2.08 (-1.0)
+
+VIEWS NOBODY ASKED FOR NEVER BEGIN, less the same seeds of the run (2701 to 2736), last third
+  come upon alone       changing-doing    19.58   +1.58 ± 0.28 (+5.6) +8.1%
+  come upon alone       living-doing       4.59   +0.43 ± 0.06 (+6.6) +9.3%
+  come upon alone       steady-doing      17.96   +0.90 ± 0.27 (+3.4) +5.0%
+  come upon alone       all worlds        14.04   +0.97 ± 0.15 (+6.6) +6.9%
+  trips_led             changing-doing     6.92   +0.29 ± 0.37 (+0.8) +4.2%
+  trips_led             living-doing       1.14   +0.18 ± 0.08 (+2.2) +16.0%
+  trips_led             steady-doing      12.54   +1.58 ± 0.54 (+2.9) +12.6%
+  trips_led             all worlds         6.86   +0.68 ± 0.24 (+2.9) +10.0%
+  wants_met             changing-doing    26.50   +1.87 ± 0.39 (+4.8) +7.0%
+  wants_met             living-doing       5.73   +0.61 ± 0.11 (+5.5) +10.6%
+  wants_met             steady-doing      30.49   +2.49 ± 0.39 (+6.4) +8.2%
+  wants_met             all worlds        20.91   +1.65 ± 0.20 (+8.3) +7.9%
+  newcomers             changing-doing     2.52   +0.31 ± 0.12 (+2.5) +12.1%
+  newcomers             living-doing       0.58   -0.01 ± 0.07 (-0.1) -1.8%
+  newcomers             all worlds         1.55   +0.15 ± 0.07 (+2.1) +9.5%
+  health_lost           changing-doing    81.25   +6.91 ± 3.08 (+2.2) +8.5%
+  health_lost           living-doing      73.41  +11.89 ± 3.45 (+3.4) +16.2%
+  health_lost           steady-doing      80.94   +7.90 ± 3.05 (+2.6) +9.8%
+  health_lost           all worlds        78.53   +8.90 ± 2.11 (+4.2) +11.3%
+  deaths                changing-doing     0.08   +0.01 ± 0.02 (+0.5) +9.4%
+  deaths                living-doing       0.06   +0.02 ± 0.01 (+2.7) +36.5%
+  deaths                steady-doing       0.08   +0.01 ± 0.01 (+0.7) +10.6%
+  deaths                all worlds         0.08   +0.01 ± 0.01 (+1.8) +17.4%
+  ways_of_doing_in_100  changing-doing    27.48   +2.85 ± 0.92 (+3.1) +10.4%
+  ways_of_doing_in_100  living-doing      26.80   +0.82 ± 0.97 (+0.8) +3.1%
+  ways_of_doing_in_100  steady-doing      28.43   +0.73 ± 1.04 (+0.7) +2.6%
+  ways_of_doing_in_100  all worlds        27.57   +1.47 ± 0.53 (+2.8) +5.3%
+  new_ways_of_doing     changing-doing     9.94   +0.60 ± 0.37 (+1.6) +6.0%
+  new_ways_of_doing     living-doing      10.05   +0.11 ± 0.42 (+0.3) +1.1%
+  new_ways_of_doing     steady-doing       9.76   +0.41 ± 0.36 (+1.1) +4.2%
+  new_ways_of_doing     all worlds         9.91   +0.37 ± 0.22 (+1.7) +3.8%
+  new_shapes            changing-doing    99.00   +8.15 ± 4.26 (+1.9) +8.2%
+  new_shapes            living-doing      85.12   +3.83 ± 3.61 (+1.1) +4.5%
+  new_shapes            steady-doing     115.01  +10.96 ± 6.25 (+1.8) +9.5%
+  new_shapes            all worlds        99.71   +7.65 ± 3.36 (+2.3) +7.7%
+  abilities_that_do     changing-doing    17.98   +1.84 ± 0.79 (+2.3) +10.2%
+  abilities_that_do     living-doing      14.34   +2.01 ± 0.79 (+2.5) +14.0%
+  abilities_that_do     steady-doing      21.54   +2.98 ± 1.02 (+2.9) +13.9%
+  abilities_that_do     all worlds        17.95   +2.28 ± 0.56 (+4.0) +12.7%
+
+COME UPON ALONE, the plugin less redrawn abilities (seeds 2701 to 2712; redrawn from the run)
+  changing-doing as it is            -4.59 ± 0.50 (-9.2) -19.4%
+  changing-doing no unasked views    -2.49 ± 0.21 (-12.0) -10.5%
+  living-doing   as it is            -0.85 ± 0.15 (-5.5) -16.1%
+  living-doing   no unasked views    -0.21 ± 0.06 (-3.4) -3.9%
+  steady-doing   as it is            -5.53 ± 0.32 (-17.1) -23.4%
+  steady-doing   no unasked views    -4.52 ± 0.40 (-11.2) -19.1%
+WANTS MET, the plugin less redrawn abilities, the same
+  changing-doing as it is            +1.91 ± 0.75 (+2.6)
+  changing-doing no unasked views    +4.52 ± 0.33 (+13.7)
+  living-doing   as it is            +0.13 ± 0.21 (+0.6)
+  living-doing   no unasked views    +0.88 ± 0.13 (+6.9)
+  steady-doing   as it is            +6.92 ± 0.58 (+11.9)
+  steady-doing   no unasked views    +8.90 ± 0.68 (+13.0)
+
+EACH HUNDREDTH OF THE TIME IN UNASKED VIEWS goes with this much come upon alone (percent of the mean), seeds 2701 to 2712, both states, at the same trips led
+  changing-doing -1.07 ± 0.05 percent
+  living-doing   -1.14 ± 0.07 percent
+  steady-doing   -0.95 ± 0.08 percent

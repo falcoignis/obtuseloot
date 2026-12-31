@@ -21,8 +21,13 @@ have the new rule taken out again; its price is told below.
 - **A failed row:** row 4 in the living world, with the aids: on twelve seeds wants met are not shown to be more than with
   random parents or redrawn abilities. The same without the rule. Items lead to 0.97 more wants than redrawn abilities, and
   their holders come upon 0.85 fewer alone, 16 percent. **That loss has grown from run to run** (2 to 4 percent up to the
-  fifteenth, 7 to 8 up to the twentieth, 12 in the twenty-second), and the new rule adds to it. Unasked views are the likely
-  cause, not measured for this state. Over all 72 seeds more wants are met than with random parents (+0.50 ± 0.07).
+  fifteenth, 7 to 8 up to the twentieth, 12 in the twenty-second), and the new rule adds to it. Over all 72
+  seeds more wants are met than with random parents (+0.50 ± 0.07).
+- **Its cause, by a look at the same seeds: views nobody asked for.** The plugin's holders spend 12, 13 and 8 percent of their
+  time (changing, living, steady) looking on from elsewhere, those with redrawn abilities 0.2. Where such views never begin,
+  the loss in the living world is 4 percent and not 16, wants met are 0.88 ± 0.13 more than with redrawn abilities, and trips
+  led go up by 10 percent over all worlds. Health lost goes up by 11 percent: nothing strikes a spectator, so **a part of the
+  plugin's safety is time in which its holders are not in the game.** The test world's players never sneak out of a view.
 - **Against the kit** ahead, not behind, ahead (changing, living, steady). The lead over random parents in the living world is
   shown in both runs (+0.31 and +0.35 newcomers served, each about ten errors).
 - **The idle acts are not made cheaper.** The condition of the twenty-first run is not met, so no act is added until something
@@ -33,8 +38,9 @@ have the new rule taken out again; its price is told below.
   storage checks had compared no reproductive evidence over a restart since 2026-12-22, and now do.
 - **State:** the plugin code is that of `a2c9609`: quick tier 1,356 tests, 5 skipped as before, no failure. The slow tier and the
   whole server kit on it are still to be entered here before this is merged.
-- **Next:** what keeps holders from coming upon things alone, measured on development seeds. What makes an even draw dearer
-  with every act added is still open too.
+- **Next:** that a view earns nothing for keeping its holder out of the game, and what it takes from them, has to enter what
+  is selected for. Whether sneaking out of one counts against it is asked of the owner. What makes an even draw dearer with
+  every act added is still open too.
 
 ## 2026-12-30: the twenty-first registered evolution run: the lead over random parents is there, but the acts nobody gains by cost evolution something in all four named measures; no act is added
 

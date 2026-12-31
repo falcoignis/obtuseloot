@@ -5362,10 +5362,9 @@ more are led to (6.5 and 12.5), and some of those the holder would probably have
 **The rule adds to it.** Over all worlds and 72 seeds it leads to 1.12 more wants and lets holders come upon 0.75 ± 0.09 fewer
 alone; that is why wants met are not shown. In the living world the second is 0.14 ± 0.06.
 
-*What takes it* is not known for this state. On development seeds, after the seventeenth run, **views that begin unasked,** in
-which a holder looks on from elsewhere and does not walk, went with the larger part of such a loss ("Where the small lead in
-the living world comes from"); that they were its cause in the registered runs was called likely and not shown. Views are
-worn more with the rule (106 for each run against 78). That is looked at next, on development seeds.
+*What takes it:* mostly **views that begin unasked,** in which a holder looks on from elsewhere and does not walk. They had been
+suspected since the seventeenth run. A look at these same seeds, made after this run and told below ("What holders come upon
+alone"), finds 13 percent of the holders' time in them; without them the loss is 4 percent and not 16.
 
 *How much twelve seeds can say.* Random parents ran on all 72 seeds, and against them the plugin does meet more wants, +0.50 ±
 0.07, seven errors; twelve seeds would miss a lead of that size one time in five. Redrawn abilities ran on the twelve only,
@@ -5387,8 +5386,8 @@ Ways of doing lower by 0.3 to 2.3: it is 2.5, and a tenth or more, which I had g
 A row failing in the living world, but row 3, not row 4. The rest came as written.
 
 **What follows.** The rule goes to `main` with the corrections that were found on the way. The owner is told the price and can
-have it taken out again. The condition of the twenty-first run stays not met, so no act is added. Next is asked what keeps
-holders from coming upon things alone.
+have it taken out again. The condition of the twenty-first run stays not met, so no act is added. What keeps holders from
+coming upon things alone was looked at next.
 
 *Checked* by an independent reader, who counted everything again. The figures held but for one: the first version put the wants
 met alone at 5.1 instead of 4.4 and called the failed row a likely unlucky draw. It also left the long run out.
@@ -5407,3 +5406,44 @@ redrawn abilities. Views that begin unasked are suspected. **A look at seeds tha
 
 **I expect** 6 to 14 percent of the plugin's time to go to unasked views, about 1 of redrawn abilities', more with the rule than
 without. Without such views about half of the loss gone, and health lost a little up.
+
+**What came of it** (run 52926041614 on GitHub's machines, made as written by `37ec532`; 180 jobs, all ended cleanly; the 72 counted
+jobs gave every row of the run again to the last digit; `reading.txt` in
+`docs/data/open-ended-evolution/look-2026-12-31-what-holders-come-upon-alone/`).
+
+**Views nobody asked for take an eighth of the time of the plugin's holders in two of the three worlds.** Last third, seeds 2701
+to 2712, with the rule, percent of all turns, with the lowest and the highest seed:
+
+| | the plugin | random parents | redrawn abilities |
+|---|---|---|---|
+| changing | 12.2 (3.7 to 37.3) | 4.2 | 0.2 |
+| living | 13.1 (1.7 to 36.7) | 2.5 | 0.1 |
+| steady | 7.5 (2.9 to 19.8) | 5.4 | 0.2 |
+
+After the seventeenth run it was 6 to 7 with 51 acts. That there are more with the rule than without is not shown (+5.2 ± 3.5, +4.6 ± 2.0
+and -2.2 ± 2.1 points). Walking to what an item led to takes 0.3 to 4 percent, everything else hardly anything.
+
+**They are the larger part of what is lost in the living world.** The plugin where such views never begin, less the plugin as it
+is, seeds 2701 to 2736:
+
+| | changing | living | steady | all worlds |
+|---|---|---|---|---|
+| come upon alone | +1.58 ± 0.28 | +0.43 ± 0.06 | +0.90 ± 0.27 | +0.97 ± 0.15, 7 percent more |
+| trips led | +0.29 ± 0.37 | +0.18 ± 0.08 | +1.58 ± 0.54 | +0.68 ± 0.24, 10 percent more |
+| wants met | +1.87 ± 0.39 | +0.61 ± 0.11 | +2.49 ± 0.39 | +1.65 ± 0.20, 8 percent more |
+| health lost | +6.9 ± 3.1 | +11.9 ± 3.5 | +7.9 ± 3.1 | **+8.9 ± 2.1, 11 percent more** |
+| ways of doing among 100 | +2.9 ± 0.9 | +0.8 ± 1.0 | +0.7 ± 1.0 | +1.5 ± 0.5, 5 percent more |
+
+In the living world the loss against redrawn abilities falls from 16 percent to 4, and wants met, on which row 4 failed, stand at
++0.88 ± 0.13 more than theirs instead of +0.13 ± 0.21. In the changing world about half of the loss goes, in the steady one a
+fifth; the rest there is not explained by views.
+
+**And they are a part of the plugin's safety.** Without them its holders lose 11 percent more health. Nothing strikes somebody who
+looks on from elsewhere. So a part of what the plugin is ahead of the kit in safety (28 to 37 percent less health lost) is
+time in which its holders are not in the game. That speaks against the plugin, and no registered run so far has taken it into
+account.
+
+**What this does and does not say.** It is a look at used seeds, and the most that could be won: a remedy would keep some of the
+views. The players of the test world never sneak out of a view, as real ones can, so on a server it should be less; how much
+less nobody has measured. What I had expected held for the time spent; the loss that goes is three quarters in the living
+world and not half, and health lost goes up more than a little.
