@@ -2970,7 +2970,8 @@ async function play() {
   });
   await scenario('r25-parts', async () => {
     const proven = async item => Object.values((await request('proven', { item })).notes.proven);
-    await place(14.5, 60.5); await poppy(); await request('case', { role: 'r25-led' }); await place(14.5, 60.5); await feat('leader', 'on_world_scan tell holder.time + holder/near:poppy[]:8.where'); await sleep(400);
+    // Corrected 2026-12-31 after its first run (README): the poppy was set and then cleared away again by the clean slate, so there was none to be led to.
+    await request('case', { role: 'r25-led' }); await place(14.5, 60.5); await poppy(); await feat('leader', 'on_world_scan tell holder.time + holder/near:poppy[]:8.where'); await sleep(400);
     const got = await crossing(), before = await proven('leader'); await A.dig(19, 64, 3); const led = await proven('leader');
     expect('R25-1:of-what-was-told-the-part-that-led-there-was-of-use', got.top.length === 1 && got.top[0].includes('poppy') && before.length === 0 && JSON.stringify(led) === '[[1]]', { got, before, led });
     await request('case', { role: 'r25-clicked' }); await place(.5, 30.5); const cow = await cowAt(); await feat('lifter', 'on_entity_inspect tell holder.time + target.do-toss-up-3'); await sleep(900);

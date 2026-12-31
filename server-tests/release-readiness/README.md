@@ -3402,6 +3402,9 @@ an evolved ability was of use, and to know it after a restart.
   The probe now puts the uses on record as the plugin does once they count, and fails when nothing is.
 - R25-1. An ability that tells the time of day and where a poppy is leads its holder to the poppy. Before they pick it the
   ability is known for nothing; afterwards for its second part alone.
+  - *Corrected 2026-12-31 after its first run,* which failed: the script set the poppy and then called for the clean slate,
+    which takes everything off the platform. The item told the time and rightly no poppy. The clean slate comes first now.
+    What is expected is as it was.
 - R25-2. An ability that tells the time of day and tosses what is clicked is known for its second part alone once a cow was
   clicked, and for nothing before.
 - R25-3. After the restart the ability of R25-2 is still known for that part and no other. (Only where R25-2 was run.)
