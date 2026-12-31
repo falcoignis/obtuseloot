@@ -552,6 +552,8 @@ final class ModeledWorld implements AutoCloseable {
         // For finding out what the trials cost: with this, nothing done unasked is tried or selected for.
         if (Boolean.getBoolean("obtuseloot.withoutTrials")) ecosystem.passOneIn(0);
         if (terms.doing != null) ecosystem.standings(id -> { var player = byId.get(id); return player == null || player.away > 0 ? null : new Fortunes.Standing(player.health, 0, 0, 0); });
+        // As a server has it since 2026-12-31: while their eyes are elsewhere, no time passes for what is watched.
+        if (terms.doing != null) ecosystem.elsewhere(id -> { var player = byId.get(id); return player != null && ecosystem.pool().gameTick() < player.viewUntil; });
         founding = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
                 () -> "artifact:" + UUID.nameUUIDFromBytes(("founder" + everyone.size()).getBytes()));
         names = new ArrayList<>(Arrays.stream(org.bukkit.Material.values()).map(Enum::name).filter(name -> !name.startsWith("LEGACY_"))

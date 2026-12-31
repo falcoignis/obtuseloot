@@ -137,7 +137,7 @@ class LocalEcosystemHealthTest {
                 item.getGenomeRevision(), item.getLatentLineage(), 1, 0);
         var empty = new LocalInheritancePool.LocalEvidence(candidate,
                 Map.of("idle", new obtuseloot.evolution.MechanicUtilitySignal("idle", 0, 0, 0, 0, 0, 0, 0, 0, 0)),
-                Map.of("idle", new LocalInheritancePool.PerformanceSummary(0, 0, 0)), Map.of());
+                Map.of("idle", new LocalInheritancePool.PerformanceSummary(0, 0, 0)), Map.of(), 1);
         var activity = LocalEcosystemHealth.capture(1, 1, 1, List.of(empty), List.of(), List.of(), key -> item).activities().get("idle");
         assertNull(activity.meanUtility()); assertNull(activity.meanBenefit()); assertNull(activity.meanRecoveryTicks());
         assertEquals(0, activity.performanceSamples());

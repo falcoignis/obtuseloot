@@ -33,6 +33,13 @@ public final class FortuneListener implements Listener {
                 picked.getOrDefault(id, 0L));
     }
 
+    /** Whether the player looks on as a spectator, by an item or in any other way: nothing strikes them and they do nothing. */
+    public boolean elsewhere(UUID id) {
+        var plugin = ObtuseLoot.get();
+        Player player = plugin == null ? null : plugin.getServer().getPlayer(id);
+        return player != null && player.getGameMode() == org.bukkit.GameMode.SPECTATOR;
+    }
+
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onPickup(EntityPickupItemEvent event) {
         if (event.getEntity() instanceof Player player) picked.merge(player.getUniqueId(), (long) event.getItem().getItemStack().getAmount(), Long::sum);

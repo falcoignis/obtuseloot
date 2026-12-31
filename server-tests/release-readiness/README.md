@@ -3419,3 +3419,12 @@ plugin (`22b65cb`) they passed on files and on SQLite, R25-1 on files only after
 poppy and then called for the clean slate, which takes everything off the platform). The rule was taken out again because
 it costs too much variety (`docs/open-ended-evolution.md`, the twenty-second registered run), and with it went what these
 checks looked at.
+
+## Round 26: crouching out of a view nobody asked for (2026-12-31)
+
+The owner decided that this counts against the ability that began the view. Written before its first run; run first as a
+control on a build without it, where it must fail.
+
+- R26-1. At a crouch an item tells where a poppy is and shows it from there for four seconds. The first view is looked
+  through to its end and the poppy is picked: the ability is on record as being in use there. The second view is crouched
+  out of: the holder is back in the game, and the ability, refused as often as it was of use, is no longer on record.

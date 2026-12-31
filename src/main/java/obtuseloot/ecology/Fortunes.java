@@ -44,6 +44,11 @@ import java.util.random.RandomGenerator;
  * one of two helps, both show it for as long as they are done together, and the other stops showing it once it is
  * also done alone.
  *
+ * <p>The five seconds are five seconds in the game. A holder whose eyes are elsewhere is a spectator: nothing strikes
+ * them, and they do nothing. Until 2026-12-31 that time counted like any other, so every view that began unasked was
+ * shown to spare health, and items were made parents for having taken their holders out of the game. Now the clock
+ * stands still for as long as they are away, and what changes meanwhile counts neither for the deed nor against it.
+ *
  * <p>Nothing here knows what any deed does, and none is given a worth by hand. A leap that saves nobody from anything
  * shows no difference, however often it is made; one that keeps its holder out of the next blow does.
  */
@@ -83,6 +88,10 @@ public final class Fortunes {
         double of(Measure measure) {
             return switch (measure) { case HEALTH -> health; case FOOD -> food; case EXPERIENCE -> experience; case THINGS -> things; };
         }
+        /** The same, had all that changed between the two others been so before. */
+        Standing moved(Standing from, Standing to) {
+            return new Standing(health + to.health - from.health, food + to.food - from.food, experience + to.experience - from.experience, things + to.things - from.things);
+        }
     }
 
     /**
@@ -115,7 +124,9 @@ public final class Fortunes {
     public record Tried(String deed, Measure measure, double better, int answered, int passed, double worth) { }
 
     private static final class Open {
-        final AbilityTrigger occasion; final String kind; final long tick; final Standing before;
+        final AbilityTrigger occasion; final String kind; final long tick; Standing before;
+        /** For how many ticks since the holder was not in the game. */
+        long away;
         /** For each deed that came up, whether chance let it pass this time; drawn once for the occasion. */
         final Map<String, Boolean> passes = new LinkedHashMap<>();
         /** The deeds that were in fact done, and what each ability was told. */
@@ -176,6 +187,9 @@ public final class Fortunes {
     }
 
     private final Map<UUID, Deque<Open>> open = new HashMap<>();
+    /** Holders with something being watched who are not in the game just now: since when, and how they stood then. */
+    private record Absence(long tick, Standing stood) { }
+    private final Map<UUID, Absence> absent = new HashMap<>();
     private final Map<String, Usual> usual = new HashMap<>();
     private final Map<String, Tally> tried = new TreeMap<>();
 
@@ -252,15 +266,28 @@ public final class Fortunes {
 
     /**
      * Closes the occasions whose five seconds are over. {@code standing} says how a holder stands now, or null when
-     * they are gone, and then nothing is learned from that occasion.
+     * they are gone, and then nothing is learned from that occasion. {@code elsewhere} says whether a holder is a
+     * spectator now; to be told in every tick, so that the time they are is left out.
      */
-    public void settle(long tick, Function<UUID, Standing> standing) {
+    public void settle(long tick, Function<UUID, Standing> standing) { settle(tick, standing, holder -> false); }
+    public void settle(long tick, Function<UUID, Standing> standing, java.util.function.Predicate<UUID> elsewhere) {
         if (open.isEmpty()) return;
         for (var holders = open.entrySet().iterator(); holders.hasNext(); ) {
             var holder = holders.next();
             var watched = holder.getValue();
             Standing now = null; boolean asked = false;
-            while (!watched.isEmpty() && watched.peekFirst().tick + WINDOW_TICKS <= tick) {
+            if (elsewhere.test(holder.getKey())) {
+                if (!absent.containsKey(holder.getKey()) && standing != null) absent.put(holder.getKey(), new Absence(tick, standing.apply(holder.getKey())));
+                continue;
+            }
+            var absence = absent.remove(holder.getKey());
+            if (absence != null) {
+                now = standing.apply(holder.getKey()); asked = true;
+                // Gone without a word: nothing is known of how it went.
+                if (now == null || absence.stood == null) { holders.remove(); continue; }
+                for (var entry : watched) { entry.away += tick - absence.tick; entry.before = entry.before.moved(absence.stood, now); }
+            }
+            while (!watched.isEmpty() && watched.peekFirst().tick + watched.peekFirst().away + WINDOW_TICKS <= tick) {
                 if (!asked) { now = standing == null ? null : standing.apply(holder.getKey()); asked = true; }
                 close(watched.removeFirst(), now);
             }
@@ -271,11 +298,12 @@ public final class Fortunes {
     /** The holder died: every occasion of theirs that is still watched ended with no health left. */
     public void died(UUID holder) {
         var watched = open.remove(holder);
+        absent.remove(holder);
         if (watched != null) for (var entry : watched) close(entry, new Standing(0, entry.before.food, entry.before.experience, entry.before.things));
     }
 
     /** The holder left; what was still watched is not learned from. */
-    public void forget(UUID holder) { open.remove(holder); }
+    public void forget(UUID holder) { open.remove(holder); absent.remove(holder); }
 
     private void close(Open entry, Standing after) {
         if (after == null) return;

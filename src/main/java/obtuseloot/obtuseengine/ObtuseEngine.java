@@ -36,6 +36,7 @@ public class ObtuseEngine {
         Bukkit.getPluginManager().registerEvents(fortunes, plugin);
         if (plugin instanceof ObtuseLoot main && main.getLocalEcosystem() != null) {
             main.getLocalEcosystem().standings(fortunes::standing);
+            main.getLocalEcosystem().elsewhere(fortunes::elsewhere);
             main.getLocalEcosystem().passOneIn(plugin.getConfig().getInt("ecology.unasked-pass-one-in", 10));
         }
         Bukkit.getPluginManager().registerEvents(new LootInsertionListener(), plugin);
