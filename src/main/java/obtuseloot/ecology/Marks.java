@@ -39,8 +39,8 @@ public final class Marks {
     private final LinkedHashMap<String, Mark> all = new LinkedHashMap<>();
     private final Map<String, LinkedHashMap<String, Mark>> byKind = new HashMap<>();
     private boolean changed;
-    /** Who had left the marks that newer ones have taken the place of in this tick. */
-    private final Map<String, Maker> before = new HashMap<>();
+    /** Who had left the marks that others have taken the place of in this tick, the earliest first. */
+    private final Map<String, List<Maker>> before = new HashMap<>();
 
     /** Creatures walk away and air is nothing to find, so only other blocks can bear a mark. */
     public static boolean canBear(Thing thing) { return thing.id().startsWith("block:") && !thing.kind().endsWith("air"); }
@@ -48,7 +48,7 @@ public final class Marks {
     public void leave(UUID world, Thing thing, Maker maker) {
         if (!canBear(thing)) return;
         var older = all.get(thing.id());
-        if (older != null) before.putIfAbsent(thing.id(), older.maker());
+        if (older != null) before.computeIfAbsent(thing.id(), ignored -> new ArrayList<>(1)).add(older.maker());
         remove(thing.id());
         var mark = new Mark(world, thing, maker);
         var marks = byKind.computeIfAbsent(thing.kind(), ignored -> new LinkedHashMap<>());
@@ -62,12 +62,18 @@ public final class Marks {
     /** The mark on that block, or null. */
     public Mark on(String block) { return all.get(block); }
     /**
-     * Who left the mark that a sense of this tick has found on that block, or null. An ability that looks for marks and
-     * leaves one on the same thing has put its own in the place of the one it read by the time its report is noted.
+     * Who left the mark that this ability of this item has found on that block in this tick, or null. One that looks for
+     * marks and leaves one on the same thing has put its own in the place of the one it read by the time its report is noted,
+     * and another ability of the same item may have put one in the place of that.
      */
-    Maker read(String block) {
+    Maker read(String block, String item, String ability) {
         var mark = all.get(block);
-        return before.containsKey(block) ? before.get(block) : mark == null ? null : mark.maker();
+        if (mark == null) return null;
+        var makers = new ArrayList<>(before.getOrDefault(block, List.of()));
+        makers.add(mark.maker());
+        for (int own = makers.size() - 1; own > 0; own--)
+            if (makers.get(own).item().equals(item) && makers.get(own).ability().equals(ability)) return makers.get(own - 1);
+        return mark.maker();
     }
     /** The tick is over: what was found in it is noted. */
     void settled() { if (!before.isEmpty()) before.clear(); }

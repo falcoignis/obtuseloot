@@ -114,8 +114,9 @@ public final class LocalInheritancePool {
     }
 
     /**
-     * The abilities that were of measured use around there within the window, by the item that has them: of the items a
-     * parent may be drawn from, and of what they did in the kind of place that decides about that ({@link #competitiveEvidence}).
+     * The abilities that were of measured use around there within the window, by the item that has them. It goes by reach,
+     * window, present genes and the nearest kind of place, as {@link #competitiveEvidence} does for parents, and not by
+     * what the holder deals with, which decides among those who the parent is.
      */
     public Map<ParentCandidate, Set<String>> inUse(WorldPosition origin, int radiusChunks, long windowTicks, java.util.function.Predicate<ParentCandidate> currentGenome) {
         var found = new LinkedHashMap<ParentCandidate, Set<String>>();

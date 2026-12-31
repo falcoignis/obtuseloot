@@ -171,7 +171,10 @@ final class ModeledWorld implements AutoCloseable {
     /** For looking at: how often, at a look every 300 turns, an ability counted for how occasions went, by what it does. */
     final SortedMap<String, Integer> countedWays = new TreeMap<>();
     /** Health lost and deaths, by turn: for telling whether what items do unasked spares their holders anything. */
-    /** Looked at every 300 turns: the share of worn items with an ability that does, unasked, something shown to help just then. */
+    /**
+     * Looked at every 300 turns: the share of worn items with an ability of which all it can do unasked, taken together, is
+     * shown to help just then. By what it can do and not by what it did, as in every registered run.
+     */
     record Carried(int turn, double share) { }
     final List<Carried> carried = new ArrayList<>();
     private double carriedNow() {
@@ -359,8 +362,27 @@ final class ModeledWorld implements AutoCloseable {
     final List<Credit> replants = new ArrayList<>();
     /** What a base ability did when its holder used it on purpose, and what a sense did with a borrowed one. */
     final List<Credit> deeds = new ArrayList<>(), borrowed = new ArrayList<>();
-    /** Per 500 turns, the share of births without a parent in the selection this neutral world is compared with. */
-    private final double[] founders;
+    /**
+     * What a world with random parents is given of the selection it is compared with, per 500 turns: the share of births
+     * without a parent, and how many evolved abilities of others were in the draw when a birth drew an ability. Little is
+     * of use where parents are random, so by its own count it would copy others' abilities a tenth as often, and what
+     * copying alone does would be taken for what choosing by use does.
+     */
+    record Given(double[] founders, double[] nearby) { static final Given NOTHING = new Given(new double[0], new double[0]); }
+    private final Given given;
+    private final SortedMap<Integer, int[]> inTheDraw = new TreeMap<>();
+    /** The mean of how many were in the draw in those 500 turns; where nothing was drawn, as in those before. */
+    private double[] nearbyByTime() {
+        double[] mean = new double[turn / 500 + 1];
+        for (int i = 0; i < mean.length; i++) { var seen = inTheDraw.get(i); mean[i] = seen != null ? (double) seen[0] / seen[1] : i == 0 ? 0 : mean[i - 1]; }
+        return mean;
+    }
+    Given given() { return new Given(foundersByTime(), nearbyByTime()); }
+    private List<obtuseloot.abilities.StoredAbilities.Entry> drawn(List<obtuseloot.abilities.StoredAbilities.Entry> nearby) {
+        var seen = inTheDraw.computeIfAbsent(turn / 500, ignored -> new int[2]);
+        seen[0] += (int) nearby.stream().filter(obtuseloot.abilities.StoredAbilities.Entry::evolved).count(); seen[1]++;
+        return nearby;
+    }
     /** The programs of the senses that existed, by ability id, and how many parts each has. */
     final Map<String, String> programs = new HashMap<>();
     final Map<String, Integer> sizes = new HashMap<>();
@@ -494,9 +516,9 @@ final class ModeledWorld implements AutoCloseable {
     int population() { return players.size() * SLOTS.size(); }
     int players() { return players.size(); }
 
-    ModeledWorld(Terms terms, Heredity heredity) { this(terms, heredity, new double[0]); }
-    ModeledWorld(Terms terms, Heredity heredity, double[] founders) {
-        this.terms = terms; this.heredity = heredity; this.founders = founders;
+    ModeledWorld(Terms terms, Heredity heredity) { this(terms, heredity, Given.NOTHING); }
+    ModeledWorld(Terms terms, Heredity heredity, Given given) {
+        this.terms = terms; this.heredity = heredity; this.given = given;
         // A world without deeds brings about five occasions, and an ability that answered a blow or a shot would never be set
         // off there, so no item is born with one. A world with deeds brings about every occasion but being worn, as a server does.
         catalog = terms.doing != null ? new AbilityRegistry().implementedOnly() : new AbilityRegistry().withoutVerbs().implementedOnly().answering(List.of(AbilityTrigger.ON_WORLD_SCAN,
@@ -508,7 +530,9 @@ final class ModeledWorld implements AutoCloseable {
         random = new Random(terms.seed); terrain = new Random(terms.seed ^ 0x5445525241494EL);
         var identities = new Random(terms.seed ^ 0x4944454E54495459L);
         ecosystem = new LocalEcosystem(store, artifacts, new LocalInheritancePool(), catalog,
-                () -> "artifact:" + new UUID(identities.nextLong(), identities.nextLong()));
+                () -> "artifact:" + new UUID(identities.nextLong(), identities.nextLong())) {
+            @Override List<obtuseloot.abilities.StoredAbilities.Entry> inUse(WorldPosition origin, Map<String, Artifact> resolved) { return drawn(super.inUse(origin, resolved)); }
+        };
         // Only health is counted here: nothing an item does in this world changes food, experience or what is picked up.
         // For finding out what the starting abilities of round 7 cost: with this, a new ability is never drawn from them.
         if (Boolean.getBoolean("obtuseloot.withoutNamedStarters")) try {
@@ -571,7 +595,8 @@ final class ModeledWorld implements AutoCloseable {
         }
     }
     /** The share of births without a parent, per 500 turns. */
-    double[] foundersByTime() {
+    private double at(double[] byTime) { return byTime[Math.min(byTime.length - 1, turn / 500)]; }
+    private double[] foundersByTime() {
         double[] all = new double[turn / 500 + 1], without = new double[all.length];
         for (var birth : births) if (birth.turn > 0) { all[birth.turn / 500]++; if (birth.parent < 0) without[birth.turn / 500]++; }
         for (int i = 0; i < all.length; i++) without[i] /= Math.max(1, all[i]);
@@ -606,7 +631,7 @@ final class ModeledWorld implements AutoCloseable {
     private void equip(Player player, int slot) {
         var here = player.site.position(player.x, player.z);
         var from = heredity == Heredity.KIT && KIT_EVENLY && everyone.size() >= population() ? evenly(player) : heredity != Heredity.NEUTRAL ? ecosystem
-                : everyone.size() < population() || random.nextDouble() < founders[Math.min(founders.length - 1, turn / 500)] ? founding : evenly(player);
+                : everyone.size() < population() || random.nextDouble() < at(given.founders()) ? founding : evenly(player);
         var item = from.createEquipment(player.id, kind(player, slot), here, random);
         int parent = item.getParentStorageKey() == null ? -1 : numbers.get(item.getParentStorageKey());
         if (heredity == Heredity.REDRAWN) item.setAbilities(null);
@@ -701,14 +726,14 @@ final class ModeledWorld implements AutoCloseable {
             pool.record(observation(item, any, player.site.position(player.x, player.z), AbilityOutcomeType.CROP_REPLANT, 1, List.of(), 0, false), 1);
         }
         return new LocalEcosystem(store, artifacts, pool, catalog, () -> "artifact:" + UUID.nameUUIDFromBytes(("neutral" + everyone.size()).getBytes())) {
-            /** As many abilities of others are in the draw as were of use here, and which ones is drawn evenly from all that were worn here, of use or not. */
+            /** As many abilities of others are in the draw as in the selection's at that time, and which ones is drawn evenly from all that were worn here, of use or not. */
             @Override java.util.List<obtuseloot.abilities.StoredAbilities.Entry> inUse(WorldPosition origin, Map<String, Artifact> resolved) {
-                long many = ecosystem.inUse(origin, new HashMap<>()).stream().filter(entry -> entry.sense() != null).count();
+                long many = given.nearby().length == 0 ? 0 : (long) (at(given.nearby()) + random.nextDouble());
                 var all = new java.util.LinkedHashMap<String, obtuseloot.abilities.StoredAbilities.Entry>();
                 for (var worn : candidates) for (var entry : everyone.get(worn[0]).getAbilities().entries()) if (entry.sense() != null) all.putIfAbsent(entry.id(), entry);
                 var lot = new ArrayList<>(all.values());
                 java.util.Collections.shuffle(lot, random);
-                return lot.stream().limit(many).toList();
+                return drawn(lot.stream().limit(many).toList());
             }
         };
     }
@@ -1359,8 +1384,8 @@ final class ModeledWorld implements AutoCloseable {
         return true;
     }
     /**
-     * For tests: what a birth from an evenly drawn parent has in the draw of what others wear. How many of them were of use
-     * here, over so many draws, against how many would be if chance alone put them there: the first by the second is about 1.
+     * For tests: what a birth from an evenly drawn parent has in the draw of what others wear, as many as this world was
+     * given. How many of them were of use here, over so many draws, against how many would be if chance alone put them there: the first by the second is about 1.
      */
     double evenDrawsLeanTowardUse(int draws) {
         double seen = 0, expected = 0;
@@ -1371,7 +1396,7 @@ final class ModeledWorld implements AutoCloseable {
             var lot = evenly(player).inUse(here, new HashMap<>());
             var worn = new HashSet<String>();
             for (var item : used.get(player.site.index)) for (var entry : everyone.get(item[0]).getAbilities().entries()) if (entry.sense() != null) worn.add(entry.id());
-            if (lot.size() != Math.min(use.size(), worn.size())) throw new IllegalStateException(lot.size() + " in the draw where " + use.size() + " were of use");
+            if (Math.abs(lot.size() - Math.min(at(given.nearby()), worn.size())) >= 1) throw new IllegalStateException(lot.size() + " in the draw and not " + at(given.nearby()) + " of " + worn.size());
             seen += lot.stream().filter(entry -> use.contains(entry.id())).count();
             expected += lot.size() * (double) use.stream().filter(worn::contains).count() / Math.max(1, worn.size());
         }

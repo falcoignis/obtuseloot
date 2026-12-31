@@ -85,6 +85,11 @@ public class LocalEcosystem {
         });
         return java.util.List.copyOf(entries.values());
     }
+    /** Looked up when it is first asked for, and once for a birth however many abilities that draws. */
+    private static <T> Supplier<T> once(Supplier<T> source) {
+        var found = new java.util.ArrayList<T>(1);
+        return () -> { if (found.isEmpty()) found.add(source.get()); return found.getFirst(); };
+    }
     private boolean isCurrent(LocalInheritancePool.ParentCandidate candidate, java.util.Map<String, Artifact> resolved) {
         Artifact item;
         try {
@@ -166,7 +171,7 @@ public class LocalEcosystem {
     public void observe(AbilityOutcomeObservation report, String asked) {
         var makers = new java.util.HashMap<String, Marks.Maker>();
         for (String subject : report.result().subjects()) if (subject.startsWith(Thing.MARKED)) {
-            var maker = marks.read(subject.substring(Thing.MARKED.length()));
+            var maker = marks.read(subject.substring(Thing.MARKED.length()), report.context().artifact().getArtifactStorageKey(), report.definition().id());
             if (maker != null) makers.put(subject, maker);
         }
         followThrough.told(report, asked, pool.gameTick(), makers);
@@ -263,7 +268,7 @@ public class LocalEcosystem {
             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
             child.setGenome(mutation.mutate(inherited, 2));
             child.setAbilities(abilities.inherit(parent, child, pool.proven(selected.storageKey(), new obtuseloot.abilities.genome.GenomeRevision(selected.seed(), selected.genomeRevision()),
-                    settings.inheritanceOutcomeWindowTicks()), () -> inUse(origin, resolved), random));
+                    settings.inheritanceOutcomeWindowTicks()), once(() -> inUse(origin, resolved)), random));
             parent.getExperience().forEach(child::addExperience);
             child.setLatentLineage(parent.getLatentLineage());
             child.setParentStorageKey(parent.getArtifactStorageKey());

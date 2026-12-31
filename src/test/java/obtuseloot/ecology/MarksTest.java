@@ -202,6 +202,30 @@ class MarksTest {
         assertEquals(List.of(leaver, reader), ecosystem.acted(MAKER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList());
     }
 
+    /** In one tick a helmet reads a mark and leaves its own, and the boots find that one: each is credited to whoever it read. */
+    @Test void whoReadsAMarkThatIsNewInThisTickThanksWhoeverLeftThatOne() {
+        leave(ORE);
+        ecosystem.advanceTick();
+        var third = item(new UUID(0, 9));
+        ecosystem.marks().leave(WORLD, ORE, maker(third));
+        ecosystem.observe(read(reader), (String) null);
+        ecosystem.advanceTick();
+        assertEquals(List.of(reader, third), ecosystem.acted(FINDER, ORE, false, HERE).stream().map(outcome -> outcome.context().artifact()).toList());
+    }
+
+    /** The abilities of one item are all done before the first of them is noted. */
+    @Test void whatTwoAbilitiesOfAnItemLeaveInARowIsToldApart() {
+        leave(ORE);
+        ecosystem.advanceTick();
+        Marks.Maker old = ecosystem.marks().on(ORE.id()).maker(), first = maker(reader), second = new Marks.Maker(first.item(), first.genome(), "perception.sense#00000002");
+        ecosystem.marks().leave(WORLD, ORE, first); ecosystem.marks().leave(WORLD, ORE, second);
+        assertEquals(old, ecosystem.marks().read(ORE.id(), first.item(), first.ability()), "the first read what was there before");
+        assertEquals(first, ecosystem.marks().read(ORE.id(), second.item(), second.ability()), "the second read the first's");
+        assertEquals(second, ecosystem.marks().read(ORE.id(), old.item(), old.ability()), "whoever left none in this tick reads the one that is there");
+        ecosystem.advanceTick();
+        assertEquals(second, ecosystem.marks().read(ORE.id(), second.item(), second.ability()), "a tick later its own");
+    }
+
     @Test void nobodyIsThankedWithoutBeingAsked() {
         leave(ORE);
         ecosystem.advanceTick();

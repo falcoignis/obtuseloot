@@ -226,8 +226,9 @@ and dated validation status; this is not proof of natural niche formation.
   there" is what it is for parents: the same reach, window and kind of place, and only items as they are now. They come
   as they are; what becomes of them is decided by use like anything else. The more is in use around a place, the
   smaller the share of base and starting abilities in such a draw. Founders, whom nobody's use precedes, and the ability an
-  awakening adds are drawn as before. In the experiment the arm with random parents has as many in the draw, taken by lot
-  from what is worn there; the hand-made kit has one ability and never draws a whole one, so this gives it nothing.
+  awakening adds are drawn as before. In the experiment the arm with random parents has as many in the draw as the
+  plugin had at that time, taken by lot from what is worn there; the hand-made kit has one ability and never draws a whole
+  one, so this gives it nothing.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
   input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by
   another, at any place; one that comes or takes another's place is as often fresh as it is a copy turned to something else

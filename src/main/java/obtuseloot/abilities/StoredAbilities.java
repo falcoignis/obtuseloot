@@ -22,7 +22,9 @@ public record StoredAbilities(String profileId, List<Entry> entries) {
             modifiers = List.copyOf(modifiers);
         }
         /** The inherited program of a sense, which is saved as its effect pattern; null for every other ability. */
-        public Sense sense() { return id.indexOf('#') < 0 ? null : Sense.parse(effectPattern); }
+        public Sense sense() { return evolved() ? Sense.parse(effectPattern) : null; }
+        /** Whether it is a sense, without reading its program. */
+        public boolean evolved() { return id.indexOf('#') >= 0; }
     }
 
     static Entry entry(AbilityTemplate template) {

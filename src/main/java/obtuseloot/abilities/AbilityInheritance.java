@@ -127,8 +127,8 @@ public final class AbilityInheritance {
         var starters = registry.templateById(SenseEffect.ID) == null ? java.util.stream.Stream.<StoredAbilities.Entry>of() : registry.starters().stream()
                 .filter(starter -> starter.fits(item)).map(starter -> sense(starter.sense()));
         var evolved = new java.util.LinkedHashMap<String, StoredAbilities.Entry>();
-        java.util.stream.Stream.concat(starters, nearby.get().stream().filter(entry -> entry.sense() != null))
-                .filter(entry -> occasions.contains(entry.sense().input()) && (asks || !asked(entry.sense())) && held.stream().noneMatch(has -> has.id().equals(entry.id())))
+        java.util.stream.Stream.concat(starters, nearby.get().stream().filter(StoredAbilities.Entry::evolved))
+                .filter(entry -> occasions.contains(entry.trigger()) && (asks || !asked(entry.sense())) && held.stream().noneMatch(has -> has.id().equals(entry.id())))
                 .forEach(entry -> evolved.putIfAbsent(entry.id(), entry));
         if (open.isEmpty() && evolved.isEmpty()) return null;
         int drawn = random.nextInt(open.size() + evolved.size());
