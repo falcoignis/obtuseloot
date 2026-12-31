@@ -1,5 +1,5 @@
 diff --git a/src/test/java/obtuseloot/ecology/ModeledWorld.java b/src/test/java/obtuseloot/ecology/ModeledWorld.java
-index 542deaa..2ee7eb6 100644
+index 542deaa..9eaca46 100644
 --- a/src/test/java/obtuseloot/ecology/ModeledWorld.java
 +++ b/src/test/java/obtuseloot/ecology/ModeledWorld.java
 @@ -257,7 +257,9 @@ final class ModeledWorld implements AutoCloseable {
@@ -13,7 +13,7 @@ index 542deaa..2ee7eb6 100644
          /** Health, how many turns they are still away after losing all of it, and whether they are resting. */
          double health = 20; int away; boolean resting;
          /** Until which tick the creature they fight cannot reach them, and until which it is held where it is. */
-@@ -298,10 +300,37 @@ final class ModeledWorld implements AutoCloseable {
+@@ -298,10 +300,43 @@ final class ModeledWorld implements AutoCloseable {
       * A turn's going after things. Where they stand is remembered first, for the way back. Whoever hangs in the air or
       * looks from elsewhere goes nowhere, and whoever walks on has got up from their seat.
       */
@@ -23,20 +23,26 @@ index 542deaa..2ee7eb6 100644
 +    private static final boolean CROUCH_COUNTS = !Boolean.getBoolean("obtuseloot.crouchDoesNotCount");
 +    /** Draws for who crouches out of what, apart from every other draw. */
 +    private final Random crouches = new Random(0x0C0C);
-+    /** As {@code Stage.onLeaveEyes} and {@code Stage.end} have it: a turn after it began at the earliest, and not once the eyes are on their way home. */
-+    private void crouchesOut(Player player) {
++    /**
++     * As {@code Stage.onLeaveEyes} and {@code Stage.end} have it, and not once the eyes are on their way home. It costs them two
++     * seconds: what was left of the turn it began in, and the way they would have gone in this one. True when they left.
++     */
++    private boolean crouchesOut(Player player) {
 +        long left = player.viewUntil - now();
-+        if (player.unasked == null || left <= 0) { player.unasked = null; return; }
-+        if (!player.leaves || left <= 15) return;
++        if (player.unasked == null || left <= 0) { player.unasked = null; return false; }
++        if (!player.leaves || left <= 15) return false;
 +        if (CROUCH_COUNTS) ecosystem.refused(player.unasked);
 +        counted.merge((turn / 1000) + "|left", 1, Integer::sum);
 +        if (player.springUntil > now()) player.springUntil -= left;
 +        player.viewUntil = now(); player.following = null; player.unasked = null; ended(player, "view", now());
++        // Whoever was hung in the air under the view is let down with it.
++        if (player.heldUntil > now()) { player.heldUntil = now(); ended(player, "hang", now()); }
 +        ecosystem.back(player.id);
++        return true;
 +    }
      private void goes(Player player) {
-+        crouchesOut(player);
          remember(player);
++        if (crouchesOut(player)) return;
 +        String why = player.resting ? "resting" : elsewhere(player) ? player.viewAsked ? "view on purpose" : "view unasked" : hangs(player) ? "hang" : player.leader != null ? "walk led" : "walk";
 +        counted.merge((turn / 1000) + "|" + why, 1, Integer::sum);
          if (!player.resting && !hangs(player) && !elsewhere(player)) { getsUp(player); act(player); }
@@ -51,17 +57,16 @@ index 542deaa..2ee7eb6 100644
      /** One player's turn: going after things, and then what players do besides. */
      private void turn(Player player) {
          later = 0;
-@@ -1575,7 +1604,8 @@ final class ModeledWorld implements AutoCloseable {
+@@ -1575,7 +1610,7 @@ final class ModeledWorld implements AutoCloseable {
                  long until = along && shot(at) ? Math.min(whole, Math.max(ecosystem.pool().gameTick() + 20, tick + 2) + 30) : whole;
                  // Whoever hangs in the air is let down first.
                  commit = () -> {
 -                    player.viewUntil = until; player.following = along ? whom : null; player.heldUntil = 0;
-+                    if (!on.asked()) { counted.merge((turn / 1000) + "|begun " + on.name() + " " + name, 1, Integer::sum); counted.merge((turn / 1000) + "|ticks " + on.name() + " " + name, (int) (until - tick), Integer::sum); }
 +                    player.viewAsked = on.asked(); player.viewUntil = until; player.following = along ? whom : null; player.heldUntil = 0;
                      ended(player, "hang", tick); still(player, "view", tick, until);
                      if (tick <= player.springUntil) player.springUntil += until - tick;
                  };
-@@ -1944,10 +1974,16 @@ final class ModeledWorld implements AutoCloseable {
+@@ -1944,10 +1979,18 @@ final class ModeledWorld implements AutoCloseable {
              }
              if (remembered != null) item.setAbilityWaypoint("perception.sense", new obtuseloot.artifacts.ArtifactWaypoint(WORLD, remembered.x(), 64, remembered.z()));
              // Done last: how the sense led here is read from the world as the sense saw it, and a fire that burns is no longer found as unlit.
@@ -74,6 +79,8 @@ index 542deaa..2ee7eb6 100644
 +                player.unasked = trigger.asked() ? null : new Unasked(new Fortunes.Trial(item, GenomeRevision.capture(item), ability, trigger, player.id, here, null),
 +                        filing != null ? filing : target == null ? ActionTarget.NONE : target.kind(), ecosystem.pool().gameTick());
 +                player.leaves = player.unasked != null && CROUCHING > 0 && crouches.nextDouble() < CROUCHING;
++                // Once for a view, however many of the ability's acts look from elsewhere: a server begins the first alone.
++                if (player.unasked != null) { counted.merge((turn / 1000) + "|begun " + trigger.name(), 1, Integer::sum); counted.merge((turn / 1000) + "|ticks " + trigger.name(), (int) (player.viewUntil - now()), Integer::sum); }
 +            }
              if (charge != null) item.setAbilityCharge(ability.id(), charge.spent());
              else item.setAbilityReadyAt(ability.id(), tick + recovery);

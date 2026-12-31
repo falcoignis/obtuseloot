@@ -5516,7 +5516,8 @@ found out is what the rule does if they do it seldom, now and then, or always.
 
 **What is run.** Development seeds 9001 to 9024, three worlds, 24,000 turns, the plugin with its aids as it is on `main`, and a test world in
 which a player crouches out of a share of the views nobody asked for: none, 0.1, 0.3 or all of them, drawn for each view by itself. They do it at
-their next turn, two seconds at most after the view began, unless the eyes are on their way home by then. Each share is run twice: with the crouch
+their next turn, unless the eyes are on their way home by then, and it costs them two seconds: the rest of the turn the view began in, and
+the way they would have gone in the next. Each share is run twice: with the crouch
 counting as on a server, and with it ignored. **The rule's effect is the difference between those two;** against a world where nobody
 crouches, the time that is saved by leaving early would be taken for it. 504 jobs. The crouching and the counter are a patch
 (`docs/data/open-ended-evolution/development-2026-12-31-crouching-out/crouching-out.patch`) and not in the test world on `main`.
@@ -5525,7 +5526,13 @@ crouches, the time that is saved by leaving early would be taken for it. 504 job
 Claude's choice; if the rule is not shown to make such views fewer even at 0.3, the owner is told so together with what the choice is.
 
 **Seen before this was written:** one seed (9001, living world). With nobody crouching it gives the stored row to the last digit. With all views
-crouched out of, 885 began in the last third where it counts and some 26,600 where it is ignored; so much is known of the direction.
+crouched out of, 554 began in the last third where it counts and 2,070 where it is ignored; so much is known of the direction.
+
+**Begun a second time.** It was started once before (`93f87a6`, run 52976550457). While it ran, a review found that a view of an ability with two
+acts that look from elsewhere was counted twice, that the time taken by a view somebody leaves was not counted, and that leaving cost no
+way at all. That is mended above and in the patch, and **nothing of that run was read.** The expectations below stand as they were written before
+it; only the one seed was run again (as first counted it
+had shown 885 against some 26,600, so one seed says little about the size).
 
 **I expect,** the rule against the same crouching ignored, over all worlds: at 1, views begun fewer by more than half; at 0.3, fewer, shown; at 0.1, not
 shown. Wants met more at 1, by less than half a want, and not shown at 0.3 and 0.1. Health lost not shown to change, as those who leave a view are

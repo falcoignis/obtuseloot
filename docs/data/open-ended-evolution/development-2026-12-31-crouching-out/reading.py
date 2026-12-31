@@ -1,10 +1,11 @@
 # What the look says, last third, 24 seeds; the error is over seeds.   python3 reading.py
 import csv,os,statistics as st
-here=os.path.dirname(os.path.abspath(__file__)); W=('changing-doing','living-doing','steady-doing'); S=range(9001,9025); KINDS=('walk','walk_led','view_unasked','view_on_purpose','hang','resting')
+here=os.path.dirname(os.path.abspath(__file__)); W=('changing-doing','living-doing','steady-doing'); S=range(9001,9025); KINDS=('walk','walk_led','view_unasked','view_on_purpose','hang','resting','left')
 T={(r['state'],r['world'],int(r['seed'])):r for r in csv.DictReader(open(here+'/views-last-third.csv'))}
 R={(r['state'],r['world'],int(r['seed'])):r for r in csv.DictReader(open(here+'/rows.csv')) if r['third']=='3'}
 def begun(x,w,s): return 1000*int(T[x,w,s]['unasked_views_begun'])/(int(T[x,w,s]['players'])*8000)
-M={'views begun':begun,'% of time in them':lambda x,w,s:100*int(T[x,w,s]['view_unasked'])/sum(int(T[x,w,s][i]) for i in KINDS),
+M={'views begun':begun,# A turn in which somebody leaves one is a turn the view took.
+   '% of time they took':lambda x,w,s:100*(int(T[x,w,s]['view_unasked'])+int(T[x,w,s]['left']))/sum(int(T[x,w,s][i]) for i in KINDS),
    'come upon alone':lambda x,w,s:float(R[x,w,s]['wants_met'])-float(R[x,w,s]['trips_led'])}
 for c in ('trips_led','wants_met','newcomers','health_lost','deaths','ways_of_doing_in_100','new_ways_of_doing','new_shapes'): M[c]=lambda x,w,s,c=c:float(R[x,w,s][c])
 def compare(title,a,b):
