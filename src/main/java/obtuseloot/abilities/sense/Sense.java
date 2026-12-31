@@ -147,7 +147,10 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
     /** The inputs by which a holder asks for something. */
     public static boolean click(AbilityTrigger input) { return input == AbilityTrigger.ON_BLOCK_INSPECT || input == AbilityTrigger.ON_ENTITY_INSPECT; }
     /** What would be done now: said like "lit the campfire", costing the base ability's recovery in ticks, done by {@code commit}. */
-    public record Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show) {
+    public record Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show, boolean toward) {
+        /** {@code toward}: it is done to the holder with regard to {@code at}, which stays as it is ({@link Reach#TOWARD}). */
+        public Act { }
+        public Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show) { this(name, at, done, ticks, commit, spends, show, false); }
         public Act(String name, Thing at, String done, long ticks, Runnable commit) { this(name, at, done, ticks, commit, true, false); }
     }
     /** What a worn ability keeps up: {@code begin} starts it and returns what ends it. Two with the same {@code key} are the same thing kept up. */
@@ -248,10 +251,12 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
          * Whether the holder asked for what was done, which is what counts at once. They ask by a click. One that the
          * game had a use of its own for ({@code taken}: it opened a door, fed a cow) asked for that; it still says what
          * the item is to deal with, so what was done to the clicked thing was asked for all the same, and what happened
-         * to the holder or anywhere else was not.
+         * to the holder (a leap over the cow too) or anywhere else was not. {@code clicked} is only looked up when needed.
          */
-        public boolean asked(AbilityTrigger on, boolean taken, Thing clicked) {
-            return click(on) && did() && (!taken || clicked != null && acts.stream().anyMatch(act -> !act.show() && act.at().id().equals(clicked.id())));
+        public boolean asked(AbilityTrigger on, boolean taken, java.util.function.Supplier<Thing> clicked) {
+            if (!click(on) || !did()) return false;
+            var thing = taken ? clicked.get() : null;
+            return !taken || thing != null && acts.stream().anyMatch(act -> !act.show() && !act.toward() && act.at().id().equals(thing.id()));
         }
     }
 

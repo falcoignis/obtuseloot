@@ -537,8 +537,12 @@ class OpenEndedEvolutionTest {
                 String on = creature ? "on_entity_inspect" : "on_block_inspect";
                 assertEquals(0, world.restsAfterUse(on + " tell holder.do-bench-loom", creature), "the click was for the " + (creature ? "animal" : "switch"));
                 assertTrue(world.restsAfterUse(on + " tell holder.do-push-up-3", creature) > 0, "and this needs no asking");
+                assertFalse(world.countsAtOnce(on + " tell holder.do-push-up-4", creature), "but nobody asked for it, so it does not count at once");
+                assertFalse(world.countsAtOnce(on + " tell target.do-push-over-3", creature), "nor for a leap over the clicked thing");
             }
-            assertTrue(world.restsAfterClick("on_block_inspect tell holder.do-bench-loom") > 0, "the click after it is a free one again");
+            assertTrue(world.countsAtOnce("on_entity_inspect tell target.do-toss-up-3", true), "what is done to the clicked animal was asked for by the click on it");
+            for (String program : List.of("on_block_inspect tell holder.do-push-up-4", "on_block_inspect tell holder.do-bench-loom"))
+                assertTrue(world.restsAfterClick(program) > 0, "the click after it is a free one again");
         }
     }
 

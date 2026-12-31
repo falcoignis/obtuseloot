@@ -131,7 +131,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         // holder goes on to deal with what it was done to. Whatever did something is said each time.
         boolean did = report.did();
         String key = did ? text + ":" + context.gameTick() : text;
-        boolean asked = report.asked(context.trigger(), context.runtimeContext() != null && context.runtimeContext().taken(), surroundings.target());
+        boolean asked = report.asked(context.trigger(), context.runtimeContext() != null && context.runtimeContext().taken(), surroundings::target);
         var kind = asked ? AbilityOutcomeType.WORLD_INTERACTION : null;
         if (report.remember() == null) return new Report(text, key, 1, kind == null ? AbilityOutcomeType.INFORMATION : kind, acts, () -> { })
                 .about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(did ? sense.deed(this.acts::show) : null);

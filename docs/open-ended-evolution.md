@@ -2591,7 +2591,8 @@ would not do. Neither adds worth to anything.
   cannot be built and is not done. The first build of round 17 never gave this reach in the test world, so a bench
   would have been carried there and never once done, which is not what the plugin does. One part is not mirrored:
   in the plugin a click the game had a use for (a door, a lever, a torch placed) asks for nothing. The test world
-  has no such clicks.
+  has no such clicks. (Wrong, and corrected on 2026-12-31: most of its clicks are such clicks. See "The test world is
+  corrected: a click the game had a use for", below.)
 - **One at a time (`Verb.once`).** Of `stride`, `hush` and `bench`, one ability does one for one body and a second
   is left undone and unpaid (`Sense.sense`, which both worlds share). Both worlds answer what an act is one of from
   the same line (`ServerSurroundings.single`). Corrected the same day after a second review: as first written, the
@@ -4807,14 +4808,22 @@ a switch exactly when it is what they want, and use it by that click. So since r
 clicks, acts that no server would have done, and has paid for them as asked for.
 
 **What is changed.** The test world now says of such a click that the game had a use for it (`ModeledWorld.use`). Free ones
-are left: a click on something that is not ready yet, by a player whose item brings it on. Nothing else about it is changed.
+are left: a click on a crop that is not ripe yet, by a player whose item makes it grow. The same click on a fire that is to
+be lit is not free, since campfires and candles answer clicks themselves. Nothing else about it is changed.
 
 **The plugin had the same slip in what it counts.** What was asked for by a click counts at once. On a click that fed a cow
 an ability that lifts its holder lifted them, which is right, since that may be done on any occasion, and counted as asked
-for, which is wrong. From now on a click the game had a use for has asked only for what is done to the clicked thing itself;
-what happens to the holder on it, or anywhere else, counts like all else an item does by itself (`Sense.Report.asked`, which
-the plugin and the test world share).
+for, which is wrong. From now on a click the game had a use for has asked only for what is done to the clicked thing itself.
+What happens on it to the holder (a leap over the cow too, which leaves the cow as it is) or anywhere else no longer counts
+at once (`Sense.Report.asked`, which the plugin and the test world share). It counts when the holder goes on to deal with
+something it named. It is not put to trial, as what an item does at a jump or a blow is: trials are for occasions that are
+no clicks. So an ability that only ever does something to its holder on such clicks earns nothing by it.
+
+Abilities made by hand are as they were: what one does on the click it answers counts at once. Pack Order answers a click on
+one's own pet and Twin Doors one on a door, and who has them clicks for that.
 
 **It was corrected because it was wrong,** and before it was known what it does to any figure. What it does is told with
-the looks of this round. The registered runs from the twelfth (round 17 brought the first such act) to the twenty-first were
-made with the fault and stay as they are.
+the looks of this round. The registered runs stay as they are. Those from the twelfth (round 17 brought the first act that
+has to be asked for) to the twenty-first were made with such acts done on clicks that were not free. The other half is
+older: what an evolved ability did on such a click to its holder has counted as asked for since such abilities do anything
+to their holders in the test world (2026-12-24), so in the sixth run and all after it.

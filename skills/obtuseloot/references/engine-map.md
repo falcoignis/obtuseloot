@@ -324,9 +324,11 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   `ON_PROJECTILE_APEX` (`Stage.watch` follows a rising shot and calls `ShotHighestEvent`), `ON_PROJECTILE_LAND` (a block
   was hit), `ON_PROJECTILE_HIT` (a shot struck a creature and the server let it hurt), `ON_JUMP`, `ON_CRAFT`, `ON_EAT`, `ON_BLOCK_BREAK`,
   `ON_SLAY`, `ON_BREED`, `ON_NOTICED`. A spear's jab arrives as an ordinary blow.
-- **Credit.** An act that changed something counts at once when the holder asked for it by a click
+- **Credit.** An act of an evolved ability that changed something counts at once when the holder asked for it by a click
   (`Sense.Report.asked`): on a click the game had no use of its own for whatever was done, on any other only what was
-  done to the clicked thing. Everything else an item does counts when its holder goes on to deal with it, or by trial.
+  done to the clicked thing itself, not to the holder with regard to it (`Act.toward`). A base ability on a click counts
+  at once either way. Everything else counts when its holder goes on to deal with what it named; what is done on an
+  occasion that is no click counts besides when trials have shown that it helps.
   Shows count for nothing and cost nothing. What is kept while worn earns nothing.
 - **Kinds of doing** (`ActionTarget.of(trigger, event)`, used by `LocalInheritancePool.record` for every measured
   ability, base ones included): a click or a broken block is filed under the block, as before; a blow, a kill, a

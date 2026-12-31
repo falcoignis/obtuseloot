@@ -738,7 +738,11 @@ final class ModeledWorld implements AutoCloseable {
                 var goal = player.goal;
                 player.goal = null;
                 if (player.leader != null) look("arrived led: " + (goal.sort != player.need ? "no longer wanted" : ripe(goal) ? "ripe" : there(goal) ? "there, not ripe" : "gone"));
-                if (goal.sort == player.need && !ripe(goal) && there(goal) && tends(player, goal)) input(player, AbilityTrigger.ON_BLOCK_INSPECT, thing(goal));
+                if (goal.sort == player.need && !ripe(goal) && there(goal) && tends(player, goal)) {
+                    taken = !goal.sort.crop;
+                    input(player, AbilityTrigger.ON_BLOCK_INSPECT, thing(goal));
+                    taken = false;
+                }
                 if (goal.sort == player.need && ripe(goal)) { met.add(new Met(turn, goal.sort.name, player.leader != null)); player.last = goal.sort; use(player, goal); if (!terms.living) player.need = null; }
                 if (player.goal == null) { player.leader = null; player.form = null; }
             }
@@ -765,8 +769,8 @@ final class ModeledWorld implements AutoCloseable {
     /**
      * Whether the click that items hear of just now is one the game had a use of its own for (2026-12-31). Until then
      * every click here passed for a free one, also the ones that feed, shear or turn what a player wants; on a server
-     * such a click asks nothing of the item in hand ({@code ServerSurroundings.own}). A click on a thing that is not
-     * ready yet is a free one: nothing happens to it.
+     * such a click asks nothing of the item in hand ({@code ServerSurroundings.own}). A click on a crop that is not
+     * ready yet is a free one; one on a fire to be lit is not, since a campfire or a candle answers clicks itself.
      */
     private boolean taken;
     private void use(Player player, Spot spot) {
@@ -1283,6 +1287,15 @@ final class ModeledWorld implements AutoCloseable {
         use(player, spot);
         return Math.max(0, player.worn[0].item.abilitiesReadyAt() - ecosystem.pool().gameTick());
     }
+    /** For tests: whether what that ability did on such a use counted at once, as asked for. */
+    boolean countsAtOnce(String program, boolean creature) {
+        restsAfterUse(program, creature);
+        String id = players.getFirst().worn[0].abilities.getFirst().id();
+        var kept = new org.bukkit.configuration.file.YamlConfiguration();
+        try { kept.loadFromString(ecosystem.pool().encode()); } catch (org.bukkit.configuration.InvalidConfigurationException impossible) { throw new IllegalStateException(impossible); }
+        return kept.getKeys(true).stream().filter(key -> key.endsWith(".ability") && id.equals(kept.getString(key)))
+                .anyMatch(key -> AbilityOutcomeType.WORLD_INTERACTION.name().equals(kept.getString(key.substring(0, key.length() - "ability".length()) + "type")));
+    }
     /** For tests: for how long the first player's pickaxe rests after one click on a block with exactly this ability. */
     long restsAfterClick(String program) {
         var player = players.getFirst();
@@ -1662,7 +1675,7 @@ final class ModeledWorld implements AutoCloseable {
             }
             default -> { }
         }
-        return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show());
+        return new Sense.Act(verb.name() + ":" + verb.noun(args), at, "", verb.ticks(args), commit, false, skill.show(), reach == Sense.Reach.TOWARD);
     }
     /**
      * An effect on the holder, as the game has it: one that would not last longer than the one already there is not
@@ -1835,7 +1848,7 @@ final class ModeledWorld implements AutoCloseable {
                 remembered = report.remember();
                 acted = report.acts();
                 // As in the plugin: what was asked for by a click counts at once, anything else when the holder deals with what it concerned.
-                did = terms.doing != null ? report.did() && (CLICK_COUNTS && report.asked(trigger, taken, target) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
+                did = terms.doing != null ? report.did() && (CLICK_COUNTS && report.asked(trigger, taken, () -> target) || UNASKED && trigger != AbilityTrigger.ON_WORLD_SCAN && trigger != AbilityTrigger.ON_PLAYER_WITNESS)
                         : !report.acts().isEmpty() && Sense.click(trigger);
                 var last = worn.told.put(ability.id(), new Told(report.text(), turn));
                 // Whatever did something is said each time.

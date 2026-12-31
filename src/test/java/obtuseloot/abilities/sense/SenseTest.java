@@ -607,18 +607,20 @@ class SenseTest {
         var self = new Thing(Thing.HOLDER, Thing.HOLDER, new TreeMap<>(), 0, 64, 0);
         var other = new Thing("sheep", "sheep", new TreeMap<>(), 5, 64, 0);
         Sense.Act toCow = new Sense.Act("toss", cow, "", 20, () -> { }), toSelf = new Sense.Act("push", self, "", 20, () -> { }),
-                toOther = new Sense.Act("toss", other, "", 20, () -> { }), show = new Sense.Act("show", cow, "", 0, () -> { }, false, true);
+                toOther = new Sense.Act("toss", other, "", 20, () -> { }), show = new Sense.Act("show", cow, "", 0, () -> { }, false, true),
+                overCow = new Sense.Act("push", cow, "", 20, () -> { }, false, false, true);
         for (var click : List.of(AbilityTrigger.ON_ENTITY_INSPECT, AbilityTrigger.ON_BLOCK_INSPECT)) {
-            for (var act : List.of(toCow, toSelf, toOther)) assertTrue(report(act).asked(click, false, cow), "a free click asks for anything the item does");
-            assertFalse(report(show).asked(click, false, cow), "a show counts for nothing");
-            assertTrue(report(toCow).asked(click, true, cow));
-            assertTrue(report(toSelf, toCow).asked(click, true, cow));
-            assertFalse(report(toSelf).asked(click, true, cow));
-            assertFalse(report(toOther).asked(click, true, cow));
-            assertFalse(report(toSelf, show).asked(click, true, cow), "a show at the cow is not done to it");
-            assertFalse(report(toSelf).asked(click, true, null));
+            for (var act : List.of(toCow, toSelf, toOther)) assertTrue(report(act).asked(click, false, () -> fail("not looked up")), "a free click asks for anything the item does");
+            assertFalse(report(show).asked(click, false, () -> fail("not looked up")), "a show counts for nothing");
+            assertTrue(report(toCow).asked(click, true, () -> cow));
+            assertTrue(report(toSelf, toCow).asked(click, true, () -> cow));
+            assertFalse(report(toSelf).asked(click, true, () -> cow));
+            assertFalse(report(toOther).asked(click, true, () -> cow));
+            assertFalse(report(overCow).asked(click, true, () -> cow), "a leap over the cow is done to the holder");
+            assertFalse(report(toSelf, show).asked(click, true, () -> cow), "a show at the cow is not done to it");
+            assertFalse(report(toSelf).asked(click, true, () -> null));
         }
-        for (var unasked : List.of(AbilityTrigger.ON_JUMP, AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_WORLD_SCAN)) assertFalse(report(toCow).asked(unasked, false, cow));
+        for (var unasked : List.of(AbilityTrigger.ON_JUMP, AbilityTrigger.ON_STRIKE, AbilityTrigger.ON_HURT, AbilityTrigger.ON_WORLD_SCAN)) assertFalse(report(toCow).asked(unasked, false, () -> cow));
     }
     private static Sense.Report report(Sense.Act... acts) { return new Sense.Report("", List.of(), null, 1, List.of(acts)); }
 

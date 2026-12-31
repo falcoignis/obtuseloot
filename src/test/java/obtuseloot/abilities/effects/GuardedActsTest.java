@@ -215,17 +215,18 @@ class GuardedActsTest {
      */
     @Test void whatHappensToTheHolderOnAClickTheGameTookWasNotAskedFor() throws Exception {
         try (var f = new Fixture()) {
-            var cow = f.creature("cow", Cow.class, EntityType.COW, 3, 0, "isInsideVehicle", false);
+            var cow = f.creature("cow", Cow.class, EntityType.COW, 3, 0, "isInsideVehicle", false, "getHeight", 1.4);
             var self = evolved(f, "on_entity_inspect tell holder.do-push-up-3");
             var other = evolved(f, "on_entity_inspect tell target.do-toss-up-3");
-            for (boolean taken : new boolean[] {false, true}) for (var ability : List.of(self, other)) {
+            var over = evolved(f, "on_entity_inspect tell target.do-push-over-3");
+            for (boolean taken : new boolean[] {false, true}) for (var ability : List.of(self, other, over)) {
                 var item = f.item(.5);
                 f.event = f.click(cow);
                 var context = new AbilityEventContext(AbilityTrigger.ON_ENTITY_INSPECT, item, item.getItemReputation(), 1, "deeds", AbilityRuntimeContext.intentional(AbilitySource.OTHER).taken(taken),
                         f.event, true, new WorldPosition(Fixture.WORLD, 0, 0)).withGameTick(100);
-                var report = sense(f, cow, Sense.Reach.MET, 3, 0).prepare(ability, context, f.holder, 1);
+                var report = sense(f, cow, ability == over ? Sense.Reach.TOWARD : Sense.Reach.MET, 3, 0).prepare(ability, context, f.holder, 1);
                 assertNotNull(report.deed(), "it is done either way");
-                assertEquals(taken && ability == self ? AbilityOutcomeType.INFORMATION : AbilityOutcomeType.WORLD_INTERACTION, report.type(), ability.sense() + (taken ? " on a click the game took" : " on a free click"));
+                assertEquals(taken && ability != other ? AbilityOutcomeType.INFORMATION : AbilityOutcomeType.WORLD_INTERACTION, report.type(), ability.sense() + (taken ? " on a click the game took" : " on a free click"));
             }
         }
     }
