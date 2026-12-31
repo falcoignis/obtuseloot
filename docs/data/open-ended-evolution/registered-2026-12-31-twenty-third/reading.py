@@ -14,7 +14,10 @@ for state in ('without','with'):
 need=[(a,'selection',w,s,3) for a in ('without','with') for w in W for s in SEEDS]+[(a,'neutral','living-doing',s,3) for a in ('without','with') for s in SEEDS]
 missing=[k for k in need if k not in R]
 print('rows of the last third that are needed:',len(need)-len(missing),'of',len(need))
-if missing: sys.exit(f'MISSING: {len(missing)}, for example {missing[:3]}; nothing is read from an unfinished run')
+lost=sorted({k[3] for k in missing}) # a job that ended in an error of the program: its seed is left out everywhere
+if lost: print('SEEDS LEFT OUT:',lost)
+if len(lost)>2 or any(2700<s<2713 for s in lost): sys.exit('NOTHING IS SHOWN, SO THE RULE COMES OUT and the plugin that is kept is the one without it (or the run is unfinished)')
+SEEDS=[s for s in SEEDS if s not in lost]
 def mean(v): v=list(v); return sum(v)/len(v)
 def ms(v): m=mean(v); return m,math.sqrt(sum((x-m)**2 for x in v)/(len(v)-1)/len(v))
 def value(state,s,col,worlds,third=3,arm='selection'): return mean(float(R[(state,arm,w,s,third)][col]) for w in worlds)

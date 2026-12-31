@@ -9,3 +9,14 @@
              parent.getExperience().forEach(child::addExperience);
              child.setLatentLineage(parent.getLatentLineage());
              child.setParentStorageKey(parent.getArtifactStorageKey());
+--- a/src/test/java/obtuseloot/ecology/ModeledWorld.java
++++ b/src/test/java/obtuseloot/ecology/ModeledWorld.java
+@@ -639,7 +639,7 @@
+         if (heredity == Heredity.TRACKER) item.setAbilities(tracker(item, parent < 0 ? null : everyone.get(parent)));
+         if (heredity == Heredity.KIT) item.setAbilities(kit(item, parent < 0 ? null : everyone.get(parent)));
+         if (parent >= 0 && ceiling != null) {
+-            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, () -> from.inUse(here, new HashMap<>()), random));
++            for (int again = 0; again < 100 && !ceiling.fits(item.getAbilities()); again++) item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.inherit(catalog, everyone.get(parent), item, java.util.List::of, random));
+             if (!ceiling.fits(item.getAbilities())) { var limit = ceiling; item.setAbilities(obtuseloot.abilities.AbilityChoiceFixture.only(item.getAbilities(), entry -> limit.fits(entry.sense()))); }
+         }
+         var abilities = resolver.resolve(item, item.getItemReputation()).abilities();

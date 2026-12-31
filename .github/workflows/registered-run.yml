@@ -13,7 +13,7 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   RUN: docs/data/open-ended-evolution/registered-2026-12-31-twenty-third
-  COMMIT: 6115c0a0e21e09f936eb3ce32865f8a8f9e096fa
+  COMMIT: a2c96099113046531a3d113538f782c5533fa794
 
 jobs:
   build:

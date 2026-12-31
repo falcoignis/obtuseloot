@@ -4877,7 +4877,8 @@ lost +2.0 ± 2.1). In the corrected world:
 | unused abilities alone go first | +0.17 ± 0.15 | -0.04 ± 0.08 | +0.42 ± 0.17 * | -4.9 ± 3.1 | +4.5 ± 3.3 |
 | a new ability may be one in use near by | +0.88 ± 0.21 * | +0.19 ± 0.08 * | +0.31 ± 0.30 | +0.7 ± 3.1 | +9.4 ± 3.5 * |
 
-**What the plugin does since** (`skills/obtuseloot/references/engine-map.md`, 3a):
+**What the plugin did after these looks** (what became of the two rules stands in the twenty-second and the twenty-third
+registered run; what the plugin does now, in `skills/obtuseloot/references/engine-map.md`, 3a):
 
 - *Use it or lose it.* What was of measured use to the parent's holder passes on as it was, and a birth's losses and
   changes fall on the rest first. As many changes as before, and nothing is closed to change.
@@ -5071,11 +5072,12 @@ fifth shown, a lead of 0.2 to 0.5.
 
 ### The twenty-second registered run (2026-12-31)
 
-**In short.** The two rules make the plugin better in all four named measures, over all worlds, by far more than error: a third
-more trips led, a fifth more newcomers served, 6 percent more wants met, 5 percent less health lost. **And they come out,**
+**In short.** The two rules make the plugin better in all four named measures over all worlds: a third more trips led, a
+fifth more newcomers served, 6 percent more wants met, each by far more than error, and 5 percent less health lost, which
+is just past the line. **And they come out,**
 by the line fixed beforehand: among 100 abilities that do something there are 12.2 percent fewer different ways of doing,
 and the line was a tenth. They do not make the 37 acts cheaper either, so no act is added. The lead over random parents is
-there. Every row passed.
+there. Rows 1 to 7 passed.
 
 **The run.** Made once, as fixed (`885d661`; started by `a2123c8`): 882 jobs on twenty of GitHub's machines (run 52907558474),
 all ended cleanly, none started again, 936 of 936 rows needed. Nothing was tuned. Beforehand the four sets of classes had
@@ -5089,6 +5091,11 @@ without, and row 7 in the long run in all three (`verdict.md`, `verdict-long.md`
 aids: changing **ahead** (finding 23 percent ahead, health lost 29 percent less), living **not behind** (finding 31 percent
 behind, health lost 46 percent less), steady **ahead** (67 percent ahead, 36 percent less). This is the plugin that is not
 kept, so by the text above it has to be asked again of the one that is.
+
+What was promised or belongs beside it: without the aids it is ahead of the kit in all three worlds. In the living world it
+meets fewer wants than the kit, with the aids -0.76 ± 0.16 of 6.50 and without them -0.62 ± 0.15; wants met do not count in
+the rule against the kit. *Growth,* that abilities get larger over the run, has not been judged since the owner answered on
+it (2026-12-24); it would have failed in all three worlds with the aids, as in most runs before.
 
 **Second: what the rules do.** 54 acts with them less 54 without, last third, 72 seeds:
 
@@ -5147,7 +5154,7 @@ Nothing of this round goes to `main` before that.
 
 ### Each of the two rules by itself (2026-12-31)
 
-**In short.** Each helps by itself, and what they do adds up. The second, *what serves near by may be the new ability,*
+**In short.** Each helps by itself. The second, *what serves near by may be the new ability,*
 brings most of the gain. The first, *use it or lose it,* brings less than a third of it and costs as much variety. By the
 choice fixed beforehand the second is the candidate. The first is taken out of the plugin.
 
@@ -5169,6 +5176,12 @@ worlds:
   the error (0.25 ± 0.45), but it does not hang on that: the first brings 30 percent and could not have been chosen.
 - **In the living world** the first by itself loses 10 percent of the ways of doing (-2.9 ± 0.7) and gains no trips that
   could be told from chance; the second loses 3 percent (-0.7 ± 0.8) and leads a third more trips (+0.27 ± 0.07).
+- **In the other two worlds it is the second that loses more:** 7 percent in the changing one (-2.0 ± 0.8) against 4 (-1.3 ±
+  0.7), and 4 percent in the steady one (-1.1 ± 0.7) against 2 (-0.5 ± 0.8).
+- **What going without the first costs,** both less the second alone: 0.76 ± 0.14 trips led, 0.54 ± 0.13 wants met and 0.14 ±
+  0.04 newcomers served. It gives back 2.2 ± 0.4 ways of doing among 100.
+- **Together they serve more newcomers than the two gains added up,** by 0.20 ± 0.07, three errors. In the other measures no
+  such thing can be seen.
 - These seeds have been used, and the second is the better of two on them. What it does has to be shown on new ones.
 
 **What was taken out.** All that only the first rule needed: the note of which *part* of an ability had been of use, in
@@ -5187,12 +5200,18 @@ by itself is asked about here on seeds nobody has used, and so are the rows, the
 which have to be asked again of whichever plugin is kept. **It is a second attempt** at a rule for births, with one
 candidate, the same measures and the same lines. If it fails there is no third in this round.
 
-**The two states,** both on the code of `6115c0a`.
+**The two states,** both on the code of `a2c9609`.
 
 - *With the rule:* as it is. A birth that draws a whole new ability has the evolved abilities that were of use around
   there in the draw too.
 - *Without it:* a birth is told of nothing near by (`without-near-by.patch` in this run's data folder). That is the plugin
   as it was before this round, with what the reviews put right.
+
+**Changed after the trial and before the run.** This text first named `6115c0a`, and the trial on seed 221 was made with that.
+A reviewer then found that the patch left the rule in where the test world draws a birth again (the arms `small` and
+`frozen`, which decide nothing here), and that on a server an item could still go unthanked for its mark when another
+ability of the reader's item had marked the same block anew. Both are put right, what is done about a job that ends in an
+error is said below, and the trial is made again. Nothing of the run itself had been started.
 
 **The run.** Each seed once for each state, nothing tuned; `changing-doing`, `living-doing` and `steady-doing`.
 
@@ -5203,7 +5222,8 @@ candidate, the same measures and the same lines. If it fails there is no third i
 
 Together 72, 36 and 360 jobs, on GitHub's machines by the same workflow, which is taken off the branch before review. A job
 whose machine fails is started again from its beginning; one that ends in an error of the program is not, and is
-reported. Beforehand each set of classes is started there for 3,000 turns on the development seed 221, to see that it
+reported. Its seed is then left out everywhere in both states. If that takes more than two seeds, or one of the first
+twelve, nothing has been shown and the rule comes out. Beforehand each set of classes is started there for 3,000 turns on the development seed 221, to see that it
 runs, has the rule it should, and gives the rows this machine gives.
 
 **First: rows 1 to 7 and the rule against the kit,** word for word as before and by the same code, on seeds 2701 to 2712,

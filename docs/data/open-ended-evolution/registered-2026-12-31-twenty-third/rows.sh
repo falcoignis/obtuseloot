@@ -2,7 +2,7 @@
 # The rows out of the output, into the files the verdict (rows/, long/) and reading.py (states/) want.   rows.sh <output> <directory for the rows>
 set -euo pipefail
 in=$1; out=$2; here=$(cd "$(dirname "$0")" && pwd); head=$(head -1 "$here/../registered-2026-12-30-twentieth/changing-doing-24000-turns-seeds-from-2401.csv")
-rows() { grep -h '^row ' "$1" | cut -c5-; }
+rows() { { grep -h '^row ' "$1" || true; } | cut -c5-; } # none out of a job that ended in an error
 for state in with without; do
   mkdir -p "$out/rows/$state" "$out/long/$state" "$out/states"
   for world in changing-doing living-doing steady-doing; do
