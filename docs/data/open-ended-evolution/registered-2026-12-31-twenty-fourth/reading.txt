@@ -1,0 +1,116 @@
+rows of the last third that are needed: 792 of 792
+
+FIRST QUESTION: row 4 in the living world, nobody crouches out of a view (each of the four past 2 errors)
+   trips_led  the plugin   1.13  neutral   0.08    +1.050 ± 0.058 (+18.2 errors) SHOWN
+   trips_led  the plugin   1.13  redrawn   0.01    +1.125 ± 0.058 (+19.5 errors) SHOWN
+   wants_met  the plugin   5.87  neutral   5.17    +0.697 ± 0.062 (+11.3 errors) SHOWN
+   wants_met  the plugin   5.87  redrawn   5.27    +0.599 ± 0.062 (+9.6 errors) SHOWN
+  SO: it HOLDS
+
+SECOND QUESTION: row 4 in the living world, one view in ten is crouched out of, and that counts (each of the four past 2 errors)
+   trips_led  the plugin   1.17  neutral   0.08    +1.086 ± 0.060 (+18.1 errors) SHOWN
+   trips_led  the plugin   1.17  redrawn   0.00    +1.164 ± 0.062 (+18.8 errors) SHOWN
+   wants_met  the plugin   6.05  neutral   5.19    +0.863 ± 0.054 (+16.1 errors) SHOWN
+   wants_met  the plugin   6.05  redrawn   5.27    +0.780 ± 0.053 (+14.8 errors) SHOWN
+  SO: it HOLDS
+
+THIRD QUESTION: what the rule does where one view in ten is crouched out of, counted less ignored (2.5 errors asked over all worlds, 3 in one by itself)
+   all worlds      views begun              13.31 ->     5.96   -7.344 ± 0.727 (-10.1 errors) -55.2% SHOWN, for the better
+   all worlds      wants_met                21.50 ->    22.03   +0.530 ± 0.106 (+5.0 errors) +2.5% SHOWN, for the better
+   all worlds      health_lost              80.86 ->    84.12   +3.258 ± 1.321 (+2.5 errors) +4.0% not shown
+   all worlds      trips_led                 7.27 ->     7.38   +0.110 ± 0.139 (+0.8 errors) +1.5% not shown
+   all worlds      newcomers                 1.65 ->     1.61   -0.040 ± 0.044 (-0.9 errors) -2.4% not shown
+   changing-doing  views begun              12.18 ->     6.69   -5.494 ± 1.294 (-4.2 errors) -45.1% SHOWN, for the better
+   changing-doing  wants_met                27.55 ->    28.09   +0.540 ± 0.183 (+3.0 errors) +2.0% not shown
+   changing-doing  health_lost              81.27 ->    86.40   +5.124 ± 2.186 (+2.3 errors) +6.3% not shown
+   changing-doing  trips_led                 7.48 ->     7.49   +0.003 ± 0.191 (+0.0 errors) +0.0% not shown
+   changing-doing  newcomers                 2.73 ->     2.68   -0.054 ± 0.080 (-0.7 errors) -2.0% not shown
+   living-doing    views begun              12.24 ->     5.49   -6.751 ± 1.245 (-5.4 errors) -55.2% SHOWN, for the better
+   living-doing    wants_met                 5.87 ->     6.05   +0.181 ± 0.062 (+2.9 errors) +3.1% not shown
+   living-doing    health_lost              78.66 ->    79.90   +1.246 ± 2.991 (+0.4 errors) +1.6% not shown
+   living-doing    trips_led                 1.13 ->     1.17   +0.043 ± 0.062 (+0.7 errors) +3.8% not shown
+   living-doing    newcomers                 0.57 ->     0.54   -0.026 ± 0.044 (-0.6 errors) -4.6% not shown
+   steady-doing    views begun              15.50 ->     5.71   -9.787 ± 1.594 (-6.1 errors) -63.1% SHOWN, for the better
+   steady-doing    wants_met                31.07 ->    31.94   +0.869 ± 0.282 (+3.1 errors) +2.8% SHOWN, for the better
+   steady-doing    health_lost              82.65 ->    86.05   +3.403 ± 1.847 (+1.8 errors) +4.1% not shown
+   steady-doing    trips_led                13.19 ->    13.48   +0.283 ± 0.363 (+0.8 errors) +2.1% not shown
+
+FOURTH QUESTION: variety, the same (2.5 and 3 errors)
+   all worlds      ways_of_doing_in_100     27.75 ->    27.50   -0.253 ± 0.440 (-0.6 errors) -0.9% not shown
+   all worlds      new_ways_of_doing        10.10 ->    10.08   -0.015 ± 0.172 (-0.1 errors) -0.1% not shown
+   all worlds      new_shapes              103.40 ->   101.88   -1.513 ± 1.534 (-1.0 errors) -1.5% not shown
+   changing-doing  ways_of_doing_in_100     28.80 ->    27.75   -1.049 ± 0.724 (-1.4 errors) -3.6% not shown
+   changing-doing  new_ways_of_doing        10.05 ->     9.94   -0.108 ± 0.296 (-0.4 errors) -1.1% not shown
+   changing-doing  new_shapes              107.58 ->   102.42   -5.161 ± 2.486 (-2.1 errors) -4.8% not shown
+   living-doing    ways_of_doing_in_100     26.35 ->    26.45   +0.100 ± 0.777 (+0.1 errors) +0.4% not shown
+   living-doing    new_ways_of_doing        10.26 ->    10.08   -0.174 ± 0.257 (-0.7 errors) -1.7% not shown
+   living-doing    new_shapes               89.33 ->    88.35   -0.986 ± 2.302 (-0.4 errors) -1.1% not shown
+   steady-doing    ways_of_doing_in_100     28.11 ->    28.30   +0.190 ± 0.606 (+0.3 errors) +0.7% not shown
+   steady-doing    new_ways_of_doing         9.98 ->    10.22   +0.236 ± 0.234 (+1.0 errors) +2.4% not shown
+   steady-doing    new_shapes              113.28 ->   114.89   +1.609 ± 2.650 (+0.6 errors) +1.4% not shown
+
+PRINTED AND DECIDING NOTHING
+   all worlds      % of time they took       6.44 ->     3.33   -3.115 ± 0.300 (-10.4 errors) -48.4% SHOWN
+   all worlds      come upon alone          14.23 ->    14.65   +0.421 ± 0.072 (+5.9 errors) +3.0% SHOWN
+   all worlds      health lost for the time in the game   86.34 ->    87.07   +0.725 ± 1.310 (+0.6 errors) +0.8% not shown
+   all worlds      deaths                    0.09 ->     0.08   -0.009 ± 0.013 (-0.7 errors) -9.6% not shown
+   all worlds      kinds_served             33.29 ->    33.82   +0.532 ± 0.425 (+1.3 errors) +1.6% not shown
+   all worlds      abilities_that_do        18.79 ->    19.01   +0.226 ± 0.273 (+0.8 errors) +1.2% not shown
+   changing-doing  % of time they took       6.13 ->     3.68   -2.448 ± 0.558 (-4.4 errors) -40.0% SHOWN
+   changing-doing  come upon alone          20.07 ->    20.60   +0.537 ± 0.136 (+3.9 errors) +2.7% SHOWN
+   changing-doing  health lost for the time in the game   86.52 ->    89.76   +3.240 ± 2.209 (+1.5 errors) +3.7% not shown
+   changing-doing  deaths                    0.08 ->     0.09   +0.010 ± 0.009 (+1.1 errors) +13.1% not shown
+   changing-doing  kinds_served             41.81 ->    42.03   +0.222 ± 0.989 (+0.2 errors) +0.5% not shown
+   changing-doing  abilities_that_do        19.03 ->    19.15   +0.114 ± 0.446 (+0.3 errors) +0.6% not shown
+   living-doing    % of time they took       6.21 ->     2.91   -3.298 ± 0.523 (-6.3 errors) -53.1% SHOWN
+   living-doing    come upon alone           4.75 ->     4.88   +0.139 ± 0.035 (+4.0 errors) +2.9% SHOWN
+   living-doing    health lost for the time in the game   83.79 ->    82.39   -1.401 ± 2.978 (-0.5 errors) -1.7% not shown
+   living-doing    deaths                    0.11 ->     0.07   -0.043 ± 0.034 (-1.3 errors) -38.8% not shown
+   living-doing    kinds_served             11.36 ->    11.90   +0.542 ± 0.524 (+1.0 errors) +4.8% not shown
+   living-doing    abilities_that_do        15.18 ->    15.63   +0.453 ± 0.439 (+1.0 errors) +3.0% not shown
+   steady-doing    % of time they took       6.98 ->     3.38   -3.600 ± 0.502 (-7.2 errors) -51.5% SHOWN
+   steady-doing    come upon alone          17.88 ->    18.46   +0.587 ± 0.144 (+4.1 errors) +3.3% SHOWN
+   steady-doing    health lost for the time in the game   88.72 ->    89.05   +0.336 ± 1.782 (+0.2 errors) +0.4% not shown
+   steady-doing    deaths                    0.09 ->     0.10   +0.006 ± 0.014 (+0.4 errors) +7.0% not shown
+   steady-doing    kinds_served             46.69 ->    47.53   +0.833 ± 0.691 (+1.2 errors) +1.8% not shown
+   steady-doing    abilities_that_do        22.15 ->    22.26   +0.111 ± 0.552 (+0.2 errors) +0.5% not shown
+   living, nobody, newcomers: the plugin 0.57, less neutral   +0.370 ± 0.034 (+10.9 errors)
+   living, nobody, newcomers: the plugin 0.57, less redrawn   +0.533 ± 0.032 (+16.7 errors)
+   living, counts, newcomers: the plugin 0.54, less neutral   +0.323 ± 0.034 (+9.5 errors)
+   living, counts, newcomers: the plugin 0.54, less redrawn   +0.503 ± 0.035 (+14.5 errors)
+   living, nobody, come upon alone: the plugin 4.74, less neutral   -0.353 ± 0.039 (-9.2 errors)
+   living, nobody, come upon alone: the plugin 4.74, less redrawn   -0.525 ± 0.039 (-13.5 errors)
+   living, counts, come upon alone: the plugin 4.88, less neutral   -0.222 ± 0.034 (-6.5 errors)
+   living, counts, come upon alone: the plugin 4.88, less redrawn   -0.385 ± 0.031 (-12.5 errors)
+   living, nobody, health_lost: the plugin 78.61, less neutral  -28.892 ± 2.215 (-13.0 errors)
+   living, nobody, health_lost: the plugin 78.61, less redrawn  -30.175 ± 1.782 (-16.9 errors)
+   living, counts, health_lost: the plugin 79.90, less neutral  -27.250 ± 1.980 (-13.8 errors)
+   living, counts, health_lost: the plugin 79.90, less redrawn  -28.930 ± 1.875 (-15.4 errors)
+   living, nobody, % of time they took: the plugin 6.05, less neutral   +3.259 ± 0.622 (+5.2 errors)
+   living, nobody, % of time they took: the plugin 6.05, less redrawn   +5.875 ± 0.636 (+9.2 errors)
+   living, counts, % of time they took: the plugin 2.91, less neutral   +0.266 ± 0.335 (+0.8 errors)
+   living, counts, % of time they took: the plugin 2.91, less redrawn   +2.754 ± 0.294 (+9.4 errors)
+   against the kit, twelve seeds, changing-doing, nobody: trips_led   +0.538 ± 0.269 (+2.0 errors) of the kit's 5.92
+   against the kit, twelve seeds, changing-doing, nobody: health_lost  -33.268 ± 3.011 (-11.1 errors) of the kit's 112.51
+   against the kit, twelve seeds, changing-doing, nobody: wants_met   -0.705 ± 0.285 (-2.5 errors) of the kit's 27.45
+   against the kit, twelve seeds, changing-doing, nobody: health lost for the time in the game  -27.057 ± 3.517 (-7.7 errors) of the kit's 112.51
+   against the kit, twelve seeds, changing-doing, counts: trips_led   +1.726 ± 0.392 (+4.4 errors) of the kit's 5.92
+   against the kit, twelve seeds, changing-doing, counts: health_lost  -23.888 ± 3.376 (-7.1 errors) of the kit's 112.51
+   against the kit, twelve seeds, changing-doing, counts: wants_met   +0.792 ± 0.247 (+3.2 errors) of the kit's 27.45
+   against the kit, twelve seeds, changing-doing, counts: health lost for the time in the game  -20.980 ± 3.504 (-6.0 errors) of the kit's 112.51
+   against the kit, twelve seeds, living-doing, nobody: trips_led   -0.018 ± 0.182 (-0.1 errors) of the kit's 1.36
+   against the kit, twelve seeds, living-doing, nobody: health_lost  -31.935 ± 4.129 (-7.7 errors) of the kit's 112.15
+   against the kit, twelve seeds, living-doing, nobody: wants_met   -0.091 ± 0.172 (-0.5 errors) of the kit's 6.32
+   against the kit, twelve seeds, living-doing, nobody: health lost for the time in the game  -28.740 ± 4.292 (-6.7 errors) of the kit's 112.15
+   against the kit, twelve seeds, living-doing, counts: trips_led   -0.192 ± 0.145 (-1.3 errors) of the kit's 1.36
+   against the kit, twelve seeds, living-doing, counts: health_lost  -27.292 ± 3.077 (-8.9 errors) of the kit's 112.15
+   against the kit, twelve seeds, living-doing, counts: wants_met   -0.230 ± 0.131 (-1.8 errors) of the kit's 6.32
+   against the kit, twelve seeds, living-doing, counts: health lost for the time in the game  -25.225 ± 3.176 (-7.9 errors) of the kit's 112.15
+   against the kit, twelve seeds, steady-doing, nobody: trips_led   +4.502 ± 0.744 (+6.1 errors) of the kit's 8.17
+   against the kit, twelve seeds, steady-doing, nobody: health_lost  -34.577 ± 5.060 (-6.8 errors) of the kit's 112.68
+   against the kit, twelve seeds, steady-doing, nobody: wants_met   +1.780 ± 0.758 (+2.3 errors) of the kit's 28.93
+   against the kit, twelve seeds, steady-doing, nobody: health lost for the time in the game  -28.272 ± 4.962 (-5.7 errors) of the kit's 112.68
+   against the kit, twelve seeds, steady-doing, counts: trips_led   +4.840 ± 0.743 (+6.5 errors) of the kit's 8.17
+   against the kit, twelve seeds, steady-doing, counts: health_lost  -30.666 ± 3.883 (-7.9 errors) of the kit's 112.68
+   against the kit, twelve seeds, steady-doing, counts: wants_met   +2.715 ± 0.482 (+5.6 errors) of the kit's 28.93
+   against the kit, twelve seeds, steady-doing, counts: health lost for the time in the game  -27.870 ± 4.008 (-7.0 errors) of the kit's 112.68
