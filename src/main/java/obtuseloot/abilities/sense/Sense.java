@@ -147,10 +147,15 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
     /** The inputs by which a holder asks for something. */
     public static boolean click(AbilityTrigger input) { return input == AbilityTrigger.ON_BLOCK_INSPECT || input == AbilityTrigger.ON_ENTITY_INSPECT; }
     /** What would be done now: said like "lit the campfire", costing the base ability's recovery in ticks, done by {@code commit}. */
-    public record Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show, boolean toward) {
-        /** {@code toward}: it is done to the holder with regard to {@code at}, which stays as it is ({@link Reach#TOWARD}). */
+    public record Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show, boolean toward, int part) {
+        /**
+         * {@code toward}: it is done to the holder with regard to {@code at}, which stays as it is ({@link Reach#TOWARD}).
+         * {@code part}: its place in {@link Sense#tell}, once an ability does it.
+         */
         public Act { }
+        public Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show, boolean toward) { this(name, at, done, ticks, commit, spends, show, toward, -1); }
         public Act(String name, Thing at, String done, long ticks, Runnable commit, boolean spends, boolean show) { this(name, at, done, ticks, commit, spends, show, false); }
+        Act by(int part) { return new Act(name, at, done, ticks, commit, spends, show, toward, part); }
         public Act(String name, Thing at, String done, long ticks, Runnable commit) { this(name, at, done, ticks, commit, true, false); }
     }
     /** What a worn ability keeps up: {@code begin} starts it and returns what ends it. Two with the same {@code key} are the same thing kept up. */
@@ -239,8 +244,8 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         /** NaN compares false, so an order between words never holds. */
         private static double number(String text) { return text.matches("-?[0-9]{1,9}") ? Integer.parseInt(text) : Double.NaN; }
     }
-    /** What was told, what it was about, and the place to remember, if any. */
-    public record Report(String text, List<Thing> about, Thing remember, int parts, List<Act> acts) {
+    /** What was told, what it was about, and the place to remember, if any. {@code named}: which parts each thing it was about came from. */
+    public record Report(String text, List<Thing> about, Thing remember, int parts, List<Act> acts, Map<String, List<Integer>> named) {
         /** What the acts cost on top of the parts. */
         public long extraTicks() { return acts.stream().mapToLong(Act::ticks).sum(); }
         /** Whether it changed anything: an act that is more than a show. */
@@ -248,15 +253,19 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         /** Nothing but show: it told nothing, marked nothing and changed nothing. */
         public boolean showOnly() { return !acts.isEmpty() && !did() && text.isEmpty() && remember == null; }
         /**
-         * Whether the holder asked for what was done, which is what counts at once. They ask by a click. One that the
+         * The acts the holder asked for, which is what counts at once; none when nothing they asked for was done. They ask by a click. One that the
          * game had a use of its own for ({@code taken}: it opened a door, fed a cow) asked for that; it still says what
          * the item is to deal with, so what was done to the clicked thing was asked for all the same, and what happened
          * to the holder (a leap over the cow too) or anywhere else was not. {@code clicked} is only looked up when needed.
          */
-        public boolean asked(AbilityTrigger on, boolean taken, java.util.function.Supplier<Thing> clicked) {
-            if (!click(on) || !did()) return false;
+        public List<Act> asked(AbilityTrigger on, boolean taken, java.util.function.Supplier<Thing> clicked) {
+            if (!click(on) || !did()) return List.of();
             var thing = taken ? clicked.get() : null;
-            return !taken || thing != null && acts.stream().anyMatch(act -> !act.show() && !act.toward() && act.at().id().equals(thing.id()));
+            return acts.stream().filter(act -> !act.show() && (!taken || thing != null && !act.toward() && act.at().id().equals(thing.id()))).toList();
+        }
+        /** Which parts stand behind it: behind {@code asked}, or behind all that was done when nothing was asked for. */
+        public Parts by(List<Act> asked) {
+            return new Parts((asked.isEmpty() ? acts.stream().filter(act -> !act.show()) : asked.stream()).map(Act::part).toList(), named);
         }
     }
 
@@ -295,7 +304,9 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         int parts = 1, length = 0, room = click(input) ? Integer.MAX_VALUE : -1, taken = click(input) ? 0 : around.taken();
         boolean any = false, full = false;
         var acts = new ArrayList<Act>();
-        for (var reading : tell) {
+        var named = new HashMap<String, List<Integer>>();
+        for (int at = 0; at < tell.size(); at++) {
+            var reading = tell.get(at);
             boolean does = reading.act() != null || reading.property().equals(REMEMBER);
             // Once something found no room, the line is closed: nothing more is told, and nobody searches for it.
             if (full && !does) continue;
@@ -312,13 +323,13 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             String single = act == null ? null : around.single(act.name());
             if (single != null && acts.stream().anyMatch(done -> single.equals(around.single(done.name())) && done.at().id().equals(act.at().id()))) continue;
             // A show is seen, not told: it takes no room on the line and is no part of what the ability costs.
-            if (act != null && act.show()) { any = true; acts.add(act); continue; }
+            if (act != null && act.show()) { any = true; acts.add(act.by(at)); continue; }
             // So is anything else that says nothing of itself: it is done, it costs its part, and no word stands for it.
             if (act != null && act.done().isEmpty()) {
                 any = true;
                 parts += reading.size();
-                acts.add(act);
-                if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
+                acts.add(act.by(at));
+                if (!thing.id().equals(holder.id())) name(thing, at, about, named);
                 continue;
             }
             String subject = thing.id().equals(holder.id()) ? "" : label(thing.kind());
@@ -345,9 +356,9 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
             if (!fits && !does) continue;
             any = true;
             parts += reading.size();
-            if (act != null) acts.add(act);
+            if (act != null) acts.add(act.by(at));
             if (reading.property().equals(REMEMBER)) remember = thing;
-            else if (!thing.id().equals(holder.id())) about.put(thing.id(), thing);
+            else if (!thing.id().equals(holder.id())) name(thing, at, about, named);
             if (!fits) continue;
             length += more;
             if (told == null) facts.put(subject, news); else told.addAll(news);
@@ -356,8 +367,14 @@ public record Sense(AbilityTrigger input, Pace pace, List<Condition> when, List<
         String text = facts.entrySet().stream().map(entry -> entry.getKey().isEmpty() || entry.getValue().isEmpty()
                 ? entry.getKey() + String.join(", ", entry.getValue())
                 : entry.getKey() + " " + String.join(", ", entry.getValue())).collect(Collectors.joining(" | "));
-        return new Report(text, List.copyOf(about.values()), remember, parts, List.copyOf(acts));
+        return new Report(text, List.copyOf(about.values()), remember, parts, List.copyOf(acts), named);
     }
+    private static void name(Thing thing, int part, Map<String, Thing> about, Map<String, List<Integer>> named) {
+        about.put(thing.id(), thing);
+        named.computeIfAbsent(thing.id(), ignored -> new ArrayList<>()).add(part);
+    }
+    /** The parts that leave a mark. */
+    public Parts marking() { return Parts.of(java.util.stream.IntStream.range(0, tell.size()).filter(at -> tell.get(at).property().equals(REMEMBER)).boxed().toList()); }
 
     /**
      * What an ability that is {@link #WORN} keeps up right now: each of its acts on the holder, while every condition

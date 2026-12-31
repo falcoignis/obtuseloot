@@ -23,16 +23,22 @@ public final class AbilityInheritance {
     public AbilityInheritance(AbilityRegistry registry) { this.registry = registry; }
 
     /** The child's abilities, or null when the parent never had any. The child's genes must already be set. */
-    public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) {
+    public StoredAbilities inherit(Artifact parent, Artifact child, RandomGenerator random) { return inherit(parent, child, Proven.NOTHING, random); }
+    /**
+     * What the parent was of use by, {@code proven}, goes on as it was while there is anything else for the birth's
+     * changes to fall on: what nobody had any use of is lost and altered first. A birth brings as many changes as ever,
+     * and where all of it was of use they fall on that, so nothing is ever closed to change.
+     */
+    public StoredAbilities inherit(Artifact parent, Artifact child, Proven proven, RandomGenerator random) {
         var inherited = parent.getAbilities();
         if (inherited == null) return null;
         double rate = rate(parent);
         var change = new SenseMutation(random, rate, experience(parent), inputs(child), skills(child, inherited));
         var entries = new ArrayList<StoredAbilities.Entry>();
+        var altered = altered(inherited.entries(), rate, proven, random);
         for (var entry : inherited.entries()) {
-            boolean altered = random.nextDouble() < rate;
-            if (altered && random.nextInt(3) == 0) continue;
-            var next = altered ? draw(child, entries, change, random) : usable(entry, child, change);
+            if (altered.contains(entry.id()) && random.nextInt(3) == 0) continue;
+            var next = altered.contains(entry.id()) ? draw(child, entries, change, random) : usable(entry, child, change, proven);
             if (next != null) add(entries, next);
         }
         if (random.nextDouble() < rate) {
@@ -44,6 +50,14 @@ public final class AbilityInheritance {
         }
         if (entries.isEmpty()) add(entries, draw(child, entries, change, random));
         return new StoredAbilities(inherited.profileId(), entries);
+    }
+
+    /** The abilities that are lost or drawn anew: as many as if chance struck each by itself, first of those that were of no use. */
+    private static java.util.Set<String> altered(List<StoredAbilities.Entry> held, double rate, Proven proven, RandomGenerator random) {
+        long many = held.stream().filter(entry -> random.nextDouble() < rate).count();
+        var ids = new ArrayList<>(held.stream().map(StoredAbilities.Entry::id).toList());
+        java.util.Collections.shuffle(ids, random);
+        return ids.stream().sorted(java.util.Comparator.comparing(proven::ability)).limit(many).collect(java.util.stream.Collectors.toSet());
     }
 
     /**
@@ -93,8 +107,8 @@ public final class AbilityInheritance {
     }
 
     /** Null when the child cannot use it: a sense then listens to something else, any other ability is lost. */
-    private StoredAbilities.Entry usable(StoredAbilities.Entry entry, Artifact child, SenseMutation change) {
-        if (entry.sense() != null) return sense(change.mutate(entry.sense()));
+    private StoredAbilities.Entry usable(StoredAbilities.Entry entry, Artifact child, SenseMutation change, Proven proven) {
+        if (entry.sense() != null) return sense(change.mutate(entry.sense(), proven.of(entry.id())));
         var template = registry.templateById(entry.id());
         return template == null || registry.templatesFor(child).contains(template) ? entry : null;
     }

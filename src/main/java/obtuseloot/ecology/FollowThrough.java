@@ -8,6 +8,7 @@ import obtuseloot.abilities.AbilityOutcomeType;
 import obtuseloot.abilities.AbilityPerformanceMeasurement;
 import obtuseloot.abilities.AbilityRuntimeContext;
 import obtuseloot.abilities.AbilitySource;
+import obtuseloot.abilities.sense.Parts;
 import obtuseloot.abilities.sense.Sense;
 import obtuseloot.abilities.sense.Thing;
 import obtuseloot.artifacts.Artifact;
@@ -105,20 +106,21 @@ public final class FollowThrough {
     private static AbilityOutcomeObservation outcome(AbilityOutcomeObservation report, String subject, WorldPosition where) {
         var told = report.result();
         return outcome(report.context(), report.definition(), told.performance() == null ? 0 : told.performance().recoveryTicks(),
-                Objects.toString(told.outputText(), ""), "acted:" + subject, where);
+                Objects.toString(told.outputText(), ""), "acted:" + subject, where, told.parts().to(subject));
     }
     /** The source of an outcome that somebody else reached by an item's mark. */
     static final String BY_MARK = "mark";
     /** The one who left a mark did something for whoever found the thing by it. */
     static AbilityOutcomeObservation outcome(Artifact item, AbilityDefinition ability, String key, WorldPosition where) {
         var context = new AbilityEventContext(ability.trigger(), item, item.getItemReputation(), 1, BY_MARK, AbilityRuntimeContext.passive(AbilitySource.OTHER), null, true, where);
-        return outcome(context, ability, ability.sense() == null ? 0 : (long) ability.sense().size() * Sense.TICKS_PER_PART, "", key, where);
+        return outcome(context, ability, ability.sense() == null ? 0 : (long) ability.sense().size() * Sense.TICKS_PER_PART, "", key, where,
+                ability.sense() == null ? Parts.NONE : ability.sense().marking());
     }
-    private static AbilityOutcomeObservation outcome(AbilityEventContext at, AbilityDefinition definition, long recovery, String text, String key, WorldPosition where) {
+    private static AbilityOutcomeObservation outcome(AbilityEventContext at, AbilityDefinition definition, long recovery, String text, String key, WorldPosition where, Parts parts) {
         var context = new AbilityEventContext(at.trigger(), at.artifact(), at.reputation(), at.value(), at.source(), at.runtimeContext(),
                 null, true, where == null ? at.position() : where, at.activation(), at.genomeRevision(), at.gameTick());
         var result = AbilityExecutionResult.observed(definition, context, AbilityOutcomeType.INFORMATION, 1, null, text)
-                .withObservationKey(key).withPerformance(new AbilityPerformanceMeasurement(1, recovery));
+                .withObservationKey(key).withPerformance(new AbilityPerformanceMeasurement(1, recovery)).withParts(parts);
         return new AbilityOutcomeObservation(context, result, definition, 0);
     }
 }

@@ -89,9 +89,12 @@ public final class Fortunes {
      * One ability of one item with the genes it has now, about to answer an occasion of its holder. {@code deed} is what
      * it would do, apart from numbers, conditions and pace: the occasion, then each thing done, as
      * "on_hurt: holder push up + other hold", or the id of a hand-made ability, which is one deed. Abilities are tried
-     * together in each deed they share.
+     * together in each deed they share. {@code parts} are those that would do it ({@link obtuseloot.abilities.sense.Parts}).
      */
-    public record Trial(Artifact item, GenomeRevision genome, AbilityDefinition ability, AbilityTrigger occasion, UUID holder, WorldPosition where, String deed) {
+    public record Trial(Artifact item, GenomeRevision genome, AbilityDefinition ability, AbilityTrigger occasion, UUID holder, WorldPosition where, String deed, List<Integer> parts) {
+        public Trial(Artifact item, GenomeRevision genome, AbilityDefinition ability, AbilityTrigger occasion, UUID holder, WorldPosition where, String deed) {
+            this(item, genome, ability, occasion, holder, where, deed, List.of());
+        }
         boolean counts() {
             return deed != null && !deed.isBlank() && deed.indexOf('\t') < 0 && deed.indexOf('\n') < 0 && genome != null && where != null && holder != null
                     && ArtifactStorageKeys.isItem(item.getArtifactStorageKey());

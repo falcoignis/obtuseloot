@@ -226,6 +226,7 @@ class GuardedActsTest {
                         f.event, true, new WorldPosition(Fixture.WORLD, 0, 0)).withGameTick(100);
                 var report = sense(f, cow, ability == over ? Sense.Reach.TOWARD : Sense.Reach.MET, 3, 0).prepare(ability, context, f.holder, 1);
                 assertNotNull(report.deed(), "it is done either way");
+                assertEquals(List.of(0), report.by().did(), "and it is known which part did it");
                 assertEquals(taken && ability != other ? AbilityOutcomeType.INFORMATION : AbilityOutcomeType.WORLD_INTERACTION, report.type(), ability.sense() + (taken ? " on a click the game took" : " on a free click"));
             }
         }
@@ -298,6 +299,7 @@ class GuardedActsTest {
             var result = sense(f, wolf, Sense.Reach.MET, 2, 0).execute(both, context(f, AbilityTrigger.ON_ENTITY_INSPECT, item, 100, click), 1);
             assertEquals(SUCCESS, result.status());
             assertEquals(List.of("harm", "tend"), f.asked);
+            assertEquals(List.of(1), result.parts().did(), "the use is noted with the part that did it");
             f.sees("wolf.setAngry(false)", "wolf.setTarget(null)");
             assertEquals(0, f.count("wolf.setVelocity"));
             assertTrue(item.abilitiesReadyAt() > 100, "it was used, and rests as after any use");

@@ -131,10 +131,11 @@ public final class SenseEffect extends MeasuredUtilityEffect {
         // holder goes on to deal with what it was done to. Whatever did something is said each time.
         boolean did = report.did();
         String key = did ? text + ":" + context.gameTick() : text;
-        boolean asked = report.asked(context.trigger(), context.runtimeContext() != null && context.runtimeContext().taken(), surroundings::target);
-        var kind = asked ? AbilityOutcomeType.WORLD_INTERACTION : null;
+        var asked = report.asked(context.trigger(), context.runtimeContext() != null && context.runtimeContext().taken(), surroundings::target);
+        var kind = asked.isEmpty() ? null : AbilityOutcomeType.WORLD_INTERACTION;
+        var by = report.by(asked);
         if (report.remember() == null) return new Report(text, key, 1, kind == null ? AbilityOutcomeType.INFORMATION : kind, acts, () -> { })
-                .about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(did ? sense.deed(this.acts::show) : null);
+                .about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(did ? sense.deed(this.acts::show) : null).by(by);
         var previous = item.abilityWaypoint(ID);
         var point = new ArtifactWaypoint(player.getWorld().getUID(), report.remember().x(), report.remember().y(), report.remember().z());
         var marks = ObtuseLoot.get() == null || ObtuseLoot.get().getLocalEcosystem() == null ? null : ObtuseLoot.get().getLocalEcosystem().marks();
@@ -146,7 +147,7 @@ public final class SenseEffect extends MeasuredUtilityEffect {
                     if (marks != null && ArtifactStorageKeys.isItem(item.getArtifactStorageKey()) && Marks.canBear(report.remember())
                             && Boolean.TRUE.equals(ServerSurroundings.stands(player.getWorld(), report.remember()))) marks.leave(player.getWorld().getUID(), report.remember(), new Marks.Maker(item.getArtifactStorageKey(), context.genomeRevision(), definition.id()));
                 },
-                () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(did ? sense.deed(this.acts::show) : null);
+                () -> { if (Objects.equals(item.abilityWaypoint(ID), point)) item.setAbilityWaypoint(ID, previous); }).about(subjects).costing(report.parts()).plus(report.extraTicks()).apart(charge != null).doing(did ? sense.deed(this.acts::show) : null).by(by);
     }
 
     /** A sense that can do what a base ability does waits for the item's recovery whatever its own parts are set to cost. */

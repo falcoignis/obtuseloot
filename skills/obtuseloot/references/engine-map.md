@@ -200,12 +200,19 @@ and dated validation status; this is not proof of natural niche formation.
 
 ## 3a. Inherited abilities, senses and credit (2026-12-22)
 
-- **`AbilityInheritance.grow`** gives a child its parent's abilities. Each may be replaced, dropped or duplicated, or a new one
-  added, with the chance `AbilityInheritance.rate`: one such change per birth (`CHANGES`) shared over everything the item
-  holds, so the more its senses hold, the more rarely a whole ability changes. Each sense changes in one thing per birth on
-  average (`SENSE_CHANGES`, fourth round, 2026-12-23), however long it is. Both follow the parent's
-  `GenomeMutationEngine.amplitude`. The generator
+- **`AbilityInheritance.inherit`** gives a child its parent's abilities. A birth brings one change on average (`CHANGES`)
+  for everything the item holds together: whole abilities (lost, drawn anew, added) and the parts of its senses alike
+  (`AbilityInheritance.rate`), more or less by the parent's `GenomeMutationEngine.amplitude`. The generator
   above only serves items without a parent, so its diversity aids act on founders alone.
+- **Use it or lose it (since 2026-12-31).** What is lost or altered at a birth is drawn first from what was of no use to
+  the parent's holder within the evidence window, whole abilities and single parts of a sense alike; what was of use only
+  when nothing else is left for a change to fall on (`Proven`, `AbilityInheritance.altered`, `SenseMutation.open`). As many
+  changes as before, nothing barred from changing, and what comes new is drawn as evenly as before. Which parts were of
+  use is measured, not guessed: a report says which of its parts named each thing (`Sense.Report.named`, `Parts`), a use
+  is noted with the parts behind it (`parts` in the saved ecology state) and `LocalInheritancePool.proven` tells a birth.
+  A mark that led somebody proves the part that leaves marks. Conditions, the occasion and the pace of an ability change
+  as before, whatever it was of use for. What only shows, what is worn, and what nobody deals with is never proven and so
+  the first to go; it comes back by the same even draws as before.
 - **`abilities/sense`**: a `Sense` is an input, conditions and readings; `SenseMutation` varies it and only builds parts the
   input can answer. One change is, one time in four each, a reading that comes, one that goes or one replaced by
   another, at any place; one that comes or takes another's place is as often fresh as it is a copy turned to something else

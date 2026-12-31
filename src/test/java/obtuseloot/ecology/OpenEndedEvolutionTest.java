@@ -527,6 +527,17 @@ class OpenEndedEvolutionTest {
     }
 
     /**
+     * The control with random parents must not learn from use by the back door: what is of use is passed on unchanged
+     * since 2026-12-31, and a parent is drawn evenly by noting a use of it.
+     */
+    @Test void aParentDrawnEvenlyIsNotKnownToHaveBeenOfUse() {
+        try (var world = new ModeledWorld(ModeledWorld.Terms.living(1).withDeeds(), ModeledWorld.Heredity.SELECTION, new double[0])) {
+            world.run(200);
+            assertTrue(world.evenDrawsKnowNothingOfUse(200));
+        }
+    }
+
+    /**
      * A click that fed an animal or turned a switch asked for that, here as on a server (2026-12-31): what is done only
      * when asked for is not done on it and costs nothing. What may be done on any occasion is done on that one too.
      */

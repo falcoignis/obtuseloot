@@ -248,7 +248,8 @@ public final class LocalEcosystem {
             var inherited = new ArtifactGenome(seed, parent.getGenome().traits(), parent.getGenome().latentTraits(), parent.getGenome().activatedLatentTraits());
             // Ordinary small mutation uses the existing minimum active mutation stage, not an extra wild-mutation roll.
             child.setGenome(mutation.mutate(inherited, 2));
-            child.setAbilities(abilities.inherit(parent, child, random));
+            child.setAbilities(abilities.inherit(parent, child, pool.proven(selected.storageKey(), new obtuseloot.abilities.genome.GenomeRevision(selected.seed(), selected.genomeRevision()),
+                    settings.inheritanceOutcomeWindowTicks()), random));
             parent.getExperience().forEach(child::addExperience);
             child.setLatentLineage(parent.getLatentLineage());
             child.setParentStorageKey(parent.getArtifactStorageKey());

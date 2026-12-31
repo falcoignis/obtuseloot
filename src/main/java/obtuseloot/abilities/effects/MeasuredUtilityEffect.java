@@ -33,26 +33,28 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
         return obtuseloot.text.Look.told(report);
     }
     protected record Report(String text, String key, double benefit, AbilityOutcomeType type,
-                            Runnable commit, Runnable rollback, List<String> subjects, int parts, long extra, boolean apart, String deed) {
+                            Runnable commit, Runnable rollback, List<String> subjects, int parts, long extra, boolean apart, String deed, obtuseloot.abilities.sense.Parts by) {
         protected Report(String text, String key, double benefit, AbilityOutcomeType type, Runnable commit, Runnable rollback) {
-            this(text, key, benefit, type, commit, rollback, List.of(), 1, 0, false, null);
+            this(text, key, benefit, type, commit, rollback, List.of(), 1, 0, false, null, obtuseloot.abilities.sense.Parts.NONE);
         }
         /**
          * It does something to the world or to somebody, and does not only tell: {@code deed} names what, apart from how
          * strongly, when and how often. Whether doing it unasked helps is tried under that name ({@link obtuseloot.ecology.Fortunes}).
          */
-        protected Report doing(String deed) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart, deed); }
+        protected Report doing(String deed) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart, deed, by); }
         /** It pays for itself, with a charge of its own: the item's other abilities need not wait for it. */
-        protected Report apart(boolean apart) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart, deed); }
+        protected Report apart(boolean apart) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart, deed, by); }
         protected Report(String text, String key, double benefit, AbilityOutcomeType type) {
             this(text, key, benefit, type, () -> { }, () -> { });
         }
         /** The blocks, creatures or places the text is about. The report earns credit when the holder acts on one. */
-        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things, parts, extra, apart, deed); }
+        protected Report about(List<String> things) { return new Report(text, key, benefit, type, commit, rollback, things, parts, extra, apart, deed, by); }
+        /** Which parts of an evolved ability stand behind it. */
+        protected Report by(obtuseloot.abilities.sense.Parts by) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart, deed, by); }
         /** Recovery is per part; only an ability made of parts has more than one. */
-        protected Report costing(int parts) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart, deed); }
+        protected Report costing(int parts) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, extra, apart, deed, by); }
         /** Recovery in ticks on top of the parts, whatever a part is set to cost. */
-        protected Report plus(long ticks) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, ticks, apart, deed); }
+        protected Report plus(long ticks) { return new Report(text, key, benefit, type, commit, rollback, subjects, parts, ticks, apart, deed, by); }
     }
     protected static Report information(String title, List<String> facts, double output, String key) {
         return information(title, facts, facts, output, key);
@@ -142,13 +144,13 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             // Nobody asked for what an item does by itself. So that it can be told whether it does its holder any good,
             // now and then an occasion passes unanswered, at random, and how the two kinds of occasion go is compared.
             // It costs the item nothing, and nothing is said.
-            if (report.deed() != null && report.benefit() > 0 && !context.trigger().asked() && heldBack(definition, context, player, report.deed()))
+            if (report.deed() != null && report.benefit() > 0 && !context.trigger().asked() && heldBack(definition, context, player, report))
                 return suppressed(definition, context, "passed-for-comparison");
             recovery = Math.addExact(Math.multiplyExact(report.parts(), recovery), report.extra());
             long previous = artifact.abilityReadyAt(definition.id());
             long readyAt = Math.addExact(context.gameTick(), recovery);
             var result = AbilityExecutionResult.observed(definition, context, report.type(), report.benefit(), null, report.text())
-                    .withObservationKey(report.key()).withPerformance(new AbilityPerformanceMeasurement(report.benefit(), recovery));
+                    .withObservationKey(report.key()).withPerformance(new AbilityPerformanceMeasurement(report.benefit(), recovery)).withParts(report.by());
             if (!report.apart()) artifact.setAbilityReadyAt(definition.id(), readyAt);
             try {
                 report.commit().run();
@@ -172,11 +174,11 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
             return result;
         } finally { artifact.endAbilityExecution(definition.id()); }
     }
-    private static boolean heldBack(AbilityDefinition definition, AbilityEventContext context, Player player, String deed) {
+    private static boolean heldBack(AbilityDefinition definition, AbilityEventContext context, Player player, Report report) {
         var plugin = obtuseloot.ObtuseLoot.get();
         var ecosystem = plugin == null ? null : plugin.getLocalEcosystem();
         return ecosystem != null && context.position() != null && ecosystem.holdsBack(new obtuseloot.ecology.Fortunes.Trial(context.artifact(),
-                context.genomeRevision(), definition, context.trigger(), player.getUniqueId(), context.position(), deed),
+                context.genomeRevision(), definition, context.trigger(), player.getUniqueId(), context.position(), report.deed(), report.by().did()),
                 obtuseloot.ecology.ActionTarget.of(context.trigger(), context.liveEvent()));
     }
     private AbilityExecutionResult suppressed(AbilityDefinition definition, AbilityEventContext context, String reason) {

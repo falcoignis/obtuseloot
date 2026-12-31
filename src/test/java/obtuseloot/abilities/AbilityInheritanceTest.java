@@ -55,6 +55,44 @@ class AbilityInheritanceTest {
         return changed / 2000.0;
     }
 
+    /**
+     * Use it or lose it (2026-12-31): the changes of a birth fall first on what was of no use to the parent's holder.
+     * There are as many of them as before, and when all of it was of use they fall on that.
+     */
+    @Test void whatWasOfUseGoesOnAndTheRestIsWhatChanges() {
+        var parent = item(EquipmentArchetype.IRON_PICKAXE);
+        var sense = StoredAbilities.entry(catalog.templateById(SenseEffect.ID), Sense.parse("on_world_scan tell holder/near:wheat[age=7]:8.where + holder/near:cow[]:8.where + holder/near:stone[]:8.where"));
+        parent.setAbilities(new StoredAbilities("test", List.of(StoredAbilities.entry(catalog.templateById("precision.material_insight")), sense, StoredAbilities.entry(catalog.templateById("survival.weather_omen")))));
+        parent.addExperience("wheat[age=7]"); parent.addExperience("cow[baby=true]"); parent.addExperience("stone[]");
+        var cow = Sense.parse("on_world_scan tell holder/near:cow[]:8.where").tell().getFirst();
+        var unknown = births(parent, Proven.NOTHING, cow);
+        var known = births(parent, new Proven(Map.of("survival.weather_omen", Set.of(), sense.id(), Set.of(1))), cow);
+        assertTrue(unknown.get("omen") > 60 && unknown.get("cow") > 300, "nothing known, anything may go: " + unknown);
+        assertTrue(known.get("omen") < unknown.get("omen") / 5 && known.get("cow") < unknown.get("cow") / 5, known + " against " + unknown);
+        assertTrue(known.get("insight") > unknown.get("insight") * 2, "it falls on what nobody had any use of: " + known + " against " + unknown);
+        assertEquals(unknown.get("changed"), known.get("changed"), 200, "births with a change");
+        var all = births(parent, new Proven(Map.of("survival.weather_omen", Set.of(), "precision.material_insight", Set.of(), sense.id(), Set.of(0, 1, 2))), cow);
+        assertEquals(unknown.get("omen"), all.get("omen"), 60, "with everything of use, everything is open to change as before");
+        assertEquals(unknown.get("cow"), all.get("cow"), 150);
+        assertEquals(unknown.get("changed"), all.get("changed"), 200);
+        // Saved before parts were kept: the ability was of use, by which part is not known.
+        var older = births(parent, new Proven(Map.of(sense.id(), Set.of())), cow);
+        assertTrue(older.get("cow") > 200, "any part may go: " + older);
+        assertDoesNotThrow(() -> births(parent, new Proven(Map.of(sense.id(), Set.of(7))), cow), "a part it has not got");
+    }
+    /** Out of 4,000 births: how many lost the omen, the insight, the part about the cow, and how many are not what their parent was. */
+    private Map<String, Integer> births(Artifact parent, Proven proven, Sense.Reading cow) {
+        var lost = new TreeMap<String, Integer>(Map.of("omen", 0, "insight", 0, "cow", 0, "changed", 0));
+        for (int seed = 0; seed < 4000; seed++) {
+            var child = inheritance.inherit(parent, item(EquipmentArchetype.IRON_PICKAXE), proven, new Random(seed)).entries();
+            if (child.stream().noneMatch(entry -> entry.id().equals("survival.weather_omen"))) lost.merge("omen", 1, Integer::sum);
+            if (child.stream().noneMatch(entry -> entry.id().equals("precision.material_insight"))) lost.merge("insight", 1, Integer::sum);
+            if (child.stream().noneMatch(entry -> entry.sense() != null && entry.sense().tell().contains(cow))) lost.merge("cow", 1, Integer::sum);
+            if (!child.equals(parent.getAbilities().entries())) lost.merge("changed", 1, Integer::sum);
+        }
+        return lost;
+    }
+
     /** Right-clicking puts a helmet on, so nothing a helmet inherits may need that click. */
     @Test void aHelmetNeverInheritsWhatOnlyAHeldItemCanUse() {
         var parent = parent(EquipmentArchetype.IRON_PICKAXE);

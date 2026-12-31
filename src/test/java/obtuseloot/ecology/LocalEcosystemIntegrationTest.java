@@ -96,6 +96,32 @@ class LocalEcosystemIntegrationTest {
         return new obtuseloot.abilities.AbilityOutcomeObservation(context, result, definition, 0);
     }
 
+    /** What the parent was measurably of use by goes on, and the changes of a birth fall on the rest (2026-12-31). */
+    @Test void aBirthKeepsWhatItsParentWasOfUseBy() throws Exception {
+        var store = store();
+        var manager = new ArtifactManager(store);
+        var ecosystem = new LocalEcosystem(store, manager);
+        var parent = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_PICKAXE, origin, new Random(4));
+        var catalog = new obtuseloot.abilities.AbilityRegistry();
+        var used = LocalInheritancePoolTest.observation(parent, origin, true, 1, 1, "used");
+        String id = used.definition().id();
+        var idle = List.of("precision.material_insight", "survival.weather_omen", "social.witness_imprint").stream().filter(other -> !other.equals(id)).toList();
+        var entries = new ArrayList<>(obtuseloot.abilities.AbilityChoiceFixture.base(catalog, id).entries());
+        for (String other : idle) entries.addAll(obtuseloot.abilities.AbilityChoiceFixture.base(catalog, other).entries());
+        parent.setAbilities(new obtuseloot.abilities.StoredAbilities("test", entries));
+        manager.saveItem(parent);
+        ecosystem.observe(used);
+        int lost = 0, others = 0;
+        for (int seed = 0; seed < 300; seed++) {
+            var child = ecosystem.createEquipment(owner, EquipmentArchetype.IRON_PICKAXE, origin, new Random(seed));
+            assertEquals(parent.getArtifactStorageKey(), child.getParentStorageKey());
+            var ids = child.getAbilities().entries().stream().map(obtuseloot.abilities.StoredAbilities.Entry::id).toList();
+            if (!ids.contains(id)) lost++;
+            for (String other : idle) if (!ids.contains(other)) others++;
+        }
+        assertTrue(others > 100 && lost < others / idle.size() / 5, id + " lost " + lost + " times, the idle ones " + others);
+    }
+
     @Test void noNearbySuccessCreatesFounderAndDistantSuccessCannotLeakIn() throws Exception {
         var store = store();
         var ecosystem = new LocalEcosystem(store, new ArtifactManager(store));
