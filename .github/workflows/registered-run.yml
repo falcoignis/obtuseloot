@@ -1,18 +1,18 @@
-name: Look at crouching out of a view
+name: Twenty-fourth registered run
 
 # For these runs only, and taken off the branch again before review. Starts when the file "stage" of the run is pushed. The twenty-second registered
-# run was made by it as it stood in a2123c8, the look at each rule alone in f7e6e38, the twenty-third registered run in bc35892, the look at what holders come upon alone in 37ec532, the look at time out of the game in eb9c2d7. What is run and what is read from it: docs/open-ended-evolution.md.
+# run was made by it as it stood in a2123c8, the look at each rule alone in f7e6e38, the twenty-third registered run in bc35892, the look at what holders come upon alone in 37ec532, the look at time out of the game in eb9c2d7, the look at crouching out of a view in fa3d29b. What is run and what is read from it: docs/open-ended-evolution.md.
 on:
   push:
     branches: [claude/phase-8-3-release-readiness-snXk4]
-    paths: [docs/data/open-ended-evolution/development-2026-12-31-crouching-out/stage]
+    paths: [docs/data/open-ended-evolution/registered-2026-12-31-twenty-fourth/stage]
 
 permissions:
   contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  RUN: docs/data/open-ended-evolution/development-2026-12-31-crouching-out
+  RUN: docs/data/open-ended-evolution/registered-2026-12-31-twenty-fourth
   COMMIT: 9d8fcc9b9f04f5aa881be111444f9349567c1932
 
 jobs:
@@ -62,7 +62,7 @@ jobs:
         with:
           name: classes
       - name: Run this machine's share of the jobs
-        run: tar xzf classes.tgz && bash "$RUN/run.sh" classes output ${{ matrix.part }} ${{ needs.build.outputs.of }}
+        run: tar xzf classes.tgz && bash "$RUN/run.sh" classes output run ${{ matrix.part }} ${{ needs.build.outputs.of }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
