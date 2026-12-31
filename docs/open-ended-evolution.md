@@ -4827,3 +4827,244 @@ the looks of this round. The registered runs stay as they are. Those from the tw
 has to be asked for) to the twenty-first were made with such acts done on clicks that were not free. The other half is
 older: what an evolved ability did on such a click to its holder has counted as asked for since such abilities do anything
 to their holders in the test world (2026-12-24), so in the sixth run and all after it.
+
+### By what way the idle acts cost it, and two rules that rest on use (2026-12-31)
+
+**Looks for development, not a registered run.** Seeds 9001 to 9024, set aside for looking and never to be used in a
+registered run; the changing and the living world, 24,000 turns, the plugin with its aids, last third, seed by seed. A
+star is a difference past two errors. Nineteen states were run to the end on the same seeds and read in ten measures and
+two worlds (more were begun and stopped): a few stars come by luck, and what looks best of several is flattered by having
+been picked. So nothing here is shown; it says what to ask on new seeds. The rows, the switches (for looking only, no part
+of the plugin) and a reading script are in
+`docs/data/open-ended-evolution/development-2026-12-31-what-the-idle-acts-cost/`.
+
+**In short.** The idle acts cost what they cost because there are more things a new part may be. Two rules were found that
+go by what was of use, and with them players are led to about 30 percent more than without. **They are not shown to make the
+idle acts cost less:** on the whole they help about as much where there are none. And there is less variety among what is
+worn.
+
+**By what way.** The 37 idle acts (those nobody gains by in this test world) were taken out of one place at a time:
+
+| the idle acts taken out of | trips led (2.54) | newcomers served (1.13) | wants met (15.34) | health lost (79.6) | new working shapes (84.1) |
+|---|---|---|---|---|---|
+| what a new part may be | +1.34 ± 0.19 * | +0.44 ± 0.08 * | +0.62 ± 0.18 * | -6.0 ± 2.4 * | -33.0 ± 2.5 * |
+| the starting abilities | +0.29 ± 0.17 | +0.10 ± 0.10 | +0.14 ± 0.18 | -1.7 ± 2.6 | +7.1 ± 3.3 * |
+| both | +1.05 ± 0.13 * | +0.30 ± 0.08 * | +0.35 ± 0.18 | -9.0 ± 2.4 * | -33.3 ± 2.6 * |
+| what earns offspring | +0.40 ± 0.17 * | +0.13 ± 0.10 | +0.36 ± 0.21 | -1.3 ± 2.4 | +4.3 ± 3.6 |
+| what an item has to recover from | +0.16 ± 0.12 | +0.03 ± 0.07 | +0.10 ± 0.17 | +1.2 ± 2.2 | +1.1 ± 2.8 |
+
+Most of it is the draw of new parts: 37 more things a new part may be, and so fewer that lead anywhere. That idle acts earn
+their item offspring when asked for by a click may be a part of it too, perhaps a third and only just seen; that they make
+an item rest is none that can be seen. Taking them out is no remedy: it takes the variety with it (two fifths of the new
+shapes).
+
+**What was tried against it, leaving every act where it is:**
+
+| | trips led | newcomers served | wants met | health lost | new working shapes |
+|---|---|---|---|---|---|
+| a new part is half the time one in use near by | +0.61 ± 0.12 * | +0.13 ± 0.10 | +0.51 ± 0.19 * | +3.4 ± 2.2 | -16.2 ± 3.1 * |
+| what tells stays telling, what does stays doing | +0.20 ± 0.14 | +0.09 ± 0.07 | +0.37 ± 0.18 * | +5.2 ± 2.6 * (worse) | -12.3 ± 3.3 * |
+| unused parts go first | +0.10 ± 0.16 | -0.04 ± 0.10 | +0.03 ± 0.24 | -2.2 ± 2.2 | +0.1 ± 3.0 |
+| unused parts and unused abilities go first | +0.54 ± 0.16 * | +0.07 ± 0.10 | +0.23 ± 0.22 | +0.2 ± 3.2 | +3.0 ± 3.1 |
+
+The first two pay with variety and were dropped. Meanwhile the test world was corrected (the section before this one). By
+itself the correction is not shown to change any of these measures (trips led +0.18 ± 0.13, newcomers +0.08 ± 0.08, health
+lost +2.0 ± 2.1). In the corrected world:
+
+| | trips led (2.72) | newcomers served (1.22) | wants met (15.43) | health lost (81.6) | new working shapes (83.0) |
+|---|---|---|---|---|---|
+| unused parts and unused abilities go first | +0.67 ± 0.17 * | +0.10 ± 0.09 | +0.50 ± 0.20 * | -4.8 ± 2.4 * | +4.9 ± 3.3 |
+| unused abilities alone go first | +0.17 ± 0.15 | -0.04 ± 0.08 | +0.42 ± 0.17 * | -4.9 ± 3.1 | +4.5 ± 3.3 |
+| a new ability may be one in use near by | +0.88 ± 0.21 * | +0.19 ± 0.08 * | +0.31 ± 0.30 | +0.7 ± 3.1 | +9.4 ± 3.5 * |
+
+**What the plugin does since** (`skills/obtuseloot/references/engine-map.md`, 3a):
+
+- *Use it or lose it.* What was of measured use to the parent's holder passes on as it was, and a birth's losses and
+  changes fall on the rest first. As many changes as before, and nothing is closed to change.
+- *What serves near by may be the new ability.* Where a birth draws a whole new ability, the evolved ones that were of
+  measured use around the birthplace are in the draw too, each once. Until now such a draw knew only what was written by
+  hand, so what evolution had found could pass from parent to child and no other way. Two parents for one child, tried in
+  the fourth round and left out, was something else: there the second parent gave parts whatever they were good for.
+
+Neither is a cap, a quota or a favourite: no act is named anywhere, and both go by what holders did.
+
+**What a review found on the way,** older than both rules: a trial was of everything an ability could do on the occasion,
+also of parts that found nothing to do, so an item that only gathered was paid for the speed it might have given (in a
+short run 69 of 236 uses by trial). Now what is tried and paid for is what is done. And of two marks left on one block in
+one moment the wrong one could be thanked. By themselves, with neither rule, these corrections go with +0.84 ± 0.16 * trips
+led, +0.66 ± 0.18 * wants met, +0.15 ± 0.07 newcomers served and -2.2 ± 2.4 health lost, nearly as much as the rules.
+Whether an idle act earns by being done together with a helpful one was looked at as well: in five runs, looked at four
+times each, one idle deed ever stood above zero, at most at about a tenth of the worth of all deeds together there. That
+is left as it is.
+
+**The two rules in the corrected code** (`58e86b6`), with 54 acts and with the 17 that are left without the idle ones
+(states "c" in the rows; the rules taken out by the two patches beside them). The commit after it, `22b65cb`, changed whom a
+mark thanks when several abilities mark one block at once, and what random parents are given. Six of the runs with both rules
+were made again with it. The three in the living world gave the same rows. The three in the changing world went other ways
+(one other credit is enough for that), and gave the same rows once the old way of thanking was put back. So the figures here
+are those of the commit before; nothing speaks for the other way of thanking being better or worse by them.
+
+| | trips led | newcomers served | wants met | health lost | new working shapes |
+|---|---|---|---|---|---|
+| 54 acts, neither rule | 3.56 | 1.36 | 16.08 | 79.5 | 88.6 |
+| the first rule alone | +0.65 ± 0.20 * | +0.11 ± 0.06 | +0.54 ± 0.19 * | -6.1 ± 2.3 * | +3.6 ± 4.2 |
+| both rules | +1.06 ± 0.21 * | +0.28 ± 0.09 * | +0.68 ± 0.23 * | -4.0 ± 2.9 | +10.6 ± 3.5 * |
+| 17 acts, neither rule | 4.41 | 1.59 | 16.29 | 71.3 | 49.7 |
+| both rules | +1.14 ± 0.24 * | +0.15 ± 0.07 * | +0.47 ± 0.31 | -5.7 ± 2.1 * | +0.6 ± 1.5 |
+
+The gain with 54 acts is there in both worlds for trips led and newcomers served (living world alone: 0.78 to 1.32 trips,
+0.41 to 0.61 newcomers). With 54 acts it is one of the later part of a run: in the first third there is none (-0.02 ± 0.16
+trips led), while with 17 there is (+0.42 ± 0.16 *). In health lost it is all in the changing world (-8.6 ± 4.0 *; living
++0.6 ± 4.3).
+
+**What the 37 idle acts cost, without the rules and with them** (54 acts less 17):
+
+| | trips led | newcomers served | wants met | health lost | new working shapes |
+|---|---|---|---|---|---|
+| without the rules | -0.85 ± 0.17 * | -0.23 ± 0.07 * | -0.21 ± 0.22 | +8.2 ± 2.2 * | +38.9 ± 2.6 * |
+| with them | -0.93 ± 0.24 * | -0.10 ± 0.10 | -0.00 ± 0.29 | +9.9 ± 3.3 * | +48.9 ± 3.2 * |
+| with less without | -0.08 ± 0.32 | +0.13 ± 0.08 | +0.21 ± 0.34 | +1.7 ± 3.4 | +10.0 ± 3.5 * |
+
+**So the price is not shown to be lower.** The condition set by the twenty-first run asks for something that makes the idle
+acts cost less, and by these looks this is not it. Two things in the rows point to one side and one to the other. In the living
+world the acts cost fewer newcomers with the rules (+0.25 ± 0.11 *): there the rules bring some with 54 acts and none with 17.
+In the first third they cost more trips led with them (-0.44 ± 0.15 *). Of so many figures looked at a few pass two errors by
+luck. Taken as one, the mean of the four losses, each as a share of what 17 acts reach without the rules, is 11.6 ± 2.4
+percent without the rules and 10.4 ± 2.7 with them (-1.3 ± 3.2).
+
+What can be said is something else: the plugin with 54 acts and both rules stands about where the one with 17 acts and
+neither stood (trips led +0.21 ± 0.20, newcomers +0.04 ± 0.11, wants met +0.47 ± 0.26, health lost +4.2 ± 2.9), with twice its
+new working shapes. That is a price made good and not a price taken away.
+
+**What the rules cost, seen in the same looks.**
+
+- *Variety among what is worn.* Among 100 abilities that do something there are fewer different ways of doing with both
+  rules, 26.7 against 29.1 (-2.4 ± 0.9 *, 8 percent). That is so from the first third on (-3.0 ± 0.9 *), before there is
+  any gain, and more in the living world (-3.3 ± 1.3 *, 12 percent) than in the changing one (-1.4 ± 1.4). What is of use is
+  passed on unaltered more often and handed on near by, so more of what is worn is the same. With 17 acts it is so too (-2.0
+  ± 0.8 *), and there the different abilities in 100 trips are fewer as well (-3.9 ± 1.3 *; with 54 acts +1.4 ± 1.6). New
+  ways of doing come as often as before (-0.10 ± 0.30).
+- *Worn items that do unasked something shown to help.* The first rule alone makes them more (+6.1 ± 2.2 points * on 24
+  percent); the second takes that back (-5.8 ± 2.5 *).
+- *What is only for show.* No use of it can ever be measured, so under the first rule it is among the first to go: with that
+  rule alone shows of particles, sounds, tunes, bursts of light and scattered things are a third or so rarer at the end on
+  what is worn. With both rules there are as many as without (94 shows for each run and 94, 85 sounds and 86), but among more
+  evolved abilities (865 against 605), so a smaller part of them.
+- *What is kept up while worn* was rare and is rarer (1.2 for each run against 2.4 *).
+- *The hand-made base abilities* are drawn less where much is in use (in the look at the second rule alone fewer than half
+  as many of them came with a birth), and evolved ones more. All of them go on being drawn.
+
+**The comparison with random parents is a fairer one now.** They always had as many items without a parent as the plugin
+at that time of its run. They now have as many abilities from near by in the draw as well, picked at random from what is
+worn. So copies are drawn as often on both sides, and what the plugin has beyond them is that parents, losses, changes and
+what comes from near by all go by use. A lead over them is no longer a lead of the choice of parents alone.
+
+**The hand-made kit is another one too.** It has one ability for each item, so it draws none from near by, but the first
+rule holds for it as for the plugin: its ways that were of no use go first. And the test world itself is another than in the
+runs up to the twenty-first: what a click asks for, and what a trial pays for. Figures of those runs and of later ones are
+not to be set side by side.
+
+### The twenty-second registered run: fixed before it starts (2026-12-31)
+
+**Why.** What an item born to a parent gets has changed since the last run: what was of use passes on first, a new ability
+may be one that serves near by, and only what is done is paid for (the section before this one). So it has to be asked on
+new seeds whether the rows still hold, whether the two rules do what they seemed to do, what they cost in variety, and
+whether the 37 acts nobody gains by cost less with them, which the twenty-first run made the condition for adding more.
+
+**The four states.** All on the code of `22b65cb`.
+
+- *54 acts with the rules:* as it is, the plugin.
+- *54 acts without:* a birth is told of no use, and of nothing in use near by (`without-the-two-rules.patch` in this run's
+  data folder; the one of the same name in the folder of the looks fits the commit before). Everything else that is new
+  stays, so what the review put right is on both sides.
+- *17 acts with, 17 acts without:* the same two, with the 37 acts and 40 starting abilities of the twenty-first run taken
+  out of the list (`without-the-thirty-seven.patch` there). A measuring instrument, as it was there, and no proposal.
+
+**The run.** Each seed once for each state, nothing tuned; `changing-doing`, `living-doing` and `steady-doing`.
+
+1. *The run as before,* on the plugin: 24,000 turns, seeds 2601 to 2612, all eight arms.
+2. *The long run, for row 7,* on the plugin: 72,000 turns, seeds 2601 to 2606, the plugin and random parents.
+3. *The rest of the four states:* 24,000 turns, seeds 2601 to 2672, the plugin with its aids only; for 54 acts with the
+   rules the seeds 2613 to 2672, since the first part has the others. In the living world random parents run beside that
+   state on those seeds too.
+
+Together 36, 18 and 828 jobs. They run on GitHub's machines, as the owner asked for research runs, by a workflow that
+builds the four sets of classes from `22b65cb` and the two patches; the workflow is taken off the branch again before review.
+A job whose machine fails is started again from its beginning; one that ends in an error of the program is not, and is
+reported. Beforehand each set of classes is started there for 3,000 turns on the development seed 221, to see that it runs,
+that it has the acts and the rules it should, and that it gives the rows this machine gives. Nothing else is read from
+that.
+
+**First: rows 1 to 7 and the rule against the kit,** word for word as in the seventh to seventeenth and the twentieth run and
+by the same code, on seeds 2601 to 2612 and on nothing else, row 7 in the long run. With the aids they decide, without them
+they are reported just so. A failed row or a "behind" is reported as it is, stays failed whatever the fifth question
+says, and what to do about it is the owner's to say. *What they are measured against is not what it was:* random parents
+are given as many abilities from near by as the plugin had at that time, taken by lot; the hand-made kit loses its unused
+ways first, as the plugin does; and the test world is corrected in what a click asks for and what a trial pays for. So a
+row can be compared with its line and not with the figures of earlier runs.
+
+**Second: what the rules do,** 54 acts with them less 54 without, last third, seed by seed, 72 differences. Four measures
+are named as in the twenty-first run: **health lost, trips led, wants met,** and **newcomers served** (changing and living
+world only). With the worlds of a seed averaged first a change is **shown** past two and a half errors; in one world by
+itself past three.
+
+**Third: what they cost in variety,** the same differences over all worlds, shown past two and a half errors: **different
+ways of doing among 100 abilities that do something, new ways of doing,** and **new working shapes.** The share is of the
+level of 54 acts without the rules over all worlds.
+
+**The two together decide, and nothing else does.** The two rules **stay** if all three hold, and **come out** if one does
+not:
+
+- at least one of the four measures is shown for the better over all worlds (one world by itself is not enough);
+- none of the four is shown for the worse, over all worlds or in one;
+- none of the three of variety is shown lower by a tenth or more.
+
+If they stay and variety is shown lower by less than a tenth, the owner is told the price. If they come out, the plugin of
+the first and the fifth question is not the one that is kept, and both have to be asked again of that one, on new seeds.
+
+The tenth is a guard set by hand. The ledger has my own choice that kinds of change at a birth are judged by how often items
+lead players and never by diversity. This departs from it, on one side only: variety can cost the rules their place and
+cannot earn it. The owner wants both. That the living world loses more than the average (12 percent in the looks, and 5 in
+the changing one) is printed, told to the owner, and left out of what decides: a tenth of one world is within the error.
+
+**Fourth: whether the 37 acts cost less with the rules.** One figure decides: the mean of the four losses that 54 acts have
+against 17 (health lost, trips led, wants met, newcomers served), each as a share of the level of 17 acts without the
+rules, with the rules less without them, 72 differences. The price is **shown to be lower** past two errors below nought.
+
+- **If it is, if none of the four by itself is shown to cost more** (the lines of the second question), **and if the rules
+  stay,** the condition of the twenty-first run is met, and acts may be added again, two or three at a time.
+- **Otherwise it is not met,** and no act is added unless the owner, told the price, wants more all the same. That holds
+  too if the plugin with 54 acts and the rules should stand as high as the one with 17 acts and none: a price made good
+  elsewhere is not a lower price. The owner is told both.
+
+One figure and not the best of four, because in the looks newcomers alone would have about an even chance to pass while the
+price in trips led, the largest, does not move.
+
+**Fifth: newcomers served in the living world, the plugin less random parents,** 72 seeds, last third. **Shown** past two
+errors, the line of row 3, as in the twenty-first run. If the lead is not shown, no act is added either way until it is
+known why.
+
+**Printed and deciding nothing:** the four losses by themselves, with the rules less without; variety in one world by
+itself; the first two thirds; deaths, kinds served, the share of worn items with a proven deed, abilities in 100 trips,
+parts in what works; what the rules do with 17 acts; 54 acts with the rules less 17 without.
+
+**What it cannot say.** Which of the two rules does what: they are asked about together, because they run together. What
+they do on a server, where players are not the model's.
+
+**What it can see.** From the looks, and with the steady world as it was in the twenty-first run, the errors over all worlds
+in the second question should be about 1.5 for health lost, 0.15 for trips led, 0.14 for wants met and 0.05 for newcomers
+served. In the fourth the price is about 12 percent and the error of the difference about 1.9: it is shown lower half the
+time if it falls by a third, and four times in five if it falls by nearly half. "Not shown" will not mean that it is the same.
+
+**I expect** rows 1 to 6 to pass with the aids in the changing and the steady world; in the living world row 3 may fail
+again, one time in five. Row 7 passes in the long run in all three. Against the kit nowhere "behind". The rules shown for
+the better in trips led (+0.5 to +1.3 over all worlds) and rather than not in newcomers served and wants met, health lost
+not shown; none for the worse. Ways of doing among 100 shown lower, by 1 to 3; there are about three chances in ten that
+it is a tenth or more, and then the rules come out. The other two of the third question not lower. The fourth not met. The
+fifth shown, a lead of 0.2 to 0.5.
+
+    ./scripts/run-open-endedness-test.sh changing-doing,living-doing,steady-doing   # TURNS=24000 SEEDS=6 FIRST_SEED=2601, then 2607
+    # the long run: OpenEndedEvolutionTest.main(world, 72000, seed, "SELECTION,NEUTRAL") for seeds 2601 to 2606
+    # the four states: OpenEndedEvolutionTest.main(world, 24000, seed, "SELECTION") for seeds 2601 to 2672 in three worlds;
+    # with 54 acts and the rules only from 2613 on, and in living-doing "SELECTION,NEUTRAL" there
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for the short run and once for the long
