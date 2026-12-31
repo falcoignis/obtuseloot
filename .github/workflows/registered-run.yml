@@ -13,7 +13,7 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   RUN: docs/data/open-ended-evolution/development-2026-12-31-time-out-of-the-game
-  COMMIT: 4460ae223dcce327b49e9d3451a94db90694ec3d
+  COMMIT: 2497ddd843c90dd5d9a52eeb678af80c85b614c9
 
 jobs:
   build:
@@ -34,7 +34,7 @@ jobs:
       - id: stage
         run: |
           stage=$(cat "$RUN/stage"); echo "stage=$stage" >> "$GITHUB_OUTPUT"
-          if [ "$stage" = look ]; then of=20; else of=1; fi
+          if [ "$stage" = "look again" ]; then of=20; else of=1; fi
           echo "of=$of" >> "$GITHUB_OUTPUT"; echo "parts=[$(seq -s, 1 $of)]" >> "$GITHUB_OUTPUT"
       - name: Build the sets of classes
         run: bash "$RUN/build.sh" "$COMMIT" classes && tar czf classes.tgz classes
@@ -62,7 +62,7 @@ jobs:
         with:
           name: classes
       - name: Run this machine's share of the jobs
-        run: tar xzf classes.tgz && bash "$RUN/run.sh" classes output ${{ needs.build.outputs.stage }} ${{ matrix.part }} ${{ needs.build.outputs.of }}
+        run: tar xzf classes.tgz && bash "$RUN/run.sh" classes output look ${{ matrix.part }} ${{ needs.build.outputs.of }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:

@@ -5467,3 +5467,10 @@ no number is made up for it.
 health lost to go up, by no more than the 11 percent it does where such views never begin. If the time in unasked views does
 not fall, the change does not do what it is for and is looked at again. If health lost goes up by more than that, or trips led
 fall, it takes something else along, and that is looked for before anything is registered.
+
+**The first look and why it is made again.** It was made on `4460ae2` (run 52942826166; `first-look/`). Unasked views went from
+7.1 to 6.5 percent of the time (-0.60 ± 0.53): not shown to fall, so the expectation above failed. Afterwards a review found two
+faults in how the time away was left out. One was mine from after the look and never ran in it; the other is on the server only.
+A third was in the look itself: an occasion that bears a later tick than the view that follows from it was watched up to 30 ticks
+too long. All are mended in `2497ddd`, and the look is made again on that, on the same development seeds, with nothing else changed.
+The expectation stays as written, and I now expect it to fail again, for the reason given with the result.
