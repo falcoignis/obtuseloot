@@ -1,19 +1,19 @@
-name: A look at each rule alone
+name: Twenty-third registered run
 
 # For these runs only, and taken off the branch again before review. Starts when the file "stage" of the run is pushed. The twenty-second registered
-# run was made by it as it stood in a2123c8. What is run and what is read from it: docs/open-ended-evolution.md.
+# run was made by it as it stood in a2123c8, the look at each rule alone in f7e6e38. What is run and what is read from it: docs/open-ended-evolution.md.
 on:
   push:
     branches: [claude/phase-8-3-release-readiness-snXk4]
-    paths: [docs/data/open-ended-evolution/look-2026-12-31-each-rule-alone/stage]
+    paths: [docs/data/open-ended-evolution/registered-2026-12-31-twenty-third/stage]
 
 permissions:
   contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  RUN: docs/data/open-ended-evolution/look-2026-12-31-each-rule-alone
-  COMMIT: 22b65cb18d7c26182101344f98abf45b915cc782
+  RUN: docs/data/open-ended-evolution/registered-2026-12-31-twenty-third
+  COMMIT: 6115c0a0e21e09f936eb3ce32865f8a8f9e096fa
 
 jobs:
   build:

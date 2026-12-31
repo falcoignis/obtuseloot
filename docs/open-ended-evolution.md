@@ -5144,3 +5144,107 @@ on new ones. *The candidate is the rule that loses less in ways of doing among 1
 the gain in trips led; else the other, if that one does; else none.* It then has to pass the same three conditions, with
 the same tenth, on seeds nobody has used, beside the state with neither rule, and with rows and kit for what is kept.
 Nothing of this round goes to `main` before that.
+
+### Each of the two rules by itself (2026-12-31)
+
+**In short.** Each helps by itself, and what they do adds up. The second, *what serves near by may be the new ability,*
+brings most of the gain. The first, *use it or lose it,* brings less than a third of it and costs as much variety. By the
+choice fixed beforehand the second is the candidate. The first is taken out of the plugin.
+
+The same 72 seeds (2601 to 2672), the same code (`22b65cb`), 54 acts, one of the two rules taken out by a patch each time;
+432 jobs on GitHub's machines (run 52913561379), all ended cleanly. Less the 54 acts with neither, last third, over all
+worlds:
+
+| | neither | use it or lose it | what serves near by | both |
+|---|---|---|---|---|
+| trips led | 5.72 | +0.60 ± 0.15 (10 percent) | +1.24 ± 0.14 (22 percent) | +2.00 ± 0.14 (35 percent) |
+| wants met | 20.34 | +0.47 ± 0.15 | +0.65 ± 0.14 | +1.19 ± 0.15 |
+| newcomers served | 1.34 | -0.06 ± 0.05 | +0.14 ± 0.05 | +0.28 ± 0.05 |
+| health lost | 82.9 | -3.4 ± 1.6 | -3.2 ± 1.4 | -4.2 ± 1.5 |
+| different ways of doing among 100 | 28.9 | -1.54 ± 0.42 (5 percent) | -1.29 ± 0.46 (4 percent) | -3.51 ± 0.42 (12 percent) |
+| new working shapes | 90.9 | +1.7 ± 1.9 | +6.9 ± 1.5 | +9.9 ± 1.7 |
+
+- **The choice** was: the one that loses less in ways of doing among 100, if by itself it brings at least half of the gain in
+  trips led; else the other, if that one does. The second loses less and brings 62 percent. That it loses less is within
+  the error (0.25 ± 0.45), but it does not hang on that: the first brings 30 percent and could not have been chosen.
+- **In the living world** the first by itself loses 10 percent of the ways of doing (-2.9 ± 0.7) and gains no trips that
+  could be told from chance; the second loses 3 percent (-0.7 ± 0.8) and leads a third more trips (+0.27 ± 0.07).
+- These seeds have been used, and the second is the better of two on them. What it does has to be shown on new ones.
+
+**What was taken out.** All that only the first rule needed: the note of which *part* of an ability had been of use, in
+the plugin, in its saved state and in the test world, and the kit's losing its unused ways first. What the review of the
+looks had put right stays: only what was done this time is tried and paid for, whoever left a mark that was read and
+replaced in one tick is known, a click the game had a use for asks nothing of the item, and random parents have as many
+of others' abilities in the draw as the plugin. With the first rule gone the code gave, letter for letter, the rows and the
+detailed output of the patched one in all six jobs compared (seeds 2601 and 2650, three worlds). After that one thing more
+was simplified, which draws other random numbers with the same chances: which abilities a birth changes is again drawn for
+each by itself.
+
+### The twenty-third registered run: fixed before it starts (2026-12-31)
+
+**Why.** The twenty-second run took two rules out together because of what they cost in variety. The one that seemed better
+by itself is asked about here on seeds nobody has used, and so are the rows, the kit and the lead over random parents,
+which have to be asked again of whichever plugin is kept. **It is a second attempt** at a rule for births, with one
+candidate, the same measures and the same lines. If it fails there is no third in this round.
+
+**The two states,** both on the code of `6115c0a`.
+
+- *With the rule:* as it is. A birth that draws a whole new ability has the evolved abilities that were of use around
+  there in the draw too.
+- *Without it:* a birth is told of nothing near by (`without-near-by.patch` in this run's data folder). That is the plugin
+  as it was before this round, with what the reviews put right.
+
+**The run.** Each seed once for each state, nothing tuned; `changing-doing`, `living-doing` and `steady-doing`.
+
+1. *The run as before,* on both states: 24,000 turns, seeds 2701 to 2712, all eight arms.
+2. *The long run, for row 7,* on both: 72,000 turns, seeds 2701 to 2706, the plugin and random parents.
+3. *The rest:* 24,000 turns, seeds 2713 to 2772, on both, the plugin with its aids only; in the living world random parents
+   beside it.
+
+Together 72, 36 and 360 jobs, on GitHub's machines by the same workflow, which is taken off the branch before review. A job
+whose machine fails is started again from its beginning; one that ends in an error of the program is not, and is
+reported. Beforehand each set of classes is started there for 3,000 turns on the development seed 221, to see that it
+runs, has the rule it should, and gives the rows this machine gives.
+
+**First: rows 1 to 7 and the rule against the kit,** word for word as before and by the same code, on seeds 2701 to 2712,
+row 7 in the long run, **for the state that is kept.** With the aids they decide, without them they are reported just so. The
+other state's are reported beside it and decide nothing. A failed row or a "behind" is reported as it is and stays failed.
+
+**Second: what the rule does,** with it less without, last third, seed by seed, 72 differences: **health lost, trips led,
+wants met,** and **newcomers served** (changing and living world only). With the worlds of a seed averaged first a change is
+**shown** past two and a half errors; in one world by itself past three.
+
+**Third: what it costs in variety,** the same differences over all worlds, shown past two and a half errors: **different ways
+of doing among 100 abilities that do something, new ways of doing,** and **new working shapes.** The share is of the level
+without the rule over all worlds.
+
+**The two together decide, and nothing else does.** The rule **stays** if all three hold, and **comes out** if one does not:
+
+- at least one of the four measures is shown for the better over all worlds (one world by itself is not enough);
+- none of the four is shown for the worse, over all worlds or in one;
+- none of the three of variety is shown lower by a tenth or more.
+
+If it stays and variety is shown lower by less than a tenth, the owner is told the price. If it comes out, the plugin that is
+kept is the one without it.
+
+**Fourth: newcomers served in the living world, the plugin less random parents,** 72 seeds, last third, for the state that is
+kept. **Shown** past two errors. If it is not, no act is added until it is known why. The other state's is printed.
+
+**Not asked again: whether acts may be added.** The condition of the twenty-first run was not met by both rules together, and
+one of them cannot be said to have met it. It stays not met, whatever comes out here, unless the owner, told the price,
+wants more all the same.
+
+**Printed and deciding nothing:** variety in one world by itself; the first two thirds; deaths, kinds served, the share of
+worn items with a proven deed, abilities that do something, abilities in 100 trips, parts in what works; and (`worn.py`)
+how many different ways of doing and shapes are at work in the whole world at a time, and what is worn at the end.
+
+**I expect** the rule to stay. Trips led better by 0.9 to 1.6 over all worlds and shown; wants met by 0.3 to 1.0 and shown;
+newcomers by 0.05 to 0.25, shown rather than not; health lost lower and rather not shown; none for the worse. Ways of
+doing among 100 lower by 0.3 to 2.3, as likely shown as not, and a tenth or more about one time in a hundred. New working
+shapes higher. Rows 1 to 6 pass with the aids in the changing and the steady world, and in the living one row 3 may fail,
+one time in five; row 7 passes in the long run in all three. Against the kit nowhere "behind". The lead over random parents
+shown, 0.2 to 0.4.
+
+    # OpenEndedEvolutionTest.main(world, 24000, seed) for seeds 2701 to 2712, (world, 72000, seed, "SELECTION,NEUTRAL") for
+    # 2701 to 2706, (world, 24000, seed, "SELECTION") for 2713 to 2772 and in living-doing "SELECTION,NEUTRAL"; both states
+    ROWS=directory-with-the-files ./scripts/run-open-endedness-test.sh               # the verdict, once for each state and each length
