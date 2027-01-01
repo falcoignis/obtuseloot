@@ -1,5 +1,21 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2027-01-01: round 28: new parts from what serves near by do not make further acts cheaper (a development look)
+
+No tag. No act is added; the condition of the twenty-first run is still not met. **No plugin code is changed:** documents and data only. The code is
+that of round 26. No registered run was made, for nothing came out that would go on to one.
+
+- **What was asked:** most of what the 37 idle acts cost comes from the draw of new parts. Would more parts from abilities of measured use near by, a source
+  thought not to thin out with every act, make them cheaper? Three ways, with 54 and with 17 acts, three worlds, 72 development seeds, 1,728 jobs.
+- **No.** The 37 acts cost 12.6 ± 1.2 percent today and 14.2, 13.3 and 14.5 under the three ways. To go on, one had to be lower by a quarter and past two errors. What is
+  taken from near by as it is leads players to less and serves fewer kinds of thing.
+- **Seen on the side:** a copy of a near-by part turned to something else leads players a little more (trips +5 percent, just past two errors), with few acts as with
+  many, and with slightly fewer ways of doing. In the living world that is seen with few acts only. It is no part of the plugin.
+- **A mistake in starting the run** gave the machines the wrong shares of the jobs; what was left out was run in a second start before anything was read.
+- **Seen again on 72 development seeds, 48 of them new:** the 37 idle acts cost the plugin 18 percent of the trips led and of the kinds of thing served, 13 percent of the newcomers served, and 18 percent more health lost.
+- **Still open:** what makes an even draw dearer with every act added (there is no next candidate against it at the moment); finding in the living world, where the kit still leads more trips.
+- **State:** quick tier on this tree 1,363 tests, 5 skipped as before, no failure. The slow tier and the server kit were run on the same plugin code in round 26 and not again.
+
 ## 2026-12-31: round 27: the crouch rule is measured, and row 4 holds in the living world (twenty-fourth registered run)
 
 No tag. No act is added; the condition of the twenty-first run is not met and was not asked. **No plugin code is changed:** documents and data only. The code is

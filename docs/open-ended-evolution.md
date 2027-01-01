@@ -5706,3 +5706,83 @@ the changing world I had not expected.
 **What it does not say.** That one view in ten is crouched out of is assumed, and that everybody does it alike. Players are modelled, and so are their wants. How often real players crouch out, nobody has measured.
 
 **What follows.** Nothing in the plugin is changed. One crouch goes on weighing as much as one plain use. No act is added: the condition of the twenty-first run was not asked here and stays not met.
+
+### Where a new part comes from, and whether that makes further acts cheaper: a development look, written down before it is made (2027-01-01)
+
+**Why.** No act is added until something is found that makes acts nobody gains by cost less (twenty-first run). Most of their cost is the draw of new parts: a fresh one
+is drawn evenly from what can be told and what can be done, so every act added thins out the rest. A share held for telling would be a quota and is ruled out. But a
+part may also come from what is of measured use near by, and **how good that source is does not hang on how many acts there are.** So the more of the new parts come
+from there, the less a further act should cost. That was never asked. In the look of 2026-12-31 half the parts came from near by, with all 54 acts only: more trips led, and
+16 fewer new working shapes for it. What the 37 idle acts cost under it was not measured. Whole abilities from near by have been in the draw since round 25, and were not shown to make the acts cheaper.
+
+**What is run.** Where a birth brings a new part into an evolved ability (today as often a fresh one as a copy of the ability's own turned to something else), four ways:
+
+| | fresh | a copy of its own, turned | from an ability of measured use near by |
+|---|---|---|---|
+| *now* | 1/2 | 1/2 | none |
+| *as-is* | 1/3 | 1/3 | 1/3, as it is |
+| *turned* | 1/3 | 1/3 | 1/3, a copy turned to something else |
+| *half* | 1/4 | 1/4 | 1/2, as it is (as tried before) |
+
+Where nothing near by fits, it is as now. No act is named anywhere, and what is near by goes by what holders did. Each way with all 54 acts and with the 17 of the twenty-first run, in three worlds,
+24,000 turns, the plugin with its aids, nobody crouching: 1,728 jobs. **Seeds 9001 to 9072:** the first 24 have been used for looking many times, 9025 to 9072 are new and from now on for looking only. With 24 the error of
+what is asked would be about a third of the price itself.
+
+**What is asked.** *The price:* in health lost, trips led, wants met and newcomers served, what 54 acts reach less than 17, each as a percentage of what 17 reach today, and the mean of the four.
+*Less now's* is what counts.
+
+**What goes on to a registered run** (new seeds, from 2901 on): the way whose price is lowest, if it is lower than now's by at least a quarter of it and by more than two errors, and if with 54 acts it has not more
+than 10 percent fewer ways of doing among 100, nor more than 10 percent fewer new working shapes. If none does, none goes, and nothing is tried with other fractions on these seeds: the three ways are not tuned. A way
+that helps, but helps as much with 17 acts, does not meet the condition of the twenty-first run, whatever else speaks for it.
+
+**Seen before this was written:** seed 9001 in the changing world with 54 acts, all four ways; *now* is the stored row to the last digit. Trips led 8.4 now, 7.7 *as-is*, 6.3 *turned*, 4.7 *half*. One seed says nothing.
+
+**I expect:** the price now 8 to 13. *Half* lower by 2 to 5, *as-is* by 1 to 3, *turned* not shown to be lower. Trips led more with all three. Ways of doing among 100 fewer by 5 to 12 percent with *half* and 2 to 8 with *as-is*. I think
+it is as likely as not that none goes on, because of variety or because 17 acts gain as much.
+
+**What came of it (2027-01-01).** In short: **none of the three ways makes the 37 idle acts cost less, so none goes on, and the plugin stays as it is.**
+
+The price in percent of what 17 acts reach today, the mean of the measures, 72 seeds (in the steady world without newcomers, which are not counted there):
+
+| | all worlds | less now's | changing | living | steady |
+|---|---|---|---|---|---|
+| *now* | 12.6 ± 1.2 | | 12.1 ± 1.4 | 13.0 ± 2.6 | 15.5 ± 1.3 |
+| *as-is* | 14.2 ± 1.1 | +1.6 ± 1.6 | 12.1 ± 1.6 | 19.1 ± 2.4 | 16.4 ± 1.4 |
+| *turned* | 13.3 ± 0.9 | +0.7 ± 1.4 | 10.7 ± 1.4 | 23.7 ± 2.8 | 14.5 ± 1.4 |
+| *half* | 14.5 ± 1.0 | +2.0 ± 1.5 | 13.2 ± 1.4 | 20.8 ± 2.5 | 15.8 ± 1.4 |
+
+To go on, a way had to be lower than now's by 3.1 and by more than two errors. All three stand higher, none of them clearly over all worlds. In the living world each is higher by more than two errors (+6.1 ± 3.0, +10.7 ± 3.8, +7.8 ± 3.7).
+
+What each way does with all 54 acts, less now, all worlds (* past two errors):
+
+| | now | *as-is* | *turned* | *half* |
+|---|---|---|---|---|
+| trips led | 7.10 | -0.37 ± 0.16 * | +0.34 ± 0.15 * | -0.76 ± 0.16 * |
+| wants met | 21.39 | -0.36 ± 0.13 * | +0.29 ± 0.13 * | -0.60 ± 0.13 * |
+| newcomers served | 1.57 | -0.14 ± 0.05 * | +0.11 ± 0.04 * | -0.20 ± 0.04 * |
+| health lost | 80.3 | +0.9 ± 1.4 | +1.9 ± 1.5 | +1.5 ± 1.5 |
+| kinds of thing served | 32.9 | -4.0 ± 0.4 * | +2.1 ± 0.5 * | -6.4 ± 0.5 * |
+| ways of doing among 100 | 27.3 | +0.2 ± 0.5 | -0.1 ± 0.4 | -0.6 ± 0.4 |
+| new working shapes | 99.0 | +8.2 ± 2.0 * | +0.6 ± 1.7 | +9.0 ± 1.7 * |
+
+- **What was hoped for is not seen.** That the source near by stays as good however many acts there are was taken for granted. With more than half of the parts added to or changed for another in an evolved ability from there, the price is no lower.
+  This says so for that one place only: the first part of a new evolved ability, an act changed inside a part, and the starting abilities were drawn as ever. Whether the source itself gets worse with more acts was not measured. It may: an idle act done on purpose by a
+  click counts as use, so idle acts can stand near by as useful themselves.
+- **What is taken as it is narrows what is found:** with 54 acts *as-is* and *half* serve 12 and 19 percent fewer kinds of thing and lead to less. With 17 acts *half* does too; for *as-is* fewer trips are then not shown (-0.10 ± 0.16).
+- ***Turned* leads players a little more** (trips +5 percent, newcomers +7), with 17 acts as much as with 54, and serves 6 percent more kinds of thing (4.2 errors). As said beforehand, that does not meet the condition of the twenty-first run. Against it: 3 percent fewer
+  new ways of doing with 54 acts (2.0 errors), 3 percent fewer ways of doing among 100 with 17 (2.3 errors), and more health lost in the steady world with 17 acts (+5.4 ± 1.9). In the living world players gain by it with 17 acts only, which is where most of its higher price there comes
+  from. It is no part of the plugin. Whether it is worth having for what it leads to would be a question of its own, on new seeds.
+- **The three higher prices in the living world** are not three findings: they are held against the same *now*, and two are only just past two errors.
+- **What the plugin pays today for its 37 idle acts, seen again on 72 development seeds, 48 of them new:** 18 percent more health lost, 18 percent fewer trips led, 13 percent fewer newcomers served, 2 percent fewer wants met, and, outside the price, 18 percent fewer kinds of thing served (32.9 for 40.1).
+- **So the condition of the twenty-first run is still not met,** no act is added, and there is no next candidate against the price at the moment.
+- **Of what I expected** this came true: the price now (12.6, within 8 to 13), *turned* not shown to be lower and leading more trips. This did not: *half* and *as-is* are not lower, they lead fewer trips, and ways of doing are not fewer.
+
+**Said wrongly in the plan: *half* is not "as tried before",** and in the look of 2026-12-31 it was not half the parts. That look found +0.61 trips led and -16.2 new working shapes, in two worlds on 24 seeds. In the same two worlds *half* gives -0.96 ± 0.12 and +6.5 ± 2.0 here (72 seeds), both the other way round.
+They are different things. There a quarter of the new parts came from near by, a quarter was fresh and half were copies of the ability's own, turned; here it is a half, a quarter and a quarter. There the first part of a new ability and the change of an act inside a part could come from near by too, a
+part that did not fit was moved to where it did, and worn abilities gave nothing. Whole abilities from near by were not in the draw yet. And both the test world and what the plugin pays for have been corrected since. Which of these turns it round was not looked at.
+
+**How it was run.** Runs 53107599822 (`138455e`) and 53132879570 (`275cb78`) on GitHub. In the first a mistake in how it was started had machine *k* run every *k*-th job in place of its own share. Machines 5 to 20 finished 1,112 of the 1,728 jobs, 643 of them more
+than once and then with the same output to the last byte; the other 616 (`left.txt`) were run in the second. Nothing had been read before that, and what is run and how it is read stayed as written. Machines 1 to 4 of the first run are not used. All 1,728 jobs ended
+without an error. *Now* with 54 acts equals the stored rows of 2026-12-31 in every figure (seeds 9001 to 9024, three worlds). With *as-is* 36 to 38 percent of the new parts came from near by, with *half* 52 to 53, and with *turned* 9 to 10 happened to be one that stands near by. That counts
+fresh parts and own copies that are the same as one near by, so it is a little more than the third and the half that were taken from there. In fewer than 1 draw in 100 there was nothing near by. An independent reader recounted every figure from the raw output and found the same; what they
+found wrong in the words is put right above. Rows, reading and scripts: `docs/data/open-ended-evolution/development-2027-01-01-where-a-new-part-comes-from/`.

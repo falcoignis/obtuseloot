@@ -1,0 +1,81 @@
+diff --git a/src/main/java/obtuseloot/abilities/AbilityInheritance.java b/src/main/java/obtuseloot/abilities/AbilityInheritance.java
+index 1b752e6..99b02b7 100644
+--- a/src/main/java/obtuseloot/abilities/AbilityInheritance.java
++++ b/src/main/java/obtuseloot/abilities/AbilityInheritance.java
+@@ -35,6 +35,7 @@ public final class AbilityInheritance {
+         if (inherited == null) return null;
+         double rate = rate(parent);
+         var change = new SenseMutation(random, rate, experience(parent), inputs(child), skills(child, inherited));
++        change.nearby = () -> nearby.get().stream().filter(used -> used.sense() != null).flatMap(used -> used.sense().tell().stream()).distinct().toList();
+         var entries = new ArrayList<StoredAbilities.Entry>();
+         for (var entry : inherited.entries()) {
+             boolean altered = random.nextDouble() < rate;
+diff --git a/src/main/java/obtuseloot/abilities/sense/SenseMutation.java b/src/main/java/obtuseloot/abilities/sense/SenseMutation.java
+index 0421f01..0c1a6d1 100644
+--- a/src/main/java/obtuseloot/abilities/sense/SenseMutation.java
++++ b/src/main/java/obtuseloot/abilities/sense/SenseMutation.java
+@@ -108,13 +108,13 @@ public final class SenseMutation {
+             boolean made = true;
+             switch (random.nextInt(4)) {
+                 case 0 -> {
+-                    var come = another(tell, tell.get(random.nextInt(tell.size())), origins);
++                    var come = another(tell, tell.get(random.nextInt(tell.size())), origins, input);
+                     if (come != null) tell.add(random.nextInt(tell.size() + 1), come);
+                 }
+                 case 1 -> { if (tell.size() > 1) tell.remove(random.nextInt(tell.size())); else made = false; }
+                 case 2 -> {
+                     int at = random.nextInt(tell.size());
+-                    var next = another(tell, tell.get(at), origins);
++                    var next = another(tell, tell.get(at), origins, input);
+                     if (next != null) tell.set(at, next);
+                 }
+                 default -> {
+@@ -242,15 +242,33 @@ public final class SenseMutation {
+         } else args.set(at, pick(dial.words()));
+         return new Reading(reading.of(), skill.property(args));
+     }
++    /** For looking only: where a new part comes from. "" as it is, "as-is" a third from near by, "turned" a third a copy of one near by turned to something else, "half" half from near by. */
++    private static final String DRAW = System.getProperty("look.draw", "");
++    public static final java.util.Map<String, Integer> LOOKED = new java.util.TreeMap<>();
++    private static void look(String what) { LOOKED.merge(what, 1, Integer::sum); }
++    /** The parts of the abilities that were of measured use around the birthplace. */
++    public java.util.function.Supplier<List<Reading>> nearby = List::of;
++    /** Whether that part could stand in an ability of this line on that occasion as it is. */
++    private boolean stands(Reading reading, List<Origin> origins, AbilityTrigger input) {
++        if (!origins.contains(reading.of().origin()) || reading.property().equals(Sense.REMEMBER)) return false;
++        var skill = reading.act() == null ? null : skill(reading.act());
++        return reading.act() == null || skill != null && skill.can(reading.of(), input) && (input != Sense.WORN || skill.keeps());
++    }
+     private Reading plain(Reading reading) { return reading.act() == null ? reading : new Reading(reading.of(), property(reading.of(), false)); }
+ 
+     /**
+      * A reading the sense does not have yet: as often a fresh one as a copy of {@code model} turned to something else.
+      * Null when the line's holders have seen too little for another one.
+      */
+-    private Reading another(List<Reading> tell, Reading model, List<Origin> origins) {
++    private Reading another(List<Reading> tell, Reading model, List<Origin> origins, AbilityTrigger input) {
++        var near = DRAW.isEmpty() ? List.<Reading>of() : nearby.get().stream().filter(reading -> !tell.contains(reading) && stands(reading, origins, input)).toList();
+         for (int draws = 0; draws < 8; draws++) {
+-            var drawn = random.nextBoolean() ? reading(origins) : turned(model, origins);
++            var drawn = near.isEmpty() ? random.nextBoolean() ? reading(origins) : turned(model, origins) : switch (random.nextInt(DRAW.equals("half") ? 4 : 3)) {
++                case 0 -> reading(origins);
++                case 1 -> turned(model, origins);
++                default -> DRAW.equals("turned") ? turned(pick(near), origins) : pick(near);
++            };
++            look(near.isEmpty() ? "new part, nothing near by" : near.contains(drawn) ? "new part from near by" : "new part otherwise");
+             if (!tell.contains(drawn)) return drawn;
+         }
+         return null;
+diff --git a/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java b/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
+index 66fdda2..82ff733 100644
+--- a/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
++++ b/src/test/java/obtuseloot/ecology/OpenEndedEvolutionTest.java
+@@ -75,6 +75,8 @@ class OpenEndedEvolutionTest {
+             if (deeds) System.err.println("ways " + name + " " + seed + " " + arm.name().toLowerCase(Locale.ROOT) + " in twelfths, ways new to the run / not in the twelfth before / working, then shapes new to the run / working: "
+                     + OpenEndedness.freshByPeriod(world, turns, 12).stream().map(one -> one[0] + "/" + one[1] + "/" + one[2] + " " + one[3] + "/" + one[4]).collect(java.util.stream.Collectors.joining(", ")));
+             for (int i = 0; i < 3; i++) System.out.println("row " + new Row(name, turns, arm, seed, i + 1, thirds.get(i)));
++            System.out.println("drawn," + name + "," + arm.name() + "," + seed + "," + obtuseloot.abilities.sense.SenseMutation.LOOKED);
++            obtuseloot.abilities.sense.SenseMutation.LOOKED.clear();
+             // Beside the criteria, to see what the abilities that act are doing: none of this is judged.
+             var late = world.births.subList(Math.max(0, world.births.size() - 500), world.births.size());
+             System.err.printf(Locale.ROOT, "also %s %d %s: base abilities used on purpose %d times, acts borrowed by senses %d, trips led by an act %d of %d; of all %d births %d carry a sense that acts; of the last %d births %d carry a sense and %d a sense that acts%n",
