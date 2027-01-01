@@ -402,10 +402,9 @@ guess. What follows was read from a copy of Vulcan 2.9.7.26.
 
 ## Not verified
 
-- The plugin has not been run on a server with any claim plugin or any anticheat for this work. The order of the
-  questions, the hooks and the taking back of complaints are covered by unit tests with stand-ins of the same shape.
-- The WorldGuard and GriefPrevention methods were checked against the published classes of one version each, not
-  called on a running server.
+- **Claim plugins:** beside WorldGuard 7.0.19 and GriefPrevention 16.18.7, each as it ships, the abilities were run on a test server with test clients (`server-tests/release-readiness`, the
+  guards scenarios). Beside GriefDefender 3.1.10 the questions were asked once on a sandbox (above), not the abilities one by one. Other claim plugins, which are asked by events, were not run.
+- **Anticheats:** one throw was run beside Vulcan 2.9.7.26 (above). No other movement was run beside it, and no other anticheat at all.
 - How a held player looks to their own game, and whether any anticheat accepts flying at no speed without complaint,
   has not been seen on a real client.
 - Whether the plugins named in `plugin.yml` under `loadbefore` all ignore cancelled events where it matters was not

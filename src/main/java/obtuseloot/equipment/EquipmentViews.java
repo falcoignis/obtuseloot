@@ -77,7 +77,7 @@ public final class EquipmentViews {
         int split = parameter.indexOf('_');
         if (split <= 0 || !SLOTS.containsKey(parameter.substring(0, split))) return null;
         String field = parameter.substring(split + 1);
-        if (!Set.of("present", "name", "key", "seed", "lineage", "generation", "evolution", "reputation", "abilities", "passives",
+        if (!Set.of("present", "name", "key", "seed", "lineage", "generation", "rarity", "traits", "evolution", "reputation", "abilities", "passives",
                 "ready", "recovery", "charges", "awakened", "converged").contains(field)) return null;
         var item = snapshot.get(parameter.substring(0, split));
         if (item != null) return item.get(field);

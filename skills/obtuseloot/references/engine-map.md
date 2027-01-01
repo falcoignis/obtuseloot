@@ -282,7 +282,7 @@ and dated validation status; this is not proof of natural niche formation.
 - **The ecosystem's clock stands still while nobody is online** (`EngineScheduler.startEvolutionTask`), so evidence does not
   expire on an empty server.
 
-## 3b. Evolved abilities that do things (round 6, 2026-12-24; on the branch, not merged)
+## 3b. Evolved abilities that do things (round 6, 2026-12-24; merged since)
 
 The owner asked for abilities far beyond finding and telling; their words are in `decisions.md`. The design here is
 Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the reasons and the known limits.
@@ -292,7 +292,7 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   `AbilityRegistry.answering` narrows a catalog to the occasions a world brings about (the test world: five).
   `Sense.WORN` is the occasion of being worn: `SenseEffect` keeps its parts up through `passiveEffect().contributions`
   while the conditions hold.
-- **`abilities/verbs`**: `Verbs` holds the ten `Verb`s (push, toss, put, swap, hold, view, size, give, show, sound). Each
+- **`abilities/verbs`**: `Verbs` holds the `Verb`s: 54 since 2026-12-30, ten at first (push, toss, put, swap, hold, view, size, give, show, sound). Each
   has dials (`Sense.Dial`: a range, or words), a reach and a cost in ticks (`verb_<name>` in the configuration).
   `GameWords` reads the words from the server's registries (particles without data, sounds that end, status effects
   except those that only move health, armor or damage) and falls back to short lists where there is no server. `Motion`
@@ -317,7 +317,7 @@ Claude's. `docs/open-ended-evolution.md` ("The plan, and what is built") has the
   late for that landing (`ReactionAbilityListener.hurt`, `Stage.onSpring`, `ModeledWorld.input`). Have a new model
   read against the plugin's code before it is used, and undo each of its rules once to see its test fail: two
   readings of this one found eleven disagreements, and three checks that could not fail.
-- **`AbilityRegistry.starters()`**: eighteen programs in the same grammar, the owner's four examples first.
+- **`AbilityRegistry.starters()`**: programs in the same grammar, 62 since 2026-12-30 and eighteen at first, the owner's four examples first.
   `AbilityInheritance.draw` draws from them as from any open template, for the kinds they fit (`Starter.fits`); a
   catalog without the sense template has none.
 - **Pace.** `Sense.Pace(charges, by)`: zero charges means the item's shared recovery. Otherwise the ability holds its

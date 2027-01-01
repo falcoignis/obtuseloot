@@ -46,16 +46,25 @@ class CommandGuideTest {
         Set<String> declared = new TreeSet<>(plugin.getConfigurationSection("permissions").getKeys(false));
         Set<String> written = Pattern.compile("`(obtuseloot\\.[a-z.]*[a-z])`").matcher(guide).results()
                 .map(match -> match.group(1))
-                .filter(node -> !node.startsWith("obtuseloot.ability.")) // one per ability, registered at runtime
+                .filter(node -> !node.startsWith("obtuseloot.ability.") && !node.startsWith("obtuseloot.verb.")) // one per ability and per act, registered at runtime
                 .collect(Collectors.toCollection(TreeSet::new));
         assertEquals(declared, written);
     }
 
     @Test
     void everyAbilityAServerCanTurnOffIsListed() {
-        String ids = guide.substring(guide.indexOf("Ability ids:"), guide.indexOf("## Debug commands"));
+        String ids = guide.substring(guide.indexOf("Ability ids:"), guide.indexOf("## Acts of evolved abilities"));
         Set<String> written = Pattern.compile("`([a-z_.]+)`").matcher(ids).results().map(match -> match.group(1)).collect(Collectors.toSet());
         assertEquals(new AbilityRegistry().registrations().stream().filter(AbilityRegistration::implemented)
                 .map(registration -> registration.template().id()).collect(Collectors.toSet()), written);
+    }
+
+    @Test
+    void everyActAServerCanTurnOffIsListed() {
+        String acts = guide.substring(guide.indexOf("## Acts of evolved abilities"), guide.indexOf("## Debug commands"));
+        var written = Pattern.compile("(?m)^\\| `([a-z_]+)` \\|").matcher(acts).results().map(match -> match.group(1)).sorted().toList();
+        var verbs = new AbilityRegistry().verbs().all();
+        assertEquals(verbs.stream().map(verb -> verb.name()).sorted().toList(), written);
+        assertTrue(acts.contains("these " + verbs.size() + " acts"), "the guide says how many there are");
     }
 }

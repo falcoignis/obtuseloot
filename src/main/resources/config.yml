@@ -343,7 +343,8 @@ abilities:
     #                                           # deed_on_block_harvest 100, and 40 for any other (deed_on_jump, ...)
 
 # Before an ability changes a block, touches a creature, acts on another player or carries its holder somewhere, it asks
-# whatever guards that ground, and does nothing when the answer is no. docs/protection.md says what is asked and how.
+# whatever guards that ground, and does nothing when the answer is no. After a blow that was let through nobody is asked
+# again about the two who traded it. docs/protection.md says what is asked and how.
 # hooks: ask WorldGuard, GriefPrevention and GriefDefender directly when they are installed. Nothing happens without them.
 # ask-by-events: ask every other claim or region plugin the way they all understand, by the event of the same thing
 #   done by hand (a block placed or broken, a block or a creature clicked, a blow of no damage). The event is taken back before
@@ -362,8 +363,8 @@ motion:
 # An anticheat sees a player move in a way they did not cause when an ability throws, holds or carries them.
 # excuse-own-movement: take back the anticheat's complaint about a player this plugin has just moved.
 # flag-events: the events by which the anticheats on this server announce a complaint, by class name. One that is not
-#   installed is skipped. The two entries for Vulcan were read from Vulcan 2.9.7.26; the plugin has not been run
-#   beside Vulcan yet: see docs/protection.md. Changing this list needs a restart.
+#   installed is skipped. The two entries are Vulcan's. Beside Vulcan 2.9.7.26 both were heard, and the
+#   complaints about one throw were taken back; what was not tried: docs/protection.md. Changing this list needs a restart.
 anticheat:
   excuse-own-movement: true
   flag-events:

@@ -1,5 +1,22 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2027-01-01: round 29: release notes for a first alpha, checked against the code, and two small faults found by it
+
+No tag; whether and when is the owner's to say. No act is added; the condition of the twenty-first run is still not met. Nothing
+that bears on evolution is changed.
+
+- **The draft release notes are written anew** for what the plugin does today (57 base abilities, 54 acts, claims, anticheats, threads,
+  known limits), and were then read line by line against the code by a second reader. Some twenty-five places were wrong or said too
+  little and are corrected, there and in the README, the command guide and the comment on claims in `config.yml`.
+- **Warnings that were missing:** abilities stay silent now and then, Feather Landing among them; what an ability may do to a player after a
+  blow; a view makes its holder a spectator; acts that may cross a server's rules (`stash`, `camp`, `window`, `bench`).
+- **Fault: the placeholders `rarity` and `traits` were never answered.** They were worked out and then refused, so a server saw the bare
+  placeholder. Mended; checked beside PlaceholderAPI 2.12.3 (X9), where the build before fails.
+- **Fault: `/ol reload` did not say that `ecology.unasked-pass-one-in` needs a restart.** It does now.
+- **The command guide lists all 54 acts** with their permissions, and a test holds it to that and to every placeholder field.
+- **State:** quick tier on this tree 1,366 tests, 5 skipped as before, no failure. Server kit: the `companions` scenarios alone, 9 of 9 and 8 of 8 after
+  the restart. The slow tier and the whole kit were last run in round 26; the plugin code differs from that by the two mended faults only.
+
 ## 2027-01-01: round 28: new parts from what serves near by do not make further acts cheaper (a development look)
 
 No tag. No act is added; the condition of the twenty-first run is still not met. **No plugin code is changed:** documents and data only. The code is
