@@ -62,7 +62,7 @@ jobs:
         with:
           name: classes
       - name: Run this machine's share of the jobs
-        run: tar xzf classes.tgz && bash "$RUN/run.sh" classes output run ${{ matrix.part }} ${{ needs.build.outputs.of }}
+        run: tar xzf classes.tgz && bash "$RUN/run.sh" classes output ${{ matrix.part }} ${{ needs.build.outputs.of }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
