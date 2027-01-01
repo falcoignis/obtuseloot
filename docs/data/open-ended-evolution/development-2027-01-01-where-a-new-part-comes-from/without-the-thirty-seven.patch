@@ -1,0 +1,107 @@
+diff --git a/src/main/java/obtuseloot/abilities/AbilityRegistry.java b/src/main/java/obtuseloot/abilities/AbilityRegistry.java
+index b7ff62c..cbad809 100644
+--- a/src/main/java/obtuseloot/abilities/AbilityRegistry.java
++++ b/src/main/java/obtuseloot/abilities/AbilityRegistry.java
+@@ -587,67 +587,27 @@ public class AbilityRegistry {
+     private final List<Starter> starters = List.of(
+             starter("on_projectile_apex tell target.do-hold-10 + target.do-view-10"),
+             starter("on_strike tell target.do-push-over-2", obtuseloot.artifacts.EquipmentRole.SPEAR),
+-            starter("on_worn tell holder.do-size-2-5"),
+-            starter("on_worn tell holder.do-size-6-5"),
+             starter("on_projectile_land holds 2 by clock tell target.do-put-48"),
+-            starter("on_shoot tell holder.do-push-from-2 + holder.do-show-cloud-burst"),
++            starter("on_shoot tell holder.do-push-from-2"),
+             starter("on_jump holds 3 by play tell holder.do-push-up-3"),
+-            starter("on_sneak holds 1 by clock tell holder.do-hold-4 + holder.do-show-end_rod-ring"),
+-            starter("on_blocked tell target.do-toss-from-3 + target.do-show-cloud-burst"),
++            starter("on_sneak holds 1 by clock tell holder.do-hold-4"),
++            starter("on_blocked tell target.do-toss-from-3"),
+             starter("on_strike holds 2 by on_slay tell target.do-swap"),
+             starter("on_strike tell target.do-toss-up-2 + target.do-give-slow_falling-4"),
+-            starter("on_hurt tell target.do-size-2-10"),
+-            starter("on_eat tell holder.do-size-6-30"),
+             starter("on_block_break holds 3 by on_craft tell holder.do-give-haste-8"),
+-            starter("on_worn when holder.time is night tell holder.do-give-night_vision-5 + holder.do-show-end_rod-halo"),
+-            starter("on_worn tell holder.do-show-flame-spiral"),
+-            starter("on_strike tell target.do-show-flame-burst + target.do-sound-block.amethyst_block.chime-12"),
+-            starter("on_slay tell holder.do-give-speed-6 + holder.do-show-happy_villager-column"),
+-            starter("Shepherd's Shoulders", "on_entity_inspect tell target.do-carry-20", obtuseloot.artifacts.EquipmentRole.TOOL),
++            starter("on_worn when holder.time is night tell holder.do-give-night_vision-5"),
++            starter("on_slay tell holder.do-give-speed-6"),
+             starter("Borrowed Legs", "on_entity_inspect holds 2 by clock tell target.do-ride-30", obtuseloot.artifacts.EquipmentRole.SPEAR),
+-            starter("Drover's Line", "on_entity_inspect tell target.do-tether-6-15"),
+             starter("Shed Skin", "on_hurt when holder.health below 8 tell holder.do-lure-8"),
+             starter("Second Thoughts", "on_hurt holds 1 by clock when holder.health below 6 tell holder.do-recall-5",
+                     obtuseloot.artifacts.EquipmentRole.BOOTS, obtuseloot.artifacts.EquipmentRole.LEGGINGS),
+-            starter("Falconer's Arrow", "on_shoot tell target.do-guide-6-3"),
+-            starter("Gravity Well", "on_projectile_land tell target.do-gather-6-5"),
+-            starter("Lantern Bearer", "on_worn tell holder.do-lantern-12-60", obtuseloot.artifacts.EquipmentRole.HELMET),
+-            starter("Bloomwalk", "on_world_scan tell holder.do-strew-poppy", obtuseloot.artifacts.EquipmentRole.BOOTS),
+             starter("Hawk's Eye", "on_shoot when holder.stance is sneaking tell target.do-follow-8"),
+-            starter("Noonday Helm", "on_worn when holder.time is night tell holder.do-sky-noon-60", obtuseloot.artifacts.EquipmentRole.HELMET),
+             starter("Parting Shot", "on_shoot when holder.health below 8 tell target.do-hitch-10"),
+             starter("Borrowed Nature", "on_entity_inspect tell target.do-mimic-30"),
+-            starter("Family Air", "on_slay tell holder.do-tune-harp-0-2-4-5-7"),
+             starter("Open Arms", "on_sneak tell holder.do-soar-10", obtuseloot.artifacts.EquipmentRole.CHESTPLATE),
+             starter("Springheel", "on_jump tell holder.do-bounce-3", obtuseloot.artifacts.EquipmentRole.BOOTS),
+-            starter("Signal Arrow", "on_projectile_land tell target.do-flare-star-red-yellow-trail"),
+             starter("Moonstep", "on_sneak tell holder.do-weight-quarter-8", obtuseloot.artifacts.EquipmentRole.LEGGINGS),
+-            starter("Black Ice", "on_strike tell target.do-slide-ice-6"),
+-            starter("Longarm", "on_worn tell holder.do-reach-3-60", obtuseloot.artifacts.EquipmentRole.CHESTPLATE),
+-            starter("Wary Eye", "on_worn when holder.light below 1 tell holder.do-tint-faint-10", obtuseloot.artifacts.EquipmentRole.HELMET),
+-            starter("Hunter's Bearing", "on_strike tell target.do-beacon-red-60"),
+-            starter("Thin Walls", "on_sneak tell holder.do-window-6-wide-8", obtuseloot.artifacts.EquipmentRole.HELMET),
+-            starter("Goat Path", "on_jump tell holder.do-stride-1-20", obtuseloot.artifacts.EquipmentRole.BOOTS),
+-            starter("Held Breath", "on_sneak tell holder.do-hush-30", obtuseloot.artifacts.EquipmentRole.BOOTS, obtuseloot.artifacts.EquipmentRole.LEGGINGS),
+-            starter("Journeyman's Bench", "on_block_inspect tell holder.do-bench-workbench", obtuseloot.artifacts.EquipmentRole.TOOL),
+-            starter("Crow's Nest", "on_worn tell holder.do-vantage-4-60", obtuseloot.artifacts.EquipmentRole.HELMET),
+-            starter("Farrier's Eye", "on_strike tell target.do-gauge-20"),
+-            starter("Cold Hearth", "on_hurt tell holder.do-douse-3"),
+-            starter("Dew Step", "on_world_scan tell holder.do-soak-2", obtuseloot.artifacts.EquipmentRole.BOOTS),
+-            starter("Shepherd's Mark", "on_entity_inspect tell target.do-dye-red", obtuseloot.artifacts.EquipmentRole.TOOL),
+-            starter("Wayfarer's Rest", "on_block_inspect tell holder.do-camp-20"),
+-            starter("Tocsin", "on_noticed tell holder.do-peal-12"),
+-            starter("Nightcap", "on_eat tell holder.do-rest-1"),
+-            starter("Wayside Seat", "on_block_inspect tell holder.do-perch-120"),
+-            starter("Springkeeper", "on_entity_inspect tell target.do-keep-either", obtuseloot.artifacts.EquipmentRole.TOOL),
+-            starter("Deep Pockets", "on_block_inspect tell holder.do-stash"),
+-            starter("Ariadne's Thread", "on_worn tell holder.do-trail-64-120", obtuseloot.artifacts.EquipmentRole.BOOTS),
+-            starter("Matchmaker", "on_entity_inspect tell target.do-court-2", obtuseloot.artifacts.EquipmentRole.TOOL),
+-            starter("Nutshell", "on_sneak tell holder.do-skiff-cherry"),
+-            starter("Living Statues", "on_block_inspect tell holder.do-pose-4-3-3-1-5-3"),
+-            starter("Pacemaker", "on_sneak tell holder.do-ghost-20", obtuseloot.artifacts.EquipmentRole.BOOTS),
+-            starter("World in Miniature", "on_block_inspect tell holder.do-model-32-20"),
+-            starter("Mason's Memory", "on_block_inspect tell holder.do-ruins-8-30", obtuseloot.artifacts.EquipmentRole.TOOL));
++            starter("Hunter's Bearing", "on_strike tell target.do-beacon-red-60"));
+     public List<Starter> starters() { return starters; }
+ 
+     /** The occasions this world brings about at all. A server brings about every one; a world made for a test, the ones it models. */
+diff --git a/src/main/java/obtuseloot/abilities/verbs/Verbs.java b/src/main/java/obtuseloot/abilities/verbs/Verbs.java
+index 5e4cfb8..a3af184 100644
+--- a/src/main/java/obtuseloot/abilities/verbs/Verbs.java
++++ b/src/main/java/obtuseloot/abilities/verbs/Verbs.java
+@@ -30,21 +30,9 @@ public final class Verbs {
+ 
+     private final Map<String, Verb> byName = new LinkedHashMap<>();
+     public Verbs(Words words) {
+-        for (Verb verb : List.of(new Push(), new Toss(), new Hold(), new View(), new Size(), new Put(), new Swap(),
+-                new Show(words.particles()), new Sound(words.sounds()), new Give(words.effects()),
+-                new MoreVerbs.Carry(), new MoreVerbs.Ride(), new MoreVerbs.Tether(), new MoreVerbs.Lure(), new MoreVerbs.Recall(),
+-                new MoreVerbs.Guide(), new MoreVerbs.Gather(), new MoreVerbs.Lantern(), new MoreVerbs.Strew(),
+-                new Follow(), new MoreVerbs.Sky(), new Hitch(), new Mimic(), new Tune(),
+-                new MoreVerbs.Soar(), new MoreVerbs.Bounce(), new MoreVerbs.Flare(),
+-                new MoreVerbs.Weight(), new MoreVerbs.Slide(), new MoreVerbs.Longer(), new MoreVerbs.Tint(),
+-                new MoreVerbs.Beacon(), new MoreVerbs.Window(),
+-                new MoreVerbs.Stride(), new MoreVerbs.Hush(), new MoreVerbs.Bench(),
+-                new MoreVerbs.Vantage(), new MoreVerbs.Gauge(), new MoreVerbs.Douse(),
+-                new MoreVerbs.Soak(), new MoreVerbs.Dye(), new MoreVerbs.Camp(),
+-                new MoreVerbs.Peal(), new MoreVerbs.Rest(), new MoreVerbs.Perch(),
+-                new MoreVerbs.Keep(), new MoreVerbs.Stash(), new MoreVerbs.Trail(),
+-                new MoreVerbs.Court(), new MoreVerbs.Skiff(), new MoreVerbs.Pose(),
+-                new ImageVerbs.Ghost(), new ImageVerbs.Model(), new ImageVerbs.Ruins())) byName.put(verb.name(), verb);
++        for (Verb verb : List.of(new Push(), new Toss(), new Hold(), new View(), new Put(), new Swap(),
++                new Give(words.effects()), new MoreVerbs.Ride(), new MoreVerbs.Lure(), new MoreVerbs.Recall(), new Follow(), new Hitch(),
++                new Mimic(), new MoreVerbs.Soar(), new MoreVerbs.Bounce(), new MoreVerbs.Weight(), new MoreVerbs.Beacon())) byName.put(verb.name(), verb);
+     }
+     public Verb get(String name) { return byName.get(name); }
+     public Collection<Verb> all() { return byName.values(); }

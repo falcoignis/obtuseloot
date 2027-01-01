@@ -5706,3 +5706,36 @@ the changing world I had not expected.
 **What it does not say.** That one view in ten is crouched out of is assumed, and that everybody does it alike. Players are modelled, and so are their wants. How often real players crouch out, nobody has measured.
 
 **What follows.** Nothing in the plugin is changed. One crouch goes on weighing as much as one plain use. No act is added: the condition of the twenty-first run was not asked here and stays not met.
+
+### Where a new part comes from, and whether that makes further acts cheaper: a development look, written down before it is made (2027-01-01)
+
+**Why.** No act is added until something is found that makes acts nobody gains by cost less (twenty-first run). Most of their cost is the draw of new parts: a fresh one
+is drawn evenly from what can be told and what can be done, so every act added thins out the rest. A share held for telling would be a quota and is ruled out. But a
+part may also come from what is of measured use near by, and **how good that source is does not hang on how many acts there are.** So the more of the new parts come
+from there, the less a further act should cost. That was never asked. In the look of 2026-12-31 half the parts came from near by, with all 54 acts only: more trips led, and
+16 fewer new working shapes for it. What the 37 idle acts cost under it was not measured. Whole abilities from near by have been in the draw since round 25, and were not shown to make the acts cheaper.
+
+**What is run.** Where a birth brings a new part into an evolved ability (today as often a fresh one as a copy of the ability's own turned to something else), four ways:
+
+| | fresh | a copy of its own, turned | from an ability of measured use near by |
+|---|---|---|---|
+| *now* | 1/2 | 1/2 | none |
+| *as-is* | 1/3 | 1/3 | 1/3, as it is |
+| *turned* | 1/3 | 1/3 | 1/3, a copy turned to something else |
+| *half* | 1/4 | 1/4 | 1/2, as it is (as tried before) |
+
+Where nothing near by fits, it is as now. No act is named anywhere, and what is near by goes by what holders did. Each way with all 54 acts and with the 17 of the twenty-first run, in three worlds,
+24,000 turns, the plugin with its aids, nobody crouching: 1,728 jobs. **Seeds 9001 to 9072:** the first 24 have been used for looking many times, 9025 to 9072 are new and from now on for looking only. With 24 the error of
+what is asked would be about a third of the price itself.
+
+**What is asked.** *The price:* in health lost, trips led, wants met and newcomers served, what 54 acts reach less than 17, each as a percentage of what 17 reach today, and the mean of the four.
+*Less now's* is what counts.
+
+**What goes on to a registered run** (new seeds, from 2901 on): the way whose price is lowest, if it is lower than now's by at least a quarter of it and by more than two errors, and if with 54 acts it has not more
+than 10 percent fewer ways of doing among 100, nor more than 10 percent fewer new working shapes. If none does, none goes, and nothing is tried with other fractions on these seeds: the three ways are not tuned. A way
+that helps, but helps as much with 17 acts, does not meet the condition of the twenty-first run, whatever else speaks for it.
+
+**Seen before this was written:** seed 9001 in the changing world with 54 acts, all four ways; *now* is the stored row to the last digit. Trips led 8.4 now, 7.7 *as-is*, 6.3 *turned*, 4.7 *half*. One seed says nothing.
+
+**I expect:** the price now 8 to 13. *Half* lower by 2 to 5, *as-is* by 1 to 3, *turned* not shown to be lower. Trips led more with all three. Ways of doing among 100 fewer by 5 to 12 percent with *half* and 2 to 8 with *as-is*. I think
+it is as likely as not that none goes on, because of variety or because 17 acts gain as much.
