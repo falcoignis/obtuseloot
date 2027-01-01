@@ -362,8 +362,8 @@ motion:
 # An anticheat sees a player move in a way they did not cause when an ability throws, holds or carries them.
 # excuse-own-movement: take back the anticheat's complaint about a player this plugin has just moved.
 # flag-events: the events by which the anticheats on this server announce a complaint, by class name. One that is not
-#   installed is skipped. The two entries for Vulcan were read from Vulcan 2.9.7.26; the plugin has not been run
-#   beside Vulcan yet: see docs/protection.md. Changing this list needs a restart.
+#   installed is skipped. The two entries are Vulcan's. Beside Vulcan 2.9.7.26 both were heard, and the
+#   complaints about one throw were taken back; what was not tried: docs/protection.md. Changing this list needs a restart.
 anticheat:
   excuse-own-movement: true
   flag-events:

@@ -54,6 +54,7 @@ These act on the artifact in your own hand, so the console can't use them:
 | `obtuseloot.help`, `obtuseloot.info` | everyone | |
 | `obtuseloot.abilities` | everyone | Turns every ability on or off for a player |
 | `obtuseloot.ability.<id>` | everyone | Turns off one ability when denied, for example `obtuseloot.ability.mobility.fleetfoot` |
+| `obtuseloot.verb.<name>` | everyone | Turns off one act of evolved abilities when denied, for example `obtuseloot.verb.push`: see [the acts](#acts-of-evolved-abilities) |
 | `obtuseloot.admin` | operators | |
 | `obtuseloot.edit` | operators | Both name pools |
 | `obtuseloot.edit.prefixes`, `obtuseloot.edit.suffixes` | operators | One name pool |
@@ -128,6 +129,68 @@ Ability ids:
 
 None of them adds armor or damage. An ability counts as used only when it changed something or the holder acted on what it told.
 
+## Acts of evolved abilities
+
+Abilities that lines of artifacts build themselves are put together from these 54 acts. Denying `obtuseloot.verb.<name>` takes
+an act away from a player in every ability that uses it: that part then does nothing and costs nothing.
+
+| Name | What it does |
+| --- | --- |
+| `push` | Throw the holder, or vault them over what they struck |
+| `toss` | Throw a creature up, away or toward the holder |
+| `hold` | Hold the holder, a creature or a shot still in the air |
+| `view` | Look out from elsewhere for a while |
+| `size` | Make somebody smaller or larger |
+| `put` | Take the holder to where something is |
+| `swap` | Swap places with a creature |
+| `show` | Show particles |
+| `sound` | Play a sound |
+| `give` | Give a status effect |
+| `carry` | Lift a creature onto the holder's shoulders |
+| `ride` | Ride a creature where the holder looks |
+| `tether` | Keep a creature within some blocks of the holder |
+| `lure` | Leave a likeness that draws creatures away |
+| `recall` | Go back to where the holder stood seconds ago |
+| `guide` | Bend a shot toward where the holder looks |
+| `gather` | Draw loose things in |
+| `lantern` | Keep a light about the holder |
+| `strew` | Strew petals or the like while travelling |
+| `follow` | Send the holder's eyes along with a shot or a creature |
+| `sky` | Another time of day, for the holder's eyes alone |
+| `hitch` | Ride along on one's own shot |
+| `mimic` | Take after a creature for a while |
+| `tune` | Play a tune that runs in the family |
+| `soar` | Glide without wings |
+| `bounce` | Be thrown back up unhurt by hard landings |
+| `flare` | A harmless firework burst in the family's colours |
+| `weight` | Be lighter or heavier |
+| `slide` | Make the ground slick as ice under somebody |
+| `reach` | Reach blocks farther off |
+| `tint` | Redden the edges of the holder's sight |
+| `beacon` | Put something on the holder's locator bar |
+| `window` | See through the walls before one |
+| `stride` | Walk up higher ledges |
+| `hush` | Keep sculk and wardens from hearing the holder |
+| `bench` | Open a workbench or the like anywhere |
+| `vantage` | Set the view from behind further back |
+| `gauge` | Show a creature's health as a bar |
+| `douse` | Put out fires near by |
+| `soak` | Water farmland |
+| `dye` | Dye a sheep or a pet's collar |
+| `camp` | Wake where the camp was made after a death |
+| `peal` | Ring the bells near by |
+| `rest` | Take a sleepless night off the holder |
+| `perch` | Sit down where one stands |
+| `keep` | Keep a young creature young |
+| `stash` | Open one's ender chest anywhere |
+| `trail` | Mark the way one came, for one's own eyes |
+| `court` | Put two animals in the mood to breed |
+| `skiff` | A boat under whoever swims |
+| `pose` | Have armor stands strike the item's pose |
+| `ghost` | A ghost that walks one's last steps, for one's own eyes |
+| `model` | Show the land around as a small model |
+| `ruins` | Show lost blocks where they stood |
+
 ## Debug commands
 
 For testing on a server where progress doesn't matter: many of these change artifacts for good. `/ol debug help` lists
@@ -152,4 +215,5 @@ With PlaceholderAPI: `%obtuseloot_equipped_count%`, `%obtuseloot_integration_<pl
 `%obtuseloot_<slot>_<field>%`.
 
 - Slots: `mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`
-- Fields: `present`, `name`, `abilities`, `passives`, `generation`, `reputation`, `evolution`, `lineage`, `seed`, `key`
+- Fields: `present`, `name`, `rarity`, `traits`, `abilities`, `passives`, `ready`, `recovery`, `charges`, `awakened`, `converged`,
+  `generation`, `reputation`, `evolution`, `lineage`, `seed`, `key`: [what each gives](docs/plugin-compatibility.md)

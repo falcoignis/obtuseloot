@@ -6,8 +6,7 @@ and abilities of their own that evolve from how players use them.
 There is no rarity table. An artifact remembers what was done with it, and over time that history changes what it can do.
 New artifacts inherit from the ones that did well nearby.
 
-> Version **0.10.0-dev**, for Paper or Purpur 26.2 and Java 25. **In development, not released:** there is no alpha until
-> open-ended evolution works. See the [draft release notes](releases/unreleased/RELEASE_NOTES.md).
+> Version **0.10.0-dev**, for Paper or Purpur 26.2 and Java 25. **In development, not released yet.** See the [draft release notes](releases/unreleased/RELEASE_NOTES.md).
 
 ---
 
@@ -15,8 +14,9 @@ New artifacts inherit from the ones that did well nearby.
 
 1. **Find one.** Equipment from generated chests and trial vaults, dropped by monsters, or enchanted at a table is an
    artifact. Its text says what it can do.
-2. **Use it.** Its abilities replant crops, read blocks and animals, point the way back, notice who is near, or look for
-   things its lineage learned to look for. Some mark a block, and other players' artifacts can lead them there.
+2. **Use it.** Its abilities replant crops, read blocks and animals, vault you over what you strike, hang an arrow in the
+   air, or look for things its lineage learned to look for. Some mark a block, and other players' artifacts can lead them
+   there.
 3. **It changes.** Fighting, exploring and surviving shape its reputation and genes, and with them how well its abilities
    work. New loot nearby can inherit the abilities people really used, with small changes.
 4. **It becomes something.** With enough history an artifact awakens, and later converges with a second theme. The item
@@ -36,7 +36,8 @@ downloaded for any of it.
 4. Restart, or use `/ol reload` for settings that don't need a restart. It says which ones do.
 
 PlaceholderAPI, LuckPerms and AuraSkills work with it, and none is required. See
-[plugin compatibility](docs/plugin-compatibility.md).
+[plugin compatibility](docs/plugin-compatibility.md). Abilities ask claim plugins before they act:
+[protection](docs/protection.md).
 
 All commands and permissions: [commands and permissions](./commands%20and%20permissions.md).
 
@@ -75,7 +76,8 @@ flowchart TD
 - **Identity.** Every artifact has its own seed, genome, reputation and history, saved with the item's key.
 - **Measured results.** What counts when a new artifact picks a parent is what a holder asked an ability for with a
   click, and what they went on to deal with after an ability told them of it or did something to it. What an item
-  does by itself does not count. Abilities pass on with small changes. The first abilities of an item without a
+  does by itself counts once trials on the server have shown that holders fare better with it. Abilities pass on with
+  small changes, and now and then one that served somebody else near by joins them. The first abilities of an item without a
   parent still depend on hand-set weights. In a test world the owner's conditions for open-ended evolution hold; that
   is a model, not proof on a server, and the selection aids remain on. See [the measurements](docs/open-ended-evolution.md).
 - **Ecology.** Artifacts used in similar ways share a niche and compete, and related artifacts form lineages.
