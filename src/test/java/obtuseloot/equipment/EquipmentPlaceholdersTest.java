@@ -47,4 +47,22 @@ class EquipmentPlaceholdersTest {
         views.remove(owner); assertEquals("", expansion.onRequest(player, "chest_name"));
         assertEquals("0", expansion.onRequest(player, "equipped_count"));
     }
+
+    /** Rarity and traits were worked out for every item and then refused to whoever asked, so a server saw the bare placeholder. */
+    @Test void everyFieldTheGuideNamesHasAnAnswerWithAnItemAndWithout() throws Exception {
+        var guide = java.nio.file.Files.readString(java.nio.file.Path.of("commands and permissions.md"));
+        String list = guide.substring(guide.indexOf("- Fields:"), guide.indexOf("[what each gives]"));
+        var fields = java.util.regex.Pattern.compile("`([a-z]+)`").matcher(list).results().map(match -> match.group(1)).toList();
+        assertEquals(17, fields.size());
+        var views = new EquipmentViews(); var owner = UUID.randomUUID();
+        var item = EquipmentBindingsTest.artifact(owner, "elytra");
+        views.publish(owner, Map.of(EquipmentSlot.CHEST, new EquippedArtifact(EquipmentSlot.CHEST, item)), Map.of(), Set.of());
+        for (String field : fields) {
+            assertNotNull(views.value(owner, "chest_" + field), field);
+            assertNotNull(views.value(owner, "feet_" + field), field + " of an empty slot");
+        }
+        assertEquals(item.getRarity().word(), views.value(owner, "chest_rarity"));
+        assertFalse(views.value(owner, "chest_traits").isEmpty());
+        assertEquals("", views.value(owner, "feet_rarity"));
+    }
 }

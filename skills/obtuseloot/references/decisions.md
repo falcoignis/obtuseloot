@@ -496,6 +496,11 @@ choices for review, not a new owner-confirmed balance policy. Read
   safety makes up for how much finding is not weighed; both shares are printed. The seventh run was judged by the
   old rule and stays so; the new rule decides from the eighth run on.
 
+## 2027-01-01: say when it is an alpha
+
+The owner: "tell me when you've got what you'd consider an alpha". Told the same day that the plugin as it stands would be one, with its
+known limits. That is an opinion asked for and not a release: a tag still needs the owner's yes.
+
 ## 2026-12-22: the next release is an alpha, 0.10.0-alpha (withdrawn on 2026-12-23, see above)
 
 - The owner approved ("yes, do all that") one pull request with the fixes from the second server run, its merge (#444, `bb39495`), and the tag `v0.10.0-beta` after a passing build of `main`. Before that tag was pushed the owner decided: "should we be calling this beta yet? I think we should call it an alpha". **`v0.10.0-beta` was never tagged;** the version is `0.10.0-alpha`.

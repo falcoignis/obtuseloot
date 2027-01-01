@@ -73,11 +73,11 @@ Ability ids:
 | Material Insight | `precision.material_insight` | Hold it and right-click a block to read its details. |
 | Footprint Memory | `mobility.footprint_memory` | Hold it, sneak and right-click: the top of a block marks a return point, the side points the way back. |
 | Gentle Harvest | `survival.gentle_harvest` | Harvest a fully grown crop and it replants itself with one of its seeds. |
-| Weather Omen | `survival.weather_omen` | Tells the weather and how long it lasts as you travel. |
+| Weather Omen | `survival.weather_omen` | Tells you the weather as you travel. |
 | Herd Instinct | `survival.herd_instinct` | Hold it and right-click an animal to read its condition. |
 | Witness Imprint | `social.witness_imprint` | Tells you who shares your chunk. |
 | Redstone Sympathy | `engineering.redstone_sympathy` | Hold it and right-click a redstone part to read its state. |
-| Sense | `perception.sense` | Every sense, such as Wheat Sense. These are the abilities that evolution invents. A sense that uses another ability, such as Campfire Kindle Reflex, needs that ability's permission for it as well. |
+| Sense | `perception.sense` | Every sense, such as Wheat Sense, and everything else evolution builds: denying it turns all of that off. A sense that uses another ability, such as Campfire Kindle Reflex, needs that ability's permission for it as well. |
 | Feather Landing | `survival.feather_landing` | A hard fall hurts less. |
 | Soft Wings | `mobility.soft_wings` | Flying into a wall hurts less. |
 | Hardy Skin | `survival.hardy_skin` | Cactus, berry bushes, hot floors and frost do not hurt you. |
@@ -91,7 +91,7 @@ Ability ids:
 | Marking Strike | `combat.marking_strike` | A creature you strike glows through walls for a while. |
 | Staggering Blow | `combat.staggering_blow` | Your first blow slows a creature that was not after you. |
 | Grapple Strike | `combat.grapple_strike` | Strike while sneaking to pull a creature toward you. |
-| Guardian Strike | `support.guardian_strike` | Strike a creature that is after another player and it turns on you instead. |
+| Guardian Strike | `support.guardian_strike` | Strike a creature that is after another player and all that hunt them turn on you. |
 | Reaper's Reach | `gathering.reapers_reach` | What you slay from afar drops its loot at your feet. |
 | Arrow Recall | `precision.arrow_recall` | An arrow that hits nothing but a block comes back to you. |
 | Magnet Hands | `gathering.magnet_hands` | What a block drops when you break it comes to you. |
@@ -100,14 +100,14 @@ Ability ids:
 | Shared Meal | `social.shared_meal` | When you eat, a hungry player beside you is fed as well. |
 | Nursery | `survival.nursery` | Animals you breed grow up sooner. |
 | Shepherd's Call | `social.shepherds_call` | Hold it and right-click a farm animal to call the others of its kind to you. |
-| Soothing Hand | `social.soothing_hand` | Hold it and right-click an angry wolf, bee, golem or other animal to calm it. |
+| Soothing Hand | `social.soothing_hand` | Hold it and right-click an angry wolf, bee or zombified piglin to calm it. |
 | Mender's Touch | `support.menders_touch` | Hold it and right-click a hurt player or your own pet to give them some of your health. |
 | Open Hand | `social.open_hand` | Hold it, sneak and right-click a player to hand them one of what your other hand holds. |
 | Pack Order | `social.pack_order` | Hold it and tell one of your pets to sit or stand: your others nearby do the same. |
 | Kindle | `survival.kindle` | Hold it and right-click an unlit campfire or candle to light it. |
 | Nurture | `survival.nurture` | Hold it, sneak and right-click a growing crop: it grows one stage and you grow a little hungrier. |
 | Twin Doors | `engineering.twin_doors` | Hold it and open or close one wing of a double door: the other wing follows. |
-| Town Crier | `social.town_crier` | Hold it and ring a bell: players around are told who rang it and where. |
+| Town Crier | `social.town_crier` | Hold it and ring a bell: players nearby are told who rang it and where. |
 | Stoke | `engineering.stoke` | Hold it and right-click a burning furnace to hurry what is cooking. |
 | Glide Burst | `mobility.glide_burst` | Sneak while gliding to be thrown forward. |
 | Slide | `mobility.slide` | Sneak while sprinting to slide forward. |
@@ -136,8 +136,8 @@ an act away from a player in every ability that uses it: that part then does not
 
 | Name | What it does |
 | --- | --- |
-| `push` | Throw the holder, or vault them over what they struck |
-| `toss` | Throw a creature up, away or toward the holder |
+| `push` | Throw the holder up, ahead, toward or away from something, or over it |
+| `toss` | Throw a creature or the holder's shot up, away or toward the holder |
 | `hold` | Hold the holder, a creature or a shot still in the air |
 | `view` | Look out from elsewhere for a while |
 | `size` | Make somebody smaller or larger |
@@ -154,7 +154,7 @@ an act away from a player in every ability that uses it: that part then does not
 | `guide` | Bend a shot toward where the holder looks |
 | `gather` | Draw loose things in |
 | `lantern` | Keep a light about the holder |
-| `strew` | Strew petals or the like while travelling |
+| `strew` | Show flowers on the ground for a few seconds |
 | `follow` | Send the holder's eyes along with a shot or a creature |
 | `sky` | Another time of day, for the holder's eyes alone |
 | `hitch` | Ride along on one's own shot |
@@ -168,7 +168,7 @@ an act away from a player in every ability that uses it: that part then does not
 | `reach` | Reach blocks farther off |
 | `tint` | Redden the edges of the holder's sight |
 | `beacon` | Put something on the holder's locator bar |
-| `window` | See through the walls before one |
+| `window` | See through the walls before one or behind something found |
 | `stride` | Walk up higher ledges |
 | `hush` | Keep sculk and wardens from hearing the holder |
 | `bench` | Open a workbench or the like anywhere |
@@ -179,12 +179,12 @@ an act away from a player in every ability that uses it: that part then does not
 | `dye` | Dye a sheep or a pet's collar |
 | `camp` | Wake where the camp was made after a death |
 | `peal` | Ring the bells near by |
-| `rest` | Take a sleepless night off the holder |
+| `rest` | Take one to three sleepless nights off the holder |
 | `perch` | Sit down where one stands |
-| `keep` | Keep a young creature young |
+| `keep` | Keep a young creature young, or let it grow again |
 | `stash` | Open one's ender chest anywhere |
 | `trail` | Mark the way one came, for one's own eyes |
-| `court` | Put two animals in the mood to breed |
+| `court` | Put an animal, or it and another, in the mood to breed |
 | `skiff` | A boat under whoever swims |
 | `pose` | Have armor stands strike the item's pose |
 | `ghost` | A ghost that walks one's last steps, for one's own eyes |

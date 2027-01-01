@@ -3,7 +3,7 @@
 **ObtuseLoot** is a Paper/Purpur plugin that turns weapons, tools and armor into **artifacts**: items with a name, a story
 and abilities of their own that evolve from how players use them.
 
-There is no rarity table. An artifact remembers what was done with it, and over time that history changes what it can do.
+No table decides what an artifact can do. It remembers what was done with it, and over time that history changes what it can do.
 New artifacts inherit from the ones that did well nearby.
 
 > Version **0.10.0-dev**, for Paper or Purpur 26.2 and Java 25. **In development, not released yet.** See the [draft release notes](releases/unreleased/RELEASE_NOTES.md).
@@ -12,15 +12,15 @@ New artifacts inherit from the ones that did well nearby.
 
 ## How it plays
 
-1. **Find one.** Equipment from generated chests and trial vaults, dropped by monsters, or enchanted at a table is an
-   artifact. Its text says what it can do.
+1. **Find one.** Equipment from generated chests and trial vaults, what monsters came with, and what you enchant at a
+   table is an artifact. Its text says what it can do.
 2. **Use it.** Its abilities replant crops, read blocks and animals, vault you over what you strike, hang an arrow in the
    air, or look for things its lineage learned to look for. Some mark a block, and other players' artifacts can lead them
    there.
-3. **It changes.** Fighting, exploring and surviving shape its reputation and genes, and with them how well its abilities
+3. **It changes.** Fighting and surviving shape its reputation and genes, and with them how well its abilities
    work. New loot nearby can inherit the abilities people really used, with small changes.
-4. **It becomes something.** With enough history an artifact awakens, and later converges with a second theme. The item
-   itself stays the same item.
+4. **It becomes something.** With enough hard-won fights an artifact awakens, and after a boss kill many kinds can converge
+   with a second theme. The item itself stays the same item.
 
 `/ol info` shows the artifact in your hand. Its name has the colour of its rarity, and its text says how rare it is,
 which traits it inherited and what each ability does; see [how an artifact looks](docs/look.md). Nothing has to be

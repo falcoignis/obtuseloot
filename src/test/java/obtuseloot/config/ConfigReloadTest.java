@@ -71,6 +71,15 @@ class ConfigReloadTest {
         assertEquals(List.of("abilities.double-jump.enabled"), ConfigReload.changedRestartOnly(candidate, base()));
     }
 
+    /** An owner who stops the trials and reloads has to hear that they go on until the restart. */
+    @Test
+    void howOftenAnUnaskedOccasionPassesIsReported() {
+        YamlConfiguration candidate = base();
+        candidate.set("ecology.unasked-pass-one-in", 0);
+        candidate.set("ecology.inheritance-radius-chunks", 7);
+        assertEquals(List.of("ecology.unasked-pass-one-in"), ConfigReload.changedRestartOnly(base(), candidate));
+    }
+
     @Test
     void addedOrRemovedRestartOnlyKeysAreReported() {
         YamlConfiguration candidate = base();

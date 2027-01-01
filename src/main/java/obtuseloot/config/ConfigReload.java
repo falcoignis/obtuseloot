@@ -17,7 +17,7 @@ import java.util.TreeMap;
  *
  * <p>Everything outside {@link #RESTART_ONLY} is read live or re-applied by the reload. The listed paths are bound
  * when the plugin enables (storage backend and connections, file locations, the safety guard windows, the artifact
- * cache, the telemetry pipeline, and which abilities items can get), so a change to them is reported instead of
+ * cache, the telemetry pipeline, which abilities items can get, and how often one acts unasked), so a change to them is reported instead of
  * silently ignored.
  */
 public final class ConfigReload {
@@ -32,6 +32,7 @@ public final class ConfigReload {
             "runtime.activeArtifactCacheIdleExpireMs",
             "abilities.double-jump.enabled",
             "anticheat.flag-events",
+            "ecology.unasked-pass-one-in",
             "ecosystem.parameters.telemetryArchiveBatchSize",
             "ecosystem.parameters.telemetryRollupIntervalMs",
             "ecosystem.parameters.telemetryRehydrateReplayWindowEvents"

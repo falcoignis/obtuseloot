@@ -1007,6 +1007,9 @@ async function play() {
     await place(.5, 30.5); await request('op'); await request('clear'); const papi = async name => (await A.command(`papi parse me %obtuseloot_${name}%`)).join('|');
     await feat('paced', 'on_jump holds 2 by clock tell holder.do-push-up-3', { type: 'iron_boots' }); await request('clear'); await request('give', { item: 'paced', slot: 'FEET' }); await sleep(1200);
     const full = []; for (const field of ['charges', 'ready', 'recovery', 'awakened', 'converged']) full.push(await papi('feet_' + field));
+    // Added 2027-01-01, before its first run: both were worked out for every item and refused to whoever asked.
+    const words = [await papi('feet_rarity'), await papi('feet_traits')], empty = [await papi('head_rarity'), await papi('head_traits')];
+    expect('X9:rarity-and-traits', words.every(word => word && !word.includes('%')) && empty.every(word => word === ''), { words, empty });
     const bar = A.bar.length, pushes = A.pushes; await hop(A); let at = -1; for (let i = 0; i < 20 && at < 0; i++) { at = A.bar.slice(bar).map(strip).findIndex(l => l.endsWith('· 1 of 2 charges')); if (at < 0) await sleep(100); }
     const shown = bar + at + 1, since = at < 0 ? Date.now() : A.barAt[bar + at], after = await papi('feet_charges'), none = await papi('head_charges') + '/' + await papi('head_ready');
     await sleep(Math.max(0, 6000 - (Date.now() - since))); const later = A.barAt.slice(shown).map(t => t - since), held = later.filter(t => t < 2500), back = later.filter(t => t >= 2500 && t < 6000), before = A.barAt.slice(Math.max(0, bar - 4), bar + at).map(t => t - since);

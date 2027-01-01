@@ -165,6 +165,9 @@ With LuckPerms, PlaceholderAPI and AuraSkills installed (`COMPANIONS=<dir> run.s
   holds two charges: `%obtuseloot_feet_charges%` ends in ` 2/2`, `feet_ready` is `true`, `feet_recovery` is `0`,
   `feet_awakened` and `feet_converged` are `false`; after one jump the charges end in ` 1/2`. An empty slot gives an
   empty string for its charges and `false` for `ready`.
+- X9. Rarity and traits (added 2027-01-01, before its first run). `%obtuseloot_feet_rarity%` and
+  `%obtuseloot_feet_traits%` give a word for worn boots and an empty string for an empty slot, never the placeholder
+  itself.
 - X7. The line above the hotbar with AuraSkills installed (added with X6). AuraSkills owns that line for health and
   mana and writes it all the time; what the plugin has to say is sent through it. That jump throws the player and puts a
   line ending in `· 1 of 2 charges` above the hotbar; for two and a half seconds after it nothing else is written
@@ -185,6 +188,10 @@ again. X8: the permission was refused with the boots on and held with them off. 
 was not run on this state. LuckPerms and AuraSkills fetch their libraries when they first start and the kit's server
 has no network, so the first run found both disabled; the libraries were fetched once by starting them outside the
 kit, and LuckPerms' `libs` folder is given with the plugins.
+
+2027-01-01, the same three plugins and scenarios: on the build before the fix X9 fails, as it should
+(`%obtuseloot_feet_rarity%` comes back as it was asked), 8 of 9; with it 9 of 9 (`Common`, `steady, hardy, unruly`), and
+8 of 8 after the restart.
 
 Senses and inheritance (`play`, added with inherited abilities, before their first run). The probe gives an item a sense with
 a known program; everything after that is ordinary play.
