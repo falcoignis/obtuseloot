@@ -18,8 +18,8 @@ public class ArtifactMemoryEngine {
     public ArtifactMemoryProfile recordAndProfile(Artifact artifact, ArtifactMemoryEvent event) {
         ArtifactArchetypeValidator.requireValid(artifact, "memory recording");
         artifact.getMemory().record(event);
-        artifact.addNotableEvent("memory." + event.name().toLowerCase());
-        artifact.addLoreHistory(textResolver.compose(artifact, ArtifactTextChannel.MEMORY, event.name().toLowerCase()));
+        artifact.addNotableEvent("memory." + event.name().toLowerCase(java.util.Locale.ROOT));
+        artifact.addLoreHistory(textResolver.compose(artifact, ArtifactTextChannel.MEMORY, event.name().toLowerCase(java.util.Locale.ROOT)));
         return influenceResolver.profileFor(artifact.getMemory());
     }
 

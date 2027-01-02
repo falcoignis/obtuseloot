@@ -32,7 +32,7 @@ public final class ArtifactSpeciesClusterer {
         if (archetypePath == null || archetypePath.isBlank()) {
             return "unformed";
         }
-        return archetypePath.toLowerCase();
+        return archetypePath.toLowerCase(java.util.Locale.ROOT);
     }
 
     private Location average(List<Player> players) {

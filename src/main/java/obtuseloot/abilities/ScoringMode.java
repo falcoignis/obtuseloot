@@ -10,7 +10,7 @@ public enum ScoringMode {
             return fallback;
         }
         try {
-            return ScoringMode.valueOf(raw.trim().toUpperCase());
+            return ScoringMode.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException ignored) {
             return fallback;
         }

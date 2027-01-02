@@ -22,7 +22,7 @@ public final class GenomeTraitField {
             }
             ArtifactGenome genome = entry.getValue().getGenome();
             double value = genome.trait(trait);
-            hotspots.add(new EcosystemHotspot(location.clone(), value, "trait:" + trait.name().toLowerCase()));
+            hotspots.add(new EcosystemHotspot(location.clone(), value, "trait:" + trait.name().toLowerCase(java.util.Locale.ROOT)));
         }
 
         hotspots.sort(Comparator.comparingDouble(EcosystemHotspot::score).reversed());

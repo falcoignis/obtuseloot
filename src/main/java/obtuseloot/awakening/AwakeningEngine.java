@@ -326,10 +326,6 @@ public class AwakeningEngine {
     }
 
     // Returns the secondary (second-highest) memory weight label.
-    private String secondarySignal(ArtifactMemoryProfile mem) {
-        return resolveSignals(mem)[1];
-    }
-
     // Builds a signal-derived expression trace: {dominant}>{secondary}:{context}:{pathTag}.
     // Context reflects whether convergence preceded, memory dominates, or reputation dominates.
     private String expressionTrace(ArtifactMemoryProfile mem,
@@ -375,7 +371,7 @@ public class AwakeningEngine {
 
     private String sanitizeLineage(String lineage) {
         if (lineage == null || lineage.isEmpty() || lineage.equalsIgnoreCase("none")) return "none";
-        String s = lineage.toLowerCase().replace(' ', '-');
+        String s = lineage.toLowerCase(java.util.Locale.ROOT).replace(' ', '-');
         return s.length() > 16 ? s.substring(0, 16) : s;
     }
 

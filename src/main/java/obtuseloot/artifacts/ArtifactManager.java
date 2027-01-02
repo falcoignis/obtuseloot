@@ -542,10 +542,6 @@ public class ArtifactManager {
         return replacement;
     }
 
-    private void replaceLoadedArtifact(UUID playerId, Artifact artifact, boolean dirty) {
-        replaceLoadedArtifact(playerId, new ArtifactIdentityTransition(null, artifact, "artifact-load"), dirty);
-    }
-
     private void replaceLoadedArtifact(UUID playerId, ArtifactIdentityTransition transition, boolean dirty) {
         Artifact artifact = transition.replacement();
         Artifact previous = loadedArtifacts.get(playerId);

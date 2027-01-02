@@ -268,7 +268,7 @@ public class ProceduralAbilityGenerator {
             lineageRegistry.recordDescendantBias(artifact, observedBias, ecologicalPressure, lineageMutationInfluence);
         }
 
-        return new AbilityProfile("procedural-" + ranked.get(0).name().toLowerCase() + "-s" + evolutionStage, picked);
+        return new AbilityProfile("procedural-" + ranked.get(0).name().toLowerCase(java.util.Locale.ROOT) + "-s" + evolutionStage, picked);
     }
 
 
@@ -450,7 +450,7 @@ public class ProceduralAbilityGenerator {
             case CHAOS -> artifact.getSeedChaosAffinity() + artifact.getDriftBias("chaos") + memoryProfile.chaosWeight() + (memoryProfile.traumaWeight() * 0.3D);
             case CONSISTENCY -> artifact.getSeedConsistencyAffinity() + artifact.getDriftBias("consistency") + memoryProfile.disciplineWeight() + (memoryProfile.bossWeight() * 0.15D);
         };
-        String key = family.name().toLowerCase();
+        String key = family.name().toLowerCase(java.util.Locale.ROOT);
         double ecosystem = ecosystemEngine == null ? 1.0D : ecosystemEngine.weightForFamily(key);
         double lineageInfluence = (lineageResolver == null) ? 1.0D : lineageResolver.resolveFamilyInfluence(lineage, key);
         double mutationInfluence = (lineageResolver == null) ? 1.0D : lineageResolver.resolveMutationInfluence(lineage);

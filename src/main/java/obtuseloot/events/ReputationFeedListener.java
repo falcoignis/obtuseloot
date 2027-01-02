@@ -41,7 +41,8 @@ public class ReputationFeedListener implements Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
+    // Last of all, so that a death another plugin calls off is no kill; EventCore, registered later, comes after this.
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onEntityDeath(EntityDeathEvent event) {
         Player killer = CombatCredit.killer(event);
         if (killer == null) {
@@ -87,8 +88,9 @@ public class ReputationFeedListener implements Listener {
         }
     }
 
-    // Before EquipmentAbilityListener puts the holder's equipment away at HIGHEST.
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
+    // Last of all, when the death is certain, but before EquipmentAbilityListener.Deaths puts the equipment away:
+    // listeners of one priority are called in the order ObtuseEngine registers them.
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onPlayerDeath(PlayerDeathEvent event) {
         recordHeldDeath(event.getEntity());
     }

@@ -651,6 +651,10 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
             case "unkept" -> unkept = Boolean.parseBoolean(request.getProperty("value"));
             case "age" -> ((org.bukkit.entity.Ageable) mobs.get(request.getProperty("name"))).setAge(Integer.parseInt(request.getProperty("ticks"))); // below nought: so many ticks from grown
             case "awake" -> player.setStatistic(org.bukkit.Statistic.TIME_SINCE_REST, Integer.parseInt(request.getProperty("ticks")));
+            case "revived" -> { if (Boolean.parseBoolean(request.getProperty("value"))) revived.add(player.getName()); else revived.remove(player.getName()); } // the four below added 2027-01-02 for round 30
+            case "unsent" -> { if (Boolean.parseBoolean(request.getProperty("value"))) unsent.add(player.getName()); else unsent.remove(player.getName()); }
+            case "effect" -> player.addPotionEffect(new PotionEffect(java.util.Objects.requireNonNull(org.bukkit.Registry.EFFECT.get(NamespacedKey.minecraft(request.getProperty("type")))), 100, 0));
+            case "restart-only" -> restartOnly(request.getProperty("one-in"), Integer.parseInt(request.getProperty("reloads")));
             case "undying" -> { if (Boolean.parseBoolean(request.getProperty("value"))) undying.add(player.getName()); else undying.remove(player.getName()); } // added 2026-12-27 for round 14
             case "mount" -> mobs.get(request.getProperty("name")).addPassenger(player); // added 2026-12-27 for round 14: the player rides that creature
             case "border" -> { // added 2026-12-27 for round 14: a border of some other plugin's, shown to this player alone, or taken away again
@@ -891,6 +895,20 @@ public final class ReleaseProbe extends JavaPlugin implements Listener {
     private final Set<String> undying = new HashSet<>();
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH) public void calledOff(org.bukkit.event.entity.PlayerDeathEvent event) {
         if (undying.contains(event.getEntity().getName())) { event.setCancelled(true); event.setReviveHealth(10); }
+    }
+    /** Added 2027-01-02 for round 30: the same as late as a plugin can and may, and whose teleports another plugin refuses, as a region guard does. */
+    private final Set<String> revived = new HashSet<>(), unsent = new HashSet<>();
+    @EventHandler(priority = EventPriority.HIGHEST) public void calledOffLate(org.bukkit.event.entity.PlayerDeathEvent event) {
+        if (revived.contains(event.getEntity().getName())) { event.setCancelled(true); event.setReviveHealth(10); }
+    }
+    @EventHandler(priority = EventPriority.HIGHEST) public void kept(org.bukkit.event.player.PlayerTeleportEvent event) { if (unsent.contains(event.getPlayer().getName())) event.setCancelled(true); }
+    /** Writes that setting, which only a restart applies, and reloads so many times: what each reload says needs a restart. The file is put back. */
+    private void restartOnly(String oneIn, int reloads) throws Exception {
+        var file = core().getDataFolder().toPath().resolve("config.yml"); String text = Files.readString(file), next = text.replaceFirst("(?m)^  unasked-pass-one-in: \\S+$", "  unasked-pass-one-in: " + oneIn);
+        require(!next.equals(text), "No such setting, or it has that value"); var said = new ArrayList<List<String>>();
+        try { Files.writeString(file, next); for (int i = 0; i < reloads; i++) said.add(core().reloadRuntime().restartRequired()); }
+        finally { Files.writeString(file, text); said.add(core().reloadRuntime().restartRequired()); }
+        notes.put("restartOnly", said);
     }
     /** Added 2026-12-28 for round 19: what another plugin would not have dyed or wetted, where it has the dead wake, and what was dyed and wetted in the end. */
     private boolean undyed, unwetted; private int wetted; private final List<String> dyed = new ArrayList<>(); private final Map<String, Location> elsewhere = new HashMap<>();

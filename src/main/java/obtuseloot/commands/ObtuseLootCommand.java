@@ -328,7 +328,7 @@ public final class ObtuseLootCommand implements TabExecutor {
                 && "genome".equalsIgnoreCase(args[2])) {
             List<String> traits = new ArrayList<>();
             for (var trait : obtuseloot.abilities.genome.GenomeTrait.values()) {
-                traits.add(trait.name().toLowerCase());
+                traits.add(trait.name().toLowerCase(java.util.Locale.ROOT));
             }
             return filterByPrefix(traits, args[3]);
         }
@@ -850,10 +850,10 @@ public final class ObtuseLootCommand implements TabExecutor {
             return candidates;
         }
 
-        String lowered = prefix.toLowerCase();
+        String lowered = prefix.toLowerCase(java.util.Locale.ROOT);
         List<String> filtered = new ArrayList<>();
         for (String candidate : candidates) {
-            if (candidate.toLowerCase().startsWith(lowered)) {
+            if (candidate.toLowerCase(java.util.Locale.ROOT).startsWith(lowered)) {
                 filtered.add(candidate);
             }
         }

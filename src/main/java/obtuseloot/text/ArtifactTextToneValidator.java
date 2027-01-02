@@ -42,7 +42,7 @@ public class ArtifactTextToneValidator {
         Set<String> seen = new HashSet<>();
         StringBuilder out = new StringBuilder();
         for (String token : text.split(" ")) {
-            String clean = token.toLowerCase().replaceAll("[^a-z-]", "");
+            String clean = token.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z-]", "");
             boolean motif = identity.motifs().contains(clean);
             if (motif && !seen.add(clean)) {
                 continue;

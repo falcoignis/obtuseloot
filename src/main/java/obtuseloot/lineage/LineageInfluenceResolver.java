@@ -10,8 +10,8 @@ public class LineageInfluenceResolver {
         if (lineage == null) {
             return 1.0D;
         }
-        double trait = lineage.lineageTraits().getOrDefault(family.toLowerCase(), 0.0D);
-        double bias = switch (family.toLowerCase()) {
+        double trait = lineage.lineageTraits().getOrDefault(family.toLowerCase(java.util.Locale.ROOT), 0.0D);
+        double bias = switch (family.toLowerCase(java.util.Locale.ROOT)) {
             case "precision", "consistency" -> lineage.evolutionaryBiasGenome().tendency(LineageBiasDimension.RELIABILITY);
             case "mobility" -> lineage.evolutionaryBiasGenome().tendency(LineageBiasDimension.EXPLORATION_PREFERENCE);
             case "survival" -> lineage.evolutionaryBiasGenome().tendency(LineageBiasDimension.SUPPORT_PREFERENCE);
@@ -71,7 +71,7 @@ public class LineageInfluenceResolver {
             return Map.of();
         }
         Map<String, Double> snapshot = new LinkedHashMap<>(lineage.lineageTraits());
-        lineage.evolutionaryBiasGenome().tendencies().forEach((dimension, value) -> snapshot.put("bias." + dimension.name().toLowerCase(), value));
+        lineage.evolutionaryBiasGenome().tendencies().forEach((dimension, value) -> snapshot.put("bias." + dimension.name().toLowerCase(java.util.Locale.ROOT), value));
         return Map.copyOf(snapshot);
     }
 

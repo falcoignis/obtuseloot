@@ -59,8 +59,8 @@ public final class FollowThroughListener implements Listener {
         if (equipped.isEmpty()) return;
         String words = thing.words(), circumstances = ServerSurroundings.holder(player).words();
         for (var item : equipped) {
-            item.artifact().addExperience(circumstances);
-            if (item.artifact().addExperience(words)) plugin.getArtifactManager().markDirty(item.artifact());
+            boolean met = item.artifact().addExperience(circumstances);
+            if (item.artifact().addExperience(words) || met) plugin.getArtifactManager().markDirty(item.artifact());
         }
         plugin.getLocalEcosystem().acted(player.getUniqueId(), thing, click, WorldPosition.from(player.getLocation()));
     }

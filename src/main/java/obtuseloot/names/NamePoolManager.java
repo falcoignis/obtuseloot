@@ -117,7 +117,7 @@ public final class NamePoolManager {
             return null;
         }
 
-        String normalized = pool.trim().toLowerCase();
+        String normalized = pool.trim().toLowerCase(java.util.Locale.ROOT);
         if (POOL_PREFIXES.equals(normalized) || POOL_SUFFIXES.equals(normalized)) {
             return normalized;
         }

@@ -107,7 +107,8 @@ evolution:
 # max-chance: Maximum probability cap after chaos buildup.
 # chaos-multiplier: How much each unit of chaos score increases drift chance.
 # consistency-reduction: How much each unit of consistency score reduces drift chance.
-#   Every hit adds consistency, so with these defaults drift soon stops unless chaos grows too.
+#   Every hit adds consistency, so with these defaults drift soon stops unless chaos grows too. Quick kills of several
+#   enemies raise chaos: where each falls to one blow, as at a mob farm, chaos wins and about two kills in five drift.
 # instability-duration-seconds: How long an instability state persists before expiring.
 # ─────────────────────────────────────────────────────────────────────────────
 drift:
@@ -129,8 +130,8 @@ combat:
 
 # ─────────────────────────────────────────────────────────────────────────────
 # NAMING
-# lexeme-pools: In-memory fallback lexeme pools per reputation axis. These are
-#   used if the flat-file name pools are not populated.
+# lexeme-pools: Words noted in a new item's record for each thing it leans to. Names do not use them: those come from
+#   the name pools, which /ol addname and /ol removename change.
 # ─────────────────────────────────────────────────────────────────────────────
 naming:
   lexeme-pools:
@@ -203,7 +204,6 @@ text:
 # ADVANCED: Runtime telemetry pipeline and ecological parameter tuning.
 #
 # nicheSaturationSensitivity: How strongly niche saturation affects fitness scores.
-# lineageMomentumInfluence: Weight of historical lineage momentum on evolution paths.
 # mutationAmplitudeMin/Max: Bounds on randomized mutation amplitude.
 # driftWindowDurationTicks: How many ticks constitute a drift evaluation window.
 # competitionReinforcementCurve: Curvature of competitive pressure reinforcement.
@@ -218,7 +218,6 @@ text:
 ecosystem:
   parameters:
     nicheSaturationSensitivity: 0.90
-    lineageMomentumInfluence: 1.00
     mutationAmplitudeMin: 0.70
     mutationAmplitudeMax: 1.65
     driftWindowDurationTicks: 5
@@ -248,7 +247,7 @@ ecosystem:
 # telemetryVerbose: Emit WARNING log each time a guard threshold is crossed.
 #   Useful for debugging; leave false in normal operation.
 # snapshotIntervalEvents: Events between automatic safety snapshots (0 = disabled).
-# periodicConsoleLog: Periodically log a safety summary to console.
+# periodicConsoleLog: Log a safety summary to console with each of those snapshots.
 # guard.minCombinedSuppression: Floor for the combined suppression multiplier.
 #   Prevents guard stacking from reducing scores below this bound.
 # dump.cooldownMs: Minimum milliseconds between /ol ecosystem dump executions.
@@ -264,7 +263,6 @@ safety:
   telemetryVerbose: false
   snapshotIntervalEvents: 500
   periodicConsoleLog: false
-  periodicConsoleLogIntervalTicks: 1200
   guard:
     minCombinedSuppression: 0.75
   dump:

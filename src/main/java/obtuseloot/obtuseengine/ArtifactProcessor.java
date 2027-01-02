@@ -318,7 +318,7 @@ public final class ArtifactProcessor {
         plugin.getArtifactMemoryEngine().recordAndProfile(artifact, event);
         long now = System.currentTimeMillis();
         if (plugin.getArtifactMemoryEngine().shouldEmitMemoryTrigger(artifact, event, now)) {
-            triggerAbility(plugin, artifact, rep, AbilityTrigger.ON_MEMORY_EVENT, artifact.getMemory().pressure(), "memory-event:" + source + ":" + event.name().toLowerCase());
+            triggerAbility(plugin, artifact, rep, AbilityTrigger.ON_MEMORY_EVENT, artifact.getMemory().pressure(), "memory-event:" + source + ":" + event.name().toLowerCase(java.util.Locale.ROOT));
         }
     }
 
@@ -351,7 +351,7 @@ public final class ArtifactProcessor {
         }
         if (!oldAwakening.equals(artifact.getAwakeningPath())) {
             artifact.addLoreHistory("Awakening manifested: " + artifact.getAwakeningPath());
-            artifact.addNotableEvent("awakening." + artifact.getAwakeningPath().toLowerCase().replace(' ', '-'));
+            artifact.addNotableEvent("awakening." + artifact.getAwakeningPath().toLowerCase(java.util.Locale.ROOT).replace(' ', '-'));
         }
         if (!oldConvergence.equals(artifact.getConvergencePath())) {
             artifact.addLoreHistory("Convergence milestone: " + artifact.getConvergencePath());

@@ -81,7 +81,7 @@ public final class EventAbilityDispatcher {
     private AbilityExecutionResult suppressed(AbilityDefinition definition,
                                               AbilityEventContext context,
                                               TriggerSuppressionReason reason) {
-        String suppression = reason == null ? "trigger-budget-unknown" : "trigger-budget-" + reason.name().toLowerCase();
+        String suppression = reason == null ? "trigger-budget-unknown" : "trigger-budget-" + reason.name().toLowerCase(java.util.Locale.ROOT);
         return new AbilityExecutionResult(
                 definition.id(),
                 definition.mechanic(),

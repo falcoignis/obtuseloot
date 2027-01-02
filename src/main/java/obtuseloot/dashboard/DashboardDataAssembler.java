@@ -43,7 +43,7 @@ public class DashboardDataAssembler {
         if (!Files.exists(reportPath)) {
             return out;
         }
-        String content = Files.readString(reportPath).toLowerCase();
+        String content = Files.readString(reportPath).toLowerCase(java.util.Locale.ROOT);
         out.put("collapseSignal", content.contains("high") ? 0.9 : (content.contains("medium") ? 0.5 : 0.2));
         return out;
     }

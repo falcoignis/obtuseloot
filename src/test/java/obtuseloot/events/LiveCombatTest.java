@@ -22,6 +22,46 @@ class LiveCombatTest {
         assertEquals(3, item.getItemReputation().getKills());
     }
 
+    /** An arena, or a plugin that lets a player be revived, calls a death off at the last moment. */
+    public static final class CallsItOff implements org.bukkit.event.Listener {
+        @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
+        public void death(org.bukkit.event.entity.EntityDeathEvent event) { event.setCancelled(true); }
+    }
+    @Test void aKillThatIsCalledOffIsNone() {
+        var item = play.hold("diamond_sword", 16);
+        play.listeners.add(new CallsItOff());
+        for (int i = 0; i < 3; i++) play.kill(play.mob(EntityType.ENDER_DRAGON));
+        assertEquals(0, item.getItemReputation().getKills());
+        assertEquals(0, item.getItemReputation().getBossKills());
+        assertEquals(0, item.getItemReputation().getChaos());
+    }
+    @Test void aDeathThatIsCalledOffChangesNothing() {
+        var item = play.hold("diamond_sword", 15);
+        for (int i = 0; i < 4; i++) play.hit(play.mob(EntityType.ZOMBIE), 12);
+        int steady = item.getItemReputation().getConsistency();
+        play.listeners.add(new CallsItOff());
+        play.dying();
+        assertEquals(steady, item.getItemReputation().getConsistency(), "Nobody died");
+        assertFalse(play.equipped().isEmpty(), "Whoever lives on keeps their abilities");
+    }
+    @Test void aDeathThatStandsIsRemembered() {
+        var item = play.hold("diamond_sword", 15);
+        for (int i = 0; i < 4; i++) play.hit(play.mob(EntityType.ZOMBIE), 12);
+        play.dying();
+        assertEquals(1, item.getMemory().count(PLAYER_DEATH_WHILE_BOUND));
+        assertTrue(play.equipped().isEmpty());
+    }
+
+    /** At a mob farm an item drifts at every second or third kill, and its holder read it each time. */
+    @Test void driftOfAnItemThatIsUnstableAlreadyIsNoNews() {
+        play.withDrift();
+        play.hold("diamond_sword", 42);
+        for (int i = 0; i < 400; i++) { var mob = play.mob(EntityType.ZOMBIE); play.hit(mob, 12); play.kill(mob); play.time += 1000; }
+        assertTrue(play.held().getTotalDrifts() > 50, "It did drift: " + play.held().getTotalDrifts());
+        long told = play.messages.stream().filter(line -> line.contains("drifted")).count();
+        assertTrue(told >= 1 && told <= 5, "Told " + told + " times");
+    }
+
     @Test void survivalIsEarnedWhileHealthIsLowNotAfterHealing() {
         var item = play.hold("diamond_sword", 12); var target = play.mob(EntityType.WITHER);
         play.wound(15);

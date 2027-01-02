@@ -42,7 +42,7 @@ public class GeneratorWeightController {
     }
 
     public double finalWeight(String family) {
-        String key = family.toLowerCase();
+        String key = family.toLowerCase(java.util.Locale.ROOT);
         return baseGeneratorWeights.getOrDefault(key, 1.0D)
                 * ecosystemBiasWeights.getOrDefault(key, 1.0D)
                 * balanceAdjustmentWeights.getOrDefault(key, 1.0D)

@@ -26,6 +26,27 @@ class PluginLifecycleTest {
         assertFalse(between("public void onEnable()", "public ConfigReload.Result reloadRuntime()").contains("triggerSubscriptionReportPath()"));
     }
 
+    /** The storage writes what was handed over when it closes, so nothing that fails before it may keep it from closing. */
+    @Test
+    void everyStepOfAShutdownIsReachedWhateverFailsBeforeIt() throws Exception {
+        String disable = between("public void onDisable()", "private void shutdownStep(");
+        for (String step : new String[]{"engineScheduler::stopAll", "artifactManager::saveAll", "reputationManager::saveAll", "localEcosystem::save",
+                "this::saveEvolutionState", "persistenceManager::close", "engine::shutdown"}) {
+            assertTrue(disable.contains(", " + step + ");"), step + " must run as a shutdown step");
+        }
+    }
+
+    /** With the letters of the server's own language a Turkish "DRIFT" becomes "drıft", which names nothing. */
+    @Test
+    void wordsAreLoweredTheSameOnEveryServer() throws Exception {
+        try (var files = Files.walk(Path.of("src/main/java"))) {
+            var wrong = new java.util.ArrayList<String>();
+            for (Path file : files.filter(path -> path.toString().endsWith(".java")).toList())
+                if (Files.readString(file).matches("(?s).*to(Lower|Upper)Case\\(\\).*")) wrong.add(file.toString());
+            assertTrue(wrong.isEmpty(), "Give Locale.ROOT in " + wrong);
+        }
+    }
+
     private static String between(String start, String end) throws Exception {
         String source = Files.readString(Path.of("src/main/java/obtuseloot/ObtuseLoot.java"));
         int from = source.indexOf(start), to = source.indexOf(end);

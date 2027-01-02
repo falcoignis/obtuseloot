@@ -1657,13 +1657,19 @@ public final class Stage implements Listener {
         }
         Bukkit.getScheduler().runTask(plugin, () -> end(viewing, true));
     }
+    /** A spectator's own way of going to another player is closed. */
     @EventHandler(priority = EventPriority.LOWEST)
+    public void onViewerLeaves(PlayerTeleportEvent event) {
+        if (!ours && event.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE && views.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+    /**
+     * Wherever something else sends them, they go as themselves. Only when they are sent: a teleport that another plugin
+     * refuses moves nobody, and the view goes on.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onViewerMoved(PlayerTeleportEvent event) {
         var viewing = views.get(event.getPlayer().getUniqueId());
-        if (viewing == null || ours) return;
-        // A spectator's own way of going to another player is closed. Wherever something else sends them, they go as themselves.
-        if (event.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE) event.setCancelled(true);
-        else Bukkit.getScheduler().runTask(plugin, () -> end(viewing, false));
+        if (viewing != null && !ours) Bukkit.getScheduler().runTask(plugin, () -> end(viewing, false));
     }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onViewerChanged(PlayerGameModeChangeEvent event) {

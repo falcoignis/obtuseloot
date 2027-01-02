@@ -30,6 +30,19 @@ class TelemetryCrashRecoveryTest {
         }
     }
 
+    /** For instance a folder that may not be written to. Counts are no reason for the plugin not to start. */
+    @Test
+    void aBrokenSnapshotThatCannotBeMovedAsideStartsCold() {
+        var store = new TelemetryRollupSnapshotStore(tempDir.resolve("rollup.properties")) {
+            @Override public synchronized java.util.Optional<TelemetryRollupSnapshot> readLatest() { throw new IllegalStateException("unreadable"); }
+            @Override public synchronized java.util.Optional<Path> quarantine() { throw new IllegalStateException("may not be moved"); }
+        };
+        var buffer = new TelemetryAggregationBuffer();
+        var result = new RollupStateHydrator(store, new EcosystemHistoryArchive(tempDir.resolve("archive.log")), 8,
+                java.util.logging.Logger.getLogger("test")).rehydrate(buffer, new ScheduledEcosystemRollups(buffer, 1000L));
+        assertEquals("cold_start", result.mode());
+    }
+
     @Test
     void malformedSnapshotIsMovedAsideAndStartupReplaysTheArchive() throws Exception {
         Path snapshotPath = tempDir.resolve("rollup.properties");

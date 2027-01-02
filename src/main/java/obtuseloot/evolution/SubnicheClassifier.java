@@ -69,7 +69,7 @@ public class SubnicheClassifier {
                 yield "ambient_adaptation";
             }
             case INSPECT_INFORMATION -> trigger == AbilityTrigger.ON_BLOCK_INSPECT ? "material_inspection" : "world_interpretation";
-            default -> niche.name().toLowerCase() + "_general";
+            default -> niche.name().toLowerCase(java.util.Locale.ROOT) + "_general";
         };
     }
 }
