@@ -3446,3 +3446,16 @@ control on a build without it, where it must fail.
   before the fix. (Corrected 2026-12-31 after its first runs: it compared the health lost with the player's health
   some time later, when a blow of one point had healed. The control failed on that
   reading too; on this one it reads 19 of 20, so the blow does cost health.)
+
+## Round 30: what a reading of all the code found (R30-1 to R30-4; added 2027-01-02, before their first run)
+
+Run first as a control on the build before the fixes, where all four must fail.
+
+- R30-1. An ability that answers a hurt does not answer the speed of a potion, and does answer slowness, which costs no
+  health.
+- R30-2. While a player looks on from elsewhere, something teleports them and another plugin refuses it. They go on
+  looking, and are back where they stood when they crouch out.
+- R30-3. Another plugin revives a dying player as late as it may (at the highest priority; R14-20 does it earlier).
+  Their items still answer afterwards.
+- R30-4. A setting that only a restart applies is changed and the settings are reloaded twice: both reloads name it.
+  With the file put back a third reload names nothing.

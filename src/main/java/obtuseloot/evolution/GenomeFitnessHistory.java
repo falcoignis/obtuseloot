@@ -8,6 +8,11 @@ import java.util.*;
 
 /** Durable measured fitness by genome; lifetime reputation and ability history remain separate. */
 public final class GenomeFitnessHistory {
+    /**
+     * How many revisions are kept. Only the current one is ever read, and an item used for long changes its genes
+     * hundreds of times: without an end its record would grow, and be written in full at every save.
+     */
+    static final int KEPT = 16;
     private final Map<GenomeRevision, Map<String, OutcomeUtilityProfile>> revisions = new LinkedHashMap<>();
     private final ValidatedOutcomeClassifier classifier = new ValidatedOutcomeClassifier();
 
@@ -16,6 +21,11 @@ public final class GenomeFitnessHistory {
         String key = outcome.mechanic().name() + "@" + outcome.trigger().name();
         revisions.computeIfAbsent(revision, ignored -> new LinkedHashMap<>())
                 .computeIfAbsent(key, OutcomeUtilityProfile::new).ingest(outcome, classifier);
+        forgetOldest(revisions);
+    }
+
+    private static void forgetOldest(Map<GenomeRevision, ?> revisions) {
+        for (var oldest = revisions.keySet().iterator(); revisions.size() > KEPT; ) { oldest.next(); oldest.remove(); }
     }
 
     public Set<GenomeRevision> revisions() { return Set.copyOf(revisions.keySet()); }
@@ -72,6 +82,7 @@ public final class GenomeFitnessHistory {
             }
             result.revisions.put(revision, restored);
         }
+        forgetOldest(result.revisions);
         return result;
     }
 

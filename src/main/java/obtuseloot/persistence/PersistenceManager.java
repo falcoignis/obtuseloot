@@ -25,7 +25,7 @@ public class PersistenceManager {
     }
 
     private PersistenceProvider createProvider(String backend) {
-        return switch (backend.toLowerCase()) {
+        return switch (backend.toLowerCase(java.util.Locale.ROOT)) {
             case "yaml" -> new YamlPersistenceProvider(plugin);
             case "sqlite" -> new SqlitePersistenceProvider(plugin, config.sqliteFile());
             case "mysql" -> new MySqlPersistenceProvider(plugin, config.mySql());

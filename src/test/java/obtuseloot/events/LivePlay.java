@@ -42,7 +42,8 @@ final class LivePlay implements AutoCloseable {
     long time = 1_000_000;
     private final Map<EquipmentSlot, ItemStack> gear = new EnumMap<>(EquipmentSlot.class);
     private final Store store = new Store();
-    private final List<Listener> listeners;
+    /** Another plugin's listeners may be added. */
+    final List<Listener> listeners;
     private final ReputationFeedListener feed = new ReputationFeedListener();
     private final ObtuseLoot plugin;
     private final World world = api(World.class, (name, args) -> name.equals("getUID") ? new UUID(0, 5) : unexpected(name));
@@ -59,6 +60,7 @@ final class LivePlay implements AutoCloseable {
             case "getItemInMainHand" -> gear.get(EquipmentSlot.HAND); default -> unexpected(name); });
         player = api(Player.class, (name, args) -> switch (name) {
             case "getUniqueId" -> owner; case "getName" -> "Tester"; case "getInventory" -> inventory; case "getWorld" -> world;
+            case "getKiller" -> null;
             case "getHealth" -> health; case "isOnline", "hasPermission" -> true; case "isDead" -> false;
             case "getLocation" -> new Location(world, 1, 64, 1);
             case "sendMessage" -> { messages.add(String.valueOf(args[0])); yield null; }
@@ -96,7 +98,7 @@ final class LivePlay implements AutoCloseable {
         set("artifactItemStorage", new ArtifactItemStorage(plugin));
         set("equipmentAbilities", new EquipmentAbilityService(artifacts, abilities, reputations, contexts, usage, plugin.getArtifactItemStorage()::readStorageKey,
                 item -> { }, plugin.getArtifactItemStorage()::refreshCarried, Logger.getLogger("ObtuseLoot"), () -> List.of(player)));
-        listeners = List.of(feed, new CombatCore(), new EventCore());
+        listeners = new ArrayList<>(List.of(feed, new EquipmentAbilityListener.Deaths(), new CombatCore(), new EventCore()));
     }
 
     /** Puts a new artifact of this kind in the main hand. */
@@ -120,6 +122,7 @@ final class LivePlay implements AutoCloseable {
     String text() { var stack = (Stack) gear.get(EquipmentSlot.HAND); return stack.name + "\n" + String.join("\n", stack.lore); }
     /** The held item's current identity: an awakening replaces it. */
     Artifact held() { return plugin.getEquipmentAbilities().mainHand(player); }
+    Map<EquipmentSlot, obtuseloot.equipment.EquippedArtifact> equipped() { return plugin.getEquipmentAbilities().equipped(owner); }
     ArtifactUsageTracker usage() { return plugin.getArtifactUsageTracker(); }
 
     LivingEntity mob(EntityType type) { return entity(LivingEntity.class, type); }
@@ -142,6 +145,10 @@ final class LivePlay implements AutoCloseable {
     void kill(LivingEntity target) { kill(player, target); }
     void kill(Entity direct, LivingEntity target) { call(new EntityDeathEvent(target, source(direct), new ArrayList<>())); }
     void die() { feed.recordHeldDeath(player); health = 20; }
+    /** The server's own event of a death, which another plugin may still call off. */
+    void dying() { call(new org.bukkit.event.entity.PlayerDeathEvent(player, source(null), new ArrayList<>(), 0, "")); }
+    /** As the shipped config.yml has it. */
+    void withDrift() { RuntimeSettings.load(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new File("src/main/resources/config.yml"))); }
     /** Walks this far in a straight line. */
     void walk(double blocks) {
         call(new org.bukkit.event.player.PlayerMoveEvent(player, new Location(world, 0, 64, 0), new Location(world, blocks, 64, 0)));

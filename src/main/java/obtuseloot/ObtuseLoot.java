@@ -150,6 +150,9 @@ public class ObtuseLoot extends JavaPlugin {
         playerStateStore.countStorageOn(Thread.currentThread());
     }
 
+    /** The settings as they were at start, once there has been a reload. */
+    private org.bukkit.configuration.file.FileConfiguration startedWith;
+
     /**
      * Reloads config.yml into the running plugin. The file is parsed and every live setting validated before
      * anything changes, so a broken file leaves the server on its current settings. Settings bound at enable
@@ -178,7 +181,9 @@ public class ObtuseLoot extends JavaPlugin {
         } catch (RuntimeException exception) {
             return ConfigReload.Result.failed("Invalid setting, so nothing was changed: " + exception.getMessage());
         }
-        List<String> restartRequired = ConfigReload.changedRestartOnly(getConfig(), candidate);
+        // Against what the server was started with and not against the last reload, which did not apply these either.
+        if (startedWith == null) startedWith = getConfig();
+        List<String> restartRequired = ConfigReload.changedRestartOnly(startedWith, candidate);
 
         reloadConfig();
         RuntimeSettings.apply(settings);
@@ -298,23 +303,18 @@ public class ObtuseLoot extends JavaPlugin {
     public void onDisable() {
         // Shutdown may wait for storage, and does: everything below is stored before this returns.
         if (playerStateStore != null) playerStateStore.countStorageOn(null);
-        if (airJumps != null) airJumps.clear();
-        try { integrationShutdown.run(); }
-        catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Integration shutdown failed", exception); }
+        if (airJumps != null) shutdownStep("clear the air jumps", airJumps::clear);
+        shutdownStep("end the integrations", integrationShutdown);
         if (equipmentAbilities != null) {
             // Whoever looks from elsewhere is back in their body, and whatever hangs or is another size is as it was, before anything is saved.
-            try { var stage = obtuseloot.abilities.verbs.Stage.live(); if (stage != null) stage.stop(); }
-            catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Could not end what abilities had going", exception); }
-            try { equipmentAbilities.shutdown(); }
-            catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Equipment shutdown failed; continuing persistence cleanup", exception); }
+            shutdownStep("end what abilities had going", () -> { var stage = obtuseloot.abilities.verbs.Stage.live(); if (stage != null) stage.stop(); });
+            shutdownStep("put the equipment away", equipmentAbilities::shutdown);
         }
         // Nothing of ours acts any more, so nobody needs to be asked, and no anticheat needs to be told anything.
         obtuseloot.protection.Wardens.set(obtuseloot.protection.Wardens.NONE);
         wardens = null;
-        if (anticheat != null) { anticheat.stop(); anticheat = null; }
-        if (engineScheduler != null) {
-            engineScheduler.stopAll();
-        }
+        if (anticheat != null) { shutdownStep("leave the anticheat", anticheat::stop); anticheat = null; }
+        if (engineScheduler != null) shutdownStep("stop the timers", engineScheduler::stopAll);
         // The ticks are no longer counted, so a mark would never run out.
         obtuseloot.movement.Moved.forget();
         if (environmentalPressureTask != null) {
@@ -325,28 +325,14 @@ public class ObtuseLoot extends JavaPlugin {
             telemetryRollupTask.cancel();
             telemetryRollupTask = null;
         }
-        if (artifactManager != null) {
-            artifactManager.saveAll();
-        }
-        if (reputationManager != null) {
-            reputationManager.saveAll();
-        }
-        if (localEcosystem != null) {
-            try { localEcosystem.save(); }
-            catch (RuntimeException exception) {
-                getLogger().log(java.util.logging.Level.SEVERE, "Failed saving local ecology during shutdown", exception);
-            }
-        }
-        saveEvolutionState();
-        if (persistenceManager != null) {
-            persistenceManager.close();
-        }
-        if (engine != null) {
-            engine.shutdown();
-        }
-        if (ecosystemMapRenderer != null) {
-            ecosystemMapRenderer.shutdown();
-        }
+        if (artifactManager != null) shutdownStep("save the artifacts", artifactManager::saveAll);
+        if (reputationManager != null) shutdownStep("save the reputations", reputationManager::saveAll);
+        if (localEcosystem != null) shutdownStep("save the local ecology", localEcosystem::save);
+        shutdownStep("save niches, lineages and species", this::saveEvolutionState);
+        // What was handed over but not yet written is written here, so this is reached whatever failed above.
+        if (persistenceManager != null) shutdownStep("close the storage", persistenceManager::close);
+        if (engine != null) shutdownStep("stop the engine", engine::shutdown);
+        if (ecosystemMapRenderer != null) shutdownStep("stop the map", ecosystemMapRenderer::shutdown);
         if (itemAbilityManager != null) {
             try {
                 triggerSubscriptionIndexReporter.writeReport(paths.triggerSubscriptionReportPath(), itemAbilityManager);
@@ -360,6 +346,12 @@ public class ObtuseLoot extends JavaPlugin {
                 getLogger().log(java.util.logging.Level.WARNING, "[Telemetry] Failed writing final telemetry", exception);
             }
         }
+    }
+
+    /** What fails on the way down is logged, and everything after it is still done: what comes last is the saving. */
+    private void shutdownStep(String what, Runnable step) {
+        try { step.run(); }
+        catch (RuntimeException exception) { getLogger().log(java.util.logging.Level.SEVERE, "Could not " + what + " during shutdown; going on", exception); }
     }
 
     private void writeInitialReports() {

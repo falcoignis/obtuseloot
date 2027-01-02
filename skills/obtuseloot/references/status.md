@@ -1,5 +1,33 @@
 # ObtuseLoot project status (volatile; dated entries)
 
+## 2027-01-02: round 30: all the code that runs on a live server read through, and what that found
+
+The owner asked for a complete code audit, done by the assistant itself and not handed to helpers. No tag. No act is added; the condition of the
+twenty-first run is still not met. Nothing in how evolution selects is changed.
+
+- **Read in full:** every package that runs on a live server, `plugin.yml`, `config.yml`, `pom.xml` and the workflows. **Only skimmed:** the offline
+  tools in `simulation` and the parts of `analytics` no command uses. The compiler's full warnings and SpotBugs' notes were gone through as well.
+- **Nothing was found that loses items or stored data, or lets a player do what they may not.**
+- **Mended, seen by players:**
+  - Another plugin that revives a dying player at the last moment left their items silent until they rejoined, changed world or died (R30-3).
+  - Killing fast with single blows makes an item drift at about two kills in five, without end, and each time its holder read a chat line: 476 lines in
+    1,200 kills one second apart. While the item is unstable in the same way already, nothing is said now. How often it drifts is unchanged.
+  - Abilities that answer a hurt also answered good effects, such as a speed potion (R30-1).
+  - A view ended when something tried to teleport its holder, even if another plugin refused the teleport (R30-2).
+  - A death that another plugin calls off no longer costs the item its reputation, and is no longer learned from as a death; nor does such a kill count.
+- **Mended, under the hood:** each part of a tick and each step of the shutdown is reached even if one before it fails; a second `/ol reload` still names what
+  waits for a restart (R30-4); telemetry that cannot be restored no longer keeps the plugin from starting; an item's record keeps the fitness of its last 16
+  gene revisions and not of all; what an item has met is saved even if only its circumstances were new; words are lowered the same on a server of any
+  language; a text whose hash is the smallest number no longer fails; a few unused methods are gone.
+- **Settings:** `ecosystem.parameters.lineageMomentumInfluence` and `safety.periodicConsoleLogIntervalTicks` did nothing and are out of `config.yml`.
+- **Known and left:** a lineage's record grows with every birth in it (5,000 births take 11 ms to encode at a save, 20,000 take 46 ms, one lineage a tick).
+- **Open for the owner:** the other end of the drift question of 2026-12-22. With the default settings drift stops for who needs several blows a kill and
+  never stops for who needs one.
+- **State:** quick tier 1,377 tests, 5 skipped as before, no failure; slow tier 56, 8 skipped as before, no failure. Server kit: the scenarios the changes touch
+  (loot, transformation, wards, strikes, views, death, camp, crouch, R30), 101 of 101 and 8 of 8 after the restart; storage on files, SQLite and MySQL;
+  `companions` 9 of 9 and 8 of 8; `guards` beside WorldGuard 72 of 72 and 8 of 8 and beside GriefPrevention 69 of 69 and 8 of 8. R30-1 to R30-4 fail on the build
+  before. The whole kit in one go was last run in round 26 and is due on the build that is released.
+
 ## 2027-01-01: round 29: release notes for a first alpha, checked against the code, and two small faults found by it
 
 No tag; whether and when is the owner's to say. No act is added; the condition of the twenty-first run is still not met. Nothing

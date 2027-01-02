@@ -29,7 +29,6 @@ abstract class MeasuredUtilityEffect implements LiveAbilityEffect {
     protected final long setRecovery() { return RuntimeSettings.get().utilityRecovery(tuningKey, defaultRecovery); }
     /** A report such as "Weather Omen: clear sky | no thunder" with its title and separators told apart by color. */
     static String chat(String report) {
-        int title = report.indexOf(": ");
         return obtuseloot.text.Look.told(report);
     }
     protected record Report(String text, String key, double benefit, AbilityOutcomeType type,

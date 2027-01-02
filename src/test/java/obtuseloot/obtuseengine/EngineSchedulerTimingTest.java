@@ -168,6 +168,14 @@ class EngineSchedulerTimingTest {
         assertEquals(2, RuntimeSettings.get().noncombatUpdateIntervalTicks());
     }
 
+    /** What holds a player in the air or lets them look from elsewhere is ended by a later part of the same tick. */
+    @Test void aPartOfATickThatFailsDoesNotStopTheOthers() {
+        var done = new AtomicInteger();
+        scheduler.part("something", () -> { throw new IllegalStateException("expected by the test"); });
+        scheduler.part("something else", done::incrementAndGet);
+        assertEquals(1, done.get());
+    }
+
     @Test void twoNonMainHandItemsForTheSameHolderEvolveInTheirOwnWindows() {
         var items = new ArrayList<Artifact>();
         for (int i = 0; i < 2; i++) {

@@ -21,6 +21,8 @@ public class ObtuseEngine {
 
     public void initialize() {
         Bukkit.getPluginManager().registerEvents(new ReputationFeedListener(), plugin);
+        // Listeners of one priority are called in this order: see EquipmentAbilityListener.Deaths.
+        Bukkit.getPluginManager().registerEvents(new obtuseloot.events.EquipmentAbilityListener.Deaths(), plugin);
         Bukkit.getPluginManager().registerEvents(new CombatCore(), plugin);
         Bukkit.getPluginManager().registerEvents(new EventCore(), plugin);
         Bukkit.getPluginManager().registerEvents(new PlayerJoinLoadListener(), plugin);

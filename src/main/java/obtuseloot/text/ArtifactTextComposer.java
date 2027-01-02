@@ -241,10 +241,16 @@ public class ArtifactTextComposer {
         return identity.motifs().getFirst();
     }
 
+    /** {@code Math.abs} of the smallest int is still negative, which is no index into a list. */
+    static int positive(String text) {
+        int hash = text.hashCode();
+        return hash == Integer.MIN_VALUE ? 0 : Math.abs(hash);
+    }
+
     // Selects deterministically from a pool using only stable identity dimensions (tags + tone).
     // Excludes signalTags and toneLayers which shift with runtime state mutations.
     private String pickStable(ArtifactTextIdentity identity, String salt, List<String> options) {
-        int seed = Math.abs((identity.identityTags().toString() + identity.toneProfile().name() + salt).hashCode());
+        int seed = positive(identity.identityTags().toString() + identity.toneProfile().name() + salt);
         return options.get(seed % options.size());
     }
 
@@ -264,13 +270,13 @@ public class ArtifactTextComposer {
     }
 
     private boolean shouldUseModifier(ArtifactTextIdentity identity) {
-        int seed = Math.abs((identity.personality() + identity.voice() + identity.identityTags() + identity.toneProfile()).hashCode());
+        int seed = positive(identity.personality() + identity.voice() + identity.identityTags() + identity.toneProfile());
         return seed % 3 == 0;
     }
 
     private String pick(ArtifactTextIdentity identity, String salt, List<String> options) {
-        int seed = Math.abs((identity.personality() + identity.voice() + identity.motifs() + identity.signalTags()
-                + identity.toneLayers() + salt).hashCode());
+        int seed = positive(identity.personality() + identity.voice() + identity.motifs() + identity.signalTags()
+                + identity.toneLayers() + salt);
         return options.get(seed % options.size());
     }
 

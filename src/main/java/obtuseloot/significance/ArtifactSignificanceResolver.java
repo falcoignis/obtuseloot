@@ -53,6 +53,11 @@ public final class ArtifactSignificanceResolver {
         );
     }
 
+    /** {@link ArtifactSignificanceProfile#title()} alone: an item's text shows no other part, and is made far more often. */
+    public String title(Artifact artifact) {
+        return deriveTitle(artifact, ArtifactArchetypeValidator.requireValid(artifact, "artifact significance"));
+    }
+
     /**
      * The line under the item's name, such as "Keen sword, battle-marked". It has to stay true while the item lies in
      * a chest, so it holds no age and no comparison with other items. Awakening and convergence are shown separately.

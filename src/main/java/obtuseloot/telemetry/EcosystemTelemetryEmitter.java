@@ -49,7 +49,7 @@ public class EcosystemTelemetryEmitter {
                 || type == EcosystemTelemetryEventType.BRANCH_FORMATION) {
             return true;
         }
-        String contextTags = attributes == null ? "" : attributes.getOrDefault("context_tags", "").toLowerCase();
+        String contextTags = attributes == null ? "" : attributes.getOrDefault("context_tags", "").toLowerCase(java.util.Locale.ROOT);
         return contextTags.contains("anomaly") || contextTags.contains("branch-collapse") || contextTags.contains("lifecycle") || contextTags.contains("meaningful-outcome");
     }
 

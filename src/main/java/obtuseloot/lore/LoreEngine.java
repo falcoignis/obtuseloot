@@ -32,7 +32,7 @@ public class LoreEngine {
     /** What the item is, what it has become, and a sentence or two of story. */
     public List<String> buildLoreLines(Artifact artifact, ArtifactReputation reputation) {
         List<String> lines = new ArrayList<>();
-        lines.add(artifact.getRarity().label() + Look.DOT + Look.TEXT + significanceResolver.resolve(artifact).title());
+        lines.add(artifact.getRarity().label() + Look.DOT + Look.TEXT + significanceResolver.title(artifact));
         lines.add(Look.TEXT + "Traits " + Look.VALUE + String.join(Look.DOT + Look.VALUE, traits(artifact)));
         if (LoreFragmentGenerator.awakened(artifact)) {
             lines.add(Look.STEP + "Awakened: " + Look.VALUE + ReadableNames.title(artifact.getAwakeningPath()));

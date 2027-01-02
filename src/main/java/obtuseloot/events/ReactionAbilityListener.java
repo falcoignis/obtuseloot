@@ -226,8 +226,13 @@ public final class ReactionAbilityListener implements Listener {
     public void onAfflicted(EntityPotionEffectEvent event) { afflicted(event, true); }
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onAfflictedSettled(EntityPotionEffectEvent event) { afflicted(event, false); }
+    /** Poison is a hurt; the speed of a potion that the holder drank is none. */
+    static boolean harms(EntityPotionEffectEvent event) {
+        return event.getAction() == EntityPotionEffectEvent.Action.ADDED && event.getNewEffect() != null
+                && event.getNewEffect().getType().getEffectCategory() == org.bukkit.potion.PotionEffectType.Category.HARMFUL;
+    }
     private static void afflicted(EntityPotionEffectEvent event, boolean amending) {
-        if (event.getEntity() instanceof Player player && event.getAction() == EntityPotionEffectEvent.Action.ADDED) react(player, AbilityTrigger.ON_HURT, false, 1, event, amending);
+        if (event.getEntity() instanceof Player player && harms(event)) react(player, AbilityTrigger.ON_HURT, false, 1, event, amending);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)

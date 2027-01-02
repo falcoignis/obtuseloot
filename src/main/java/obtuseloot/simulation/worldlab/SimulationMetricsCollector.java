@@ -74,16 +74,16 @@ public class SimulationMetricsCollector {
         }
         for (ArtifactMemoryEvent event : ArtifactMemoryEvent.values()) {
             if (artifact.getMemory().count(event) > 0) {
-                bump(memoryProfiles, event.name().toLowerCase());
+                bump(memoryProfiles, event.name().toLowerCase(Locale.ROOT));
             }
         }
     }
 
     public void recordAbilityProfile(AbilityProfile profile) {
         for (AbilityDefinition definition : profile.abilities()) {
-            bump(abilityFamilies, definition.family().name().toLowerCase());
-            bump(triggers, definition.trigger().name().toLowerCase());
-            bump(mechanics, definition.mechanic().name().toLowerCase());
+            bump(abilityFamilies, definition.family().name().toLowerCase(Locale.ROOT));
+            bump(triggers, definition.trigger().name().toLowerCase(Locale.ROOT));
+            bump(mechanics, definition.mechanic().name().toLowerCase(Locale.ROOT));
         }
     }
 

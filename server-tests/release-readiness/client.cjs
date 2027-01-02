@@ -3013,6 +3013,25 @@ async function play() {
       expect('R26-3:the-blow-that-ends-a-view-is-counted', away === 'SPECTATOR' && now.players[A.name].mode === 'SURVIVAL' && whole === 20 && stood === 20, { away, back: now.players[A.name].mode, whole, stood, health: now.players[A.name].health });
     } finally { await request('trial', { 'one-in': 0 }); await request('clear'); }
   });
+  // Round 30, added 2027-01-02 before its first run, and run first on the build before the fixes, where all four have to fail (README).
+  await scenario('r30-audit', async () => {
+    await request('case', { role: 'r30-effects' }); await place(.5, 30.5); await request('state', { health: 20 }); await feat('thin-skin', 'on_hurt tell holder.do-weight-quarter-3', { slot: 'CHEST' }); await sleep(900);
+    await request('effect', { type: 'speed' }); await sleep(600); let s = await request('snapshot'); const good = rests(s, 'thin-skin');
+    await settle('thin-skin'); await request('effect', { type: 'slowness' }); await sleep(600); s = await request('snapshot'); const bad = rests(s, 'thin-skin');
+    expect('R30-1:an-effect-that-does-good-is-no-hurt', !good && bad && me(s).health === 20, { good, bad, health: me(s).health }); await settle('thin-skin'); await sleep(3000);
+    await request('case', { role: 'r30-view' }); await place(16.5, 60.5); await poppy(); await feat('looker', 'on_sneak tell holder/near:poppy[]:8.do-view-8'); await sleep(900);
+    await A.sneak(true); await sleep(300); await A.sneak(false); await sleep(1500); const away = me(await request('snapshot'));
+    await request('unsent', { value: true }); await request('goto', { player: A.name, x: 4.5 }); await sleep(600); await request('unsent', { value: false }); const still = me(await request('snapshot'));
+    await A.sneak(true); await sleep(600); await A.sneak(false); await sleep(400); const back = me(await request('snapshot'));
+    expect('R30-2:a-refused-teleport-does-not-end-the-view', away.mode === 'SPECTATOR' && still.mode === 'SPECTATOR' && back.mode === 'SURVIVAL' && Math.abs(back.x - 16.5) < .1 && near(back.y, 64), { away: [away.mode, away.x, away.y], still: [still.mode, still.x, still.y], back: [back.mode, back.x, back.y] });
+    await request('case', { role: 'r30-revived' }); await place(.5, 30.5); await request('state', { health: 20 }); await feat('kept', 'on_sneak tell holder.do-weight-quarter-3'); await sleep(900);
+    await request('revived', { value: true }); await request('hurt', { type: 'generic', amount: 1000 }); await sleep(1200); await request('revived', { value: false });
+    await A.sneak(true); await A.sneak(false); await sleep(600); s = await request('snapshot'); const lives = { health: me(s).health, answered: rests(s, 'kept') };
+    expect('R30-3:whoever-is-revived-at-the-last-moment-keeps-their-abilities', lives.health === 10 && lives.answered, lives);
+    const said = (await request('restart-only', { 'one-in': 7, reloads: 2 })).notes.restartOnly;
+    expect('R30-4:every-reload-names-what-waits-for-a-restart', said.length === 3 && said[0].join() === 'ecology.unasked-pass-one-in' && said[1].join() === said[0].join() && said[2].length === 0, said);
+    await request('state', { health: 20 }); await request('clear'); await request('case', { role: 'r30-audit' });
+  });
   await scenario('before-restart', async () => {
     await place(.5, 30.5); await request('fixture', { ...INSIGHT, item: 'kept' }); await request('fixture', { abilities: 'mobility.fleetfoot', item: 'kept-boots', slot: 'FEET' }); await sleep(400);
     await request('sense', { item: 'kept-sense', program: 'on_block_inspect when holder.food above 3 tell target/near:poppy[]:8.where + target.kind' }); await sleep(400); const senseInfo = await A.command('ol info'); await request('at', { x: 24, z: 0, data: 'minecraft:diamond_ore' }); await request('goto', { player: A.name, x: 22.5 }); await request('sense', { item: 'kept-marker', program: 'on_block_inspect tell target.remember' }); await sleep(700); await A.click(24, 64, 0); await settle('kept-marker'); await place(.5, 30.5);

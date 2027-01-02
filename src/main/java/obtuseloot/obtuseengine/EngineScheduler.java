@@ -145,17 +145,29 @@ public class EngineScheduler {
             obtuseloot.movement.Moved.tick();
             // Nothing can be measured while nobody plays, so what was measured does not grow old either.
             boolean played = localEcosystem != null && !Bukkit.getOnlinePlayers().isEmpty();
-            if (played) localEcosystem.advanceTick();
-            if (played && localEcosystem.pool().gameTick() % 20 == 0 && plugin instanceof obtuseloot.ObtuseLoot main)
-                obtuseloot.events.FollowThroughListener.checkArrivals(main);
-            if (plugin instanceof obtuseloot.ObtuseLoot main && main.getEquipmentAbilities() != null)
-                main.getEquipmentAbilities().tick();
+            var main = plugin instanceof obtuseloot.ObtuseLoot ours ? ours : null;
+            if (played) part("ecology", () -> {
+                localEcosystem.advanceTick();
+                if (main != null && localEcosystem.pool().gameTick() % 20 == 0) obtuseloot.events.FollowThroughListener.checkArrivals(main);
+            });
+            if (main != null && main.getEquipmentAbilities() != null) part("equipment", main.getEquipmentAbilities()::tick);
+            // Whatever hangs, flies or looks from elsewhere is brought back from here, whatever went wrong before.
             var stage = obtuseloot.abilities.verbs.Stage.live();
-            if (stage != null) stage.tick();
-            if (plugin instanceof obtuseloot.ObtuseLoot main && main.getAirJumps() != null) main.getAirJumps().tick();
-            evolutionQueue.tick(RuntimeSettings.get().noncombatUpdateIntervalTicks(),
-                    update -> applyEvolution(update, true), this::logEvolutionFailure);
+            if (stage != null) part("running abilities", stage::tick);
+            if (main != null && main.getAirJumps() != null) part("air jumps", main.getAirJumps()::tick);
+            part("evolution", () -> evolutionQueue.tick(RuntimeSettings.get().noncombatUpdateIntervalTicks(),
+                    update -> applyEvolution(update, true), this::logEvolutionFailure));
         }, 1L, 1L);
+    }
+
+    private final java.util.Map<String, Integer> failures = new java.util.HashMap<>();
+    /** One part of a tick that fails does not take the others with it. Failing at every tick it is logged once a minute. */
+    void part(String what, Runnable work) {
+        try { work.run(); }
+        catch (RuntimeException exception) {
+            if (failures.merge(what, 1, Integer::sum) % 1200 == 1)
+                plugin.getLogger().log(Level.SEVERE, "The tick's work on " + what + " failed (" + failures.get(what) + " times so far)", exception);
+        }
     }
 
     /** Called before unload/save. No extra selection roll or UI update on quit. */

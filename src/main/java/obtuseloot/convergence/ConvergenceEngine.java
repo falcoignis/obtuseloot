@@ -521,7 +521,7 @@ public class ConvergenceEngine {
             String archetypePath = identityBase + "-" + vector;
             String evolutionPath = evolutionBase + "-" + cadence;
             String lineageTrace = vector + ":" + cadence + ":" + context.artifact().getLatentLineage();
-            String loreTrace = context.artifact().getAwakeningPath().toLowerCase().replace(' ', '-') + ":" + vector + ":" + memorySignature;
+            String loreTrace = context.artifact().getAwakeningPath().toLowerCase(java.util.Locale.ROOT).replace(' ', '-') + ":" + vector + ":" + memorySignature;
             String continuityTrace = "seed=" + continuitySeed() + "|carry=" + carryOverClass();
             String expressionTrace = best.target().id() + ":" + vector + ":" + roleBlend();
             return new ConvergenceExpansion(
@@ -667,7 +667,7 @@ public class ConvergenceEngine {
         }
 
         private String roleBlend() {
-            return context.current().roles().stream().map(Enum::name).sorted().reduce((a, b) -> a + "+" + b).orElse("none").toLowerCase();
+            return context.current().roles().stream().map(Enum::name).sorted().reduce((a, b) -> a + "+" + b).orElse("none").toLowerCase(java.util.Locale.ROOT);
         }
 
         private Map<String, Double> shapeAffinities(String vector, String cadence) {

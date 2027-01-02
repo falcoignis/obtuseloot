@@ -44,7 +44,7 @@ public final class FortuneListener implements Listener {
     public void onPickup(EntityPickupItemEvent event) {
         if (event.getEntity() instanceof Player player) picked.merge(player.getUniqueId(), (long) event.getItem().getItemStack().getAmount(), Long::sum);
     }
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent event) {
         var plugin = ObtuseLoot.get();
         if (plugin != null && plugin.getLocalEcosystem() != null) plugin.getLocalEcosystem().died(event.getEntity().getUniqueId());

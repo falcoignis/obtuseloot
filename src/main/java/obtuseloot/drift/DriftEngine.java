@@ -38,7 +38,10 @@ public class DriftEngine {
 
     public DriftMutation applyDrift(Player player, Artifact artifact, ArtifactReputation reputation) {
         DriftProfile profile = resolveProfile(artifact, reputation);
-        return applyProfile(player, artifact, profile);
+        // Somebody who kills fast with single blows has an item that drifts at every second or third kill. While it is
+        // unstable in the same way already, one more drift is no news.
+        boolean news = artifact.isInstabilityExpired(System.currentTimeMillis()) || !profile.instabilityType().equals(artifact.getCurrentInstabilityState());
+        return applyProfile(player, artifact, profile, news);
     }
 
 
@@ -49,35 +52,35 @@ public class DriftEngine {
         artifact.incrementTotalDrifts();
         long now = System.currentTimeMillis();
         artifact.setLastDriftTimestamp(now);
-        artifact.setDriftAlignment(profile.name().toLowerCase());
+        artifact.setDriftAlignment(profile.name().toLowerCase(java.util.Locale.ROOT));
         String instability = maybeApplyInstability(artifact, profile);
         String msg = buildDriftMessage(artifact, profile);
         artifact.addDriftHistory(msg);
         artifact.addLoreHistory(msg);
-        artifact.addNotableEvent("drift." + profile.name().toLowerCase());
+        artifact.addNotableEvent("drift." + profile.name().toLowerCase(java.util.Locale.ROOT));
         genomeEvolution.advance(artifact);
-        return new DriftMutation(true, profile.name().toLowerCase(), msg, true, instability);
+        return new DriftMutation(true, profile.name().toLowerCase(java.util.Locale.ROOT), msg, true, instability);
     }
     public DriftMutation forceDrift(Player player, Artifact artifact, ArtifactReputation reputation) {
         DriftProfile profile = resolveProfile(artifact, reputation);
-        return applyProfile(player, artifact, profile);
+        return applyProfile(player, artifact, profile, true);
     }
 
-    private DriftMutation applyProfile(Player player, Artifact artifact, DriftProfile profile) {
+    private DriftMutation applyProfile(Player player, Artifact artifact, DriftProfile profile, boolean news) {
         applyBiasMutation(artifact, profile);
         artifact.incrementDriftLevel();
         artifact.incrementTotalDrifts();
         long now = System.currentTimeMillis();
         artifact.setLastDriftTimestamp(now);
-        artifact.setDriftAlignment(profile.name().toLowerCase());
+        artifact.setDriftAlignment(profile.name().toLowerCase(java.util.Locale.ROOT));
         String instability = maybeApplyInstability(artifact, profile);
         String msg = buildDriftMessage(artifact, profile);
         artifact.addDriftHistory(msg);
         artifact.addLoreHistory(msg);
-        artifact.addNotableEvent("drift." + profile.name().toLowerCase());
+        artifact.addNotableEvent("drift." + profile.name().toLowerCase(java.util.Locale.ROOT));
         genomeEvolution.advance(artifact);
-        player.sendMessage(TransitionMessage.of(obtuseloot.text.Look.STEP, artifact, "drifted", profile.name(), msg));
-        return new DriftMutation(true, profile.name().toLowerCase(), msg, true, instability);
+        if (news) player.sendMessage(TransitionMessage.of(obtuseloot.text.Look.STEP, artifact, "drifted", profile.name(), msg));
+        return new DriftMutation(true, profile.name().toLowerCase(java.util.Locale.ROOT), msg, true, instability);
     }
 
     public DriftProfile resolveProfile(Artifact artifact, ArtifactReputation reputation) {
@@ -108,6 +111,6 @@ public class DriftEngine {
     }
 
     public String buildDriftMessage(Artifact artifact, DriftProfile profile) {
-        return textResolver.compose(artifact, ArtifactTextChannel.DRIFT, profile.name().toLowerCase());
+        return textResolver.compose(artifact, ArtifactTextChannel.DRIFT, profile.name().toLowerCase(java.util.Locale.ROOT));
     }
 }

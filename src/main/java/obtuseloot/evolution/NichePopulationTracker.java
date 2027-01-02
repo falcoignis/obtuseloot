@@ -511,18 +511,6 @@ public class NichePopulationTracker {
         }
     }
 
-    private double utilityDensityFor(long artifactSeed) {
-        Map<String, MechanicUtilitySignal> signals = signalsByArtifact.get(artifactSeed);
-        if (signals == null || signals.isEmpty()) {
-            return 0.0D;
-        }
-        double total = 0.0D;
-        for (MechanicUtilitySignal signal : signals.values()) {
-            total += signal.utilityDensity();
-        }
-        return total / signals.size();
-    }
-
     // ---------- lineage affinity: accumulation, decay, snapshot ----------
 
     /**

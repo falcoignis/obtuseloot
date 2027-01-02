@@ -61,7 +61,7 @@ public final class RegulatoryGateResolver {
     }
 
     private double environmentSignal(EnvironmentPressureEngine pressureEngine, Artifact artifact) {
-        String event = pressureEngine.currentEvent().name().toLowerCase();
+        String event = pressureEngine.currentEvent().name().toLowerCase(java.util.Locale.ROOT);
         double base = switch (event) {
             case "precisionage" -> artifact.getSeedPrecisionAffinity() + artifact.getSeedConsistencyAffinity();
             case "driftstorm" -> artifact.getSeedChaosAffinity() + artifact.getDriftBias("chaos");

@@ -33,8 +33,18 @@ public class RollupStateHydrator {
         this.logger = logger;
     }
 
+    /** Counts that cannot be restored, for whatever reason, are no reason for the plugin not to start. */
     public RehydrationResult rehydrate(TelemetryAggregationBuffer buffer, ScheduledEcosystemRollups rollups) {
         long started = System.currentTimeMillis();
+        try {
+            return restore(buffer, rollups, started);
+        } catch (RuntimeException ex) {
+            logger.log(java.util.logging.Level.WARNING, "[Telemetry] Could not restore earlier counts; starting telemetry cold.", ex);
+            return new RehydrationResult("cold_start", 0, started, System.currentTimeMillis(), 0L);
+        }
+    }
+
+    private RehydrationResult restore(TelemetryAggregationBuffer buffer, ScheduledEcosystemRollups rollups, long started) {
         Optional<TelemetryRollupSnapshot> snapshotOpt;
         try {
             snapshotOpt = snapshotStore.readLatest();

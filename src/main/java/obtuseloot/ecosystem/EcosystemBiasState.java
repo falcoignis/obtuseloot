@@ -19,7 +19,7 @@ public class EcosystemBiasState {
     }
 
     public double biasFor(String family) {
-        return biasByFamily.getOrDefault(family.toLowerCase(), 0.0D);
+        return biasByFamily.getOrDefault(family.toLowerCase(java.util.Locale.ROOT), 0.0D);
     }
 
     public long updates() {
@@ -32,7 +32,7 @@ public class EcosystemBiasState {
 
     public void mergeTarget(Map<String, Double> targetBias) {
         for (Map.Entry<String, Double> entry : targetBias.entrySet()) {
-            String key = entry.getKey().toLowerCase();
+            String key = entry.getKey().toLowerCase(java.util.Locale.ROOT);
             double current = biasByFamily.getOrDefault(key, 0.0D);
             double target = clamp(entry.getValue(), -MAX_BIAS, MAX_BIAS);
             double stepped = current + ((target - current) * 0.2D); // slow drift
